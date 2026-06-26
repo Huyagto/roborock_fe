@@ -1,36 +1,168 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# RoboPremium Frontend
 
-## Getting Started
+Repository: [Huyagto/roborock_fe](https://github.com/Huyagto/roborock_fe)
 
-First, run the development server:
+Đây là frontend của hệ thống RoboPremium, xây dựng bằng Next.js. Dự án được chia theo hướng 2 repo:
+
+- `roborock_fe`: frontend
+- `roborock_be`: backend
+
+Hai người cùng làm full-stack theo từng màn hình/feature. Mỗi màn có một người chịu trách nhiệm chính để tránh đụng việc.
+
+## Thành viên
+
+| Thành viên | Vai trò |
+| --- | --- |
+| Gia Huy | Owner chính các màn được phân cho Gia Huy |
+| Đời | Owner chính các màn được phân cho Đời |
+
+## Cài đặt và chạy dự án
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở trình duyệt tại:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```text
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Build production:
 
-## Learn More
+```bash
+pnpm build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Quy tắc làm việc
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Mỗi màn chỉ có một owner chính.
+- Owner làm đủ route, UI, loading, error, success và kiểm tra permission visibility ở frontend.
+- Backend tương ứng cần có route, controller, service, validation và authorization.
+- API contract cập nhật trực tiếp trong backend tại `docs/API.md` hoặc `docs/openapi.yaml`.
+- Mỗi feature dùng cùng tên branch ở cả frontend và backend, ví dụ `feature/cart`.
+- Không commit trực tiếp vào `main`.
+- Luôn pull `develop` trước khi tạo migration hoặc làm feature mới.
+- Người không phải owner chính sẽ review PR.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Phân chia màn hình
 
-## Deploy on Vercel
+### Customer
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Gia Huy | Đời |
+| --- | --- |
+| Homepage | Product Detail |
+| Product Listing | Compare |
+| Cart | Login/Register |
+| Address | Branch Selection |
+| Payment | Checkout |
+| Order Detail | Order List |
+| Support Center | Tracking |
+| Return Status | Ticket |
+| Warranty Lookup | Return Request |
+|  | Refund Status |
+|  | Profile |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### POS
+
+| Gia Huy | Đời |
+| --- | --- |
+| Dashboard | New Order |
+| Order Detail | Warehouse Request |
+| Order Search | Payment Confirmation |
+| Return Proposal | Receipt Preview |
+
+### CSKH
+
+| Gia Huy | Đời |
+| --- | --- |
+| Online Order Queue | Online Order Detail |
+| Ticket Detail | Delivery Exception |
+| Refund Proposal | Return Proposal |
+|  | Contact Log |
+
+### Warehouse
+
+| Gia Huy | Đời |
+| --- | --- |
+| Dashboard | My Tasks |
+| Picking | Packing |
+| Goods Receiving | Transfer Out |
+| Quarantine | Transfer In |
+| Serial Validation | Return Receiving |
+|  | Inventory Count |
+
+### Technical
+
+| Gia Huy | Đời |
+| --- | --- |
+| Inspection Queue | Inspection Detail |
+| Draft Diagnosis | Repair Detail |
+| Evidence View | Submitted Diagnosis |
+|  | Serial History |
+
+### Store Supervisor
+
+| Gia Huy | Đời |
+| --- | --- |
+| Branch Dashboard | Request Inbox |
+| Stock Request Detail | Transfer Source Review |
+| Goods Receipt Confirmation | Transfer Destination Review |
+| Technical Result Review | Refund Review |
+|  | Schedule |
+|  | Delegation View |
+
+### Level 3
+
+| Gia Huy | Đời |
+| --- | --- |
+| Operations Multi-Branch Inventory | Operations Transfer Detail |
+| Purchase Request | Refund Review |
+| Product List | Supplier Return |
+| Pricing | Product Edit |
+| HR Employee List | Warranty |
+| Role Assignment | Branch Availability |
+|  | HR Employee Detail |
+|  | Branch Assignment |
+|  | Delegation |
+
+### Level 4 / Admin
+
+| Gia Huy | Đời |
+| --- | --- |
+| BOD Approval Inbox | BOD Approval Detail |
+| Role Management | Refund Approval |
+| Permission Management | Workflow Management |
+|  | Audit Logs |
+|  | System Settings |
+
+## Công việc chung bắt buộc
+
+- Chốt Auth, access token, refresh token và `/auth/me`.
+- Chốt Role, Permission và quy tắc Level 1 -> Level 2 -> Level 3 -> Level 4.
+- Chốt schema lõi: User, Role, Branch, Product, Inventory, Order, OrderItem, Payment.
+- Chốt format response và error.
+- Seed dữ liệu tối thiểu: role, branch, product.
+- Chốt naming convention cho route, API, trạng thái và permission.
+- Chốt Git workflow: `main`, `develop` và feature branches.
+
+## Thứ tự ưu tiên
+
+| Giai đoạn | Phạm vi |
+| --- | --- |
+| Giai đoạn 1 | Auth, Role/Permission, Branch, Product, Inventory, Order base |
+| Giai đoạn 2 | Customer catalog -> Cart -> Checkout -> Payment -> Order |
+| Giai đoạn 3 | POS và Customer Service |
+| Giai đoạn 4 | Warehouse, Technical và Store Supervisor |
+| Giai đoạn 5 | Operations, Product Manager, HR, BOD và System Admin |
+
+## Definition of Done
+
+- Màn chạy được và nối đúng API.
+- Backend kiểm tra đúng role/permission.
+- Dữ liệu được đọc/ghi đúng database.
+- Có loading, error và success cơ bản.
+- Không vượt cấp workflow.
+- Lint/build không lỗi nghiêm trọng.
+- Có PR và review chéo.
