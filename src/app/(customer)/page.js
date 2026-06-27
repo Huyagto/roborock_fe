@@ -1,12 +1,12 @@
-import HomeSection from "@/components/home/HomeSection";
-import KhamPhaSection from "@/components/home/KhamPhaSection";
-import FeatureSection from "@/components/home/FeatureSection";
-import ShopTheLookSection from "@/components/home/ShopTheLookSection";
-import RoborockAppSection from "@/components/home/RoborockAppSection";
-import CTASection from "@/components/home/CTASection";
-import KetNoiSection from "@/components/home/KetNoiSection";
-import CustomerNavbar from "@/components/layout/CustomerNavbar";
-import CustomerFooter from "@/components/layout/CustomerFooter";
+import HomeSection from "@/features/customer/home/HomeSection";
+import KhamPhaSection from "@/features/customer/home/KhamPhaSection";
+import FeatureSection from "@/features/customer/home/FeatureSection";
+import ShopTheLookSection from "@/features/customer/home/ShopTheLookSection";
+import RoborockAppSection from "@/features/customer/home/RoborockAppSection";
+import CTASection from "@/features/customer/home/CTASection";
+import KetNoiSection from "@/features/customer/home/KetNoiSection";
+import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
+import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 
 export default function CustomerPage() {
   return (

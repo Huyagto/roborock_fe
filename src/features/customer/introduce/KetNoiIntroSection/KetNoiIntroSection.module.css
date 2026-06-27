@@ -1,0 +1,217 @@
+.section {
+  display: flex;
+  padding: 72px 400px;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  background: #fff;
+}
+
+.pageWidth {
+  display: flex;
+  max-width: 1120px;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 48px;
+}
+
+.titleWrapper {
+  display: flex;
+  align-items: flex-end;
+  align-self: stretch;
+}
+
+.headerGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.eyebrow {
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 20px;
+  margin: 0;
+}
+
+.heading {
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 61px;
+  font-weight: 400;
+  line-height: 64px;
+  margin: 0;
+}
+
+.description {
+  display: flex;
+  max-width: 896px;
+  padding-top: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding-bottom: 24px;
+}
+
+.companyName {
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 32px;
+  margin: 0;
+}
+
+.contactList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 32px;
+  margin: 0;
+  list-style: disc;
+}
+
+.contactList li {
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.contactLink {
+  color: var(--color-azure-43, #167ac6);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 32px;
+  text-decoration: none;
+}
+
+.contactLink:hover {
+  text-decoration: underline;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.formRow {
+  display: flex;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.input {
+  flex: 1;
+  padding: 16px 20px;
+  background: #f5f5f5;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: rgba(52, 53, 56, 0.5);
+}
+
+.textarea {
+  align-self: stretch;
+  padding: 16px 20px;
+  background: #f5f5f5;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  resize: vertical;
+  outline: none;
+  min-height: 120px;
+}
+
+.textarea::placeholder {
+  color: rgba(52, 53, 56, 0.5);
+}
+
+.submitBtn {
+  padding: 16px 32px;
+  background: var(--color-button-border, #343538);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.submitBtn:hover {
+  opacity: 0.85;
+}
+
+.captchaNotice {
+  color: var(--color-button-border, #343538);
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22.4px;
+  margin: 0;
+}
+
+.captchaLink {
+  color: var(--color-azure-43, #167ac6);
+  text-decoration: none;
+}
+
+.captchaLink:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1280px) {
+  .section {
+    padding: 72px 200px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .section {
+    padding: 72px 80px;
+  }
+
+  .heading {
+    font-size: 48px;
+    line-height: 54px;
+  }
+}
+
+@media (max-width: 768px) {
+  .section {
+    padding: 48px 24px;
+  }
+
+  .heading {
+    font-size: 36px;
+    line-height: 44px;
+  }
+
+  .formRow {
+    flex-direction: column;
+  }
+}

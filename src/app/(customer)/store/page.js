@@ -1,10 +1,11 @@
-import CustomerNavbar from "@/components/layout/CustomerNavbar";
-import CustomerFooter from "@/components/layout/CustomerFooter";
-import StoreIntroSection from "@/components/store/StoreIntroSection";
-import ShowroomGallerySection from "@/components/store/ShowroomGallerySection";
-import StoreLocatorSection from "@/components/store/StoreLocatorSection";
-import StoreSupportSection from "@/components/store/StoreSupportSection";
-import StoreNewsSection from "@/components/store/StoreNewsSection";
+import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
+import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import StoreIntroSection from "@/features/customer/store/StoreIntroSection";
+import ShowroomGallerySection from "@/features/customer/store/ShowroomGallerySection";
+import StoreLocatorSection from "@/features/customer/store/StoreLocatorSection";
+import StoreSupportSection from "@/features/customer/store/StoreSupportSection";
+
+import styles from "./page.module.css";
 
 export const metadata = {
   title: "Cửa Hàng Trải Nghiệm Roborock | RoboPremium",
@@ -16,12 +17,11 @@ export default function StorePage() {
   return (
     <>
       <CustomerNavbar />
-      <main>
+      <main className={styles.storePage}>
         <StoreIntroSection />
         <ShowroomGallerySection />
         <StoreLocatorSection />
         <StoreSupportSection />
-        <StoreNewsSection />
       </main>
       <CustomerFooter />
     </>

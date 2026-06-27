@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import CustomerNavbar from "@/components/layout/CustomerNavbar";
-import CustomerFooter from "@/components/layout/CustomerFooter";
-import RobotHutBuiSection from "@/features/products/RobotHutBuiSection";
-import ProductCatalogSection from "@/features/products/ProductCatalogSection";
-import BrandSlideshow from "@/features/products/BrandSlideshow";
-import ReadMoreSection from "@/features/products/ReadMoreSection";
+import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
+import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection";
+import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection";
+import BrandSlideshow from "@/features/customer/products/BrandSlideshow";
+import ReadMoreSection from "@/features/customer/products/ReadMoreSection";
 
 const COLLECTIONS = {
   "robot-hut-bui": {

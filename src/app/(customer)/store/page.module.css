@@ -1,0 +1,11 @@
+.storePage {
+  padding-top: calc(var(--nav-height, 96px) + 32px);
+  padding-bottom: clamp(48px, 6vw, 88px);
+}
+
+@media (max-width: 768px) {
+  .storePage {
+    padding-top: calc(var(--nav-height, 96px) + 24px);
+    padding-bottom: 48px;
+  }
+}
