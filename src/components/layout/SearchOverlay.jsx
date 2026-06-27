@@ -1,14 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const QUICK_LINKS = [
-  { label: "Mua Ở Đâu", href: "#cua-hang" },
-  { label: "So Sánh Robot Hút Bụi", href: "#robot-hut-bui" },
-  { label: "So Sánh Máy Hút Bụi", href: "#may-hut-bui" },
-  { label: "Tra Cứu Bảo Hành", href: "#bao-hanh" },
-  { label: "FAQs", href: "#bao-hanh" },
+  { label: "Mua \u1ede \u0110\u00e2u", href: "/store" },
+  { label: "So S\u00e1nh Robot H\u00fat B\u1ee5i", href: "/products/robot-hut-bui#product-grid" },
+  { label: "So S\u00e1nh M\u00e1y H\u00fat B\u1ee5i", href: "/products/may-hut-bui-lau-nha#product-grid" },
+  { label: "Tra C\u1ee9u B\u1ea3o H\u00e0nh", href: "/#bao-hanh" },
+  { label: "FAQs", href: "/#bao-hanh" },
 ];
 
 const overlayVariants = {
@@ -55,7 +57,13 @@ const itemVariants = {
 
 export default function SearchOverlay({ open, onClose }) {
   const inputRef = useRef(null);
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -78,7 +86,25 @@ export default function SearchOverlay({ open, onClose }) {
       }
     : panelVariants;
 
-  return (
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    const query = inputRef.current?.value.trim();
+
+    if (!query) {
+      inputRef.current?.focus();
+      return;
+    }
+
+    onClose();
+    router.push(`/products?search=${encodeURIComponent(query)}`);
+  };
+
+  if (!mounted) {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -94,7 +120,7 @@ export default function SearchOverlay({ open, onClose }) {
           <motion.button
             className="search-overlay__backdrop"
             type="button"
-            aria-label="Đóng tìm kiếm"
+            aria-label={"\u0110\u00f3ng t\u00ecm ki\u1ebfm"}
             onClick={onClose}
             tabIndex={-1}
           />
@@ -102,12 +128,12 @@ export default function SearchOverlay({ open, onClose }) {
           <motion.div className="search-panel" variants={panelMotion}>
             <div className="search-panel__header">
               <motion.h2 id="search-overlay-title" className="search-panel__title" variants={itemVariants}>
-                Tìm kiếm
+                {"T\u00ecm ki\u1ebfm"}
               </motion.h2>
               <motion.button
                 className="search-panel__close"
                 type="button"
-                aria-label="Đóng tìm kiếm"
+                aria-label={"\u0110\u00f3ng t\u00ecm ki\u1ebfm"}
                 onClick={onClose}
                 variants={itemVariants}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
@@ -120,19 +146,41 @@ export default function SearchOverlay({ open, onClose }) {
             </div>
 
             <motion.div className="search-panel__body" variants={itemVariants}>
-              <label className="search-panel__field">
-                <span className="sr-only">Tìm kiếm sản phẩm</span>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  role="searchbox"
-                  className="search-panel__input"
-                  placeholder="Roborock"
-                  autoComplete="off"
-                />
-              </label>
+              <form className="search-panel__form" role="search" onSubmit={handleSubmit}>
+                <div className="search-panel__field">
+                  <label className="sr-only" htmlFor="site-search-input">
+                    {"T\u00ecm ki\u1ebfm s\u1ea3n ph\u1ea9m"}
+                  </label>
+                  <input
+                    id="site-search-input"
+                    ref={inputRef}
+                    type="search"
+                    role="searchbox"
+                    className="search-panel__input"
+                    placeholder="Roborock"
+                    autoComplete="off"
+                  />
+                  <button
+                    className="search-panel__submit"
+                    type="submit"
+                    aria-label={"T\u00ecm ki\u1ebfm s\u1ea3n ph\u1ea9m"}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M21 21L16.65 16.65M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeWidth="1.7"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </form>
 
-              <nav className="search-panel__quick-links" aria-label="Liên kết tìm kiếm nhanh">
+              <nav
+                className="search-panel__quick-links"
+                aria-label={"Li\u00ean k\u1ebft t\u00ecm ki\u1ebfm nhanh"}
+              >
                 {QUICK_LINKS.map((link) => (
                   <motion.a
                     key={link.label}
@@ -150,6 +198,7 @@ export default function SearchOverlay({ open, onClose }) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

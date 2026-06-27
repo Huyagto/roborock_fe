@@ -11,12 +11,15 @@ export const metadata = {
     "Khám phá danh mục robot hút bụi Roborock, so sánh các dòng Saros, Qrevo và Q Series.",
 };
 
-export default function ProductPage() {
+export default async function ProductPage({ searchParams }) {
+  const { search = "" } = await searchParams;
+  const searchQuery = Array.isArray(search) ? search[0] : search;
+
   return (
     <>
       <CustomerNavbar />
       <RobotHutBuiSection />
-      <ProductCatalogSection />
+      <ProductCatalogSection searchQuery={searchQuery} />
       <BrandSlideshow />
       <ReadMoreSection slug="robot-hut-bui" />
       <CustomerFooter />
