@@ -6,7 +6,7 @@ const MENU_DATA = {
   robot: {
     id: "robot-mega-menu",
     label: "Danh mục Robot Hút Bụi",
-    href: "#robot-hut-bui",
+    href: "/products/robot-hut-bui",
     series: [
       "Saros Series",
       "Qrevo Curv Series",
@@ -46,7 +46,7 @@ const MENU_DATA = {
   vacuum: {
     id: "vacuum-mega-menu",
     label: "Danh mục Máy Hút Bụi",
-    href: "#may-hut-bui",
+    href: "/products/may-hut-bui-lau-nha",
     series: [
       "F25 Series",
       "Flexi Series",

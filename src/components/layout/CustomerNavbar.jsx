@@ -2,31 +2,60 @@
 
 import { useEffect, useRef, useState } from "react";
 import MegaMenu from "./MegaMenu";
+import SearchOverlay from "./SearchOverlay";
 
 const NAV_ITEMS = [
-  { label: "Robot Hút Bụi", href: "#robot-hut-bui", menu: "robot" },
-  { label: "Máy Hút Bụi", href: "#may-hut-bui", menu: "vacuum" },
+  { label: "Robot Hút Bụi", href: "/products/robot-hut-bui", menu: "robot" },
+  { label: "Máy Hút Bụi", href: "/products/may-hut-bui-lau-nha", menu: "vacuum" },
   { label: "Bảo Hành", href: "#bao-hanh" },
-  { label: "Cửa Hàng", href: "#cua-hang" },
-  { label: "Giới Thiệu", href: "#gioi-thieu" },
-  { label: "Tin Tức", href: "#tin-tuc" },
+  { label: "Cửa Hàng", href: "/store" },
+  { label: "Giới Thiệu", href: "/gioi-thieu" },
 ];
 
 export default function CustomerNavbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const [catalogLocked, setCatalogLocked] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
-  const searchInputRef = useRef(null);
+  const lastScrollY = useRef(0);
+  const ticking = useRef(false);
 
   useEffect(() => {
-    if (searchOpen) searchInputRef.current?.focus();
-  }, [searchOpen]);
+    const updateHeader = () => {
+      const currentScrollY = window.scrollY;
+      const catalog = document.querySelector("[data-product-catalog-bar]");
+      const catalogTop = catalog ? catalog.getBoundingClientRect().top + currentScrollY : Number.POSITIVE_INFINITY;
+      const isCatalogLocked = currentScrollY >= catalogTop - 4;
+      const isGoingDown = currentScrollY > lastScrollY.current + 6;
+      const isGoingUp = currentScrollY < lastScrollY.current - 6;
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+      setScrolled(currentScrollY > 20);
+      setCatalogLocked(isCatalogLocked);
+      setNavHidden((hidden) => {
+        if (currentScrollY < 80) return false;
+        if (isCatalogLocked) return true;
+        if (isGoingDown) return true;
+        if (isGoingUp) return false;
+        return hidden;
+      });
+
+      if (Math.abs(currentScrollY - lastScrollY.current) > 6) {
+        lastScrollY.current = currentScrollY;
+      }
+
+      ticking.current = false;
+    };
+
+    const onScroll = () => {
+      if (ticking.current) return;
+      ticking.current = true;
+      window.requestAnimationFrame(updateHeader);
+    };
+
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    updateHeader();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -46,8 +75,20 @@ export default function CustomerNavbar() {
     setActiveMenu(null);
   };
 
+  const headerClassName = [
+    "site-header",
+    scrolled ? "site-header--scrolled" : "",
+    catalogLocked ? "site-header--catalog-locked" : "",
+    navHidden && !activeMenu && !searchOpen && !mobileOpen ? "site-header--hidden" : "",
+    activeMenu ? "site-header--menu-open" : "",
+    searchOpen ? "site-header--search-open" : "",
+    mobileOpen ? "site-header--mobile-open" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <header className={`site-header${scrolled ? " site-header--scrolled" : ""}${activeMenu ? " site-header--menu-open" : ""}`}>
+    <header className={headerClassName}>
       <div className="header-inner">
         <a href="/" className="header-logo" aria-label="Roborock Vietnam" onFocus={closeMenus}>
           <img
@@ -72,7 +113,7 @@ export default function CustomerNavbar() {
                 onFocus={() => setActiveMenu(item.menu)}
                 onClick={() => {
                   setSearchOpen(false);
-                  setActiveMenu((menu) => (menu === item.menu ? null : item.menu));
+                  window.location.href = item.href;
                 }}
               >
                 {item.label}
@@ -126,25 +167,6 @@ export default function CustomerNavbar() {
         </div>
       </div>
 
-      <div className={`search-bar${searchOpen ? " search-bar--open" : ""}`}>
-        <input
-          type="search"
-          placeholder="Tìm kiếm sản phẩm..."
-          className="search-input"
-          ref={searchInputRef}
-        />
-        <button
-          className="search-close"
-          onClick={() => setSearchOpen(false)}
-          aria-label="Đóng tìm kiếm"
-          type="button"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
-          </svg>
-        </button>
-      </div>
-
       <nav className={`mobile-nav${mobileOpen ? " mobile-nav--open" : ""}`} aria-label="Mobile navigation">
         {NAV_ITEMS.map((item) => (
           <a
@@ -159,6 +181,7 @@ export default function CustomerNavbar() {
       </nav>
 
       <MegaMenu open={Boolean(activeMenu)} type={activeMenu ?? "robot"} onClose={closeMenus} />
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }

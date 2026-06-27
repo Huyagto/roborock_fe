@@ -1,0 +1,75 @@
+.section {
+  display: flex;
+  padding: 32px 0 100px;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+.logoList {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.marqueeTrack {
+  display: flex;
+  align-items: center;
+  gap: 120px;
+  animation: marquee 20s linear infinite;
+  white-space: nowrap;
+}
+
+.marqueeTrack:hover {
+  animation-play-state: paused;
+}
+
+.logoItem {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.logoImage {
+  object-fit: contain;
+  display: block;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 1024px) {
+  .marqueeTrack {
+    gap: 80px;
+  }
+
+  .section {
+    padding: 24px 0 80px;
+  }
+}
+
+@media (max-width: 768px) {
+  .marqueeTrack {
+    gap: 48px;
+  }
+
+  .section {
+    padding: 16px 0 60px;
+  }
+
+  .logoImage {
+    width: 72px !important;
+    height: 72px !important;
+  }
+}

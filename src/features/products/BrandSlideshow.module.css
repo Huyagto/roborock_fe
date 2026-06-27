@@ -1,0 +1,110 @@
+.section {
+  background: #fff;
+  position: relative;
+}
+
+.inner {
+  position: relative;
+}
+
+.slideshowWrapper {
+  height: 707px;
+  overflow: hidden;
+  position: relative;
+}
+
+.slideshowTrack {
+  display: flex;
+  gap: 30px;
+  height: 100%;
+  transition: transform 0.5s ease;
+  will-change: transform;
+}
+
+.slide {
+  flex: 0 0 95%;
+  border-radius: 20px;
+  overflow: hidden;
+  height: 100%;
+}
+
+.slideImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 168px 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.arrowBtn {
+  display: flex;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+
+.arrowBtn:hover {
+  opacity: 1;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.dot {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #fff;
+  display: block;
+}
+
+.dotActive::before {
+  background: transparent;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+@media (max-width: 1024px) {
+  .controls {
+    padding: 0 32px 48px;
+  }
+}
+
+@media (max-width: 768px) {
+  .slideshowWrapper {
+    height: 420px;
+  }
+
+  .controls {
+    padding: 0 20px 32px;
+  }
+}
