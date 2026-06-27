@@ -1,0 +1,217 @@
+.sidebar {
+  display: flex;
+  width: 240px;
+  padding: 16px 0;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-shrink: 0;
+  align-self: stretch;
+  border-right: 1px solid #E2E8F0;
+  background: #F9F9F9;
+  position: relative;
+}
+
+.logoSection {
+  display: flex;
+  padding: 0 12px 24px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logoAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #22C55E;
+  flex-shrink: 0;
+}
+
+.logoName {
+  color: #000;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  letter-spacing: 0.12px;
+}
+
+.searchSection {
+  display: flex;
+  padding: 0 12px 16px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.searchInputWrapper {
+  display: flex;
+  padding: 8px 32px;
+  align-items: center;
+  align-self: stretch;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #F3F3F3;
+  position: relative;
+  overflow: hidden;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+}
+
+.searchPlaceholder {
+  color: #505F76;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.14px;
+  flex: 1;
+}
+
+.searchShortcut {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 0 4px;
+  border-radius: 2px;
+  border: 1px solid #CFC4C5;
+  align-items: center;
+}
+
+.searchShortcutKey {
+  color: #505F76;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13.5px;
+  letter-spacing: 0.55px;
+}
+
+.navList {
+  display: flex;
+  padding: 0 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1 0 0;
+  align-self: stretch;
+  overflow-y: auto;
+}
+
+.navItem {
+  display: flex;
+  width: 100%;
+  padding: 8px 12px;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  border-radius: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+}
+
+.navItem:hover {
+  background: #F3F3F3;
+}
+
+.navItemActive {
+  background: #EEE;
+}
+
+.navItemExpandable {
+  justify-content: space-between;
+}
+
+.navItemInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.navLabel {
+  color: #505F76;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  letter-spacing: 0.12px;
+}
+
+.navLabelActive {
+  color: #000;
+}
+
+.navDivider {
+  display: flex;
+  padding: 16px 8px 0 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  align-self: stretch;
+  border-top: 1px solid #E2E8F0;
+}
+
+.userSection {
+  display: flex;
+  padding: 16px 12px 0 12px;
+  justify-content: space-between;
+  align-items: center;
+  align-self: stretch;
+}
+
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.userAvatar {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 12px;
+  background: #E8E8E8;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.userAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.userName {
+  color: #505F76;
+  font-family: Inter, -apple-system, Roboto, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  letter-spacing: 0.12px;
+}
+
+.userActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}

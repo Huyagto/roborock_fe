@@ -348,6 +348,108 @@ a {
   flex-shrink: 0;
 }
 
+.customer-action-btn,
+.customer-account-chip,
+.customer-login-link,
+.customer-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--transition-base), color var(--transition-base), transform var(--transition-base);
+}
+
+.customer-action-btn,
+.customer-account-chip {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.customer-action-btn:hover,
+.customer-account-chip:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.notification-dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.customer-account {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.customer-login-link {
+  min-width: 0;
+  height: 40px;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  max-width: 148px;
+}
+
+.customer-login-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-login-link:hover,
+.customer-logout-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.customer-logout-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.site-header--scrolled .customer-action-btn:hover,
+.site-header--menu-open .customer-action-btn:hover,
+.site-header--search-open .customer-action-btn:hover,
+.site-header--mobile-open .customer-action-btn:hover,
+.site-header--scrolled .customer-account-chip:hover,
+.site-header--menu-open .customer-account-chip:hover,
+.site-header--search-open .customer-account-chip:hover,
+.site-header--mobile-open .customer-account-chip:hover,
+.site-header--scrolled .customer-login-link:hover,
+.site-header--menu-open .customer-login-link:hover,
+.site-header--search-open .customer-login-link:hover,
+.site-header--mobile-open .customer-login-link:hover,
+.site-header--scrolled .customer-logout-btn:hover,
+.site-header--menu-open .customer-logout-btn:hover,
+.site-header--search-open .customer-logout-btn:hover,
+.site-header--mobile-open .customer-logout-btn:hover {
+  background: var(--brand-light);
+}
+
+.site-header--scrolled .notification-dot,
+.site-header--menu-open .notification-dot,
+.site-header--search-open .notification-dot,
+.site-header--mobile-open .notification-dot {
+  box-shadow: 0 0 0 2px #fff;
+}
+
 .search-btn {
   display: flex;
   align-items: center;
@@ -789,15 +891,20 @@ a {
 }
 
 .mobile-nav--open {
-  max-height: 400px;
+  max-height: 520px;
 }
 
 .mobile-nav-link {
+  width: 100%;
   padding: 16px 24px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(52, 53, 56, 0.06);
   font-size: 16px;
   font-weight: 700;
   color: var(--brand-dark);
-  border-bottom: 1px solid rgba(52, 53, 56, 0.06);
+  text-align: left;
+  text-decoration: none;
   transition: color var(--transition-base), background var(--transition-base);
 }
 
@@ -2325,6 +2432,14 @@ a {
   }
 
   .header-nav {
+    display: none;
+  }
+
+  .customer-login-link {
+    display: none;
+  }
+
+  .customer-account {
     display: none;
   }
 

@@ -1,7 +1,5 @@
-import React from 'react'
+import LoginPage from "@/components/layout/LoginPage";
 
-export default function page() {
-  return (
-    <div>login</div>
-  )
+export default function AdminPage() {
+  return <LoginPage title="Đăng nhập quản trị" />;
 }

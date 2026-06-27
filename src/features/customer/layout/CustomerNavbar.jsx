@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/layout/AuthContext";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "./SearchOverlay";
 
@@ -14,6 +16,7 @@ const NAV_ITEMS = [
 ];
 
 export default function CustomerNavbar() {
+  const { user, isAuthenticated, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const [catalogLocked, setCatalogLocked] = useState(false);
@@ -76,6 +79,8 @@ export default function CustomerNavbar() {
     setActiveMenu(null);
   };
 
+  const accountLabel = user?.email ? `Tài khoản ${user.email}` : "Tài khoản";
+
   const headerClassName = [
     "site-header",
     scrolled ? "site-header--scrolled" : "",
@@ -134,6 +139,51 @@ export default function CustomerNavbar() {
         </nav>
 
         <div className="header-actions">
+          <Link
+            href="/notifications"
+            className="customer-action-btn customer-action-btn--notification"
+            aria-label="Thông báo"
+            onMouseEnter={closeMenus}
+          >
+            <Bell size={20} strokeWidth={1.7} />
+            <span className="notification-dot" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/cart"
+            className="customer-action-btn"
+            aria-label="Giỏ hàng"
+            onMouseEnter={closeMenus}
+          >
+            <ShoppingCart size={20} strokeWidth={1.7} />
+          </Link>
+
+          {isAuthenticated ? (
+            <div className="customer-account">
+              <span
+                className="customer-account-chip"
+                title={user?.email ?? "Tài khoản"}
+                aria-label={accountLabel}
+                onMouseEnter={closeMenus}
+              >
+                <UserRound size={16} strokeWidth={1.8} />
+              </span>
+              <button
+                className="customer-logout-btn"
+                type="button"
+                aria-label="Đăng xuất"
+                onClick={logout}
+              >
+                <LogOut size={15} strokeWidth={1.9} />
+              </button>
+            </div>
+          ) : (
+            <Link href="/login" className="customer-login-link" onMouseEnter={closeMenus}>
+              <UserRound size={16} strokeWidth={1.8} />
+              <span>Đăng nhập</span>
+            </Link>
+          )}
+
           <button
             className="search-btn"
             aria-label="Tìm kiếm"
@@ -179,6 +229,27 @@ export default function CustomerNavbar() {
             {item.label}
           </a>
         ))}
+        <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
+          Giỏ hàng
+        </Link>
+        <Link href="/notifications" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
+          Thông báo
+        </Link>
+        <Link href="/login" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
+          {isAuthenticated ? "Tài khoản" : "Đăng nhập"}
+        </Link>
+        {isAuthenticated && (
+          <button
+            type="button"
+            className="mobile-nav-link mobile-nav-link--button"
+            onClick={() => {
+              logout();
+              setMobileOpen(false);
+            }}
+          >
+            Đăng xuất
+          </button>
+        )}
       </nav>
 
       <MegaMenu open={Boolean(activeMenu)} type={activeMenu ?? "robot"} onClose={closeMenus} />
