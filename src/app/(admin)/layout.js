@@ -1,6 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import AuthGuard from "@/components/layout/AuthGuard";
+import AuthGuard from "@/components/login/AuthGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,7 +27,7 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthGuard loginTitle="Đăng nhập quản trị">{children}</AuthGuard>
+        <AuthGuard loginTitle="Đăng nhập">{children}</AuthGuard>
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
-import LoginPage from "@/components/layout/LoginPage";
+﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
 
 export default function AdminPage() {
-  return <LoginPage title="Đăng nhập quản trị" />;
+  return <AdminRolePage role="system-admin" />;
 }
+

@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 const COLLECTIONS = [
   {
@@ -81,17 +81,53 @@ const ArrowIcon = ({ color = "#343538" }) => (
 
 export default function FeatureSection() {
   const sliderRef = useRef(null);
+  const isPausedRef = useRef(false);
 
   const scroll = (dir) => {
     const el = sliderRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * (438 + 24), behavior: "smooth" });
+    el.scrollBy({ left: dir * getScrollStep(el), behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el) return undefined;
+
+    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduceMotionQuery.matches) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      if (isPausedRef.current || document.hidden) return;
+
+      const maxScrollLeft = el.scrollWidth - el.clientWidth;
+      const isAtEnd = el.scrollLeft >= maxScrollLeft - 8;
+
+      if (isAtEnd) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
+
+      el.scrollBy({ left: getScrollStep(el), behavior: "smooth" });
+    }, 3200);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const setPaused = (paused) => {
+    isPausedRef.current = paused;
   };
 
   return (
     <section className="collection-section" id="bo-suu-tap">
       <div className="collection-slider-wrapper">
-        <div className="collection-slider" ref={sliderRef}>
+        <div
+          className="collection-slider"
+          ref={sliderRef}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+        >
           {COLLECTIONS.map((item) =>
             item.type === "collection" ? (
               <a key={item.id} href={item.href} className="collection-card collection-card--hero">
@@ -172,4 +208,14 @@ export default function FeatureSection() {
       </div>
     </section>
   );
+}
+
+function getScrollStep(el) {
+  const firstCard = el.querySelector(".collection-card");
+  if (!firstCard) return el.clientWidth * 0.8;
+
+  const styles = window.getComputedStyle(el);
+  const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
+
+  return firstCard.getBoundingClientRect().width + gap;
 }

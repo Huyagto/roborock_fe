@@ -1,3 +1,6 @@
+﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
+
 export default function HrPage() {
-  return <div>HR</div>;
+  return <AdminRolePage role="hr" />;
 }
+

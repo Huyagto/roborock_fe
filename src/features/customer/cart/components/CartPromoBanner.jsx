@@ -1,6 +1,6 @@
-import { Rocket } from "lucide-react";
+﻿import { Rocket } from "lucide-react";
 
-import styles from "../CartPage/CartPage.module.css";
+import styles from "./CartComponents.module.css";
 
 export default function CartPromoBanner() {
   return (
@@ -20,3 +20,4 @@ export default function CartPromoBanner() {
     </div>
   );
 }
+

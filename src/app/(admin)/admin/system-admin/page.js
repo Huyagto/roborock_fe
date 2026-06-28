@@ -1,7 +1,6 @@
-import React from 'react'
+﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
 
-export default function page() {
-  return (
-    <div>page</div>
-  )
+export default function SystemAdminPage() {
+  return <AdminRolePage role="system-admin" />;
 }
+

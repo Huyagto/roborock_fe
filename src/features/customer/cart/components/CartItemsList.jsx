@@ -1,5 +1,5 @@
-import CartItem from "./CartItem";
-import styles from "../CartPage/CartPage.module.css";
+﻿import CartItem from "./CartItem";
+import styles from "./CartComponents.module.css";
 
 export default function CartItemsList({ items, onDecrease, onIncrease, onRemove }) {
   return (
@@ -16,3 +16,4 @@ export default function CartItemsList({ items, onDecrease, onIncrease, onRemove 
     </div>
   );
 }
+

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
 
-import { useAuth } from "@/components/layout/AuthContext";
+import { useAuth } from "@/components/login/AuthContext";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 

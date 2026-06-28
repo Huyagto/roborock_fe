@@ -1,8 +1,8 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import { Trash2 } from "lucide-react";
 
 import { formatPrice } from "../utils/cartUtils";
-import styles from "../CartPage/CartPage.module.css";
+import styles from "./CartComponents.module.css";
 
 export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
   return (
@@ -46,3 +46,4 @@ export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
     </article>
   );
 }
+

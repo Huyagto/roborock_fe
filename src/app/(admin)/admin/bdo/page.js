@@ -1,3 +1,6 @@
+﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
+
 export default function BdoPage() {
-  return <div>BDO</div>;
+  return <AdminRolePage role="bdo" />;
 }
+

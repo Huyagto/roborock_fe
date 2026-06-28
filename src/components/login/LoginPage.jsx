@@ -2,9 +2,43 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { getDashboardPathForRole } from "@/components/dashboard/roleAccess";
 import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const LOGIN_ENDPOINTS = ["/auth/login/admin", "/auth/login/staff", "/auth/login/customer"];
+
+function getRedirectPath(user) {
+  return getDashboardPathForRole(user?.role) || (user?.role?.includes("MANAGER") ? "/admin" : "/");
+}
+
+async function postJson(path, body) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.success === false) {
+    throw new Error(payload.error?.message || payload.message || "Request failed");
+  }
+  return payload.data;
+}
+
+async function loginByRole(credentials) {
+  let lastError;
+  for (const endpoint of LOGIN_ENDPOINTS) {
+    try {
+      return await postJson(endpoint, credentials);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(lastError?.message || "Email hoặc mật khẩu không đúng.");
+}
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -54,11 +88,12 @@ const PasskeyIcon = () => (
 );
 
 export default function LoginPage({
-  title = "Đăng nhập hệ thống",
+  title = "Đăng nhập",
   showCustomerOptions = false,
   mode = "login",
 }) {
-  const { login, register } = useAuth();
+  const { login } = useAuth();
+  const router = useRouter();
   const isRegisterMode = mode === "register";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -67,13 +102,14 @@ export default function LoginPage({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState("");
   const [isPasswordStep, setIsPasswordStep] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const passwordInputRef = useRef(null);
 
   useEffect(() => {
     if (!isRegisterMode && isPasswordStep) passwordInputRef.current?.focus();
   }, [isPasswordStep, isRegisterMode]);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const trimmedEmail = email.trim();
     setFormError("");
@@ -89,11 +125,21 @@ export default function LoginPage({
         setFormError("Mật khẩu xác nhận chưa khớp.");
         return;
       }
-      register({
-        email: trimmedEmail,
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-      });
+      setSubmitting(true);
+      try {
+        await postJson("/auth/register", {
+          email: trimmedEmail,
+          password,
+          fullName: fullName.trim(),
+        });
+        const data = await postJson("/auth/login/customer", { email: trimmedEmail, password });
+        login(data);
+        router.replace(getRedirectPath(data.user));
+      } catch (error) {
+        setFormError(error.message);
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -101,7 +147,18 @@ export default function LoginPage({
       setIsPasswordStep(true);
       return;
     }
-    if (password) login(trimmedEmail);
+    if (!password) return;
+
+    setSubmitting(true);
+    try {
+      const data = await loginByRole({ email: trimmedEmail, password });
+      login(data);
+      router.replace(getRedirectPath(data.user));
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -202,11 +259,15 @@ export default function LoginPage({
                 </div>
               )}
               {formError && <p className={styles.formError}>{formError}</p>}
-              <button type="submit" className={styles.primaryBtn}>
+              <button type="submit" className={styles.primaryBtn} disabled={submitting}>
                 {isRegisterMode
-                  ? "Tạo tài khoản"
+                  ? submitting
+                    ? "Đang tạo..."
+                    : "Tạo tài khoản"
                   : isPasswordStep
-                    ? "Đăng nhập"
+                    ? submitting
+                      ? "Đang đăng nhập..."
+                      : "Đăng nhập"
                     : "Tiếp tục với Email"}
               </button>
             </form>

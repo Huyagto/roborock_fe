@@ -1,0 +1,342 @@
+.dashboardLayout {
+  display: flex;
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.mainArea {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dashboardCanvas {
+  width: 100%;
+  max-width: 1440px;
+  padding: 24px;
+}
+
+.loginScreen,
+.accessScreen {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: #f8fafc;
+  padding: 24px;
+}
+
+.loginCard,
+.accessCard {
+  display: flex;
+  width: min(100%, 420px);
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
+  border: 1px solid #dbe3ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.loginCard h1,
+.accessCard h1,
+.overview h2,
+.editor h3 {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+
+.loginCard h1 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.loginCard p,
+.accessCard p,
+.overview p,
+.editor p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.kicker {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.loginCard label,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.loginCard input,
+.toolbar input,
+.toolbar select,
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: 500 14px/1.3 Inter, system-ui, sans-serif;
+  padding: 8px 10px;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.loginCard button,
+.accessCard button,
+.toolbar button,
+.editor button,
+.sectionEditor button,
+.tableWrap button,
+.summaryCard {
+  border: 1px solid #111827;
+  border-radius: 8px;
+  background: #111827;
+  color: #fff;
+  cursor: pointer;
+  font: 750 13px/1 Inter, system-ui, sans-serif;
+}
+
+.loginCard button,
+.accessCard button,
+.editor button,
+.sectionEditor button {
+  min-height: 40px;
+}
+
+.loginCard button:disabled,
+.toolbar button:disabled,
+.editor button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.overviewHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid #dbe3ee;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.overview h2 {
+  margin-top: 6px;
+  font-size: 26px;
+}
+
+.overviewHeader p {
+  max-width: 72ch;
+  margin-top: 8px;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.summaryCard {
+  min-height: 118px;
+  padding: 18px;
+  border-color: #dbe3ee;
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+}
+
+.summaryCard:hover {
+  border-color: #111827;
+}
+
+.summaryCard span {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.summaryCard p {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 180px auto auto;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.toolbar button {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.toolbar button:last-child,
+.tableWrap button:first-child {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #0f172a;
+}
+
+.workGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  align-items: start;
+}
+
+.tableWrap,
+.editor,
+.sectionEditor {
+  border: 1px solid #dbe3ee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 13px;
+}
+
+.tableWrap th {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  background: #f8fafc;
+}
+
+.tableWrap td {
+  color: #0f172a;
+  font-weight: 550;
+}
+
+.tableWrap td:last-child {
+  display: flex;
+  gap: 8px;
+}
+
+.tableWrap button {
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.tableWrap button:last-child {
+  border-color: #fecaca;
+  background: #fff;
+  color: #991b1b;
+}
+
+.editor,
+.sectionEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.checkField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checkField input {
+  width: 16px;
+  height: 16px;
+}
+
+.errorBox,
+.successBox {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.errorBox {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.successBox {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.sectionEditor {
+  max-width: 720px;
+}
+
+@media (max-width: 1080px) {
+  .workGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .dashboardLayout {
+    flex-direction: column;
+  }
+
+  .dashboardCanvas {
+    padding: 16px;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,6 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import AuthGuard from "@/components/layout/AuthGuard";
+import AuthGuard from "@/components/login/AuthGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

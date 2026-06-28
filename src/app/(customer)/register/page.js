@@ -1,4 +1,4 @@
-import LoginPage from "@/components/layout/LoginPage";
+import LoginPage from "@/components/login/LoginPage";
 
 export const metadata = {
   title: "Đăng ký khách hàng | RoboPremium",
@@ -7,7 +7,7 @@ export const metadata = {
 export default function CustomerRegisterPage() {
   return (
     <LoginPage
-      title="Tạo tài khoản khách hàng"
+      title="Tạo tài khoản"
       mode="register"
       showCustomerOptions
     />

@@ -1,7 +1,7 @@
-import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
+﻿import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
 
 import { formatPrice } from "../utils/cartUtils";
-import styles from "../CartPage/CartPage.module.css";
+import styles from "./CartComponents.module.css";
 
 export default function CartOrderSummary({ totals }) {
   const { subtotal, tax, total } = totals;
@@ -51,3 +51,4 @@ export default function CartOrderSummary({ totals }) {
     </aside>
   );
 }
+

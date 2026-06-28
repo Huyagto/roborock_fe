@@ -1,0 +1,179 @@
+.sidebar {
+  display: flex;
+  width: 248px;
+  min-height: 100vh;
+  padding: 18px 12px;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.logoSection {
+  padding: 0 4px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.logoRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logoAvatar,
+.userAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #111827;
+  color: #fff;
+  font: 700 11px/1 Inter, system-ui, sans-serif;
+}
+
+.logoName {
+  color: #0f172a;
+  font: 700 14px/1.2 Inter, system-ui, sans-serif;
+}
+
+.logoSubcopy {
+  margin: 10px 0 0;
+  color: #475569;
+  font: 500 12px/1.4 Inter, system-ui, sans-serif;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 0;
+  flex: 1;
+}
+
+.navItem {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.navItem:hover {
+  background: #eef2f7;
+}
+
+.navItemActive {
+  background: #e5e7eb;
+}
+
+.navDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #94a3b8;
+}
+
+.navItemActive .navDot {
+  background: #111827;
+}
+
+.navLabel {
+  color: #475569;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+}
+
+.navLabelActive {
+  color: #111827;
+}
+
+.scopeBox {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.scopeLabel {
+  color: #0f172a;
+  font: 700 12px/1.2 Inter, system-ui, sans-serif;
+}
+
+.scopeBox p {
+  margin: 6px 0 0;
+  color: #475569;
+  font: 500 12px/1.45 Inter, system-ui, sans-serif;
+}
+
+.userSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.userName {
+  color: #334155;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+}
+
+.userText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.userName,
+.userRole {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userRole {
+  color: #64748b;
+  font: 700 10px/1.2 Inter, system-ui, sans-serif;
+}
+
+.logoutButton {
+  height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font: 700 12px/1 Inter, system-ui, sans-serif;
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .navList {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .navItem {
+    min-width: max-content;
+  }
+}

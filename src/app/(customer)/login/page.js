@@ -1,9 +1,9 @@
-import LoginPage from "@/components/layout/LoginPage";
+import LoginPage from "@/components/login/LoginPage";
 
 export const metadata = {
-  title: "Đăng nhập khách hàng | RoboPremium",
+  title: "Đăng nhập| RoboPremium",
 };
 
 export default function CustomerLoginPage() {
-  return <LoginPage title="Đăng nhập khách hàng" showCustomerOptions />;
+  return <LoginPage showCustomerOptions />;
 }

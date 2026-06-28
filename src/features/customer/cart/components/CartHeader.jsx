@@ -1,4 +1,4 @@
-import styles from "../CartPage/CartPage.module.css";
+﻿import styles from "./CartComponents.module.css";
 
 export default function CartHeader({ itemCount }) {
   return (
@@ -12,3 +12,4 @@ export default function CartHeader({ itemCount }) {
     </div>
   );
 }
+

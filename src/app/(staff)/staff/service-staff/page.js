@@ -1,7 +1,6 @@
-import React from 'react'
+﻿import StaffRolePage from "@/components/dashboard/StaffRolePage";
 
-export default function page() {
-  return (
-    <div>login</div>
-  )
+export default function ServiceStaffPage() {
+  return <StaffRolePage role="service-staff" />;
 }
+

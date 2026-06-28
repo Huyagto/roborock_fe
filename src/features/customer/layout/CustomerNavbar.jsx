@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/components/layout/AuthContext";
+import { useAuth } from "@/components/login/AuthContext";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "./SearchOverlay";
 
@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { label: "Máy Hút Bụi", href: "/products/may-hut-bui-lau-nha", menu: "vacuum" },
   { label: "Bảo Hành", href: "#bao-hanh" },
   { label: "Cửa Hàng", href: "/store" },
-  { label: "Giới Thiệu", href: "/gioi-thieu" },
+  { label: "Giới Thiệu", href: "/introduce" },
 ];
 
 export default function CustomerNavbar() {
