@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Building2, Clock3, LogOut } from "lucide-react";
+import { Bell, Building2, LogOut } from "lucide-react";
 import { hasAnyPermission } from "@/shared/lib/access";
 import styles from "./StaffWorkbenchShell.module.css";
 
@@ -78,14 +78,6 @@ export default function StaffWorkbenchShell({
 
       <div className={styles.mainArea}>
         <header className={styles.topBar}>
-          <div className={styles.shiftStatus}>
-            <strong>ĐANG MỞ CA</strong>
-            <span>|</span>
-            <small>Ca chiều</small>
-            <span>|</span>
-            <Clock3 size={15} strokeWidth={2} />
-            <small>09g 00p</small>
-          </div>
           <div className={styles.userCluster}>
             <button type="button" className={styles.iconButton} aria-label="Thông báo">
               <Bell size={17} strokeWidth={2} />
