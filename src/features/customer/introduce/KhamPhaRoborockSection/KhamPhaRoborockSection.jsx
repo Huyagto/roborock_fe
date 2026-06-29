@@ -1,15 +1,25 @@
+"use client";
+
 import Image from "next/image";
+import { useSection } from "@/features/customer/api/customerData";
 import styles from "./KhamPhaRoborockSection.module.css";
 
 export default function KhamPhaRoborockSection() {
+  const { data: section, status } = useSection("introduce.kham-pha-roborock");
+  const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
+  const secondaryImage = section?.posterUrl || section?.mobileImageUrl || image;
+
+  if (status === "ready" && (!section || !image)) return null;
+  if (!section || !image) return null;
+
   return (
     <section className={styles.section}>
       <div className={styles.grid}>
         <div className={styles.mediaCol}>
           <div className={styles.imagePrimary}>
             <Image
-              src="https://api.builder.io/api/v1/image/assets/TEMP/0bf66874360f965cfdd44a86ce4b8f64ee79c7c2?width=1188"
-              alt="Roborock robot hút bụi"
+              src={image}
+              alt={section.title || "Roborock"}
               width={594}
               height={594}
               className={styles.imgPrimary}
@@ -17,8 +27,8 @@ export default function KhamPhaRoborockSection() {
           </div>
           <div className={styles.imageSecondary}>
             <Image
-              src="https://api.builder.io/api/v1/image/assets/TEMP/e1bb82514d2622b0614ce3cd4426dbd814a4659d?width=730"
-              alt="Gia đình sử dụng Roborock"
+              src={secondaryImage}
+              alt={section.subtitle || section.title || "Roborock"}
               width={365}
               height={365}
               className={styles.imgSecondary}

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useSection } from "@/features/customer/api/customerData";
 
 const INFO_LINKS = [
   { label: "Robot Hút Bụi", href: "#robot-hut-bui" },
@@ -25,19 +28,20 @@ const POLICY_LINKS = [
 ];
 
 export default function CustomerFooter() {
+  const { data: logoSection } = useSection("layout.customer-footer");
+  const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
+
   return (
     <footer className="site-footer" id="tin-tuc">
       <div className="footer-main">
         <div className="footer-left">
           <div className="footer-logo-wrap">
             <Link href="/" aria-label="Roborock Vietnam">
-              <img
-                src="https://api.builder.io/api/v1/image/assets/TEMP/fdacd6d0ea48e33c5253166c85dcae85d2d75a1a?width=160"
-                alt="Roborock Vietnam"
-                className="footer-logo"
-                width={80}
-                height={80}
-              />
+              {logoUrl ? (
+                <img src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="footer-logo" width={80} height={80} />
+              ) : (
+                <span className="footer-logo-text">Roborock</span>
+              )}
             </Link>
           </div>
 

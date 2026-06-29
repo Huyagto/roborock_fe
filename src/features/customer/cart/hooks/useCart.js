@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { INITIAL_CART_ITEMS } from "../data/cartData";
 import { getCartTotals } from "../utils/cartUtils";
 
-export function useCart(initialItems = INITIAL_CART_ITEMS) {
+export function useCart(initialItems = []) {
   const [items, setItems] = useState(initialItems);
 
   function increaseQuantity(id) {

@@ -18,9 +18,9 @@ export default function CheckoutWarrantyBanner() {
         <VerifiedBadgeIcon />
       </span>
       <div className={styles.warrantyContent}>
-        <p className={styles.warrantyTitle}>BẢO HÀNH 5 NĂM</p>
+        <p className={styles.warrantyTitle}>BẢO HÀNH CHÍNH HÃNG</p>
         <p className={styles.warrantySubtitle}>
-          Áp dụng cho dòng RoboUltra Pro X9 tại Việt Nam.
+          Chính sách bảo hành được áp dụng theo sản phẩm trả về từ hệ thống.
         </p>
       </div>
     </div>

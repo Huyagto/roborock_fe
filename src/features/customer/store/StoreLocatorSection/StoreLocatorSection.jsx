@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { customerApi } from "@/features/customer/api/customerApi";
 import styles from "./StoreLocatorSection.module.css";
 
 const allStores = [
@@ -77,24 +78,62 @@ const allStores = [
   },
 ];
 
-const cities = ["Tất cả", ...new Set(allStores.map((s) => s.city))];
-
 export default function StoreLocatorSection() {
   const [search, setSearch] = useState("");
   const [selectedCity, setSelectedCity] = useState("Tất cả");
   const [selectedDistrict, setSelectedDistrict] = useState("Tất cả");
-  const [activeStore, setActiveStore] = useState(allStores[0]);
+  const [activeStore, setActiveStore] = useState(null);
+  const [stores, setStores] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    customerApi
+      .listBranches()
+      .then((branches) => {
+        if (cancelled) return;
+        const mapped = branches.map((branch) => ({
+          name: branch.name || branch.title || "Roborock Store",
+          address: branch.address || branch.fullAddress || "",
+          hours: branch.openingHours || branch.hours || "",
+          phone: branch.phone || branch.hotline || "",
+          city: branch.city || branch.province || "",
+          district: branch.district || branch.ward || "",
+          mapSrc:
+            branch.mapEmbedUrl ||
+            branch.mapUrl ||
+            (branch.latitude && branch.longitude
+              ? `https://maps.google.com/maps?q=${branch.latitude}%2C${branch.longitude}&z=15&output=embed`
+              : "https://maps.google.com/maps?q=Vietnam&z=5&output=embed"),
+        }));
+        setStores(mapped);
+        setActiveStore(mapped[0] || null);
+      })
+      .catch((error) => {
+        console.error("Failed to load customer branches", error);
+        if (!cancelled) {
+          setStores([]);
+          setActiveStore(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const cities = useMemo(() => ["Tất cả", ...new Set(stores.map((s) => s.city).filter(Boolean))], [stores]);
 
   const districts = useMemo(() => {
     const filtered =
       selectedCity === "Tất cả"
-        ? allStores
-        : allStores.filter((s) => s.city === selectedCity);
+        ? stores
+        : stores.filter((s) => s.city === selectedCity);
     return ["Tất cả", ...new Set(filtered.map((s) => s.district))];
-  }, [selectedCity]);
+  }, [selectedCity, stores]);
 
   const filteredStores = useMemo(() => {
-    return allStores.filter((store) => {
+    return stores.filter((store) => {
       const matchesSearch =
         search === "" ||
         store.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -105,7 +144,9 @@ export default function StoreLocatorSection() {
         selectedDistrict === "Tất cả" || store.district === selectedDistrict;
       return matchesSearch && matchesCity && matchesDistrict;
     });
-  }, [search, selectedCity, selectedDistrict]);
+  }, [search, selectedCity, selectedDistrict, stores]);
+
+  if (!activeStore) return null;
 
   return (
     <section className={styles.locatorSection}>

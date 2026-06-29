@@ -1,5 +1,5 @@
-import OverviewPage from "@/features/content-management/overview/OverviewPage";
+import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
 
 export default function ProductManagerPage() {
-  return <OverviewPage />;
+  return <RoleWorkbenchPage role="product-manager" />;
 }

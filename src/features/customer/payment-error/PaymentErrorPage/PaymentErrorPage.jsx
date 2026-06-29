@@ -1,20 +1,34 @@
 "use client";
 
+import { useState } from "react";
+
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
-import PaymentErrorCard from "../components/PaymentErrorCard/PaymentErrorCard";
 import OrderSummaryBar from "../components/OrderSummaryBar/OrderSummaryBar";
+import PaymentErrorCard from "../components/PaymentErrorCard/PaymentErrorCard";
 import styles from "./PaymentErrorPage.module.css";
 
-const MOCK_FAILED_ORDER = {
-  reference: "#RP-992104",
-  totalAmount: "$2,499.00",
-  product: "X10 Ultra Vacuum",
-  status: "Pending",
-};
-
 export default function PaymentErrorPage() {
+  const [failedOrder] = useState(() => {
+    if (typeof window === "undefined") {
+      return {
+        reference: "-",
+        totalAmount: "-",
+        product: "-",
+        status: "Pending",
+      };
+    }
+
+    const searchParams = new URLSearchParams(window.location.search);
+    return {
+      reference: searchParams.get("orderRef") || searchParams.get("reference") || "-",
+      totalAmount: searchParams.get("total") || "-",
+      product: searchParams.get("product") || "-",
+      status: searchParams.get("status") || "Pending",
+    };
+  });
+
   function handleRetry() {
     window.history.back();
   }
@@ -31,10 +45,10 @@ export default function PaymentErrorPage() {
         <div className={styles.errorLayout}>
           <PaymentErrorCard onRetry={handleRetry} onCancel={handleCancel} />
           <OrderSummaryBar
-            reference={MOCK_FAILED_ORDER.reference}
-            totalAmount={MOCK_FAILED_ORDER.totalAmount}
-            product={MOCK_FAILED_ORDER.product}
-            status={MOCK_FAILED_ORDER.status}
+            reference={failedOrder.reference}
+            totalAmount={failedOrder.totalAmount}
+            product={failedOrder.product}
+            status={failedOrder.status}
           />
         </div>
       </main>

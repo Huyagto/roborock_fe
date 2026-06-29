@@ -1,71 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-
-const COLLECTIONS = [
-  {
-    id: "bo-suu-tap",
-    type: "collection",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/caab7dd0b04564be05d418848ce20c61eb35c8fe?width=876",
-    title: "Bộ sưu tập",
-    count: 88,
-    subtitle: "Tất cả sản phẩm",
-    href: "#",
-  },
-  {
-    id: "saros-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=876",
-    title: "Saros Series",
-    count: 6,
-    subtitle: "Robot hút bụi lau nhà",
-    href: "#",
-  },
-  {
-    id: "qrevo-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/21aece0866d66cbaab9386daf1b6ffbf16e101e1?width=876",
-    title: "Qrevo Series",
-    count: 16,
-    subtitle: "Robot hút bụi lau nhà",
-    href: "#",
-  },
-  {
-    id: "f25-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/ca0e15f4c8f79d44caf1d90f524297d616ff3802?width=876",
-    title: "F25 Series",
-    count: 8,
-    subtitle: "Máy hút bụi lau nhà",
-    href: "#",
-  },
-  {
-    id: "q-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/d2b335bed87c267be207fbe3176d13ac3941f9e9?width=876",
-    title: "Q Series",
-    count: 11,
-    subtitle: "Robot hút bụi lau nhà",
-    href: "#",
-  },
-  {
-    id: "flexi-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/b7e85bf5ac9270a1be0fa790363540121e5bd99d?width=876",
-    title: "Flexi Series",
-    count: 2,
-    subtitle: "Máy hút bụi lau nhà",
-    href: "#",
-  },
-  {
-    id: "dyad-series",
-    type: "series",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/de35863146d9d35f78e1f204014a47fd120b6986?width=876",
-    title: "Dyad Series",
-    count: 3,
-    subtitle: "Máy hút bụi lau nhà",
-    href: "#",
-  },
-];
+import { useProducts } from "@/features/customer/api/customerData";
 
 const ArrowIcon = ({ color = "#343538" }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -82,6 +17,16 @@ const ArrowIcon = ({ color = "#343538" }) => (
 export default function FeatureSection() {
   const sliderRef = useRef(null);
   const isPausedRef = useRef(false);
+  const { data: products = [] } = useProducts({ limit: 12 });
+  const collections = products
+    .filter((item) => item.image)
+    .map((item, index) => ({
+      ...item,
+      type: index === 0 ? "collection" : "series",
+      title: item.name,
+      subtitle: [item.categoryName || item.vendor || "Roborock", item.price].filter(Boolean).join(" · "),
+    }));
+  const visibleCollections = collections;
 
   const scroll = (dir) => {
     const el = sliderRef.current;
@@ -117,6 +62,8 @@ export default function FeatureSection() {
     isPausedRef.current = paused;
   };
 
+  if (!visibleCollections.length) return null;
+
   return (
     <section className="collection-section" id="bo-suu-tap">
       <div className="collection-slider-wrapper">
@@ -128,7 +75,7 @@ export default function FeatureSection() {
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          {COLLECTIONS.map((item) =>
+          {visibleCollections.map((item) =>
             item.type === "collection" ? (
               <a key={item.id} href={item.href} className="collection-card collection-card--hero">
                 <img
@@ -144,9 +91,6 @@ export default function FeatureSection() {
                       <span className="collection-card__title collection-card__title--white">
                         {item.title}
                       </span>
-                      <sup className="collection-card__count collection-card__count--white">
-                        {item.count}
-                      </sup>
                     </p>
                     <p className="collection-card__subtitle collection-card__subtitle--white">
                       {item.subtitle}
@@ -170,7 +114,6 @@ export default function FeatureSection() {
                   <div className="collection-card__text">
                     <p className="collection-card__title-row">
                       <span className="collection-card__title">{item.title}</span>
-                      <sup className="collection-card__count">{item.count}</sup>
                     </p>
                     <p className="collection-card__subtitle">{item.subtitle}</p>
                   </div>

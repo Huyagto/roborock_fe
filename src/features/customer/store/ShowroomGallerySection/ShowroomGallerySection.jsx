@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
+import { customerApi } from "@/features/customer/api/customerApi";
 import styles from "./ShowroomGallerySection.module.css";
 
 const slides = [
@@ -39,10 +39,41 @@ const slides = [
 
 export default function ShowroomGallerySection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [gallerySlides, setGallerySlides] = useState([]);
+  const activeSlides = gallerySlides;
 
   const prev = () =>
-    setActiveIndex((i) => (i - 1 + slides.length) % slides.length);
-  const next = () => setActiveIndex((i) => (i + 1) % slides.length);
+    setActiveIndex((i) => (i - 1 + activeSlides.length) % activeSlides.length);
+  const next = () => setActiveIndex((i) => (i + 1) % activeSlides.length);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    customerApi
+      .listBranches()
+      .then((branches) => {
+        if (cancelled) return;
+        setGallerySlides(
+          branches
+            .map((branch) => ({
+              src: branch.imageUrl || branch.heroImageUrl || branch.thumbnailUrl || "",
+              alt: branch.name || branch.title || "Roborock showroom",
+              thumb: branch.thumbnailUrl || branch.imageUrl || branch.heroImageUrl || "",
+            }))
+            .filter((slide) => slide.src)
+        );
+      })
+      .catch((error) => {
+        console.error("Failed to load showroom gallery", error);
+        if (!cancelled) setGallerySlides([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!activeSlides.length) return null;
 
   return (
     <section className={styles.gallerySection}>
@@ -59,14 +90,7 @@ export default function ShowroomGallerySection() {
           </button>
 
           <div className={styles.mainSlide}>
-            <Image
-              src={slides[activeIndex].src}
-              alt={slides[activeIndex].alt}
-              width={1184}
-              height={650}
-              className={styles.mainSlideImage}
-              priority={activeIndex === 0}
-            />
+            <img src={activeSlides[activeIndex].src} alt={activeSlides[activeIndex].alt} className={styles.mainSlideImage} />
           </div>
 
           <button
@@ -79,20 +103,14 @@ export default function ShowroomGallerySection() {
         </div>
 
         <div className={styles.thumbnailStrip}>
-          {slides.map((slide, i) => (
+          {activeSlides.map((slide, i) => (
             <button
               key={i}
               className={`${styles.thumbBtn} ${i === activeIndex ? styles.thumbActive : ""}`}
               onClick={() => setActiveIndex(i)}
               aria-label={slide.alt}
             >
-              <Image
-                src={slide.thumb}
-                alt={slide.alt}
-                width={160}
-                height={100}
-                className={styles.thumbImage}
-              />
+              <img src={slide.thumb || slide.src} alt={slide.alt} className={styles.thumbImage} />
             </button>
           ))}
         </div>

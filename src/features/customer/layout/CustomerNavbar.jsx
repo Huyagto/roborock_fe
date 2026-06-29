@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/login/AuthContext";
+import { useSection } from "@/features/customer/api/customerData";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "./SearchOverlay";
 
@@ -23,6 +24,8 @@ export default function CustomerNavbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
+  const { data: logoSection } = useSection("layout.customer-navbar");
+  const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
 
@@ -97,13 +100,11 @@ export default function CustomerNavbar() {
     <header className={headerClassName}>
       <div className="header-inner">
         <Link href="/" className="header-logo" aria-label="Roborock Vietnam" onFocus={closeMenus}>
-          <img
-            src="https://api.builder.io/api/v1/image/assets/TEMP/25b2304515d78037fbd1bc21cbd219d628d451bc?width=400"
-            alt="Roborock Vietnam"
-            className="logo-img"
-            width={200}
-            height={64}
-          />
+          {logoUrl ? (
+            <img src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="logo-img" width={200} height={64} />
+          ) : (
+            <span className="header-logo-text">Roborock</span>
+          )}
         </Link>
 
         <nav className="header-nav" aria-label="Main navigation">

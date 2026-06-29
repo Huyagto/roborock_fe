@@ -1,15 +1,54 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const heroVideo = "/videos/roborock-hero.mp4";
-const heroPoster = "/images/roborock-hero-poster.jpg";
+import { customerApi } from "@/features/customer/api/customerApi";
 
 export default function HomeSection() {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
+  const [heroMedia, setHeroMedia] = useState(null);
+  const [heroContent, setHeroContent] = useState({});
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function loadHeroMedia() {
+      try {
+        const [videos, section] = await Promise.all([
+          customerApi.listVideos({ sectionKey: "home.hero", limit: 1 }),
+          customerApi.getSection("home.hero").catch(() => null),
+        ]);
+        const video = videos[0];
+        const videoUrl = video?.videoUrl || section?.videoUrl;
+        const posterUrl = video?.posterUrl || section?.posterUrl || section?.imageUrl;
+        const nextContent = {
+          eyebrow: section?.subtitle || "",
+          title: section?.title || video?.title || "",
+          description: section?.description || video?.description || "",
+          ctaLabel: section?.ctaLabel || "",
+          ctaHref: section?.ctaHref || "",
+          posterUrl: posterUrl || "",
+        };
+
+        if (!cancelled) {
+          setHeroContent(nextContent);
+          setHeroMedia(videoUrl || posterUrl ? { videoUrl: videoUrl || "", posterUrl: posterUrl || "" } : null);
+        }
+      } catch (error) {
+        console.error("Failed to load home hero media", error);
+      }
+    }
+
+    loadHeroMedia();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!heroMedia?.videoUrl) return;
+
     const section = sectionRef.current;
     const video = videoRef.current;
 
@@ -54,23 +93,38 @@ export default function HomeSection() {
       observer.disconnect();
       video.pause();
     };
-  }, []);
+  }, [heroMedia?.videoUrl]);
 
   return (
     <section ref={sectionRef} className="hero-section" id="hero">
-      <video
-        ref={videoRef}
-        className="hero-bg-video"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        poster={heroPoster}
-        aria-hidden="true"
-      >
-        <source src={heroVideo} type="video/mp4" />
-      </video>
+      {heroMedia?.videoUrl ? (
+        <video
+          ref={videoRef}
+          className="hero-bg-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster={heroMedia.posterUrl || undefined}
+          aria-hidden="true"
+        >
+          <source src={heroMedia.videoUrl} type="video/mp4" />
+        </video>
+      ) : heroMedia?.posterUrl ? (
+        <img className="hero-bg-video" src={heroMedia.posterUrl} alt="" aria-hidden="true" />
+      ) : null}
+      <div className="hero-overlay" />
+      <div className="hero-content">
+        {heroContent.eyebrow ? <span className="hero-eyebrow">{heroContent.eyebrow}</span> : null}
+        {heroContent.ctaHref && heroContent.ctaLabel ? (
+          <div className="hero-cta-row">
+            <a href={heroContent.ctaHref} className="btn-primary">
+              {heroContent.ctaLabel}
+            </a>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

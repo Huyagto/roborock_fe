@@ -1,6 +1,5 @@
-﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
+import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
 
 export default function AdminPage() {
-  return <AdminRolePage role="system-admin" />;
+  return <RoleWorkbenchPage role="admin" />;
 }
-

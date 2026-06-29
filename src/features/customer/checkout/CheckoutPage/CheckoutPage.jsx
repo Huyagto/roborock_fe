@@ -12,21 +12,23 @@ import CheckoutShippingInfo from "../components/CheckoutShippingInfo";
 import CheckoutStepper from "../components/CheckoutStepper";
 import CheckoutTrustBadges from "../components/CheckoutTrustBadges";
 import CheckoutWarrantyBanner from "../components/CheckoutWarrantyBanner";
-import {
-  CHECKOUT_BRANCH,
-  CHECKOUT_ITEMS,
-  CHECKOUT_SHIPPING,
-  getCheckoutTotals,
-} from "../data/checkoutData";
 import styles from "./CheckoutPage.module.css";
+
+function getCheckoutTotals(items) {
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  return { subtotal };
+}
 
 export default function CheckoutPage() {
   const [selectedPayment, setSelectedPayment] = useState("credit-card");
+  const [items] = useState([]);
+  const [shipping] = useState(null);
+  const [branch] = useState(null);
 
-  const totals = getCheckoutTotals(CHECKOUT_ITEMS);
+  const totals = getCheckoutTotals(items);
 
   function handleConfirm() {
-    // Order confirmation handler
+    if (!items.length) return;
   }
 
   return (
@@ -46,11 +48,11 @@ export default function CheckoutPage() {
 
             <div className={styles.cardsStack}>
               <CheckoutShippingInfo
-                shipping={CHECKOUT_SHIPPING}
+                shipping={shipping}
                 onEdit={() => {}}
               />
               <CheckoutBranchInfo
-                branch={CHECKOUT_BRANCH}
+                branch={branch}
                 onEdit={() => {}}
               />
             </div>
@@ -67,7 +69,7 @@ export default function CheckoutPage() {
 
           <aside className={styles.checkoutSidebar}>
             <CheckoutOrderSummary
-              items={CHECKOUT_ITEMS}
+              items={items}
               totals={totals}
               onConfirm={handleConfirm}
             />

@@ -22,15 +22,27 @@ export const permissionsApi = {
     return apiResource.get(API_ENDPOINTS.accessManagement.permissions);
   },
 
+  listPermissionTree() {
+    return apiResource.get(API_ENDPOINTS.accessManagement.permissionTree);
+  },
+
   replaceRolePermissions(roleId, permissions) {
     return apiResource.put(API_ENDPOINTS.accessManagement.rolePermissions(roleId), { permissions });
   },
 
-  listUsers() {
-    return apiResource.get(API_ENDPOINTS.accessManagement.users);
+  listUsers(params = {}) {
+    return apiResource.get(API_ENDPOINTS.accessManagement.users, { query: params });
   },
 
   updateUserRole(userId, roleId) {
     return apiResource.patch(API_ENDPOINTS.accessManagement.userRole(userId), { roleId });
+  },
+
+  replaceUserBranches(userId, branchIds) {
+    return apiResource.put(API_ENDPOINTS.accessManagement.userBranches(userId), { branchIds });
+  },
+
+  listAuditLogs(params) {
+    return apiResource.get(API_ENDPOINTS.accessManagement.auditLogs, { query: params });
   },
 };

@@ -47,12 +47,12 @@ function withQuery(path, query) {
 
 async function refreshAccessToken() {
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
 
   const response = await fetch(`${API_BASE}${API_ENDPOINTS.auth.refresh}`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
+    body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
   });
   const payload = await response.json().catch(() => ({}));
 
@@ -62,7 +62,7 @@ async function refreshAccessToken() {
   }
 
   if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
-  if (payload.data?.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, payload.data.refreshToken);
+  if (payload.data?.refreshToken) localStorage.removeItem(REFRESH_TOKEN_KEY);
   if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
 
   return payload.data?.accessToken || null;
@@ -86,6 +86,7 @@ export async function apiRequest(path, options = {}) {
 
   const response = await fetch(`${API_BASE}${requestPath}`, {
     ...options,
+    credentials: options.credentials || "include",
     headers,
     query: undefined,
     body: hasBody && !isFormData ? JSON.stringify(options.body) : options.body,
@@ -106,3 +107,5 @@ export async function apiRequest(path, options = {}) {
 
   return payload.data;
 }
+
+export { clearAuthStorage };

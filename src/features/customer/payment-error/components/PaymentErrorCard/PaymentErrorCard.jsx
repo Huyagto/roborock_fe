@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "./PaymentErrorCard.module.css";
+import { useSection } from "@/features/customer/api/customerData";
 
 function WarningTriangleIcon() {
   return (
@@ -36,16 +37,15 @@ function HelpCircleIcon() {
 }
 
 export default function PaymentErrorCard({ onRetry, onCancel }) {
+  const { data: section } = useSection("payment.error");
+  const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
+
   return (
     <div className={styles.errorCard}>
       <div className={styles.visualPanel}>
         <div className={styles.visualGradientOverlay} />
         <div className={styles.cardImageWrapper}>
-          <img
-            className={styles.cardImage}
-            src="https://api.builder.io/api/v1/image/assets/TEMP/6dd2e1c443fef8635541aee8bda15d20aee4d346?width=640"
-            alt="Payment card"
-          />
+          {image ? <img className={styles.cardImage} src={image} alt={section?.title || "Payment card"} /> : null}
           <div className={styles.warningOverlay}>
             <div className={styles.warningIconBox}>
               <WarningTriangleIcon />

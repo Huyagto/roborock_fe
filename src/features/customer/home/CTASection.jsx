@@ -1,42 +1,21 @@
 'use client';
 import { useState } from 'react';
-
-const GALLERY = [
-  {
-    thumb: 'https://api.builder.io/api/v1/image/assets/TEMP/d2e03f3c7acfff215900dacb8f12b647d766d045?width=201',
-    main: 'https://api.builder.io/api/v1/image/assets/TEMP/9e5b3a8401ab1561c21acce4a3f77b261966ff51?width=1028',
-    alt: 'Roborock Saros 20 Sonic - góc 1',
-  },
-  {
-    thumb: 'https://api.builder.io/api/v1/image/assets/TEMP/9d1e38988c90d4d3857c507134af4bfada83ca95?width=201',
-    main: 'https://api.builder.io/api/v1/image/assets/TEMP/0dbaf430d71ff875f6676c46a0558ed7dc0d712b?width=1028',
-    alt: 'Roborock Saros 20 Sonic - góc 2',
-  },
-  {
-    thumb: 'https://api.builder.io/api/v1/image/assets/TEMP/498bdc7bd06a1a64fe7ed680b4e8d87e28c23002?width=201',
-    main: 'https://api.builder.io/api/v1/image/assets/TEMP/9ba52f09437d9b8db198bdfba159fea610b2e17f?width=1028',
-    alt: 'Roborock Saros 20 Sonic - góc 3',
-  },
-  {
-    thumb: 'https://api.builder.io/api/v1/image/assets/TEMP/4cfc65c9debd1ce4d39b096d8ef9320aee1c240e?width=201',
-    main: 'https://api.builder.io/api/v1/image/assets/TEMP/fd04dbbbd8a7c36768d1069f0293633da08430ef?width=1028',
-    alt: 'Roborock Saros 20 Sonic - góc 4',
-  },
-  {
-    thumb: 'https://api.builder.io/api/v1/image/assets/TEMP/13aa2beb8aa2e168cb8ff92917abb1567a80ea6b?width=201',
-    main: 'https://api.builder.io/api/v1/image/assets/TEMP/fd04dbbbd8a7c36768d1069f0293633da08430ef?width=1028',
-    alt: 'Roborock Saros 20 Sonic - góc 5',
-  },
-];
-
-const COLORS = [
-  { label: 'Đen', hex: '#000000' },
-  { label: 'Trắng', hex: '#FFFFFF' },
-];
+import { useProducts } from '@/features/customer/api/customerData';
 
 export default function CTASection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeColor, setActiveColor] = useState(0);
+  const { data: products = [] } = useProducts({ limit: 1 });
+  const product = products[0];
+  const gallery = product?.images?.length
+    ? product.images
+    : product?.image
+      ? [{ url: product.image, alt: product.name }]
+      : [];
+  const colors = product?.colors?.length ? product.colors.map((hex) => ({ label: hex, hex })) : [];
+  const activeImage = gallery[activeIndex] || gallery[0];
+
+  if (!product || !gallery.length) return null;
 
   return (
     <section className="featured-product-section" id="bao-hanh">
@@ -47,22 +26,22 @@ export default function CTASection() {
         <div className="gallery-container">
           <div className="gallery-viewer">
             <div className="gallery-thumbnails">
-              {GALLERY.map((img, i) => (
+              {gallery.map((img, i) => (
                 <button
                   key={i}
                   className={`gallery-thumb${i === activeIndex ? ' gallery-thumb--active' : ''}`}
                   onClick={() => setActiveIndex(i)}
-                  aria-label={img.alt}
+                  aria-label={img.alt || product.name}
                 >
-                  <img src={img.thumb} alt={img.alt} className="gallery-thumb-img" />
+                  <img src={img.url} alt={img.alt || product.name} className="gallery-thumb-img" />
                 </button>
               ))}
             </div>
 
             <div className="gallery-main">
               <img
-                src={GALLERY[activeIndex].main}
-                alt={GALLERY[activeIndex].alt}
+                src={activeImage.url}
+                alt={activeImage.alt || product.name}
                 className="gallery-main-img"
               />
             </div>
@@ -71,44 +50,42 @@ export default function CTASection() {
 
         {/* ── Product Info ── */}
         <div className="product-info">
-          <p className="product-category">Robot Hút Bụi Lau Nhà</p>
+          <p className="product-category">{product.categoryName || "Roborock"}</p>
 
           <div className="product-name-price-row">
-            <h2 className="product-heading">Roborock Saros 20 Sonic</h2>
-            <span className="product-price">35.990.000₫</span>
+            <h2 className="product-heading">{product.name}</h2>
+            <span className="product-price">{product.price}</span>
           </div>
 
           {/* Color picker */}
           <div className="color-picker">
             <div className="color-picker-label">
               <span className="color-label-text">Màu sắc:</span>
-              <span className="color-selected-name">{COLORS[activeColor].label}</span>
+              <span className="color-selected-name">{colors[activeColor]?.label || ""}</span>
             </div>
-            <div className="color-swatches">
-              {COLORS.map((color, i) => (
-                <button
-                  key={i}
-                  className={`color-swatch${i === activeColor ? ' color-swatch--active' : ''}`}
-                  style={{ background: color.hex }}
-                  onClick={() => setActiveColor(i)}
-                  aria-label={color.label}
-                  title={color.label}
-                />
-              ))}
-            </div>
+            {colors.length ? (
+              <div className="color-swatches">
+                {colors.map((color, i) => (
+                  <button
+                    key={i}
+                    className={`color-swatch${i === activeColor ? ' color-swatch--active' : ''}`}
+                    style={{ background: color.hex }}
+                    onClick={() => setActiveColor(i)}
+                    aria-label={color.label}
+                    title={color.label}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
 
           {/* Description */}
           <div className="product-description">
-            <p>
-              Roborock Saros 10 sở hữu lực hút mạnh mẽ lên đến 22.000 Pa, thiết kế siêu mỏng
-              dễ dàng len lỏi mọi ngóc ngách để làm sạch. Với sự nâng cấp công nghệ điều
-              hướng 360° và công nghệ nhận diện chướng ngại vật 3.0.
-            </p>
+            <p>{product.description || "Thong tin san pham duoc quan ly tu he thong CMS."}</p>
           </div>
 
           {/* Detail link */}
-          <a href="#" className="product-detail-link">
+          <a href={product.href} className="product-detail-link">
             <span>Xem chi tiết</span>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M2.57141 8.99993H15.4286M10.4286 14L15.4286 8.99993L10.4286 4" stroke="#343538" strokeWidth="1.28571" strokeLinecap="round" strokeLinejoin="round"/>

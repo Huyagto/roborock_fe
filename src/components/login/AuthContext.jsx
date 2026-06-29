@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest, clearAuthStorage } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { createRealtimeConnection } from "@/features/realtime/client/realtimeClient";
 
@@ -10,16 +10,14 @@ export const AUTH_USER_KEY = "auth_user";
 export const AUTH_ACCESS_TOKEN_KEY = "auth_access_token";
 export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
 
-function persistSession({ accessToken, refreshToken, user }) {
+function persistSession({ accessToken, user }) {
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
-  if (refreshToken) localStorage.setItem(AUTH_REFRESH_TOKEN_KEY, refreshToken);
   if (user) localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
 }
 
 function clearStoredSession() {
-  localStorage.removeItem(AUTH_USER_KEY);
-  localStorage.removeItem(AUTH_ACCESS_TOKEN_KEY);
-  localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+  clearAuthStorage();
   localStorage.removeItem("pm_access_token");
   localStorage.removeItem("pm_user");
 }
@@ -59,7 +57,10 @@ export function AuthProvider({ children }) {
     return freshUser;
   }, []);
 
-  const logout = useCallback(function logout() {
+  const logout = useCallback(async function logout() {
+    try {
+      await apiRequest(API_ENDPOINTS.auth.logout, { method: "POST" });
+    } catch {}
     setUser(null);
     clearStoredSession();
   }, []);
@@ -105,6 +106,8 @@ export function AuthProvider({ children }) {
     const connection = createRealtimeConnection({
       accessToken,
       onEvent(event) {
+        window.dispatchEvent(new CustomEvent("robo:realtime", { detail: event }));
+
         if (event.type === "permission.changed" || event.type === "role.changed") {
           refreshUser();
         }

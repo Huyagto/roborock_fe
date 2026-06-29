@@ -1,0 +1,67 @@
+import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { apiResource } from "@/shared/api/resource";
+
+function normalizeList(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
+
+export const customerApi = {
+  async listProducts(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.products, {
+        query: { limit: 100, ...params },
+      })
+    );
+  },
+
+  async listCategories(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.categories, {
+        query: { limit: 100, ...params },
+      })
+    );
+  },
+
+  async listBanners(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.banners, {
+        query: params,
+      })
+    );
+  },
+
+  async listVideos(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.videos, {
+        query: params,
+      })
+    );
+  },
+
+  async getSection(sectionKey) {
+    return apiResource.get(`${API_ENDPOINTS.client.pageSections}/${sectionKey}`);
+  },
+
+  async listSections(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.pageSections, {
+        query: params,
+      })
+    );
+  },
+
+  async listBranches(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.branches, {
+        query: params,
+      })
+    );
+  },
+
+  createOnlineOrder(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.onlineOrders, body);
+  },
+};

@@ -1,15 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { customerApi } from "@/features/customer/api/customerApi";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import BranchCard from "./components/BranchCard/BranchCard";
 import BranchMapPanel from "./components/BranchMapPanel/BranchMapPanel";
-import { BRANCHES } from "./data/branches";
 import styles from "./SelectBranchPage.module.css";
 
+function mapBranch(branch, index) {
+  return {
+    id: branch.id,
+    name: branch.name || branch.code || "Chi nhánh",
+    address: branch.address || branch.fullAddress || "-",
+    distance: branch.distance || "-",
+    availability: branch.availability || branch.status || "Đang hoạt động",
+    availabilityType: "instock",
+    shipping: branch.shippingFee ? `${Number(branch.shippingFee).toLocaleString("vi-VN")} đ` : "Miễn phí",
+    isExpress: Boolean(branch.isExpress || branch.supportsExpressDelivery),
+    hubName: branch.name || branch.code || "Chi nhánh",
+    hubDesc: branch.description || branch.address || "",
+    mapPinLeft: branch.mapPinLeft || `${22 + (index % 4) * 16}%`,
+    mapPinTop: branch.mapPinTop || `${28 + (index % 3) * 16}%`,
+  };
+}
+
 export default function SelectBranchPage() {
-  const [activeBranch, setActiveBranch] = useState(BRANCHES[0]);
+  const [branches, setBranches] = useState([]);
+  const [activeBranch, setActiveBranch] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadBranches() {
+      setStatus("loading");
+      try {
+        const data = await customerApi.listBranches();
+        const nextBranches = data.map(mapBranch);
+
+        if (!cancelled) {
+          setBranches(nextBranches);
+          setActiveBranch(nextBranches[0] || null);
+          setStatus("ready");
+        }
+      } catch (error) {
+        console.error("Failed to load customer branches", error);
+        if (!cancelled) setStatus("error");
+      }
+    }
+
+    loadBranches();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <>
@@ -35,17 +80,20 @@ export default function SelectBranchPage() {
         {/* Content split: branch list + map */}
         <div className={styles.contentSplit}>
           <aside className={styles.branchList}>
-            {BRANCHES.map((branch) => (
+            {status === "loading" && <p>Đang tải chi nhánh...</p>}
+            {status === "error" && <p>Không tải được danh sách chi nhánh.</p>}
+            {status === "ready" && !branches.length && <p>API chưa trả về chi nhánh để hiển thị.</p>}
+            {branches.map((branch) => (
               <BranchCard
                 key={branch.id}
                 branch={branch}
-                isActive={activeBranch.id === branch.id}
+                isActive={activeBranch?.id === branch.id}
                 onSelect={() => setActiveBranch(branch)}
               />
             ))}
           </aside>
 
-          <BranchMapPanel activeBranch={activeBranch} />
+          <BranchMapPanel activeBranch={activeBranch} branches={branches} />
         </div>
       </main>
 

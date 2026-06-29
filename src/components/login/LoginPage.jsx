@@ -4,32 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getDashboardPathForRole } from "@/components/dashboard/roleAccess";
+import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
 import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
 
-const LOGIN_ENDPOINTS = [
-  API_ENDPOINTS.auth.loginAdmin,
-  API_ENDPOINTS.auth.loginStaff,
-  API_ENDPOINTS.auth.loginCustomer,
-];
-
 function getRedirectPath(user) {
-  return getDashboardPathForRole(user?.role) || (user?.role?.includes("MANAGER") ? "/admin" : "/");
+  return getDashboardPathForUser(user, user?.role?.includes("MANAGER") ? "/admin" : "/");
 }
 
-async function loginByRole(credentials) {
-  let lastError;
-  for (const endpoint of LOGIN_ENDPOINTS) {
-    try {
-      return await apiRequest(endpoint, { method: "POST", body: credentials });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw new Error(lastError?.message || "Email hoặc mật khẩu không đúng.");
+async function loginWithSharedEndpoint(credentials) {
+  return apiRequest(API_ENDPOINTS.auth.login, { method: "POST", body: credentials });
 }
 
 const GoogleIcon = () => (
@@ -127,7 +113,7 @@ export default function LoginPage({
           fullName: fullName.trim(),
           },
         });
-        const data = await apiRequest(API_ENDPOINTS.auth.loginCustomer, {
+        const data = await apiRequest(API_ENDPOINTS.auth.login, {
           method: "POST",
           body: { email: trimmedEmail, password },
         });
@@ -149,7 +135,7 @@ export default function LoginPage({
 
     setSubmitting(true);
     try {
-      const data = await loginByRole({ email: trimmedEmail, password });
+      const data = await loginWithSharedEndpoint({ email: trimmedEmail, password });
       login(data);
       router.replace(getRedirectPath(data.user));
     } catch (error) {
@@ -165,7 +151,7 @@ export default function LoginPage({
         {showCustomerOptions ? (
           <Link href="/" className={styles.headerLogo} aria-label="Về trang chủ">
             <Image
-              src="/migrated-builder-assets/25b2304515d78037fbd1bc21cbd219d628d451bc-w400.png"
+              src="https://api.builder.io/api/v1/image/assets/TEMP/25b2304515d78037fbd1bc21cbd219d628d451bc?width=400"
               alt="Roborock Vietnam"
               className={styles.logoImg}
               width={150}
@@ -176,7 +162,7 @@ export default function LoginPage({
         ) : (
           <div className={styles.headerLogo}>
             <Image
-              src="/migrated-builder-assets/25b2304515d78037fbd1bc21cbd219d628d451bc-w400.png"
+              src="https://api.builder.io/api/v1/image/assets/TEMP/25b2304515d78037fbd1bc21cbd219d628d451bc?width=400"
               alt="Roborock Vietnam"
               className={styles.logoImg}
               width={150}

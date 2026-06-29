@@ -1,0 +1,1918 @@
+"use client";
+
+import {
+  BarChart3,
+  Boxes,
+  ClipboardList,
+  CreditCard,
+  Headphones,
+  LayoutDashboard,
+  Package,
+  PackageCheck,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  UsersRound,
+  Wrench,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/login/AuthContext";
+import OverviewPage from "@/features/content-management/overview/OverviewPage";
+import { permissionsApi } from "@/features/permissions/api";
+import { usePermissions } from "@/features/permissions/hooks/usePermissions";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+import hrApi from "@/features/workbench/api/hrApi";
+import bdoApi from "@/features/workbench/api/bdoApi";
+import techApi from "@/features/workbench/api/techApi";
+import AdminWorkbenchShell from "@/features/workbench/layout/AdminWorkbenchShell";
+import StaffWorkbenchShell from "@/features/workbench/layout/StaffWorkbenchShell";
+import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
+import styles from "./RoleWorkbenchPage.module.css";
+
+import { ADMIN_MODULES, STAFF_MODULES } from "@/shared/config/moduleRegistry";
+import { hasAnyPermission } from "@/shared/lib/access";
+
+const STAFF_BRANCH_ROLES = new Set(["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF"]);
+
+function money(value) {
+  return new Intl.NumberFormat("vi-VN").format(Number(value || 0));
+}
+
+function dateTime(value) {
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function Table({ columns, rows, emptyText = "Chưa có dữ liệu." }) {
+  if (!rows.length) return <div className={styles.emptyBox}>{emptyText}</div>;
+
+  return (
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column.key}>{column.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.id || index}>
+              {columns.map((column) => (
+                <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MetricGrid({ overview }) {
+  const metrics = [
+    { label: "Chi nhánh", value: overview.branchCount || 0 },
+    { label: "SKU tồn kho", value: overview.inventorySkuCount || 0 },
+    { label: "Đơn vị khả dụng", value: overview.availableUnits || 0 },
+    { label: "Đơn vị lỗi", value: overview.faultyUnits || 0 },
+    { label: "Transfer pending", value: overview.pendingTransfers || 0 },
+    { label: "Kiểm kê draft", value: overview.stocktakingDrafts || 0 },
+    { label: "Ca đang mở", value: overview.openShifts || 0 },
+    { label: "Đơn online trễ", value: overview.pendingOrders || 0 },
+  ];
+
+  return (
+    <div className={styles.metricGrid}>
+      {metrics.map((metric) => (
+        <article key={metric.label} className={styles.metricCard}>
+          <span>{metric.label}</span>
+          <strong>{metric.value}</strong>
+        </article>
+      ))}
+      <article className={styles.metricCard}>
+        <span>Doanh thu POS</span>
+        <strong>{money(overview.posRevenue)}</strong>
+      </article>
+      <article className={styles.metricCard}>
+        <span>Doanh thu online</span>
+        <strong>{money(overview.onlineRevenue)}</strong>
+      </article>
+    </div>
+  );
+}
+
+export default function RoleWorkbenchPage() {
+  const { user, logout } = useAuth();
+  const { can } = usePermissions();
+  const router = useRouter();
+  const pathname = usePathname();
+  const isStaff = pathname.startsWith("/staff/");
+  const registry = isStaff ? STAFF_MODULES : ADMIN_MODULES;
+  const Shell = isStaff ? StaffWorkbenchShell : AdminWorkbenchShell;
+
+  const availableItems = useMemo(() => {
+    return registry.filter((module) => hasAnyPermission(user, module.permissions));
+  }, [user, registry]);
+
+  const items = availableItems.length > 0 ? availableItems : [{ id: "empty", label: "Kh?ng c? ch?c n?ng", icon: null }];
+  const [activeId, setActiveId] = useState(items[0].id);
+  const [overview, setOverview] = useState(null);
+  const [branches, setBranches] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [inventory, setInventory] = useState([]);
+  const [transfers, setTransfers] = useState([]);
+  const [stocktakings, setStocktakings] = useState([]);
+  const [faultyProducts, setFaultyProducts] = useState([]);
+  const [shifts, setShifts] = useState([]);
+  const [posOrders, setPosOrders] = useState([]);
+  const [pickRequests, setPickRequests] = useState([]);
+  const [importReceipts, setImportReceipts] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [onlineOrders, setOnlineOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [bdoSummary, setBdoSummary] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [attendances, setAttendances] = useState([]);
+  const [payrolls, setPayrolls] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [partners, setPartners] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [leads, setLeads] = useState([]);
+  const [contracts, setContracts] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [diagnostics, setDiagnostics] = useState([]);
+  const [parts, setParts] = useState([]);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [transferForm, setTransferForm] = useState({
+    fromWarehouseId: "",
+    toWarehouseId: "",
+    productId: "",
+    quantity: "1",
+    note: "",
+  });
+  const [shiftForm, setShiftForm] = useState({
+    branchId: "",
+    name: "",
+  });
+  const [importForm, setImportForm] = useState({
+    warehouseId: "",
+    supplierId: "",
+    productId: "",
+    quantity: "1",
+    importPrice: "0",
+    note: "",
+  });
+  const [faultyForm, setFaultyForm] = useState({
+    warehouseId: "",
+    productId: "",
+    quantity: "1",
+    reason: "",
+  });
+  const [stocktakingForm, setStocktakingForm] = useState({
+    warehouseId: "",
+    productId: "",
+    systemQuantity: "0",
+    actualQuantity: "0",
+    note: "",
+  });
+  const [posSaleForm, setPosSaleForm] = useState({
+    branchId: "",
+    shiftId: "",
+    paymentMethod: "CASH",
+    note: "",
+  });
+  const [posCart, setPosCart] = useState([]);
+  const [posSearch, setPosSearch] = useState("");
+  const [posCategory, setPosCategory] = useState("all");
+  const [cashReceived, setCashReceived] = useState("");
+  const [candidateForm, setCandidateForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    position: "",
+    notes: "",
+  });
+  const [branchAssignment, setBranchAssignment] = useState({
+    userId: "",
+    branchIds: [],
+  });
+
+  useEffect(() => {
+    const targetPath = getDashboardPathForUser(user, "/");
+    if (targetPath && targetPath !== pathname) router.replace(targetPath);
+  }, [pathname, router, user]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadData() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const tasks = [];
+
+        if (can("inventory.read") || can("analytics.read") || can("pos.sale.create") || can("repair.read") || can("user.read") || can("branch.read") || can("customer.read")) {
+          tasks.push(workbenchApi.getOverview().then((data) => mounted && setOverview(data)));
+          tasks.push(workbenchApi.listBranches().then((data) => mounted && setBranches(data || [])));
+        }
+
+        if (can("inventory.read") || can("stocktake.read")) {
+          tasks.push(workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(data || [])));
+        }
+
+        if (can("inventory.read") || can("pos.sale.create")) {
+          tasks.push(workbenchApi.listInventory().then((data) => mounted && setInventory(data || [])));
+        }
+
+        if (can("inventory.read")) {
+          tasks.push(workbenchApi.listTransfers().then((data) => mounted && setTransfers(data || [])));
+        }
+
+        if (can("inventory.outbound.create")) {
+          tasks.push(workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(data || [])));
+        }
+
+        if (can("inventory.inbound.create")) {
+          tasks.push(workbenchApi.listImportReceipts().then((data) => {
+            if (!mounted) return;
+            setImportReceipts(data?.items || []);
+            setSuppliers(data?.suppliers || []);
+          }));
+        }
+
+        if (can("stocktake.read")) {
+          tasks.push(workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(data || [])));
+        }
+
+        if (can("repair.read")) {
+          tasks.push(workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(data || [])));
+        }
+
+        if (can("pos.sale.create") || can("pos.sale.read")) {
+          tasks.push(workbenchApi.listShifts().then((data) => mounted && setShifts(data || [])));
+          tasks.push(workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(data || [])));
+        }
+
+        if (can("customer.read")) {
+          tasks.push(workbenchApi.listCustomers().then((data) => mounted && setCustomers(data || [])));
+          tasks.push(workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(data || [])));
+        }
+
+        if (can("user.read")) {
+          tasks.push(permissionsApi.listUsers({ scope: "backoffice" }).then((data) => mounted && setUsers(data || [])));
+        }
+
+        if (can("role.read")) {
+          tasks.push(permissionsApi.listRoles().then((data) => mounted && setRoles(data || [])));
+        }
+
+        if (can("audit_log.read")) {
+          tasks.push(
+            permissionsApi.listAuditLogs({ limit: 8, page: 1 }).then((data) => mounted && setAuditLogs(data.items || [])),
+          );
+        }
+
+        if (can("hr.attendance.read")) {
+          tasks.push(hrApi.getAttendance().then((data) => mounted && setAttendances(data || [])));
+        }
+        if (can("hr.payroll.read")) {
+          tasks.push(hrApi.getPayroll().then((data) => mounted && setPayrolls(data || [])));
+        }
+        if (can("hr.recruitment.read")) {
+          tasks.push(hrApi.getCandidates().then((data) => mounted && setCandidates(data || [])));
+        }
+
+        if (can("bdo.read")) {
+          tasks.push(bdoApi.getPartners().then((data) => mounted && setPartners(data || [])));
+          tasks.push(bdoApi.getCampaigns().then((data) => mounted && setCampaigns(data || [])));
+          tasks.push(bdoApi.getLeads().then((data) => mounted && setLeads(data || [])));
+          tasks.push(bdoApi.getContracts().then((data) => mounted && setContracts(data || [])));
+          tasks.push(bdoApi.getPerformanceSummary().then((data) => mounted && setBdoSummary(data || null)));
+        }
+
+        if (can("repair.read")) {
+          tasks.push(techApi.getAppointments().then((data) => mounted && setAppointments(data || [])));
+          tasks.push(techApi.getDiagnostics().then((data) => mounted && setDiagnostics(data || [])));
+        }
+
+        if (can("repair.part.read")) {
+          tasks.push(techApi.getParts().then((data) => mounted && setParts(data || [])));
+        }
+
+        await Promise.all(tasks);
+      } catch (nextError) {
+        if (mounted) setError(nextError.message);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    void loadData();
+    return () => {
+      mounted = false;
+    };
+  }, [can]);
+
+  useEffect(() => {
+    if (!shiftForm.branchId && branches.length) {
+      window.setTimeout(() => setShiftForm((current) => ({ ...current, branchId: String(branches[0].id), name: `${branches[0].name} - Ca mới` })), 0);
+    }
+    if (!posSaleForm.branchId && branches.length) {
+      window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(branches[0].id) })), 0);
+    }
+  }, [branches, posSaleForm.branchId, shiftForm.branchId]);
+
+  useEffect(() => {
+    if (!transferForm.fromWarehouseId && warehouses.length) {
+      window.setTimeout(() => {
+        setTransferForm((current) => ({
+          ...current,
+          fromWarehouseId: String(warehouses[0].id),
+          toWarehouseId: String(warehouses[1]?.id || warehouses[0].id),
+        }));
+        setImportForm((current) => ({ ...current, warehouseId: String(warehouses[0].id) }));
+        setFaultyForm((current) => ({ ...current, warehouseId: String(warehouses[0].id) }));
+        setStocktakingForm((current) => ({ ...current, warehouseId: String(warehouses[0].id) }));
+      }, 0);
+    }
+    if (!transferForm.productId && inventory.length) {
+      window.setTimeout(() => {
+        setTransferForm((current) => ({ ...current, productId: String(inventory[0].product.id) }));
+        setImportForm((current) => ({ ...current, productId: String(inventory[0].product.id) }));
+        setFaultyForm((current) => ({ ...current, productId: String(inventory[0].product.id) }));
+        setStocktakingForm((current) => ({
+          ...current,
+          productId: String(inventory[0].product.id),
+          systemQuantity: String(inventory[0].availableQuantity),
+        }));
+      }, 0);
+    }
+  }, [inventory, transferForm.fromWarehouseId, transferForm.productId, warehouses]);
+
+  useEffect(() => {
+    if (!importForm.supplierId && suppliers.length) {
+      window.setTimeout(() => setImportForm((current) => ({ ...current, supplierId: String(suppliers[0].id) })), 0);
+    }
+  }, [importForm.supplierId, suppliers]);
+
+  useEffect(() => {
+    const firstOpenShift = shifts.find((shift) => shift.status === "OPEN");
+    if (!posSaleForm.shiftId && firstOpenShift) {
+      window.setTimeout(() => setPosSaleForm((current) => ({ ...current, shiftId: String(firstOpenShift.id), branchId: String(firstOpenShift.branch.id) })), 0);
+    }
+  }, [posSaleForm.shiftId, shifts]);
+
+  const currentInventoryProducts = useMemo(() => {
+    const map = new Map();
+    inventory.forEach((row) => map.set(row.product.id, row.product));
+    return [...map.values()];
+  }, [inventory]);
+
+  const branchAssignableUsers = useMemo(() => {
+    return users.filter((item) => STAFF_BRANCH_ROLES.has(item.role?.name));
+  }, [users]);
+
+  function selectBranchAssignmentUser(userId) {
+    const selectedUser = users.find((item) => String(item.id) === String(userId));
+    setBranchAssignment({
+      userId,
+      branchIds: selectedUser?.branches?.map((branch) => branch.id) || [],
+    });
+  }
+
+  function toggleBranchAssignment(branchId) {
+    setBranchAssignment((current) => {
+      const numericBranchId = Number(branchId);
+      const exists = current.branchIds.includes(numericBranchId);
+      return {
+        ...current,
+        branchIds: exists
+          ? current.branchIds.filter((item) => item !== numericBranchId)
+          : [...current.branchIds, numericBranchId],
+      };
+    });
+  }
+
+  const posCartTotal = useMemo(() => {
+    return posCart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+  }, [posCart]);
+  const cashChange = Math.max(0, Number(cashReceived || 0) - posCartTotal);
+  const posCategories = useMemo(() => {
+    const map = new Map();
+    inventory.forEach((row) => {
+      const categoryName = row.product?.category?.name || row.product?.categoryName || "Khac";
+      map.set(categoryName, (map.get(categoryName) || 0) + 1);
+    });
+    return [...map.entries()].map(([name, count]) => ({ name, count }));
+  }, [inventory]);
+  const filteredPosInventory = useMemo(() => {
+    const query = posSearch.trim().toLowerCase();
+    return inventory.filter((row) => {
+      const product = row.product || {};
+      const categoryName = product.category?.name || product.categoryName || "Khac";
+      const matchesCategory = posCategory === "all" || categoryName === posCategory;
+      const matchesSearch = !query
+        || product.name?.toLowerCase().includes(query)
+        || product.sku?.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [inventory, posCategory, posSearch]);
+
+  function addProductToCart(product) {
+    setPosCart((current) => {
+      const existed = current.find((item) => item.productId === product.id);
+      if (existed) {
+        return current.map((item) => item.productId === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+      }
+      return [
+        ...current,
+        {
+          productId: product.id,
+          name: product.name,
+          sku: product.sku,
+          price: Number(product.pricePos || product.priceOnline || 0),
+          quantity: 1,
+        },
+      ];
+    });
+  }
+
+  function updateCartQuantity(productId, quantity) {
+    const nextQuantity = Number(quantity);
+    setPosCart((current) => current
+      .map((item) => item.productId === productId ? { ...item, quantity: nextQuantity } : item)
+      .filter((item) => item.quantity > 0));
+  }
+
+  async function submitTransfer() {
+    if (!can("inventory.outbound.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createTransfer({
+        fromWarehouseId: Number(transferForm.fromWarehouseId),
+        toWarehouseId: Number(transferForm.toWarehouseId),
+        note: transferForm.note,
+        items: [
+          {
+            productId: Number(transferForm.productId),
+            quantity: Number(transferForm.quantity),
+          },
+        ],
+      });
+      setTransfers((current) => [created, ...current]);
+      setMessage("Đã tạo yêu cầu chuyển kho.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateTransferStatus(id, status) {
+    if (!can("workflow.approve")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateTransferStatus(id, { status });
+      setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setMessage("Đã cập nhật transfer.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitImportReceipt() {
+    if (!can("inventory.inbound.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createImportReceipt({
+        warehouseId: Number(importForm.warehouseId),
+        supplierId: Number(importForm.supplierId),
+        note: importForm.note,
+        items: [{
+          productId: Number(importForm.productId),
+          quantity: Number(importForm.quantity),
+          importPrice: Number(importForm.importPrice),
+        }],
+      });
+      setImportReceipts((current) => [created, ...current]);
+      setMessage("Đã tạo phiếu nhập kho.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitStocktaking() {
+    if (!can("stocktake.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createStocktaking({
+        warehouseId: Number(stocktakingForm.warehouseId),
+        note: stocktakingForm.note,
+        items: [{
+          productId: Number(stocktakingForm.productId),
+          systemQuantity: Number(stocktakingForm.systemQuantity),
+          actualQuantity: Number(stocktakingForm.actualQuantity),
+        }],
+      });
+      setStocktakings((current) => [created, ...current]);
+      setMessage("?? t?o ??t ki?m k?.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitFaultyProduct() {
+    if (!can("repair.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createFaultyProduct({
+        warehouseId: Number(faultyForm.warehouseId),
+        productId: Number(faultyForm.productId),
+        quantity: Number(faultyForm.quantity),
+        reason: faultyForm.reason,
+      });
+      setFaultyProducts((current) => [created, ...current]);
+      setMessage("Da tao phieu loi.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitPosSale() {
+    if (!can("pos.sale.create")) return;
+    if (!posCart.length) {
+      setError("Vui lòng chọn sản phẩm vào giỏ POS.");
+      return;
+    }
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createPosSale({
+        branchId: Number(posSaleForm.branchId),
+        shiftId: Number(posSaleForm.shiftId),
+        paymentMethod: posSaleForm.paymentMethod,
+        note: posSaleForm.note,
+        items: posCart.map((item) => ({
+          productId: Number(item.productId),
+          quantity: Number(item.quantity),
+          price: Number(item.price),
+        })),
+      });
+      setPosOrders((current) => [created, ...current]);
+      setPosCart([]);
+      setMessage("Đã thanh toán POS và gửi yêu cầu lấy hàng đến warehouse.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateOnlineOrderStatus(id, status) {
+    if (!can("customer.read") && !can("workflow.approve")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateOnlineOrderStatus(id, { status });
+      setOnlineOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setMessage("Đã cập nhật đơn online.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function requestWarehouseForOnlineOrder(id) {
+    await updateOnlineOrderStatus(id, "PREPARING");
+  }
+
+  async function completePickRequest(type, id) {
+    if (!can("inventory.outbound.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await workbenchApi.completeWarehousePickRequest(type, id);
+      setPickRequests((current) => current.filter((item) => !(item.type === type && item.id === id)));
+      setMessage("Đã hoàn tất lấy hàng và cập nhật tồn kho.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitCandidate() {
+    if (!can("hr.recruitment.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await hrApi.createCandidate(candidateForm);
+      setCandidates((current) => [created, ...current]);
+      setCandidateForm({ fullName: "", email: "", phone: "", position: "", notes: "" });
+      setMessage("Đã thêm ứng viên.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function createShift() {
+    if (!can("pos.sale.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.openShift({
+        branchId: Number(shiftForm.branchId),
+        name: shiftForm.name,
+      });
+      setShifts((current) => [created, ...current]);
+      setMessage("Đã mở ca làm việc.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function closeShift(id) {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const closed = await workbenchApi.closeShift(id);
+      setShifts((current) => current.map((item) => (item.id === closed.id ? closed : item)));
+      setMessage("Đã đóng ca làm việc.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateFaultyStatus(id, status) {
+    if (!can("repair.update")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateFaultyStatus(id, { status });
+      setFaultyProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setMessage("Đã cập nhật trạng thái phiếu lỗi.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveBranchAssignment() {
+    if (!can("user.update") || !branchAssignment.userId) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updatedUser = await permissionsApi.replaceUserBranches(branchAssignment.userId, branchAssignment.branchIds);
+      setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
+      setMessage("Đã cập nhật chi nhánh làm việc cho nhân viên.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderSection() {
+    if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
+      return <div className={styles.emptyBox}>Đang tải workbench...</div>;
+    }
+
+    if (activeId === "overview" || activeId === "reports") {
+      return (
+        <section className={styles.stack}>
+          {activeId === "recruitment" && can("hr.recruitment.create") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Thêm ứng viên</h2><p>Ghi nhận ứng viên mới cho pipeline tuyển dụng.</p></div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Họ tên
+                  <input value={candidateForm.fullName} onChange={(event) => setCandidateForm((current) => ({ ...current, fullName: event.target.value }))} />
+                </label>
+                <label>
+                  Email
+                  <input value={candidateForm.email} onChange={(event) => setCandidateForm((current) => ({ ...current, email: event.target.value }))} />
+                </label>
+                <label>
+                  Điện thoại
+                  <input value={candidateForm.phone} onChange={(event) => setCandidateForm((current) => ({ ...current, phone: event.target.value }))} />
+                </label>
+                <label>
+                  Vị trí
+                  <input value={candidateForm.position} onChange={(event) => setCandidateForm((current) => ({ ...current, position: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={candidateForm.notes} onChange={(event) => setCandidateForm((current) => ({ ...current, notes: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitCandidate} disabled={loading}>Thêm ứng viên</button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Tổng quan</h2>
+                <p>{overview?.scope === "global" ? "Phạm vi toàn hệ thống" : "Phạm vi theo chi nhánh được gắn"}</p>
+              </div>
+            </div>
+            {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan.</div>}
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "inventory") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Tồn kho</h2>
+                <p>Danh sách tồn kho theo kho và chi nhánh được phép truy cập.</p>
+              </div>
+            </div>
+            <Table
+              rows={inventory}
+              columns={[
+                { key: "product", label: "Sản phẩm", render: (row) => `${row.product.name} (${row.product.sku})` },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse.branch.name} / ${row.warehouse.name}` },
+                { key: "availableQuantity", label: "Khả dụng" },
+                { key: "faultyQuantity", label: "Lỗi" },
+                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt) },
+              ]}
+              emptyText="Chưa có tồn kho trong phạm vi này."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "transfers" || activeId === "outbound") {
+      return (
+        <section className={styles.stack}>
+          {can("inventory.outbound.create") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Yêu cầu lấy hàng</h2>
+                  <p>Đơn POS và đơn online đang chờ warehouse lấy hàng, trừ tồn và bàn giao.</p>
+                </div>
+              </div>
+              <div className={styles.listCards}>
+                {pickRequests.map((item) => (
+                  <article key={`${item.type}-${item.id}`} className={styles.ticketCard}>
+                    <div className={styles.ticketTop}>
+                      <strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong>
+                      <span>{item.status}</span>
+                    </div>
+                    <p>{item.type === "online" ? item.shippingAddress : item.note || "Đơn tại quầy đã thanh toán."}</p>
+                    <div className={styles.ticketMeta}>
+                      <span>{item.branch?.name}</span>
+                      <span>{item.items?.length || 0} mặt hàng</span>
+                      <span>{money(item.totalAmount)}</span>
+                    </div>
+                    <div className={styles.ticketActions}>
+                      <button type="button" onClick={() => completePickRequest(item.type, item.id)} disabled={loading}>
+                        Hoàn tất lấy hàng
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {!pickRequests.length && <div className={styles.emptyBox}>Chưa có yêu cầu lấy hàng.</div>}
+              </div>
+            </section>
+          ) : null}
+          {can("inventory.outbound.create") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo yêu cầu chuyển kho</h2>
+                  <p>Warehouse staff và operations manager có thể tạo transfer mới.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Kho đi
+                  <select value={transferForm.fromWarehouseId} onChange={(event) => setTransferForm((current) => ({ ...current, fromWarehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>
+                        {warehouse.branch.name} / {warehouse.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Kho đến
+                  <select value={transferForm.toWarehouseId} onChange={(event) => setTransferForm((current) => ({ ...current, toWarehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>
+                        {warehouse.branch.name} / {warehouse.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sản phẩm
+                  <select value={transferForm.productId} onChange={(event) => setTransferForm((current) => ({ ...current, productId: event.target.value }))}>
+                    {currentInventoryProducts.map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} ({product.sku})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Số lượng
+                  <input type="number" min="1" value={transferForm.quantity} onChange={(event) => setTransferForm((current) => ({ ...current, quantity: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={transferForm.note} onChange={(event) => setTransferForm((current) => ({ ...current, note: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitTransfer} disabled={loading}>
+                    Tạo transfer
+                  </button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Danh sách transfer</h2>
+                <p>Theo dõi chuyển kho trong phạm vi được truy cập.</p>
+              </div>
+            </div>
+            <Table
+              rows={transfers}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
+                { key: "status", label: "Trạng thái" },
+                { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+                {
+                  key: "actions",
+                  label: "Thao tác",
+                  render: (row) => can("workflow.approve") && row.status === "PENDING" ? (
+                    <div className={styles.inlineActions}>
+                      <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
+                      <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
+                    </div>
+                  ) : can("workflow.approve") && row.status === "APPROVED" ? (
+                    <div className={styles.inlineActions}>
+                      <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
+                    </div>
+                  ) : "-",
+                },
+              ]}
+              emptyText="Chưa có transfer."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "stocktakings" || activeId === "stocktake") {
+      return (
+        <section className={styles.stack}>
+          {can("stocktake.create") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo đợt kiểm kê</h2>
+                  <p>Ghi nhận số lượng thực tế và chênh lệch với tồn hệ thống.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Kho
+                  <select value={stocktakingForm.warehouseId} onChange={(event) => setStocktakingForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sản phẩm
+                  <select value={stocktakingForm.productId} onChange={(event) => setStocktakingForm((current) => ({ ...current, productId: event.target.value }))}>
+                    {currentInventoryProducts.map((product) => (
+                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Tồn hệ thống
+                  <input type="number" min="0" value={stocktakingForm.systemQuantity} onChange={(event) => setStocktakingForm((current) => ({ ...current, systemQuantity: event.target.value }))} />
+                </label>
+                <label>
+                  Tồn thực tế
+                  <input type="number" min="0" value={stocktakingForm.actualQuantity} onChange={(event) => setStocktakingForm((current) => ({ ...current, actualQuantity: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={stocktakingForm.note} onChange={(event) => setStocktakingForm((current) => ({ ...current, note: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitStocktaking} disabled={loading}>Tạo kiểm kê</button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Kiểm kê</h2>
+                <p>Danh sách đợt kiểm kê và trạng thái xác nhận.</p>
+              </div>
+            </div>
+            <Table
+              rows={stocktakings}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse.branch.name} / ${row.warehouse.name}` },
+                { key: "status", label: "Trạng thái" },
+                { key: "items", label: "Sai lech", render: (row) => row.items.filter((item) => item.actualQuantity !== item.systemQuantity).length },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "faulty" || activeId === "tickets" || activeId === "repairs") {
+      return (
+        <section className={styles.stack}>
+          {can("repair.create") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo phiếu lỗi</h2>
+                  <p>Ghi nhận hàng lỗi từ kho, bảo hành hoặc hỗ trợ khách hàng.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Kho
+                  <select value={faultyForm.warehouseId} onChange={(event) => setFaultyForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sản phẩm
+                  <select value={faultyForm.productId} onChange={(event) => setFaultyForm((current) => ({ ...current, productId: event.target.value }))}>
+                    {currentInventoryProducts.map((product) => (
+                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Số lượng
+                  <input type="number" min="1" value={faultyForm.quantity} onChange={(event) => setFaultyForm((current) => ({ ...current, quantity: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Lý do
+                  <textarea value={faultyForm.reason} onChange={(event) => setFaultyForm((current) => ({ ...current, reason: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitFaultyProduct} disabled={loading}>Tạo phiếu lỗi</button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Phiếu lỗi / sửa chữa</h2>
+                <p>Service staff có thể theo dõi, tech staff có thể đổi trạng thái.</p>
+              </div>
+            </div>
+            <div className={styles.listCards}>
+              {faultyProducts.map((item) => (
+                <article key={item.id} className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>{item.product.name}</strong>
+                    <span>{item.status}</span>
+                  </div>
+                  <p>{item.reason}</p>
+                  <div className={styles.ticketMeta}>
+                    <span>{item.warehouse.branch.name}</span>
+                    <span>SL: {item.quantity}</span>
+                    <span>{dateTime(item.createdAt)}</span>
+                  </div>
+                  {can("repair.update") ? (
+                    <div className={styles.ticketActions}>
+                      {["REPAIRING", "WARRANTY", "RESOLVED"].map((status) => (
+                        <button key={status} type="button" onClick={() => updateFaultyStatus(item.id, status)} disabled={loading || item.status === status}>
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+              {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có phiếu lỗi.</div>}
+            </div>
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "shifts" || activeId === "shift") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Mở ca mới</h2>
+                <p>Mở ca làm việc cho POS tại chi nhánh được gắn.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Chi nhánh
+                <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Tên ca
+                <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={createShift} disabled={loading}>
+                  Mã ca
+                </button>
+              </div>
+            </div>
+          </section>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Danh sách ca</h2>
+                <p>Các ca đang mở và đã đóng trong phạm vi của bạn.</p>
+              </div>
+            </div>
+            <div className={styles.listCards}>
+              {shifts.map((item) => (
+                <article key={item.id} className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>{item.name}</strong>
+                    <span>{item.status}</span>
+                  </div>
+                  <p>{item.branch.name}</p>
+                  <div className={styles.ticketMeta}>
+                    <span>Mo: {dateTime(item.startTime)}</span>
+                    <span>Doanh thu: {money(item.totalRevenue)}</span>
+                  </div>
+                  {item.status === "OPEN" ? (
+                    <div className={styles.ticketActions}>
+                      <button type="button" onClick={() => closeShift(item.id)} disabled={loading}>
+                        Đóng ca
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+              {!shifts.length && <div className={styles.emptyBox}>Chưa có ca làm việc.</div>}
+            </div>
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "posOrders" || activeId === "orders") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>POS orders</h2>
+                <p>Danh sách đơn hàng tại quầy và thanh toán.</p>
+              </div>
+            </div>
+            <Table
+              rows={posOrders}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "branch", label: "Chi nhánh", render: (row) => row.branch.name },
+                { key: "staff", label: "Nhân viên", render: (row) => row.staff.fullName },
+                { key: "status", label: "Trạng thái" },
+                { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "onlineOrders") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Đơn online</h2>
+                <p>Service tiếp nhận đơn web và gửi yêu cầu warehouse lấy hàng khi cần xử lý.</p>
+              </div>
+            </div>
+            <Table
+              rows={onlineOrders}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "customer", label: "Khách hàng", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
+                { key: "branch", label: "Chi nhánh", render: (row) => row.branch?.name || "-" },
+                { key: "status", label: "Trạng thái" },
+                { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                {
+                  key: "actions",
+                  label: "Thao tác",
+                  render: (row) => (
+                    <div className={styles.inlineActions}>
+                      {["PENDING_CONFIRMATION", "CONFIRMED"].includes(row.status) ? (
+                        <button type="button" onClick={() => requestWarehouseForOnlineOrder(row.id)} disabled={loading}>
+                          Yêu cầu kho lấy hàng
+                        </button>
+                      ) : "-"}
+                    </div>
+                  ),
+                },
+              ]}
+              emptyText="Chưa có đơn online."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "team" || activeId === "staff" || activeId === "employees" || activeId === "users") {
+      return (
+        <section className={styles.stack}>
+          {can("user.update") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Phân công chi nhánh</h2>
+                  <p>HR quyết định nhân viên staff được làm việc tại một hoặc nhiều chi nhánh.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label className={styles.fullSpan}>
+                  Nhân viên staff
+                  <select value={branchAssignment.userId} onChange={(event) => selectBranchAssignmentUser(event.target.value)}>
+                    <option value="">Chọn nhân viên</option>
+                    {branchAssignableUsers.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.fullName} - {item.role?.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className={styles.fullSpan}>
+                  <div className={styles.checkboxGrid}>
+                    {branches.map((branch) => (
+                      <label key={branch.id} className={styles.checkboxItem}>
+                        <input
+                          type="checkbox"
+                          checked={branchAssignment.branchIds.includes(Number(branch.id))}
+                          onChange={() => toggleBranchAssignment(branch.id)}
+                          disabled={!branchAssignment.userId}
+                        />
+                        <span>
+                          <strong>{branch.name}</strong>
+                          <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || branch.status || "Chi nhánh"}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={saveBranchAssignment} disabled={loading || !branchAssignment.userId}>
+                    Lưu phân công
+                  </button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Nhân sự hệ thống</h2>
+                <p>{can("user.read") ? "Danh sách user backoffice." : "Nhân sự trong phạm vi chi nhánh."}</p>
+              </div>
+            </div>
+            <Table
+              rows={users}
+              columns={[
+                { key: "fullName", label: "Họ tên" },
+                { key: "email", label: "Email" },
+                { key: "role", label: "Role", render: (row) => row.role?.name || "-" },
+                { key: "branches", label: "Chi nhánh", render: (row) => row.branches?.map((branch) => branch.name).join(", ") || "-" },
+                { key: "status", label: "Trạng thái" },
+              ]}
+              emptyText="Chưa có danh sách nhân sự."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "roles") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Role catalog</h2>
+                <p>Danh sách role chuẩn và số permission đang gắn.</p>
+              </div>
+            </div>
+            <Table
+              rows={roles}
+              columns={[
+                { key: "name", label: "Role" },
+                { key: "roleGroupLabel", label: "Nhom" },
+                { key: "permissions", label: "Permission", render: (row) => row.permissions?.length || 0 },
+              ]}
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "branches" || activeId === "branch") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Chi nhánh</h2>
+                <p>Danh sách chi nhánh và kho gắn kèm.</p>
+              </div>
+            </div>
+            <Table
+              rows={branches}
+              columns={[
+                { key: "name", label: "Ten chi nhanh" },
+                { key: "location", label: "Khu vuc", render: (row) => [row.city, row.district].filter(Boolean).join(" / ") || "-" },
+                { key: "manager", label: "Quản lý", render: (row) => row.manager?.fullName || "-" },
+                { key: "warehouses", label: "Kho", render: (row) => row.warehouses.map((warehouse) => warehouse.name).join(", ") || "-" },
+              ]}
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "audit" || activeId === "logs") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Audit moi nhat</h2>
+                <p>Theo dõi các thay đổi quan trọng toàn hệ thống.</p>
+              </div>
+            </div>
+            <div className={styles.listCards}>
+              {auditLogs.map((item) => (
+                <article key={item.id} className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>{item.module}</strong>
+                    <span>{item.action}</span>
+                  </div>
+                  <p>{item.description || "Audit event"}</p>
+                  <div className={styles.ticketMeta}>
+                    <span>{item.user?.email || "-"}</span>
+                    <span>{dateTime(item.createdAt)}</span>
+                  </div>
+                </article>
+              ))}
+              {!auditLogs.length && <div className={styles.emptyBox}>Chưa có audit log.</div>}
+            </div>
+          </section>
+        </section>
+      );
+    }
+
+    if (["attendance", "payroll", "recruitment"].includes(activeId)) {
+      const hrTitles = {
+        attendance: "Chấm công",
+        payroll: "Bảng lương",
+        recruitment: "Tuyển dụng"
+      };
+
+      const columnsMap = {
+        attendance: [
+          { key: "id", label: "Mã" },
+          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
+          { key: "date", label: "Ngày", render: (row) => dateTime(row.date) },
+          { key: "checkIn", label: "Check-in", render: (row) => dateTime(row.checkIn) },
+          { key: "status", label: "Trạng thái" }
+        ],
+        payroll: [
+          { key: "id", label: "Mã" },
+          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
+          { key: "period", label: "Kỳ lương", render: (row) => `${row.month}/${row.year}` },
+          { key: "netSalary", label: "Thực lãnh", render: (row) => money(row.netSalary) },
+          { key: "status", label: "Trạng thái" }
+        ],
+        recruitment: [
+          { key: "id", label: "Mã" },
+          { key: "fullName", label: "Họ Tên" },
+          { key: "position", label: "Vị trí" },
+          { key: "status", label: "Trạng thái" }
+        ]
+      };
+
+      const rowsMap = {
+        attendance: attendances,
+        payroll: payrolls,
+        recruitment: candidates
+      };
+
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div><h2>{hrTitles[activeId]}</h2><p>Chức năng quản lý {hrTitles[activeId].toLowerCase()} cho khối Nhân sự.</p></div>
+            </div>
+            <Table 
+              columns={columnsMap[activeId]} 
+              rows={rowsMap[activeId]} 
+              emptyText={`Chưa có dữ liệu cho ${hrTitles[activeId].toLowerCase()}.`} 
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
+      const bdoTitles = {
+        partners: "Đối tác",
+        campaigns: "Chiến dịch Marketing",
+        leads: "Khách hàng tiềm năng",
+        contracts: "Hợp đồng",
+        performance: "Hiệu suất & KPI"
+      };
+
+      const columnsMap = {
+        partners: [
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên đối tác" },
+          { key: "type", label: "Loại" },
+          { key: "status", label: "Trạng thái" }
+        ],
+        campaigns: [
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên chiến dịch" },
+          { key: "partner", label: "Đối tác", render: (row) => row.partner?.name || "-" },
+          { key: "status", label: "Trạng thái" }
+        ],
+        leads: [
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên Khách Hàng" },
+          { key: "phone", label: "Số ĐT" },
+          { key: "status", label: "Trạng thái" }
+        ],
+        contracts: [
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "title", label: "Hợp đồng" },
+          { key: "partner", label: "Đối tác", render: (row) => row.partner?.name || "-" },
+          { key: "value", label: "Giá trị", render: (row) => money(row.value) },
+          { key: "status", label: "Trạng thái" }
+        ]
+      };
+
+      const rowsMap = {
+        partners,
+        campaigns,
+        leads,
+        contracts
+      };
+
+      if (activeId === "performance") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Hiệu suất & KPI</h2><p>Báo cáo tổng quan về hiệu suất chiến dịch.</p></div>
+              </div>
+              <div className={styles.metricGrid}>
+              {bdoSummary ? (
+                <>
+                  <article className={styles.metricCard}><span>Khách hàng</span><strong>{bdoSummary.customers}</strong></article>
+                  <article className={styles.metricCard}><span>Lead cần chăm sóc</span><strong>{bdoSummary.leads}</strong></article>
+                  <article className={styles.metricCard}><span>Doanh thu online</span><strong>{money(bdoSummary.revenue)}</strong></article>
+                  <article className={styles.metricCard}><span>Đơn hủy</span><strong>{bdoSummary.cancelled}</strong></article>
+                </>
+              ) : <p>Đang tải dữ liệu...</p>}
+              </div>
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Đơn hàng gần đây</h2></div>
+              </div>
+              <Table 
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "amount", label: "Giá trị", render: (row) => money(row.totalAmount) },
+                  { key: "status", label: "Trạng thái" },
+                ]}
+                rows={bdoSummary?.latestOrders || []}
+                emptyText="Chưa có dữ liệu."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div><h2>{bdoTitles[activeId]}</h2><p>Chức năng quản lý {bdoTitles[activeId].toLowerCase()} cho khối Phát triển Kinh doanh.</p></div>
+            </div>
+            <Table 
+              columns={columnsMap[activeId]} 
+              rows={rowsMap[activeId]} 
+              emptyText={`Chưa có dữ liệu cho ${bdoTitles[activeId].toLowerCase()}.`} 
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (["warranty", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
+      const techTitles = {
+        warranty: "Yêu cầu bảo hành",
+        appointments: "Lịch hẹn khách hàng",
+        handover: "Bàn giao thiết bị",
+        diagnostics: "Kết quả chẩn đoán",
+        parts: "Quản lý linh kiện",
+        quality: "Kiểm định chất lượng",
+        settings: "Thiết lập kỹ thuật",
+      };
+
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div><h2>{techTitles[activeId]}</h2><p>Chức năng hỗ trợ kỹ thuật và dịch vụ khách hàng.</p></div>
+            </div>
+            <div className={styles.listCards}>
+              {faultyProducts.map((item) => (
+                <article key={item.id} className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>{item.product.name}</strong>
+                    <span>{item.status}</span>
+                  </div>
+                  <p>{item.reason}</p>
+                  <div className={styles.ticketMeta}>
+                    <span>{item.warehouse.branch.name}</span>
+                    <span>SL: {item.quantity}</span>
+                    <span>{dateTime(item.createdAt)}</span>
+                  </div>
+                  {can("repair.update") ? (
+                    <div className={styles.ticketActions}>
+                      {["REPAIRING", "WARRANTY", "DISPOSAL", "RESOLVED"].map((status) => (
+                        <button key={status} type="button" onClick={() => updateFaultyStatus(item.id, status)} disabled={loading || item.status === status}>
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+              {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có hồ sơ kỹ thuật.</div>}
+            </div>
+          </section>
+        </section>
+      );
+    }
+
+    if (["sales", "checkout", "customers"].includes(activeId)) {
+      const posTitles = {
+        sales: "Phần mềm bán hàng (POS)",
+        checkout: "Thanh toán tại quầy",
+        customers: "Thông tin khách hàng"
+      };
+
+      if (activeId === "customers") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>{posTitles[activeId]}</h2>
+                  <p>Danh sách khách hàng và lịch sử đơn gần nhất.</p>
+                </div>
+              </div>
+              <Table
+                rows={customers}
+                columns={[
+                  { key: "fullName", label: "Khách hàng" },
+                  { key: "email", label: "Email" },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "orders", label: "Đơn gần nhất", render: (row) => `${row.orders?.length || 0} ??n` },
+                ]}
+                emptyText="Chưa có khách hàng."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      return (
+        <section className={styles.posWorkbench}>
+          <section className={styles.posLayout}>
+            <div className={styles.posCatalog}>
+              <div className={styles.posToolbar}>
+                <div className={styles.posSearchBox}>
+                  <Search size={21} strokeWidth={2} />
+                  <input
+                    value={posSearch}
+                    onChange={(event) => setPosSearch(event.target.value)}
+                    placeholder="Tìm sản phẩm theo tên hoặc SKU (Gõ / hoặc Ctrl+K để nhanh)"
+                  />
+                </div>
+                <div className={styles.posCategoryTabs}>
+                  <button
+                    type="button"
+                    className={posCategory === "all" ? styles.posCategoryActive : ""}
+                    onClick={() => setPosCategory("all")}
+                  >
+                    Tất cả ({inventory.length})
+                  </button>
+                  {posCategories.map((category) => (
+                    <button
+                      key={category.name}
+                      type="button"
+                      className={posCategory === category.name ? styles.posCategoryActive : ""}
+                      onClick={() => setPosCategory(category.name)}
+                    >
+                      {category.name} ({category.count})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.productGrid}>
+                {filteredPosInventory.map((row) => {
+                  const product = row.product;
+                  const imageSrc = product.thumbnail || product.imageUrl || product.primaryImageUrl || product.images?.[0]?.url;
+                  const isOutOfStock = Number(row.availableQuantity || 0) <= 0;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      className={styles.productTile}
+                      onClick={() => !isOutOfStock && addProductToCart(product)}
+                      disabled={isOutOfStock}
+                    >
+                      <span className={styles.productMedia}>
+                        {imageSrc ? <img src={imageSrc} alt={product.name} /> : <span className={styles.productImageFallback}>{product.name}</span>}
+                        {isOutOfStock ? <em>HẾT HÀNG</em> : null}
+                      </span>
+                      <span className={styles.productSku}>{product.sku}</span>
+                      <strong>{product.name}</strong>
+                      <span className={styles.productFooter}>
+                        <b>{money(product.pricePos || product.priceOnline)} d</b>
+                        <small>TỒN: {row.availableQuantity}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+                {!filteredPosInventory.length && <div className={styles.emptyBox}>Không có sản phẩm phù hợp trong tồn kho chi nhánh.</div>}
+              </div>
+            </div>
+
+            <aside className={styles.posCartPanel}>
+              <div className={styles.posCartHeader}>
+                <span>{posCart.length}</span>
+                <h2>GIỎ HÀNG THANH TOÁN</h2>
+              </div>
+              <div className={styles.cartList}>
+                {posCart.map((item) => (
+                  <div key={item.productId} className={styles.cartLine}>
+                    <div>
+                      <strong>{item.name}</strong>
+                      <span>{item.sku}</span>
+                      <small>{money(item.price)} d</small>
+                    </div>
+                    <input type="number" min="0" value={item.quantity} onChange={(event) => updateCartQuantity(item.productId, event.target.value)} />
+                  </div>
+                ))}
+                {!posCart.length && (
+                  <div className={styles.posEmptyCart}>
+                    <ReceiptText size={28} strokeWidth={1.8} />
+                    <p>Giỏ hàng trống. Click vào sản phẩm trưng bày bên trái để thanh toán nhanh tại quầy.</p>
+                  </div>
+                )}
+              </div>
+              <div className={styles.checkoutBox}>
+                <div className={styles.paymentMethodGroup}>
+                  <span>HÌNH THỨC KHÁCH CHỌN</span>
+                  <div>
+                    {[
+                      ["CASH", "Tiền mặt"],
+                      ["CARD", "Cà thẻ"],
+                      ["BANK_TRANSFER", "MOMO / CK"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={posSaleForm.paymentMethod === value ? styles.paymentMethodActive : ""}
+                        onClick={() => setPosSaleForm((current) => ({ ...current, paymentMethod: value }))}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className={styles.cashRow}>
+                  <label>
+                    TIỀN KHÁCH ĐƯA
+                    <input
+                      type="number"
+                      min="0"
+                      value={cashReceived}
+                      onChange={(event) => setCashReceived(event.target.value)}
+                      placeholder="Nhập số tiền..."
+                    />
+                  </label>
+                  <div>
+                    <span>TIỀN THỐI KHÁCH</span>
+                    <strong>{money(cashChange)} d</strong>
+                  </div>
+                </div>
+                <textarea
+                  value={posSaleForm.note}
+                  onChange={(event) => setPosSaleForm((current) => ({ ...current, note: event.target.value }))}
+                  placeholder="Ghi chú hóa đơn (vd: Khách muốn đổi vỏ hộp)..."
+                />
+                <div className={styles.checkoutSummary}>
+                  <span>Tạm tính hàng:</span>
+                  <strong>{money(posCartTotal)} d</strong>
+                  <span>Tổng phải thanh toán:</span>
+                  <b>{money(posCartTotal)} d</b>
+                </div>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitPosSale} disabled={loading || !posSaleForm.shiftId || !posCart.length}>XÁC NHẬN & THU TIỀN TẠI QUẦY</button>
+                </div>
+              </div>
+            </aside>
+          </section>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div><h2>Đơn POS gần đây</h2><p>Theo dõi thanh toán tại quầy.</p></div>
+            </div>
+            <Table
+              rows={posOrders}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "branch", label: "Chi nhánh", render: (row) => row.branch.name },
+                { key: "status", label: "Trạng thái" },
+                { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+              emptyText="Chưa có đơn POS."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (["products", "catalog", "media", "sections"].includes(activeId)) {
+      const sectionMap = {
+        products: "products",
+        catalog: "categories",
+        media: "media",
+        sections: "sections",
+      };
+
+      return (
+        <section className={styles.cmsEmbed}>
+          <OverviewPage embedded initialSection={sectionMap[activeId]} />
+        </section>
+      );
+    }
+
+    if (["inbound", "approvals"].includes(activeId)) {
+      const otherTitles = {
+        inbound: "Phiếu nhập kho",
+        approvals: "Phê duyệt yêu cầu"
+      };
+
+      if (activeId === "inbound") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Tạo phiếu nhập kho</h2><p>Nhập hàng từ nhà cung cấp vào kho chi nhánh.</p></div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Kho nhập
+                  <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Nhà cung cấp
+                  <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
+                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Sản phẩm
+                  <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+                    {currentInventoryProducts.map((product) => (
+                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Số lượng
+                  <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+                </label>
+                <label>
+                  Giá nhập
+                  <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitImportReceipt} disabled={loading}>Tạo phiếu nhập</button>
+                </div>
+              </div>
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Lịch sử nhập kho</h2><p>Các phiếu nhập trong phạm vi của bạn.</p></div>
+              </div>
+              <Table
+                rows={importReceipts}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse.branch.name} / ${row.warehouse.name}` },
+                  { key: "supplier", label: "NCC", render: (row) => row.supplier.name },
+                  { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+                  { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+                ]}
+                emptyText="Chưa có phiếu nhập."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      if (activeId === "approvals") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>{otherTitles[activeId]}</h2><p>Duyệt, từ chối hoặc hoàn tất transfer giữa các kho.</p></div>
+              </div>
+              <Table
+                rows={transfers}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <div className={styles.inlineActions}>
+                        {row.status === "PENDING" ? (
+                          <>
+                            <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
+                            <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
+                          </>
+                        ) : null}
+                        {row.status === "APPROVED" ? (
+                          <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Hoàn tất</button>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có yêu cầu phê duyệt."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div><h2>{otherTitles[activeId]}</h2><p>Chức năng hệ thống.</p></div>
+            </div>
+            <Table columns={[{ key: "id", label: "Mã" }, { key: "desc", label: "Mô tả" }, { key: "status", label: "Trạng thái" }]} rows={[]} emptyText={`Chưa có dữ liệu: ${otherTitles[activeId]}.`} />
+          </section>
+        </section>
+      );
+    }
+
+    return <div className={styles.emptyBox}>Section chưa hỗ trợ.</div>;
+  }
+
+  return (
+    <Shell
+      user={user}
+      pageTitle={items.find((item) => item.id === activeId)?.label || "Workbench"}
+      items={items}
+      activeId={activeId}
+      onSelect={setActiveId}
+      onLogout={logout}
+      renderContent={() => (
+        <section className={styles.page}>
+          {message ? <div className={styles.successBox}>{message}</div> : null}
+          {error ? <div className={styles.errorBox}>{error}</div> : null}
+          {renderSection()}
+        </section>
+      )}
+    />
+  );
+}

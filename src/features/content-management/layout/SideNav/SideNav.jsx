@@ -4,12 +4,14 @@ import styles from "./SideNav.module.css";
 
 function getInitials(user) {
   const source = user?.fullName || user?.email || "PM";
-  return source
-    .split(/[.@\s_-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "PM";
+  return (
+    source
+      .split(/[.@\s_-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "PM"
+  );
 }
 
 export default function SideNav({ activeLabel = "overview", onSelect = () => {}, onLogout, user }) {
@@ -48,8 +50,8 @@ export default function SideNav({ activeLabel = "overview", onSelect = () => {},
       </div>
 
       <div className={styles.scopeBox}>
-        <span className={styles.scopeLabel}>Pham vi duoc phep sua</span>
-        <p>San pham, danh muc, banner, video va noi dung section da duoc dev dinh nghia san.</p>
+        <span className={styles.scopeLabel}>Phạm vi được phép sửa</span>
+        <p>Sản phẩm, danh mục, banner, video và nội dung section đã được dev định nghĩa sẵn.</p>
       </div>
 
       <div className={styles.userSection}>
@@ -61,7 +63,7 @@ export default function SideNav({ activeLabel = "overview", onSelect = () => {},
           </div>
         </div>
         <button type="button" className={styles.logoutButton} onClick={onLogout}>
-          Dang xuat
+          Đăng xuất
         </button>
       </div>
     </nav>

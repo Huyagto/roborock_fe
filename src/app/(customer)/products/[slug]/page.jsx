@@ -13,8 +13,6 @@ const COLLECTIONS = {
     breadcrumbLabel: "Robot Hút Bụi",
     description:
       "Khám phá danh mục robot hút bụi Roborock, so sánh các dòng Saros, Qrevo và Q Series.",
-    heroImage:
-      "https://api.builder.io/api/v1/image/assets/TEMP/a16e5dbf5526a7109ca8dafc6324661057503743?width=3840",
     heroAlt: "Robot hút bụi Roborock trong không gian gia đình",
   },
   "may-hut-bui-lau-nha": {
@@ -23,8 +21,6 @@ const COLLECTIONS = {
     breadcrumbLabel: "Máy Hút Bụi Lau Nhà",
     description:
       "Khám phá máy hút bụi lau nhà Roborock cho nhu cầu làm sạch linh hoạt, mạnh mẽ và gọn nhẹ.",
-    heroImage:
-      "https://api.builder.io/api/v1/image/assets/TEMP/72922842bfaffa0d580b8b6e2e3b27fa8a496876?width=3840",
     heroAlt: "Máy hút bụi lau nhà Roborock trong không gian sống hiện đại",
   },
 };

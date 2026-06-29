@@ -1,21 +1,18 @@
-export { getDashboardPathForRole } from "@/shared/config/roleDashboard";
+export { getDashboardPathForRole, getDashboardPathForUser } from "@/shared/config/roleDashboard";
 
 export const ADMIN_ROLE_KEYS = {
-  ADMIN: "system-admin",
   SYSTEM_ADMIN: "system-admin",
   BOD: "bdo",
-  BDO: "bdo",
   HR_MANAGER: "hr",
   PRODUCT_MANAGER: "product-manager",
+  OPERATIONS_MANAGER: "operations",
+  STORE_SUPERVISOR: "supervisor",
 };
 
 export const STAFF_ROLE_KEYS = {
   POS_STAFF: "pos-staff",
-  SALES_STAFF: "pos-staff",
   CUSTOMER_SERVICE_STAFF: "service-staff",
-  SERVICE_STAFF: "service-staff",
   TECHNICAL_STAFF: "tech-staff",
-  TECH_STAFF: "tech-staff",
   WAREHOUSE_STAFF: "warehouse-staff",
 };
 

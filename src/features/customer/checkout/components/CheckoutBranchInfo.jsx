@@ -12,6 +12,8 @@ function StoreIcon() {
 }
 
 export default function CheckoutBranchInfo({ branch, onEdit }) {
+  const hasBranch = branch?.name || branch?.address;
+
   return (
     <div className={styles.infoCard}>
       <div className={styles.infoCardHeader}>
@@ -25,10 +27,10 @@ export default function CheckoutBranchInfo({ branch, onEdit }) {
           <StoreIcon />
         </div>
         <div className={styles.branchDetails}>
-          <p className={styles.branchName}>{branch.name}</p>
+          <p className={styles.branchName}>{hasBranch ? branch.name : "Chưa có chi nhánh xử lý"}</p>
           <p className={styles.branchAddress}>
-            {branch.address}{" "}
-            {branch.availability && (
+            {hasBranch ? branch.address : "API chưa trả về chi nhánh cho đơn hàng này."}{" "}
+            {branch?.availability && (
               <span className={styles.branchAvailability}>({branch.availability})</span>
             )}
           </p>

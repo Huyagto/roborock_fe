@@ -14,35 +14,40 @@ function ArrowRightIcon() {
 }
 
 function formatVnd(value) {
-  return value.toLocaleString("vi-VN");
+  return Number(value || 0).toLocaleString("vi-VN");
 }
 
 export default function CheckoutOrderSummary({ items, totals, onConfirm }) {
   const { subtotal } = totals;
+  const hasItems = items.length > 0;
 
   return (
     <aside className={styles.orderSummary}>
       <h3 className={styles.summaryTitle}>Tóm tắt đơn hàng</h3>
 
       <div className={styles.summaryItems}>
-        {items.map((item) => (
-          <div key={item.id} className={styles.summaryItem}>
-            <div className={styles.summaryItemImage}>
-              <Image
-                src={item.image}
-                alt={item.name}
-                width={64}
-                height={64}
-                className={styles.summaryItemImg}
-              />
+        {hasItems ? (
+          items.map((item) => (
+            <div key={item.id} className={styles.summaryItem}>
+              <div className={styles.summaryItemImage}>
+                <Image
+                  src={item.image}
+                  alt={item.name}
+                  width={64}
+                  height={64}
+                  className={styles.summaryItemImg}
+                />
+              </div>
+              <div className={styles.summaryItemInfo}>
+                <p className={styles.summaryItemName}>{item.name}</p>
+                <p className={styles.summaryItemQty}>Số lượng: {String(item.qty).padStart(2, "0")}</p>
+                <p className={styles.summaryItemPrice}>{formatVnd(item.price)} VNĐ</p>
+              </div>
             </div>
-            <div className={styles.summaryItemInfo}>
-              <p className={styles.summaryItemName}>{item.name}</p>
-              <p className={styles.summaryItemQty}>Số lượng: {String(item.qty).padStart(2, "0")}</p>
-              <p className={styles.summaryItemPrice}>{formatVnd(item.price)} VNĐ</p>
-            </div>
-          </div>
-        ))}
+          ))
+        ) : (
+          <p className={styles.summaryItemName}>Chưa có sản phẩm trong đơn hàng.</p>
+        )}
       </div>
 
       <div className={styles.summaryPricing}>
@@ -70,7 +75,7 @@ export default function CheckoutOrderSummary({ items, totals, onConfirm }) {
         </div>
       </div>
 
-      <button className={styles.confirmBtn} onClick={onConfirm} type="button">
+      <button className={styles.confirmBtn} onClick={onConfirm} type="button" disabled={!hasItems}>
         <ArrowRightIcon />
         Xác nhận đơn hàng
       </button>

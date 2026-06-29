@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { getDashboardPathForRole } from "@/components/dashboard/roleAccess";
+import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
 import { useAuth } from "@/components/login/AuthContext";
 import { hasAnyPermission, hasPermission } from "@/shared/lib/access";
 import { contentManagementApi } from "../../api/contentManagementApi";
@@ -28,7 +28,7 @@ const PAGE_OPTIONS = [
   { value: "home", label: "Trang chu" },
   { value: "product", label: "Trang san pham" },
   { value: "introduce", label: "Trang gioi thieu" },
-  { value: "promotion", label: "Trang khuyen mai" },
+  { value: "promotion", label: "Trang khuyến mãi" },
   { value: "store", label: "Trang cua hang" },
 ];
 
@@ -40,20 +40,20 @@ const CUSTOMER_PREVIEW_OPTIONS = [
 ];
 
 const VIDEO_SECTION_OPTIONS = [
-  { value: "home.hero", label: "Hero trang chu" },
-  { value: "home.brand_video", label: "Video thuong hieu trang chu" },
+  { value: "home.hero", label: "Hero trang chá»§" },
+  { value: "home.brand_video", label: "Video thÆ°Æ¡ng hiá»‡u trang chá»§" },
   { value: "hero", label: "Hero chung" },
-  { value: "product-intro", label: "Gioi thieu san pham" },
-  { value: "brand-story", label: "Cau chuyen thuong hieu" },
+  { value: "product-intro", label: "Giá»›i thiá»‡u sáº£n pháº©m" },
+  { value: "brand-story", label: "CÃ¢u chuyá»‡n thÆ°Æ¡ng hiá»‡u" },
 ];
 
 const SECTION_OPTIONS = [
-  { value: "home.hero", page: "Trang chu", label: "Hero dau trang", note: "Tieu de, CTA va media hero." },
-  { value: "home.featured_products", page: "Trang chu", label: "San pham noi bat", note: "Text va CTA cho khu san pham noi bat." },
-  { value: "home.brand_video", page: "Trang chu", label: "Video thuong hieu", note: "Noi dung gioi thieu video thuong hieu." },
-  { value: "introduce.hero", page: "Gioi thieu", label: "Hero gioi thieu", note: "Noi dung mo dau trang gioi thieu." },
-  { value: "introduce.story", page: "Gioi thieu", label: "Cau chuyen thuong hieu", note: "Text va media cho story section." },
-  { value: "products.banner", page: "San pham", label: "Banner trang san pham", note: "Noi dung banner cho trang danh muc san pham." },
+  { value: "home.hero", page: "Trang chá»§", label: "Hero Ä‘áº§u trang", note: "TiÃªu Ä‘á», CTA vÃ  media hero." },
+  { value: "home.featured_products", page: "Trang chá»§", label: "Sáº£n pháº©m ná»•i báº­t", note: "Text vÃ  CTA cho khu sáº£n pháº©m ná»•i báº­t." },
+  { value: "home.brand_video", page: "Trang chá»§", label: "Video thÆ°Æ¡ng hiá»‡u", note: "Ná»™i dung giá»›i thiá»‡u video thÆ°Æ¡ng hiá»‡u." },
+  { value: "introduce.hero", page: "Giá»›i thiá»‡u", label: "Hero giá»›i thiá»‡u", note: "Ná»™i dung má»Ÿ Ä‘áº§u trang giá»›i thiá»‡u." },
+  { value: "introduce.story", page: "Giá»›i thiá»‡u", label: "CÃ¢u chuyá»‡n thÆ°Æ¡ng hiá»‡u", note: "Text vÃ  media cho story section." },
+  { value: "products.banner", page: "Sáº£n pháº©m", label: "Banner trang sáº£n pháº©m", note: "Ná»™i dung banner cho trang danh má»¥c sáº£n pháº©m." },
 ];
 
 const PRODUCT_EMPTY = {
@@ -168,7 +168,7 @@ function mapSectionMeta(sectionKey) {
     value: sectionKey,
     page: inferPageFromSection(sectionKey),
     label: sectionKey,
-    note: "Noi dung hien thi cho website.",
+    note: "Ná»™i dung hiá»ƒn thá»‹ cho website.",
   };
 }
 
@@ -176,13 +176,14 @@ function previewPathFromPageKey(pageKey) {
   return CUSTOMER_PREVIEW_OPTIONS.find((item) => item.value === pageKey)?.path || "/";
 }
 
-export default function OverviewPage() {
+export default function OverviewPage({ embedded = false, initialSection = "overview" }) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [previewConfig, setPreviewConfig] = useState({ visible: false, path: "/" });
   const [previewVersion, setPreviewVersion] = useState(0);
+  const [realtimeTick, setRealtimeTick] = useState(0);
 
   const visibleNavItems = CONTENT_MANAGEMENT_FEATURES.filter((item) => hasFeatureAccess(user, item));
   const effectiveActiveSection = visibleNavItems.some((item) => item.key === activeSection)
@@ -190,17 +191,35 @@ export default function OverviewPage() {
     : visibleNavItems[0]?.key || "overview";
 
   const titleMap = {
-    overview: "CMS noi dung website",
-    products: "San pham",
-    categories: "Danh muc",
+    overview: "CMS ná»™i dung website",
+    products: "Sáº£n pháº©m",
+    categories: "Danh má»¥c",
     media: "Media website",
-    sections: "Noi dung trang",
+    sections: "Ná»™i dung trang",
   };
 
   useEffect(() => {
-    const targetPath = getDashboardPathForRole(user?.role);
+    const targetPath = getDashboardPathForUser(user, "/");
     if (targetPath && targetPath !== pathname) router.replace(targetPath);
-  }, [pathname, router, user?.role]);
+  }, [pathname, router, user]);
+
+  useEffect(() => {
+    function handleRealtime(event) {
+      const eventType = event?.detail?.type || "";
+      if (
+        eventType.startsWith("product.")
+        || eventType.startsWith("category.")
+        || eventType.startsWith("content.")
+        || eventType === "permission.changed"
+        || eventType === "role.changed"
+      ) {
+        setRealtimeTick((current) => current + 1);
+      }
+    }
+
+    window.addEventListener("robo:realtime", handleRealtime);
+    return () => window.removeEventListener("robo:realtime", handleRealtime);
+  }, []);
 
   const handlePreviewChange = useCallback((path = "/", visible = true) => {
     setPreviewConfig({ path, visible });
@@ -212,32 +231,38 @@ export default function OverviewPage() {
     return <AccessDenied user={user} onLogout={logout} />;
   }
 
+  const workspace = (
+    <div className={`${styles.workspaceGrid} ${previewConfig.visible ? "" : styles.workspaceGridSingle}`}>
+      <div className={styles.workspaceMain}>
+        {effectiveActiveSection === "overview" && <OverviewHome setActiveSection={setActiveSection} user={user} />}
+        {effectiveActiveSection === "products" && hasPermission(user, "product.read") && <ProductsPanel key={`products-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
+        {effectiveActiveSection === "categories" && hasPermission(user, "category.read") && <CategoriesPanel key={`categories-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
+        {effectiveActiveSection === "media" && <MediaPanel key={`media-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
+        {effectiveActiveSection === "sections" && hasPermission(user, "page_section.read") && <SectionsPanel key={`sections-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
+      </div>
+
+      {previewConfig.visible && (
+        <CustomerPreviewPane
+          previewPath={previewConfig.path}
+          previewVersion={previewVersion}
+          onRefresh={() => setPreviewVersion((current) => current + 1)}
+          onSelectPath={(path) => handlePreviewChange(path, true)}
+        />
+      )}
+    </div>
+  );
+
+  if (embedded) {
+    return workspace;
+  }
+
   return (
     <div className={styles.dashboardLayout}>
       <SideNav activeLabel={effectiveActiveSection} onSelect={setActiveSection} onLogout={logout} user={user} />
 
       <div className={styles.mainArea}>
-        <TopNav title={titleMap[effectiveActiveSection] || "CMS noi dung website"} />
-        <main className={styles.dashboardCanvas}>
-          <div className={`${styles.workspaceGrid} ${previewConfig.visible ? "" : styles.workspaceGridSingle}`}>
-            <div className={styles.workspaceMain}>
-              {effectiveActiveSection === "overview" && <OverviewHome setActiveSection={setActiveSection} user={user} />}
-              {effectiveActiveSection === "products" && hasPermission(user, "product.read") && <ProductsPanel user={user} onPreviewChange={handlePreviewChange} />}
-              {effectiveActiveSection === "categories" && hasPermission(user, "category.read") && <CategoriesPanel user={user} onPreviewChange={handlePreviewChange} />}
-              {effectiveActiveSection === "media" && <MediaPanel user={user} onPreviewChange={handlePreviewChange} />}
-              {effectiveActiveSection === "sections" && hasPermission(user, "page_section.read") && <SectionsPanel user={user} onPreviewChange={handlePreviewChange} />}
-            </div>
-
-            {previewConfig.visible && (
-              <CustomerPreviewPane
-                previewPath={previewConfig.path}
-                previewVersion={previewVersion}
-                onRefresh={() => setPreviewVersion((current) => current + 1)}
-                onSelectPath={(path) => handlePreviewChange(path, true)}
-              />
-            )}
-          </div>
-        </main>
+        <TopNav title={titleMap[effectiveActiveSection] || "CMS ná»™i dung website"} />
+        <main className={styles.dashboardCanvas}>{workspace}</main>
       </div>
     </div>
   );
@@ -248,11 +273,11 @@ function AccessDenied({ user, onLogout }) {
     <main className={styles.accessScreen}>
       <section className={styles.accessCard}>
         <span className={styles.kicker}>Access denied</span>
-        <h1>Khong co quyen quan ly noi dung</h1>
+        <h1>KhÃ´ng cÃ³ quyá»n quáº£n lÃ½ ná»™i dung</h1>
         <p>
-          Tai khoan {user.email || user.fullName || "hien tai"} dang khong co quyen Product Manager cho CMS nay.
+          TÃ i khoáº£n {user.email || user.fullName || "hiá»‡n táº¡i"} Ä‘ang khÃ´ng cÃ³ quyá»n Product Manager cho CMS nÃ y.
         </p>
-        <button type="button" onClick={onLogout}>Dang xuat</button>
+        <button type="button" onClick={onLogout}>ÄÄƒng xuáº¥t</button>
       </section>
     </main>
   );
@@ -260,10 +285,10 @@ function AccessDenied({ user, onLogout }) {
 
 function OverviewHome({ setActiveSection, user }) {
   const cards = [
-    { key: "products", label: "San pham", text: "Quan ly ten, mo ta, gia, trang thai va bo anh san pham.", show: hasPermission(user, "product.read") },
-    { key: "categories", label: "Danh muc", text: "Cap nhat hinh hero, thu tu va thong tin collection hien thi.", show: hasPermission(user, "category.read") },
-    { key: "media", label: "Media website", text: "Gom banner va video website trong mot noi duy nhat.", show: hasPermission(user, "banner.read") || hasPermission(user, "video.read") },
-    { key: "sections", label: "Noi dung trang", text: "Sua text, CTA va media cho cac section co san.", show: hasPermission(user, "page_section.read") },
+    { key: "products", label: "Sáº£n pháº©m", text: "Quáº£n lÃ½ tÃªn, mÃ´ táº£, giÃ¡, tráº¡ng thÃ¡i vÃ  bá»™ áº£nh sáº£n pháº©m.", show: hasPermission(user, "product.read") },
+    { key: "categories", label: "Danh má»¥c", text: "Cáº­p nháº­t hÃ¬nh hero, thá»© tá»± vÃ  thÃ´ng tin collection hiá»ƒn thá»‹.", show: hasPermission(user, "category.read") },
+    { key: "media", label: "Media website", text: "Gá»™p banner vÃ  video website trong má»™t nÆ¡i duy nháº¥t.", show: hasPermission(user, "banner.read") || hasPermission(user, "video.read") },
+    { key: "sections", label: "Ná»™i dung trang", text: "Sá»­a text, CTA vÃ  media cho cÃ¡c section cÃ³ sáºµn.", show: hasPermission(user, "page_section.read") },
   ];
 
   return (
@@ -271,14 +296,14 @@ function OverviewHome({ setActiveSection, user }) {
       <div className={styles.heroPanel}>
         <div>
           <span className={styles.kicker}>Content operations</span>
-          <h2>CMS danh cho Product Manager, khong phai man hinh developer</h2>
+          <h2>CMS dÃ nh cho Product Manager, khÃ´ng pháº£i mÃ n hÃ¬nh developer</h2>
           <p>
-            Ban chi sua noi dung hien thi tren website client. Layout, route, quyen he thong, don hang va thanh toan
-            van nam ngoai module nay.
+            Báº¡n chá»‰ sá»­a ná»™i dung hiá»ƒn thá»‹ trÃªn website client. Layout, route, quyá»n há»‡ thá»‘ng, Ä‘Æ¡n hÃ ng vÃ  thanh toÃ¡n
+            váº«n náº±m ngoÃ i module nÃ y.
           </p>
         </div>
         <div className={styles.heroStats}>
-          <StatTile label="Phan he mo" value={cards.filter((item) => item.show).length} />
+          <StatTile label="PhÃ¢n há»‡ má»Ÿ" value={cards.filter((item) => item.show).length} />
           <StatTile label="Scope" value="Client CMS" />
           <StatTile label="Role" value={user?.role || "PM"} />
         </div>
@@ -307,7 +332,7 @@ function StatTile({ label, value }) {
   );
 }
 
-function ProductsPanel({ user, onPreviewChange }) {
+function ProductsPanel({ user, onPreviewChange, refreshToken }) {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [query, setQuery] = useState("");
@@ -408,7 +433,7 @@ function ProductsPanel({ user, onPreviewChange }) {
 
       if (selected?.id) {
         await contentManagementApi.update("products", selected.id, payload);
-        setMessage("Da luu thay doi san pham.");
+        setMessage("Đã lưu thay đổi sản phẩm.");
       } else {
         await contentManagementApi.create("products", payload);
         setMessage("Da tao san pham moi.");
@@ -424,14 +449,14 @@ function ProductsPanel({ user, onPreviewChange }) {
   };
 
   const remove = async (item) => {
-    if (!canDelete || !window.confirm(`An san pham ${item.name}?`)) return;
+    if (!canDelete || !window.confirm(`áº¨n sáº£n pháº©m ${item.name}?`)) return;
     setLoading(true);
     setError("");
     setMessage("");
 
     try {
       await contentManagementApi.remove("products", item.id);
-      setMessage("Da cap nhat trang thai san pham.");
+      setMessage("ÄÃ£ cáº­p nháº­t tráº¡ng thÃ¡i sáº£n pháº©m.");
       await load();
     } catch (err) {
       setError(err.message);
@@ -443,10 +468,10 @@ function ProductsPanel({ user, onPreviewChange }) {
   return (
     <section className={styles.panel}>
       <PanelHeader
-        kicker="San pham client"
-        title="Danh sach san pham"
-        description="Sua noi dung san pham trong mot drawer lon, gom ca thong tin hien thi va bo anh."
-        actionLabel={canCreate ? "Tao san pham" : ""}
+        kicker="Sáº£n pháº©m client"
+        title="Danh sÃ¡ch sáº£n pháº©m"
+        description="Sá»­a ná»™i dung sáº£n pháº©m trong má»™t drawer lá»›n, gá»“m cáº£ thÃ´ng tin hiá»ƒn thá»‹ vÃ  bá»™ áº£nh."
+        actionLabel={canCreate ? "Táº¡o sáº£n pháº©m" : ""}
         onAction={openCreate}
       />
 
@@ -466,13 +491,13 @@ function ProductsPanel({ user, onPreviewChange }) {
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>San pham</th>
-              <th>Danh muc</th>
-              <th>Gia online</th>
-              <th>Hien thi</th>
-              <th>Noi bat</th>
-              <th>Thu tu</th>
-              <th>Thao tac</th>
+              <th>Sáº£n pháº©m</th>
+              <th>Danh má»¥c</th>
+              <th>Gi? online</th>
+              <th>Hiá»ƒn thá»‹</th>
+              <th>N?i b?t</th>
+              <th>Thá»© tá»±</th>
+              <th>Thao t?c</th>
             </tr>
           </thead>
           <tbody>
@@ -490,19 +515,19 @@ function ProductsPanel({ user, onPreviewChange }) {
                 <td>{item.category?.name || "-"}</td>
                 <td>{formatMoney(item.priceOnline)}</td>
                 <td><StatusPill value={item.displayStatus} /></td>
-                <td>{item.isFeatured ? "Co" : "Khong"}</td>
+                <td>{item.isFeatured ? "CÃ³" : "KhÃ´ng"}</td>
                 <td>{item.sortOrder || 0}</td>
                 <td>
                   <div className={styles.rowActions}>
-                    {canUpdate && <button type="button" onClick={() => openEdit(item)}>Sua</button>}
-                    {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(item)}>An</button>}
+                    {canUpdate && <button type="button" onClick={() => openEdit(item)}>S?a</button>}
+                    {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(item)}>?n</button>}
                   </div>
                 </td>
               </tr>
             ))}
             {!items.length && (
               <tr>
-                <td colSpan={7} className={styles.emptyRow}>{loading ? "Dang tai du lieu..." : "Chua co san pham."}</td>
+                <td colSpan={7} className={styles.emptyRow}>{loading ? "Äang táº£i dá»¯ liá»‡u..." : "ChÆ°a cÃ³ sáº£n pháº©m."}</td>
               </tr>
             )}
           </tbody>
@@ -514,11 +539,11 @@ function ProductsPanel({ user, onPreviewChange }) {
           <aside className={styles.drawer} role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
             <div className={styles.drawerHeader}>
               <div>
-                <span className={styles.kicker}>{selected ? "Chinh sua san pham" : "San pham moi"}</span>
-                <h3>{selected?.name || "Thong tin san pham"}</h3>
+                <span className={styles.kicker}>{selected ? "Chá»‰nh sá»­a sáº£n pháº©m" : "Sáº£n pháº©m má»›i"}</span>
+                <h3>{selected?.name || "ThÃ´ng tin sáº£n pháº©m"}</h3>
                 <p>Chi hien cac field Product Manager can thao tac cho website client.</p>
               </div>
-              <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Huy</button>
+              <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
             </div>
 
             <form className={styles.drawerBody} onSubmit={save}>
@@ -529,7 +554,7 @@ function ProductsPanel({ user, onPreviewChange }) {
                 <div className={styles.formGrid}>
                   <Field label="Ten san pham" value={form.name} required onChange={(value) => setForm((current) => ({ ...current, name: value }))} />
                   <SelectField
-                    label="Danh muc"
+                    label="Danh má»¥c"
                     value={form.categoryId}
                     required
                     options={categories.map((item) => ({ value: String(item.id), label: item.name }))}
@@ -537,13 +562,13 @@ function ProductsPanel({ user, onPreviewChange }) {
                     onChange={(value) => setForm((current) => ({ ...current, categoryId: value }))}
                   />
                   <TextAreaField
-                    label="Mo ta ngan"
+                    label="MÃ´ táº£ ngáº¯n"
                     value={form.shortDescription}
                     onChange={(value) => setForm((current) => ({ ...current, shortDescription: value }))}
                     rows={3}
                   />
                   <TextAreaField
-                    label="Mo ta chi tiet"
+                    label="MÃ´ táº£ chi tiáº¿t"
                     value={form.description}
                     onChange={(value) => setForm((current) => ({ ...current, description: value }))}
                     rows={7}
@@ -556,15 +581,15 @@ function ProductsPanel({ user, onPreviewChange }) {
                   <h4>Gia ban va hien thi</h4>
                 </div>
                 <div className={styles.formGrid}>
-                  <Field label="Gia online" type="number" value={form.priceOnline} required onChange={(value) => setForm((current) => ({ ...current, priceOnline: value }))} />
+                  <Field label="GiÃ¡ online" type="number" value={form.priceOnline} required onChange={(value) => setForm((current) => ({ ...current, priceOnline: value }))} />
                   <Field label="Gia POS" type="number" value={form.pricePos} onChange={(value) => setForm((current) => ({ ...current, pricePos: value }))} />
                   <SelectField
-                    label="Trang thai hien thi"
+                    label="Tráº¡ng thÃ¡i hiá»ƒn thá»‹"
                     value={form.displayStatus}
                     options={PRODUCT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
                     onChange={(value) => setForm((current) => ({ ...current, displayStatus: value }))}
                   />
-                  <Field label="Thu tu hien thi" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
+                  <Field label="Thá»© tá»± hiá»ƒn thá»‹" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
                 </div>
                 <label className={styles.checkField}>
                   <input
@@ -579,7 +604,7 @@ function ProductsPanel({ user, onPreviewChange }) {
               <section className={styles.formSection}>
                 <div className={styles.sectionTitleRow}>
                   <h4>Bo anh san pham</h4>
-                  <span>{selected?.id ? "Co the doi anh chinh va upload gallery ngay tai day." : "Luu san pham truoc de them anh."}</span>
+                  <span>{selected?.id ? "CÃ³ thá»ƒ Ä‘á»•i áº£nh chÃ­nh vÃ  upload gallery ngay táº¡i Ä‘Ã¢y." : "LÆ°u sáº£n pháº©m trÆ°á»›c Ä‘á»ƒ thÃªm áº£nh."}</span>
                 </div>
                 {selected?.id ? (
                   <ProductImagesManager
@@ -594,9 +619,9 @@ function ProductsPanel({ user, onPreviewChange }) {
               </section>
 
               <div className={styles.stickyActions}>
-                <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Huy</button>
+                <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
                 <button type="submit" className={styles.primaryButton} disabled={loading}>
-                  {selected ? "Luu thay doi" : "Tao san pham"}
+                  {selected ? "LÆ°u thay Ä‘á»•i" : "Táº¡o sáº£n pháº©m"}
                 </button>
               </div>
             </form>
@@ -607,7 +632,7 @@ function ProductsPanel({ user, onPreviewChange }) {
   );
 }
 
-function CategoriesPanel({ user, onPreviewChange }) {
+function CategoriesPanel({ user, onPreviewChange, refreshToken }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -694,7 +719,7 @@ function CategoriesPanel({ user, onPreviewChange }) {
 
       if (selected?.id) {
         await contentManagementApi.updateWithMedia("categories", selected.id, body);
-        setMessage("Da luu danh muc.");
+        setMessage("Đã lưu danh mục.");
       } else {
         await contentManagementApi.createWithMedia("categories", body);
         setMessage("Da tao danh muc moi.");
@@ -710,11 +735,11 @@ function CategoriesPanel({ user, onPreviewChange }) {
   };
 
   const remove = async (item) => {
-    if (!canDelete || !window.confirm(`An danh muc ${item.name}?`)) return;
+    if (!canDelete || !window.confirm(`áº¨n danh má»¥c ${item.name}?`)) return;
     setLoading(true);
     try {
       await contentManagementApi.remove("categories", item.id);
-      setMessage("Da cap nhat danh muc.");
+      setMessage("ÄÃ£ cáº­p nháº­t danh má»¥c.");
       if (selected?.id === item.id) backToList();
       await load();
     } catch (err) {
@@ -727,12 +752,12 @@ function CategoriesPanel({ user, onPreviewChange }) {
   return (
     <section className={styles.panel}>
       <PanelHeader
-        kicker="Danh muc client"
-        title={mode === "list" ? "Hinh hero va collection" : `Danh muc / ${mode === "create" ? "Tao moi" : "Chinh sua"}`}
+        kicker="Danh má»¥c client"
+        title={mode === "list" ? "HÃ¬nh hero vÃ  collection" : `Danh má»¥c / ${mode === "create" ? "Táº¡o má»›i" : "Chá»‰nh sá»­a"}`}
         description={mode === "list"
-          ? "Cap nhat hinh dai dien, hinh hero va thu tu danh muc ma khong can mo field ky thuat."
-          : "Form chinh sua duoc tach rieng khoi danh sach de Product Manager thao tac de hon."}
-        actionLabel={mode === "list" ? (canCreate ? "Tao danh muc" : "") : "Quay lai"}
+          ? "Cáº­p nháº­t hÃ¬nh Ä‘áº¡i diá»‡n, hÃ¬nh hero vÃ  thá»© tá»± danh má»¥c mÃ  khÃ´ng cáº§n má»Ÿ field ká»¹ thuáº­t."
+          : "Form chá»‰nh sá»­a Ä‘Æ°á»£c tÃ¡ch riÃªng khá»i danh sÃ¡ch Ä‘á»ƒ Product Manager thao tÃ¡c dá»… hÆ¡n."}
+        actionLabel={mode === "list" ? (canCreate ? "Táº¡o danh má»¥c" : "") : "Quay láº¡i"}
         onAction={mode === "list" ? openCreate : backToList}
       />
 
@@ -753,53 +778,53 @@ function CategoriesPanel({ user, onPreviewChange }) {
               <div className={styles.categoryBody}>
                 <div>
                   <h3>{item.name}</h3>
-                  <p>{item.description || "Chua co mo ta cho danh muc nay."}</p>
+                  <p>{item.description || "ChÆ°a cÃ³ mÃ´ táº£ cho danh má»¥c nÃ y."}</p>
                 </div>
                 <div className={styles.categoryMeta}>
                   <StatusPill value={item.status} />
-                  <span>Thu tu {item.sortOrder || 0}</span>
+                  <span>Th? t? {item.sortOrder || 0}</span>
                 </div>
                 <div className={styles.rowActions}>
-                  {canUpdate && <button type="button" onClick={() => edit(item)}>Sua</button>}
-                  {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(item)}>An</button>}
+                  {canUpdate && <button type="button" onClick={() => edit(item)}>S?a</button>}
+                  {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(item)}>?n</button>}
                 </div>
               </div>
             </article>
           ))}
-          {!items.length && <div className={styles.placeholderBox}>{loading ? "Dang tai danh muc..." : "Chua co danh muc."}</div>}
+          {!items.length && <div className={styles.placeholderBox}>{loading ? "Äang táº£i danh má»¥c..." : "ChÆ°a cÃ³ danh má»¥c."}</div>}
         </div>
       ) : canCreate || canUpdate ? (
         <form className={styles.detailEditor} onSubmit={save}>
             <div className={styles.sectionTitleRow}>
-              <h4>{selected ? selected.name : "Danh muc moi"}</h4>
-              <span>{selected ? "Cap nhat collection hien thi tren website client." : "Tao collection moi cho website client."}</span>
+              <h4>{selected ? selected.name : "Danh má»¥c má»›i"}</h4>
+              <span>{selected ? "Cáº­p nháº­t collection hiá»ƒn thá»‹ trÃªn website client." : "Táº¡o collection má»›i cho website client."}</span>
             </div>
             <Field label="Ten danh muc" value={form.name} required onChange={(value) => setForm((current) => ({ ...current, name: value }))} />
-            <TextAreaField label="Mo ta" value={form.description} rows={4} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />
-            <Field label="Alt hinh hero" value={form.heroAlt} onChange={(value) => setForm((current) => ({ ...current, heroAlt: value }))} />
+            <TextAreaField label="MÃ´ táº£" value={form.description} rows={4} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />
+            <Field label="Alt hÃ¬nh hero" value={form.heroAlt} onChange={(value) => setForm((current) => ({ ...current, heroAlt: value }))} />
             <SelectField
-              label="Danh muc cha"
+              label="Danh má»¥c cha"
               value={form.parentId}
               options={items.filter((item) => item.id !== selected?.id).map((item) => ({ value: String(item.id), label: item.name }))}
-              placeholder="Khong co"
+              placeholder="KhÃ´ng cÃ³"
               allowEmpty
               onChange={(value) => setForm((current) => ({ ...current, parentId: value }))}
             />
             <div className={styles.formGrid}>
-              <Field label="Thu tu hien thi" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
+              <Field label="Thá»© tá»± hiá»ƒn thá»‹" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
               <SelectField
-                label="Trang thai"
+                label="Tráº¡ng thÃ¡i"
                 value={form.status}
                 options={CATEGORY_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
                 onChange={(value) => setForm((current) => ({ ...current, status: value }))}
               />
             </div>
-            <FileField label="Anh danh muc" onChange={(file) => setForm((current) => ({ ...current, image: file }))} />
-            <FileField label="Anh hero" onChange={(file) => setForm((current) => ({ ...current, heroImage: file }))} />
+            <FileField label="áº¢nh danh má»¥c" onChange={(file) => setForm((current) => ({ ...current, image: file }))} />
+            <FileField label="áº¢nh hero" onChange={(file) => setForm((current) => ({ ...current, heroImage: file }))} />
             <div className={styles.formActions}>
-              <button type="button" className={styles.ghostButton} onClick={backToList}>Huy</button>
+              <button type="button" className={styles.ghostButton} onClick={backToList}>Hủy</button>
               <button type="submit" className={styles.primaryButton} disabled={loading}>
-                {selected ? "Luu danh muc" : "Tao danh muc"}
+                {selected ? "LÆ°u danh má»¥c" : "Táº¡o danh má»¥c"}
               </button>
             </div>
         </form>
@@ -808,7 +833,7 @@ function CategoriesPanel({ user, onPreviewChange }) {
   );
 }
 
-function MediaPanel({ user, onPreviewChange }) {
+function MediaPanel({ user, onPreviewChange, refreshToken }) {
   const [tab, setTab] = useState("banners");
   const [mode, setMode] = useState("list");
   const [banners, setBanners] = useState([]);
@@ -924,7 +949,7 @@ function MediaPanel({ user, onPreviewChange }) {
 
       if (selectedBanner?.id) {
         await contentManagementApi.updateWithMedia("banners", selectedBanner.id, body);
-        setMessage("Da luu banner.");
+        setMessage("Đã lưu banner.");
       } else {
         await contentManagementApi.createWithMedia("banners", body);
         setMessage("Da tao banner moi.");
@@ -964,7 +989,7 @@ function MediaPanel({ user, onPreviewChange }) {
 
       if (selectedVideo?.id) {
         await contentManagementApi.updateWithMedia("videos", selectedVideo.id, body);
-        setMessage("Da luu video.");
+        setMessage("Đã lưu video.");
       } else {
         await contentManagementApi.createWithMedia("videos", body);
         setMessage("Da tao video moi.");
@@ -1021,11 +1046,11 @@ function MediaPanel({ user, onPreviewChange }) {
   };
 
   const removeBanner = async (item) => {
-    if (!canDeleteBanner || !window.confirm(`An banner ${item.title || item.pageKey}?`)) return;
+    if (!canDeleteBanner || !window.confirm(`áº¨n banner ${item.title || item.pageKey}?`)) return;
     setLoading(true);
     try {
       await contentManagementApi.remove("banners", item.id);
-      setMessage("Da cap nhat banner.");
+      setMessage("ÄÃ£ cáº­p nháº­t banner.");
       await load();
     } catch (err) {
       setError(err.message);
@@ -1035,11 +1060,11 @@ function MediaPanel({ user, onPreviewChange }) {
   };
 
   const removeVideo = async (item) => {
-    if (!canDeleteVideo || !window.confirm(`An video ${item.title || item.sectionKey}?`)) return;
+    if (!canDeleteVideo || !window.confirm(`áº¨n video ${item.title || item.sectionKey}?`)) return;
     setLoading(true);
     try {
       await contentManagementApi.remove("videos", item.id);
-      setMessage("Da cap nhat video.");
+      setMessage("ÄÃ£ cáº­p nháº­t video.");
       await load();
     } catch (err) {
       setError(err.message);
@@ -1052,11 +1077,11 @@ function MediaPanel({ user, onPreviewChange }) {
     <section className={styles.panel}>
       <PanelHeader
         kicker="Media website"
-        title={mode === "list" ? "Banner va video trong mot noi" : `Media website / ${mode === "create" ? "Tao moi" : "Chinh sua"}`}
+        title={mode === "list" ? "Banner vÃ  video trong má»™t nÆ¡i" : `Media website / ${mode === "create" ? "Táº¡o má»›i" : "Chá»‰nh sá»­a"}`}
         description={mode === "list"
-          ? "Quan ly media website theo huong CMS, chia ro tung loai noi dung nhung khong tach roi sidebar."
-          : "Tao moi hoac chinh sua media trong mot man hinh rieng, de Product Manager thao tac de hon."}
-        actionLabel={mode === "list" ? (activeTab === "banners" ? (canCreateBanner ? "Tao banner" : "") : (canCreateVideo ? "Tao video" : "")) : "Quay lai"}
+          ? "Quáº£n lÃ½ media website theo hÆ°á»›ng CMS, chia rÃµ tá»«ng loáº¡i ná»™i dung nhÆ°ng khÃ´ng tÃ¡ch rá»i sidebar."
+          : "Táº¡o má»›i hoáº·c chá»‰nh sá»­a media trong má»™t mÃ n hÃ¬nh riÃªng, Ä‘á»ƒ Product Manager thao tÃ¡c dá»… hÆ¡n."}
+        actionLabel={mode === "list" ? (activeTab === "banners" ? (canCreateBanner ? "Táº¡o banner" : "") : (canCreateVideo ? "Táº¡o video" : "")) : "Quay láº¡i"}
         onAction={mode === "list" ? (activeTab === "banners" ? openCreateBanner : openCreateVideo) : backToMediaList}
       />
 
@@ -1081,29 +1106,29 @@ function MediaPanel({ user, onPreviewChange }) {
               </div>
               <div className={styles.mediaCardBody}>
                 <div>
-                  <h3>{item.title || "Banner chua dat ten"}</h3>
+                  <h3>{item.title || "Banner chÆ°a Ä‘áº·t tÃªn"}</h3>
                   <p>{PAGE_OPTIONS.find((option) => option.value === item.pageKey)?.label || item.pageKey}</p>
                 </div>
                 <div className={styles.categoryMeta}>
                   <StatusPill value={item.status} />
-                  <span>Thu tu {item.sortOrder || 0}</span>
+                  <span>Thá»© tá»± {item.sortOrder || 0}</span>
                 </div>
                 <div className={styles.rowActions}>
-                  {canUpdateBanner && <button type="button" onClick={() => editBanner(item)}>Sua</button>}
-                  {canDeleteBanner && <button type="button" className={styles.ghostDangerButton} onClick={() => removeBanner(item)}>An</button>}
+                  {canUpdateBanner && <button type="button" onClick={() => editBanner(item)}>Sá»­a</button>}
+                  {canDeleteBanner && <button type="button" className={styles.ghostDangerButton} onClick={() => removeBanner(item)}>áº¨n</button>}
                 </div>
               </div>
             </article>
           ))}
-          {!banners.length && <div className={styles.placeholderBox}>{loading ? "Dang tai banner..." : "Chua co banner."}</div>}
+          {!banners.length && <div className={styles.placeholderBox}>{loading ? "Äang táº£i banner..." : "ChÆ°a cÃ³ banner."}</div>}
         </div>
       )}
 
       {activeTab === "banners" && mode !== "list" && (
         <form className={styles.detailEditor} onSubmit={saveBanner}>
           <div className={styles.sectionTitleRow}>
-            <h4>{selectedBanner ? selectedBanner.title || "Chinh sua banner" : "Tao banner moi"}</h4>
-            <span>{selectedBanner ? "Cap nhat banner hien thi tren website client." : "Tao banner moi cho website client."}</span>
+            <h4>{selectedBanner ? selectedBanner.title || "Chá»‰nh sá»­a banner" : "Táº¡o banner má»›i"}</h4>
+            <span>{selectedBanner ? "Cáº­p nháº­t banner hiá»ƒn thá»‹ trÃªn website client." : "Táº¡o banner má»›i cho website client."}</span>
           </div>
           <SelectField
             label="Trang hien thi"
@@ -1111,32 +1136,32 @@ function MediaPanel({ user, onPreviewChange }) {
             options={PAGE_OPTIONS}
             onChange={(value) => setBannerForm((current) => ({ ...current, pageKey: value }))}
           />
-          <Field label="Tieu de" value={bannerForm.title} onChange={(value) => setBannerForm((current) => ({ ...current, title: value }))} />
+          <Field label="TiÃªu Ä‘á»" value={bannerForm.title} onChange={(value) => setBannerForm((current) => ({ ...current, title: value }))} />
           <TextAreaField label="Subtitle" value={bannerForm.subtitle} rows={3} onChange={(value) => setBannerForm((current) => ({ ...current, subtitle: value }))} />
           <div className={styles.formGrid}>
             <Field label="CTA text" value={bannerForm.ctaText} onChange={(value) => setBannerForm((current) => ({ ...current, ctaText: value }))} />
             <Field label="CTA link" value={bannerForm.ctaLink} onChange={(value) => setBannerForm((current) => ({ ...current, ctaLink: value }))} />
           </div>
-          <Field label="Alt anh" value={bannerForm.alt} onChange={(value) => setBannerForm((current) => ({ ...current, alt: value }))} />
-          <FileField label="Anh desktop" onChange={(file) => setBannerForm((current) => ({ ...current, desktopImage: file }))} />
-          <FileField label="Anh mobile" onChange={(file) => setBannerForm((current) => ({ ...current, mobileImage: file }))} />
+          <Field label="Alt áº£nh" value={bannerForm.alt} onChange={(value) => setBannerForm((current) => ({ ...current, alt: value }))} />
+          <FileField label="áº¢nh desktop" onChange={(file) => setBannerForm((current) => ({ ...current, desktopImage: file }))} />
+          <FileField label="áº¢nh mobile" onChange={(file) => setBannerForm((current) => ({ ...current, mobileImage: file }))} />
           <div className={styles.formGrid}>
-            <Field label="Bat dau hien thi" type="date" value={bannerForm.startAt} onChange={(value) => setBannerForm((current) => ({ ...current, startAt: value }))} />
-            <Field label="Ket thuc hien thi" type="date" value={bannerForm.endAt} onChange={(value) => setBannerForm((current) => ({ ...current, endAt: value }))} />
+            <Field label="Báº¯t Ä‘áº§u hiá»ƒn thá»‹" type="date" value={bannerForm.startAt} onChange={(value) => setBannerForm((current) => ({ ...current, startAt: value }))} />
+            <Field label="Káº¿t thÃºc hiá»ƒn thá»‹" type="date" value={bannerForm.endAt} onChange={(value) => setBannerForm((current) => ({ ...current, endAt: value }))} />
           </div>
           <div className={styles.formGrid}>
-            <Field label="Thu tu hien thi" type="number" value={bannerForm.sortOrder} onChange={(value) => setBannerForm((current) => ({ ...current, sortOrder: value }))} />
+            <Field label="Thá»© tá»± hiá»ƒn thá»‹" type="number" value={bannerForm.sortOrder} onChange={(value) => setBannerForm((current) => ({ ...current, sortOrder: value }))} />
             <SelectField
-              label="Trang thai"
+              label="Tráº¡ng thÃ¡i"
               value={bannerForm.status}
               options={CONTENT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
               onChange={(value) => setBannerForm((current) => ({ ...current, status: value }))}
             />
           </div>
           <div className={styles.formActions}>
-            <button type="button" className={styles.ghostButton} onClick={backToMediaList}>Huy</button>
+            <button type="button" className={styles.ghostButton} onClick={backToMediaList}>Hủy</button>
             <button type="submit" className={styles.primaryButton} disabled={loading}>
-              {selectedBanner ? "Luu banner" : "Tao banner"}
+              {selectedBanner ? "LÆ°u banner" : "Táº¡o banner"}
             </button>
           </div>
         </form>
@@ -1147,33 +1172,33 @@ function MediaPanel({ user, onPreviewChange }) {
           {videos.map((item) => (
             <article key={item.id} className={styles.mediaCard}>
               <div className={styles.mediaPreview}>
-                {item.posterUrl ? <img src={item.posterUrl} alt={item.title || ""} /> : <div className={styles.thumbPlaceholder}>No poster</div>}
+                {item.posterUrl ? <img src={item.posterUrl} alt={item.title || ""} /> : <div className={styles.thumbPlaceholder}>ChÆ°a cÃ³ poster</div>}
               </div>
               <div className={styles.mediaCardBody}>
                 <div>
-                  <h3>{item.title || "Video chua dat ten"}</h3>
+                  <h3>{item.title || "Video chÆ°a Ä‘áº·t tÃªn"}</h3>
                   <p>{VIDEO_SECTION_OPTIONS.find((option) => option.value === item.sectionKey)?.label || item.sectionKey}</p>
                 </div>
                 <div className={styles.categoryMeta}>
                   <StatusPill value={item.status} />
-                  <span>Thu tu {item.sortOrder || 0}</span>
+                  <span>Thá»© tá»± {item.sortOrder || 0}</span>
                 </div>
                 <div className={styles.rowActions}>
-                  {canUpdateVideo && <button type="button" onClick={() => editVideo(item)}>Sua</button>}
-                  {canDeleteVideo && <button type="button" className={styles.ghostDangerButton} onClick={() => removeVideo(item)}>An</button>}
+                  {canUpdateVideo && <button type="button" onClick={() => editVideo(item)}>Sá»­a</button>}
+                  {canDeleteVideo && <button type="button" className={styles.ghostDangerButton} onClick={() => removeVideo(item)}>áº¨n</button>}
                 </div>
               </div>
             </article>
           ))}
-          {!videos.length && <div className={styles.placeholderBox}>{loading ? "Dang tai video..." : "Chua co video."}</div>}
+          {!videos.length && <div className={styles.placeholderBox}>{loading ? "Äang táº£i video..." : "ChÆ°a cÃ³ video."}</div>}
         </div>
       )}
 
       {activeTab === "videos" && mode !== "list" && (
         <form className={styles.detailEditor} onSubmit={saveVideo}>
           <div className={styles.sectionTitleRow}>
-            <h4>{selectedVideo ? selectedVideo.title || "Chinh sua video" : "Tao video moi"}</h4>
-            <span>{selectedVideo ? "Cap nhat video hien thi tren website client." : "Tao video moi cho website client."}</span>
+            <h4>{selectedVideo ? selectedVideo.title || "Chá»‰nh sá»­a video" : "Táº¡o video má»›i"}</h4>
+            <span>{selectedVideo ? "Cáº­p nháº­t video hiá»ƒn thá»‹ trÃªn website client." : "Táº¡o video má»›i cho website client."}</span>
           </div>
           <SelectField
             label="Vi tri video"
@@ -1181,9 +1206,9 @@ function MediaPanel({ user, onPreviewChange }) {
             options={VIDEO_SECTION_OPTIONS}
             onChange={(value) => setVideoForm((current) => ({ ...current, sectionKey: value }))}
           />
-          <Field label="Tieu de" value={videoForm.title} onChange={(value) => setVideoForm((current) => ({ ...current, title: value }))} />
-          <TextAreaField label="Mo ta" value={videoForm.description} rows={4} onChange={(value) => setVideoForm((current) => ({ ...current, description: value }))} />
-          <Field label="Video URL neu khong upload file" value={videoForm.videoUrl} onChange={(value) => setVideoForm((current) => ({ ...current, videoUrl: value }))} />
+          <Field label="TiÃªu Ä‘á»" value={videoForm.title} onChange={(value) => setVideoForm((current) => ({ ...current, title: value }))} />
+          <TextAreaField label="MÃ´ táº£" value={videoForm.description} rows={4} onChange={(value) => setVideoForm((current) => ({ ...current, description: value }))} />
+          <Field label="Video URL náº¿u khÃ´ng upload file" value={videoForm.videoUrl} onChange={(value) => setVideoForm((current) => ({ ...current, videoUrl: value }))} />
           <FileField label="Upload video" accept="video/*" onChange={(file) => setVideoForm((current) => ({ ...current, video: file }))} />
           <FileField label="Upload poster" accept="image/*" onChange={(file) => setVideoForm((current) => ({ ...current, poster: file }))} />
           <div className={styles.checkGroup}>
@@ -1201,18 +1226,18 @@ function MediaPanel({ user, onPreviewChange }) {
             </label>
           </div>
           <div className={styles.formGrid}>
-            <Field label="Thu tu hien thi" type="number" value={videoForm.sortOrder} onChange={(value) => setVideoForm((current) => ({ ...current, sortOrder: value }))} />
+            <Field label="Thá»© tá»± hiá»ƒn thá»‹" type="number" value={videoForm.sortOrder} onChange={(value) => setVideoForm((current) => ({ ...current, sortOrder: value }))} />
             <SelectField
-              label="Trang thai"
+              label="Tráº¡ng thÃ¡i"
               value={videoForm.status}
               options={CONTENT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
               onChange={(value) => setVideoForm((current) => ({ ...current, status: value }))}
             />
           </div>
           <div className={styles.formActions}>
-            <button type="button" className={styles.ghostButton} onClick={backToMediaList}>Huy</button>
+            <button type="button" className={styles.ghostButton} onClick={backToMediaList}>Hủy</button>
             <button type="submit" className={styles.primaryButton} disabled={loading}>
-              {selectedVideo ? "Luu video" : "Tao video"}
+              {selectedVideo ? "LÆ°u video" : "Táº¡o video"}
             </button>
           </div>
         </form>
@@ -1221,7 +1246,7 @@ function MediaPanel({ user, onPreviewChange }) {
   );
 }
 
-function SectionsPanel({ user, onPreviewChange }) {
+function SectionsPanel({ user, onPreviewChange, refreshToken }) {
   const [items, setItems] = useState([]);
   const [selectedKey, setSelectedKey] = useState(SECTION_OPTIONS[0].value);
   const [form, setForm] = useState(SECTION_EMPTY);
@@ -1307,7 +1332,7 @@ function SectionsPanel({ user, onPreviewChange }) {
         sortOrder: Number(form.sortOrder || 0),
         status: form.status,
       });
-      setMessage("Da luu noi dung section.");
+      setMessage("Đã lưu nội dung section.");
       setMode("list");
       await loadList();
     } catch (err) {
@@ -1328,12 +1353,12 @@ function SectionsPanel({ user, onPreviewChange }) {
   return (
     <section className={styles.panel}>
       <PanelHeader
-        kicker="Noi dung trang"
-        title={mode === "list" ? "Section co san" : "Noi dung trang / Chinh sua"}
+        kicker="Ná»™i dung trang"
+        title={mode === "list" ? "Section cÃ³ sáºµn" : "Ná»™i dung trang / Chá»‰nh sá»­a"}
         description={mode === "list"
-          ? "Chi sua text, CTA va media cho nhung section da duoc dinh nghia san, khong tao layout moi."
-          : "Dang chinh sua mot section co san cua website client."}
-        actionLabel={mode === "list" ? "" : "Quay lai"}
+          ? "Chá»‰ sá»­a text, CTA vÃ  media cho nhá»¯ng section Ä‘Ã£ Ä‘Æ°á»£c Ä‘á»‹nh nghÄ©a sáºµn, khÃ´ng táº¡o layout má»›i."
+          : "Äang chá»‰nh sá»­a má»™t section cÃ³ sáºµn cá»§a website client."}
+        actionLabel={mode === "list" ? "" : "Quay láº¡i"}
         onAction={mode === "list" ? undefined : () => setMode("list")}
       />
 
@@ -1360,7 +1385,7 @@ function SectionsPanel({ user, onPreviewChange }) {
                 </div>
                 <div className={styles.sectionCardSide}>
                   <StatusPill value={record?.status || "ACTIVE"} />
-                  <span className={styles.linkLike}>Sua</span>
+                  <span className={styles.linkLike}>S?a</span>
                 </div>
               </button>
             );
@@ -1374,28 +1399,28 @@ function SectionsPanel({ user, onPreviewChange }) {
               <h4>{selectedMeta.label}</h4>
             </div>
           </div>
-          <Field label="Tieu de" value={form.title} onChange={(value) => setForm((current) => ({ ...current, title: value }))} />
+          <Field label="TiÃªu Ä‘á»" value={form.title} onChange={(value) => setForm((current) => ({ ...current, title: value }))} />
           <Field label="Subtitle" value={form.subtitle} onChange={(value) => setForm((current) => ({ ...current, subtitle: value }))} />
-          <TextAreaField label="Mo ta" value={form.description} rows={6} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />
+          <TextAreaField label="MÃ´ táº£" value={form.description} rows={6} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />
           <div className={styles.formGrid}>
             <Field label="CTA label" value={form.ctaLabel} onChange={(value) => setForm((current) => ({ ...current, ctaLabel: value }))} />
             <Field label="CTA link" value={form.ctaHref} onChange={(value) => setForm((current) => ({ ...current, ctaHref: value }))} />
           </div>
-          <Field label="Anh hien thi" value={form.imageUrl} onChange={(value) => setForm((current) => ({ ...current, imageUrl: value }))} />
-          <Field label="Video hien thi" value={form.videoUrl} onChange={(value) => setForm((current) => ({ ...current, videoUrl: value }))} />
+          <Field label="áº¢nh hiá»ƒn thá»‹" value={form.imageUrl} onChange={(value) => setForm((current) => ({ ...current, imageUrl: value }))} />
+          <Field label="Video hiá»ƒn thá»‹" value={form.videoUrl} onChange={(value) => setForm((current) => ({ ...current, videoUrl: value }))} />
           <Field label="Poster video" value={form.posterUrl} onChange={(value) => setForm((current) => ({ ...current, posterUrl: value }))} />
           <div className={styles.formGrid}>
-            <Field label="Thu tu hien thi" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
+            <Field label="Thá»© tá»± hiá»ƒn thá»‹" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
             <SelectField
-              label="Trang thai"
+              label="Tráº¡ng thÃ¡i"
               value={form.status}
               options={CONTENT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
               onChange={(value) => setForm((current) => ({ ...current, status: value }))}
             />
           </div>
           <div className={styles.formActions}>
-            <button type="button" className={styles.ghostButton} onClick={() => setMode("list")}>Huy</button>
-            <button type="submit" className={styles.primaryButton} disabled={loading || !canUpdate}>Luu noi dung</button>
+            <button type="button" className={styles.ghostButton} onClick={() => setMode("list")}>Hủy</button>
+            <button type="submit" className={styles.primaryButton} disabled={loading || !canUpdate}>Lưu nội dung</button>
           </div>
         </form>
       )}
@@ -1478,7 +1503,7 @@ function ProductImagesManager({ productId, canCreate, canUpdate, canDelete }) {
   };
 
   const remove = async (imageId) => {
-    if (!canDelete || !window.confirm("Xoa anh khoi san pham?")) return;
+    if (!canDelete || !window.confirm("XÃ³a áº£nh khá»i sáº£n pháº©m?")) return;
     setLoading(true);
     try {
       await contentManagementApi.removeProductImage(imageId);
@@ -1498,10 +1523,10 @@ function ProductImagesManager({ productId, canCreate, canUpdate, canDelete }) {
         <form className={styles.uploadBar} onSubmit={uploadImage}>
           <input type="file" accept="image/*" onChange={(event) => setForm((current) => ({ ...current, image: event.target.files?.[0] || null }))} />
           <input placeholder="Alt text" value={form.alt} onChange={(event) => setForm((current) => ({ ...current, alt: event.target.value }))} />
-          <input type="number" placeholder="Thu tu" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+          <input type="number" placeholder="Thá»© tá»±" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
           <label className={styles.checkField}>
             <input type="checkbox" checked={Boolean(form.isPrimary)} onChange={(event) => setForm((current) => ({ ...current, isPrimary: event.target.checked }))} />
-            Anh chinh
+            áº¢nh chÃ­nh
           </label>
           <button type="submit" className={styles.primaryButton} disabled={!form.image || loading}>Upload</button>
         </form>
@@ -1510,7 +1535,7 @@ function ProductImagesManager({ productId, canCreate, canUpdate, canDelete }) {
       <div className={styles.mediaGrid}>
         {images.map((image) => (
           <article key={image.id} className={styles.imageCard}>
-            {image.imageUrl ? <img src={image.imageUrl} alt={image.alt || ""} /> : <div className={styles.thumbPlaceholder}>No image</div>}
+            {image.imageUrl ? <img src={image.imageUrl} alt={image.alt || ""} /> : <div className={styles.thumbPlaceholder}>ChÆ°a cÃ³ áº£nh</div>}
             <div className={styles.imageCardBody}>
               <div className={styles.categoryMeta}>
                 <StatusPill value={image.isPrimary ? "PRIMARY" : "GALLERY"} />
@@ -1530,12 +1555,12 @@ function ProductImagesManager({ productId, canCreate, canUpdate, canDelete }) {
               />
               <div className={styles.rowActions}>
                 {canUpdate && <button type="button" onClick={() => setPrimary(image.id)}>Dat anh chinh</button>}
-                {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(image.id)}>Xoa</button>}
+                {canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(image.id)}>Xóa</button>}
               </div>
             </div>
           </article>
         ))}
-        {!images.length && <div className={styles.placeholderBox}>{loading ? "Dang tai bo anh..." : "San pham chua co anh."}</div>}
+        {!images.length && <div className={styles.placeholderBox}>{loading ? "Äang táº£i bá»™ áº£nh..." : "Sáº£n pháº©m chÆ°a cÃ³ áº£nh."}</div>}
       </div>
     </div>
   );
@@ -1559,12 +1584,12 @@ function FilterBar({ query, setQuery, status, setStatus, statusOptions, onRefres
     <div className={styles.filterBar}>
       <input placeholder="Tim theo ten, mo ta..." value={query} onChange={(event) => setQuery(event.target.value)} />
       <select value={status} onChange={(event) => setStatus(event.target.value)}>
-        <option value="">Tat ca trang thai</option>
+        <option value="">Táº¥t cáº£ tráº¡ng thÃ¡i</option>
         {statusOptions.map((option) => (
           <option key={option} value={option}>{option}</option>
         ))}
       </select>
-      <button type="button" className={styles.ghostButton} onClick={onRefresh}>Tai lai</button>
+      <button type="button" className={styles.ghostButton} onClick={onRefresh}>Táº£i láº¡i</button>
     </div>
   );
 }
@@ -1596,7 +1621,7 @@ function SelectField({ label, value, onChange, options, placeholder, allowEmpty 
     <label className={styles.field}>
       <span>{label}</span>
       <select value={value || ""} onChange={(event) => onChange(event.target.value)} required={required}>
-        {(allowEmpty || placeholder) && <option value="">{placeholder || "Khong chon"}</option>}
+        {(allowEmpty || placeholder) && <option value="">{placeholder || "KhÃ´ng chá»n"}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
@@ -1623,12 +1648,12 @@ function CustomerPreviewPane({ previewPath, previewVersion, onRefresh, onSelectP
         <div className={styles.previewHeader}>
           <div>
             <span className={styles.kicker}>Preview client</span>
-            <h3>Trang khach hang</h3>
-            <p>Xem ngay trang client ben canh trong luc chinh sua noi dung.</p>
+            <h3>Trang kh?ch h?ng</h3>
+            <p>Xem ngay trang client b?n c?nh trong l?c ch?nh s?a n?i dung.</p>
           </div>
           <div className={styles.previewActions}>
-            <button type="button" className={styles.ghostButton} onClick={onRefresh}>Tai lai</button>
-            <a className={styles.primaryButton} href={previewSrc} target="_blank" rel="noreferrer">Mo rieng</a>
+            <button type="button" className={styles.ghostButton} onClick={onRefresh}>Táº£i láº¡i</button>
+            <a className={styles.primaryButton} href={previewSrc} target="_blank" rel="noreferrer">M? ri?ng</a>
           </div>
         </div>
 
@@ -1646,7 +1671,7 @@ function CustomerPreviewPane({ previewPath, previewVersion, onRefresh, onSelectP
         </div>
 
         <div className={styles.previewMeta}>
-          <span>Dang xem</span>
+          <span>?ang xem</span>
           <strong>{previewSrc}</strong>
         </div>
 
@@ -1663,3 +1688,4 @@ function CustomerPreviewPane({ previewPath, previewVersion, onRefresh, onSelectP
     </aside>
   );
 }
+

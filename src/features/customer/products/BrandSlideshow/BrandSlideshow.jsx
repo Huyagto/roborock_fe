@@ -2,51 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import styles from "./BrandSlideshow.module.css";
-
-const SLIDES_BY_SLUG = {
-  default: [
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/e76bca03f3801a9cd78261526714bbbe54774536?width=3648",
-      alt: "Roborock sản phẩm làm sạch",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/803b8a64e1c8acfa50840d6e960b4c32fb6a9933?width=3648",
-      alt: "Roborock robot hút bụi",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/8747ff557c6e481dcb1644e7a9a5d50a1e7246e6?width=3648",
-      alt: "Roborock công nghệ làm sạch",
-    },
-  ],
-  "robot-hut-bui": [
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/e76bca03f3801a9cd78261526714bbbe54774536?width=3648",
-      alt: "Robot hút bụi Roborock Saros",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/803b8a64e1c8acfa50840d6e960b4c32fb6a9933?width=3648",
-      alt: "Robot hút bụi Roborock Qrevo",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/8747ff557c6e481dcb1644e7a9a5d50a1e7246e6?width=3648",
-      alt: "Robot hút bụi Roborock Q Series",
-    },
-  ],
-  "may-hut-bui-lau-nha": [
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/6e1efbbfbc2391aeadd332453d705010adaac129?width=3648",
-      alt: "Máy hút bụi lau nhà Roborock",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/803b8a64e1c8acfa50840d6e960b4c32fb6a9933?width=3648",
-      alt: "Máy hút bụi lau nhà Roborock công nghệ cao",
-    },
-    {
-      src: "https://api.builder.io/api/v1/image/assets/TEMP/8747ff557c6e481dcb1644e7a9a5d50a1e7246e6?width=3648",
-      alt: "Máy hút bụi lau nhà Roborock thiết kế hiện đại",
-    },
-  ],
-};
+import { useSections } from "@/features/customer/api/customerData";
 
 function PrevArrowIcon() {
   return (
@@ -77,7 +33,14 @@ function NextArrowIcon() {
 }
 
 export default function BrandSlideshow({ slug } = {}) {
-  const slides = SLIDES_BY_SLUG[slug] ?? SLIDES_BY_SLUG.default;
+  const { data: sections = [], status } = useSections({ pageKey: "product" });
+  const slides = sections
+    .filter((section) => ["brand-slideshow", "page"].includes(String(section.sectionKey || "")))
+    .map((section) => ({
+      src: section.imageUrl || section.desktopImageUrl || section.heroImageUrl || "",
+      alt: section.title || section.alt || "Roborock",
+    }))
+    .filter((slide) => slide.src);
   const [current, setCurrent] = useState(0);
   const [slideStepPx, setSlideStepPx] = useState(0);
   const wrapperRef = useRef(null);
@@ -94,6 +57,9 @@ export default function BrandSlideshow({ slug } = {}) {
 
   const prev = () => setCurrent((c) => Math.max(0, c - 1));
   const next = () => setCurrent((c) => Math.min(slides.length - 1, c + 1));
+
+  if (status === "ready" && !slides.length) return null;
+  if (!slides.length) return null;
 
   return (
     <section className={styles.section}>

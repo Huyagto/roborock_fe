@@ -1,15 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCategories, useSection } from "@/features/customer/api/customerData";
 
 import styles from "./RobotHutBuiSection.module.css";
-
-const BANNER_IMAGE =
-  "https://api.builder.io/api/v1/image/assets/TEMP/a16e5dbf5526a7109ca8dafc6324661057503743?width=3840";
 
 const DEFAULT_COLLECTION = {
   slug: "robot-hut-bui",
   title: "Robot Hút Bụi",
   breadcrumbLabel: "Robot Hút Bụi",
-  heroImage: BANNER_IMAGE,
   heroAlt: "Robot Hút Bụi Roborock - gia đình hạnh phúc",
 };
 
@@ -36,7 +35,28 @@ function BreadcrumbSeparator() {
 }
 
 export default function RobotHutBuiSection({ collection = DEFAULT_COLLECTION } = {}) {
-  const hero = { ...DEFAULT_COLLECTION, ...collection };
+  const slug = collection?.slug || DEFAULT_COLLECTION.slug;
+  const { data: categories = [] } = useCategories();
+  const { data: section, status } = useSection("products.page");
+  const category = categories.find((item) => item.slug === slug);
+  const image =
+    category?.source?.heroImageUrl ||
+    category?.source?.imageUrl ||
+    section?.imageUrl ||
+    section?.desktopImageUrl ||
+    section?.heroImageUrl ||
+    "";
+  const hero = {
+    ...DEFAULT_COLLECTION,
+    ...collection,
+    title: section?.title || category?.title || collection?.title,
+    breadcrumbLabel: section?.subtitle || category?.title || collection?.breadcrumbLabel,
+    heroImage: image,
+    heroAlt: category?.source?.heroAlt || section?.alt || section?.title || collection?.heroAlt,
+  };
+
+  if (status === "ready" && !image) return null;
+  if (!image) return null;
 
   return (
     <section className={styles.section} id={hero.slug}>

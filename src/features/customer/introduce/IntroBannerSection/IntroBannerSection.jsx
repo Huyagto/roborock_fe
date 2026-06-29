@@ -1,19 +1,25 @@
-import Image from "next/image";
+"use client";
+
+import { useSection } from "@/features/customer/api/customerData";
 import styles from "./IntroBannerSection.module.css";
 
 export default function IntroBannerSection() {
+  const { data: section, status } = useSection("introduce.intro-banner");
+  const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
+
+  if (status === "ready" && !section) return null;
+  if (!section) return null;
+
   return (
     <section className={styles.bannerSection}>
-      <Image
-        src="https://api.builder.io/api/v1/image/assets/TEMP/0ddf33dac5b763555850d623d51ac2b97a665dae?width=3840"
+      {image ? <img
+        src={image}
         alt="Giới Thiệu Roborock"
-        fill
-        priority
         className={styles.bannerImage}
-      />
+      /> : null}
       <div className={styles.pageWidth}>
         <div className={styles.bannerBox}>
-          <h1 className={styles.bannerTitle}>Giới Thiệu</h1>
+          <h1 className={styles.bannerTitle}>{section.title || "Gioi thieu"}</h1>
         </div>
       </div>
     </section>

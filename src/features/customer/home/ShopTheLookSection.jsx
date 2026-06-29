@@ -1,69 +1,34 @@
 "use client";
 import { useState } from "react";
-
-const PRODUCTS = [
-  {
-    id: "saros-20-sonic",
-    name: "Roborock Saros 20 Sonic",
-    vendor: "Roborock Vietnam",
-    price: "35.990.000₫",
-    badge: "Flagship",
-    colors: ["#343538", "#fff"],
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/d23384fdf0fad3a50c13cfb2f20506d192ee943b?width=892",
-    href: "#",
-  },
-  {
-    id: "saros-20",
-    name: "Roborock Saros 20",
-    vendor: "Roborock Vietnam",
-    price: "32.990.000₫",
-    badge: "Flagship",
-    colors: ["#343538", "#fff"],
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/9b8a38903988935d8f14f5ba3435b27933496323?width=892",
-    href: "#",
-  },
-];
-
-const HOTSPOTS = [
-  {
-    id: "saros-20",
-    name: "Roborock Saros 20",
-    price: "32.990.000₫",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/9b8a38903988935d8f14f5ba3435b27933496323?width=102",
-    x: "45.3%",
-    y: "81.5%",
-  },
-  {
-    id: "saros-20-sonic",
-    name: "Roborock Saros 20 Sonic",
-    price: "35.990.000₫",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/35279ad3149d3594f557b906d912e2deba73a789?width=102",
-    x: "65.4%",
-    y: "86.5%",
-  },
-];
+import { useProducts, useSection } from "@/features/customer/api/customerData";
 
 export default function ShopTheLookSection() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState(null);
+  const { data: products = [] } = useProducts({ limit: 4 });
+  const { data: section } = useSection("home.shop-the-look");
+  const visibleProducts = products;
+  const hotspots = visibleProducts.slice(0, 2).map((item, index) => ({
+    ...item,
+    x: index === 0 ? "45.3%" : "65.4%",
+    y: index === 0 ? "81.5%" : "86.5%",
+  }));
+  const lifestyleImage =
+    section?.imageUrl ||
+    section?.desktopImageUrl ||
+    section?.heroImageUrl ||
+    "";
 
-  const product = PRODUCTS[activeSlide];
+  const product = visibleProducts[activeSlide] || visibleProducts[0];
+
+  if (!lifestyleImage || !product) return null;
 
   return (
     <section className="shop-look-section">
       <div className="shop-look-grid">
-        {/* Left: lifestyle image with hotspots */}
         <div className="shop-look-image-wrap">
-          <img
-            className="shop-look-image"
-            src="https://api.builder.io/api/v1/image/assets/TEMP/28d610df83f72d1e870baec468b4cb8daef63b11?width=2352"
-            alt="Roborock lifestyle"
-          />
-          {HOTSPOTS.map((spot) => (
+          {lifestyleImage ? <img className="shop-look-image" src={lifestyleImage} alt={section?.title || "Roborock lifestyle"} /> : null}
+          {hotspots.map((spot) => (
             <div
               key={spot.id}
               className="shop-look-hotspot"
@@ -76,11 +41,7 @@ export default function ShopTheLookSection() {
               {activeHotspot === spot.id && (
                 <div className="hotspot-tooltip">
                   <div className="hotspot-thumb-wrap">
-                    <img
-                      className="hotspot-thumb"
-                      src={spot.image}
-                      alt={spot.name}
-                    />
+                    {spot.image ? <img className="hotspot-thumb" src={spot.image} alt={spot.name} /> : null}
                   </div>
                   <div className="hotspot-info">
                     <p className="hotspot-name">{spot.name}</p>
@@ -123,11 +84,7 @@ export default function ShopTheLookSection() {
         <div className="shop-look-carousel-wrap">
           <a href={product.href} className="shop-look-card">
             <div className="shop-look-card-media">
-              <img
-                className="shop-look-card-img"
-                src={product.image}
-                alt={product.name}
-              />
+              {product.image ? <img className="shop-look-card-img" src={product.image} alt={product.name} /> : null}
               {product.badge && (
                 <span className="shop-look-badge">{product.badge}</span>
               )}
@@ -155,7 +112,7 @@ export default function ShopTheLookSection() {
 
           {/* Carousel dots */}
           <div className="shop-look-dots">
-            {PRODUCTS.map((_, i) => (
+            {visibleProducts.map((_, i) => (
               <button
                 key={i}
                 className={`shop-look-dot${activeSlide === i ? " shop-look-dot--active" : ""}`}

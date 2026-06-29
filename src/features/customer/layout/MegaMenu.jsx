@@ -1,81 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+import { customerApi } from "@/features/customer/api/customerApi";
 
 const MENU_DATA = {
   robot: {
     id: "robot-mega-menu",
     label: "Danh mục Robot Hút Bụi",
     href: "/products/robot-hut-bui",
-    series: [
-      "Saros Series",
-      "Qrevo Curv Series",
-      "Qrevo Edge Series",
-      "Qrevo Series",
-      "Q Series",
-      "Phụ kiện",
-    ],
-    products: [
-      {
-        name: "Saros 20 (Cấp xả nước tự động)",
-        price: "32.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=720",
-      },
-      {
-        name: "Saros 20 Sonic",
-        price: "35.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/d2e03f3c7acfff215900dacb8f12b647d766d045?width=720",
-      },
-      {
-        name: "Saros 20",
-        price: "32.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/9e5b3a8401ab1561c21acce4a3f77b261966ff51?width=720",
-      },
-      {
-        name: "Saros 10R",
-        price: "35.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/21aece0866d66cbaab9386daf1b6ffbf16e101e1?width=720",
-      },
-      {
-        name: "Saros 10",
-        price: "29.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/caab7dd0b04564be05d418848ce20c61eb35c8fe?width=720",
-      },
-    ],
   },
   vacuum: {
     id: "vacuum-mega-menu",
     label: "Danh mục Máy Hút Bụi",
     href: "/products/may-hut-bui-lau-nha",
-    series: [
-      "F25 Series",
-      "Flexi Series",
-      "Dyad Series",
-      "H Series",
-      "Phụ kiện máy hút bụi",
-    ],
-    products: [
-      {
-        name: "Roborock F25 ACE Combo",
-        price: "17.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=720",
-      },
-      {
-        name: "Roborock F25 ACE",
-        price: "13.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/d2e03f3c7acfff215900dacb8f12b647d766d045?width=720",
-      },
-      {
-        name: "Roborock F25 RT",
-        price: "9.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/9e5b3a8401ab1561c21acce4a3f77b261966ff51?width=720",
-      },
-      {
-        name: "Roborock Dyad Pro Combo",
-        price: "12.990.000đ",
-        image: "https://api.builder.io/api/v1/image/assets/TEMP/21aece0866d66cbaab9386daf1b6ffbf16e101e1?width=720",
-      },
-    ],
   },
 };
 
@@ -109,9 +48,31 @@ const itemVariants = {
   },
 };
 
+function formatPrice(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return "Liên hệ";
+  return `${new Intl.NumberFormat("vi-VN").format(number)}đ`;
+}
+
+function getImage(product) {
+  return (
+    product.primaryImage ||
+    product.imageUrl ||
+    product.thumbnailUrl ||
+    product.thumbnail ||
+    product.images?.find((image) => image.isPrimary)?.url ||
+    product.images?.[0]?.url ||
+    product.productImages?.find((image) => image.isPrimary)?.url ||
+    product.productImages?.[0]?.url ||
+    ""
+  );
+}
+
 export default function MegaMenu({ open, type = "robot", onClose }) {
   const shouldReduceMotion = useReducedMotion();
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
+  const [series, setSeries] = useState([]);
+  const [products, setProducts] = useState([]);
   const variants = shouldReduceMotion
     ? {
         hidden: { opacity: 0 },
@@ -119,6 +80,43 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
         exit: { opacity: 0 },
       }
     : panelVariants;
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+
+    async function loadMenu() {
+      try {
+        const [productData, categoryData] = await Promise.all([
+          customerApi.listProducts({ limit: 5 }),
+          customerApi.listCategories({ limit: 8 }),
+        ]);
+
+        if (!cancelled) {
+          setProducts(
+            productData.slice(0, 5).map((product) => ({
+              name: product.name || product.title || "Sản phẩm",
+              price: formatPrice(product.priceOnline ?? product.price ?? product.salePrice),
+              image: getImage(product),
+            }))
+          );
+          setSeries(categoryData.map((category) => category.name || category.title).filter(Boolean).slice(0, 8));
+        }
+      } catch (error) {
+        console.error("Failed to load mega menu", error);
+        if (!cancelled) {
+          setProducts([]);
+          setSeries([]);
+        }
+      }
+    }
+
+    loadMenu();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   return (
     <AnimatePresence mode="wait">
@@ -139,14 +137,14 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
             <motion.aside className="mega-menu__sidebar" variants={shouldReduceMotion ? undefined : itemVariants}>
               <p className="mega-menu__label">Khám phá</p>
               <ul className="mega-menu__series-list">
-                {menu.series.map((series, index) => (
-                  <li key={series}>
+                {series.map((seriesName, index) => (
+                  <li key={seriesName}>
                     <a
                       href={menu.href}
                       className={`mega-menu__series${index === 0 ? " mega-menu__series--active" : ""}`}
                       onClick={onClose}
                     >
-                      {series}
+                      {seriesName}
                     </a>
                   </li>
                 ))}
@@ -154,7 +152,7 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
             </motion.aside>
 
             <motion.div className="mega-menu__products" variants={shouldReduceMotion ? undefined : itemVariants}>
-              {menu.products.map((product) => (
+              {products.map((product) => (
                 <motion.a
                   key={product.name}
                   href={menu.href}
@@ -164,13 +162,15 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
                   onClick={onClose}
                 >
                   <span className="mega-product-card__image-wrap">
-                    <img
-                      className="mega-product-card__image"
-                      src={product.image}
-                      alt={product.name}
-                      width={360}
-                      height={360}
-                    />
+                    {product.image ? (
+                      <img
+                        className="mega-product-card__image"
+                        src={product.image}
+                        alt={product.name}
+                        width={360}
+                        height={360}
+                      />
+                    ) : null}
                   </span>
                   <span className="mega-product-card__body">
                     <span className="mega-product-card__name">{product.name}</span>

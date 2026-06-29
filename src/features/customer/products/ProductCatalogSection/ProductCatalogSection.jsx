@@ -3,11 +3,16 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { mapProduct, normalizeSearchText } from "@/features/customer/api/customerData";
 import useProducts from "@/hooks/useProducts";
 import styles from "./ProductCatalogSection.module.css";
 
 const CATEGORY_API_SLUGS = {
   "may-hut-bui-lau-nha": "may-hut-bui",
+};
+
+const CATEGORY_ROUTE_SLUGS = {
+  "may-hut-bui": "may-hut-bui-lau-nha",
 };
 
 const CATEGORY_LABELS = {
@@ -16,50 +21,62 @@ const CATEGORY_LABELS = {
   "may-hut-bui-lau-nha": "Tất cả Máy hút bụi lau nhà",
 };
 
-function formatPrice(value) {
-  const price = Number(value);
-  if (!Number.isFinite(price)) return "";
-
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(price);
-}
-
-function getProductImage(product) {
-  if (product.thumbnail) return product.thumbnail;
-
-  const images = Array.isArray(product.images) ? product.images : [];
-  const primaryImage = images.find((image) => image.isPrimary);
-  return primaryImage?.imageUrl || images[0]?.imageUrl || product.variants?.[0]?.thumbnail || undefined;
+function getRouteCategorySlug(slug) {
+  return CATEGORY_ROUTE_SLUGS[slug] || slug || "robot-hut-bui";
 }
 
 function getProductSwatches(product) {
-  if (!Array.isArray(product.variants)) return [];
+  const source = product.source || product;
 
-  return product.variants.filter((variant) => variant.colorHex).map((variant) => ({
-    color: variant.colorHex,
-    label: variant.colorName || variant.name || variant.colorHex,
-  }));
+  if (Array.isArray(source.variants)) {
+    const variantSwatches = source.variants
+      .filter((variant) => variant.colorHex)
+      .map((variant) => ({
+        color: variant.colorHex,
+        label: variant.colorName || variant.name || variant.colorHex,
+      }));
+
+    if (variantSwatches.length) return variantSwatches;
+  }
+
+  if (Array.isArray(product.colors) && product.colors.length) {
+    return product.colors.map((color) => ({
+      color,
+      label: color === "#000" ? "Đen" : color,
+    }));
+  }
+
+  return [{ color: "#000", label: "Đen" }];
+}
+
+function mapCatalogProduct(product, fallbackCategorySlug) {
+  const mapped = mapProduct(product);
+  const categorySlug = mapped.categorySlug || fallbackCategorySlug;
+  const routeCategorySlug = getRouteCategorySlug(categorySlug);
+
+  return {
+    ...mapped,
+    categorySlug,
+    href: mapped.slug ? `/products/${routeCategorySlug}/${mapped.slug}` : "",
+    searchText: normalizeSearchText(
+      `${mapped.name || ""} ${mapped.vendor || ""} ${mapped.categoryName || ""} ${product.category?.name || ""}`
+    ),
+  };
 }
 
 function FilterIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M1.5 15H4M4 15C4 16.6569 5.34315 18 7 18C8.65685 18 10 16.6569 10 15C10 13.3431 8.65685 12 7 12C5.34315 12 4 13.3431 4 15ZM18 7H20.5M18 7C18 8.65685 16.6569 10 15 10C13.3431 10 12 8.65685 12 7C12 5.34315 13.3431 4 15 4C16.6569 4 18 5.34315 18 7ZM13 15H20.5M1.5 7H9"
-        stroke="#343538"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M2.25 4.5H15.75M4.5 9H13.5M6.75 13.5H11.25" stroke="#343538" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="6" cy="4.5" r="1.5" fill="white" stroke="#343538" strokeWidth="1.5" />
+      <circle cx="12" cy="9" r="1.5" fill="white" stroke="#343538" strokeWidth="1.5" />
     </svg>
   );
 }
 
 function ChevronIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
       <path d="M2 4L6 8L10 4" stroke="#343538" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -72,10 +89,11 @@ export default function ProductCatalogSection({
   initialProduct = null,
 } = {}) {
   const router = useRouter();
-  const activeSlug = initialProduct?.category?.slug || categorySlug || productSlug || "robot-hut-bui";
+  const activeSlug = categorySlug || productSlug || initialProduct?.category?.slug || "robot-hut-bui";
   const apiCategorySlug = CATEGORY_API_SLUGS[activeSlug] || activeSlug;
-  const normalizedQuery = searchQuery.trim();
-  const querySignature = `${apiCategorySlug}:${normalizedQuery}`;
+  const trimmedQuery = searchQuery.trim();
+  const normalizedQuery = normalizeSearchText(trimmedQuery);
+  const querySignature = `${apiCategorySlug}:${trimmedQuery}`;
   const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
   const page = pageSelection.signature === querySignature ? pageSelection.page : 1;
   const query = useMemo(
@@ -83,35 +101,45 @@ export default function ProductCatalogSection({
       page,
       limit: 12,
       status: "ACTIVE",
-      search: normalizedQuery || undefined,
-      categorySlug: normalizedQuery ? undefined : apiCategorySlug,
+      search: trimmedQuery || undefined,
+      categorySlug: trimmedQuery ? undefined : apiCategorySlug,
     }),
-    [apiCategorySlug, normalizedQuery, page],
+    [apiCategorySlug, page, trimmedQuery],
   );
+
   const {
     products: apiProducts,
     pagination: apiPagination,
+    loading,
+    error,
   } = useProducts(query, { enabled: !initialProduct });
-  const products = initialProduct ? [initialProduct] : apiProducts;
+
+  const products = useMemo(() => {
+    const rawProducts = initialProduct ? [initialProduct] : apiProducts;
+    return rawProducts.map((product) => mapCatalogProduct(product, apiCategorySlug));
+  }, [apiCategorySlug, apiProducts, initialProduct]);
+
   const pagination = initialProduct
     ? { total: 1, page: 1, limit: 1, totalPages: 1 }
     : apiPagination;
   const currentPage = Number(pagination?.page) || 1;
   const totalPages = Number(pagination?.totalPages) || 0;
   const totalProducts = Number(pagination?.total) || products.length;
+  const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const displayQuery = trimmedQuery || searchQuery;
   const subcollections = [
     {
-      label: normalizedQuery
+      slug: getRouteCategorySlug(apiCategorySlug),
+      label: trimmedQuery
         ? "Tất cả kết quả"
-        : CATEGORY_LABELS[apiCategorySlug] || products[0]?.category?.name || "Tất cả sản phẩm",
+        : CATEGORY_LABELS[apiCategorySlug] || products[0]?.categoryName || "Tất cả sản phẩm",
       count: totalProducts,
       active: true,
     },
   ];
-  const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
 
-  const openProduct = (slug) => {
-    if (slug) router.push(`/products/${slug}`);
+  const openProduct = (href) => {
+    if (href) router.push(href);
   };
 
   const changePage = (event, nextPage) => {
@@ -125,9 +153,9 @@ export default function ProductCatalogSection({
   return (
     <section className={styles.catalogSection} data-product-catalog>
       <div className={styles.collectionWrapper}>
-        {/* Topbar */}
         <div className={styles.topbarContainer} data-product-catalog-bar>
           <div className={styles.topbarDivider} />
+
           <div className={styles.topbar}>
             <button className={styles.filterButton} type="button">
               <FilterIcon />
@@ -137,10 +165,10 @@ export default function ProductCatalogSection({
             <nav className={styles.subcollectionNav} aria-label="Dòng sản phẩm">
               <ul className={styles.subcollectionList}>
                 {subcollections.map((sub, i) => (
-                  <li key={sub.label} className={styles.subcollectionItem}>
+                  <li key={sub.slug || sub.label} className={styles.subcollectionItem}>
                     {i > 0 && <span className={styles.subcollectionDivider} aria-hidden="true" />}
                     <a
-                      href="#product-grid"
+                      href={sub.slug ? `/products/${sub.slug}#product-grid` : "#product-grid"}
                       className={`${styles.subcollectionLink}${sub.active ? ` ${styles.subcollectionLinkActive}` : ""}`}
                     >
                       {sub.label}
@@ -161,98 +189,117 @@ export default function ProductCatalogSection({
           </div>
         </div>
 
-        {normalizedQuery && (
+        {trimmedQuery && (
           <div className={styles.searchSummary}>
             <p className={styles.searchEyebrow}>Kết quả tìm kiếm</p>
             <h2 className={styles.searchTitle}>
-              {`${totalProducts} sản phẩm phù hợp với "${normalizedQuery}"`}
+              {`${totalProducts} sản phẩm phù hợp với "${displayQuery}"`}
             </h2>
           </div>
         )}
 
-        {/* Product grid */}
-        <div className={styles.productGrid} id="product-grid" aria-label="Danh sách sản phẩm">
-          {products.map((product) => {
-            const swatches = getProductSwatches(product);
+        {loading && (
+          <div className={styles.noResults}>
+            <h3>Đang tải sản phẩm</h3>
+            <p>Danh sách đang được lấy từ API.</p>
+          </div>
+        )}
 
-            return (
-              <article
-                key={product.id || product.slug || product.name}
-                className={styles.productCard}
-                role={product.slug ? "link" : undefined}
-                tabIndex={product.slug ? 0 : undefined}
-                onClick={() => openProduct(product.slug)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openProduct(product.slug);
-                  }
-                }}
-              >
-                <div className={styles.cardMedia}>
-                  <div className={styles.cardImageWrapper}>
-                    <img
-                      className={styles.cardImage}
-                      src={getProductImage(product)}
-                      alt={product.name || "Sản phẩm Roborock"}
-                    />
-                  </div>
-                  {product.badge && (
-                    <span className={styles.cardBadge}>{product.badge}</span>
-                  )}
-                </div>
+        {error && (
+          <div className={styles.noResults}>
+            <h3>Không tải được sản phẩm</h3>
+            <p>Vui lòng kiểm tra API sản phẩm.</p>
+          </div>
+        )}
 
-                <div className={styles.cardContent}>
-                  <div className={styles.cardTop}>
-                    <p className={styles.cardVendor}>{product.brand || "Roborock Vietnam"}</p>
-                  </div>
-                  <div className={styles.cardDetails}>
-                    <h3 className={styles.cardName}>{product.name}</h3>
-                    <span className={styles.cardPrice}>{formatPrice(product.priceOnline)}</span>
-                  </div>
-                  <div className={styles.cardBottom}>
-                    <ul className={styles.swatchList} aria-label="Màu sắc">
-                      {swatches.map((swatch, idx) => (
-                        <li key={`${swatch.color}-${idx}`} className={styles.swatchItem}>
-                          <span
-                            className={`${styles.swatch}${idx === 0 ? ` ${styles.swatchSelected}` : ""}`}
-                            style={{ background: swatch.color }}
-                            aria-label={swatch.label}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        {!loading && !error && !products.length && (
+          <div className={styles.noResults}>
+            <h3>Chưa có sản phẩm</h3>
+            <p>API chưa trả về sản phẩm phù hợp để hiển thị.</p>
+          </div>
+        )}
 
-        {/* Pagination */}
-        <nav className={styles.pagination} aria-label="Phân trang">
-          <ul className={styles.pageList}>
-            {pageNumbers.map((pageNumber) => (
-              <li key={pageNumber}>
-                <a
-                  href="#product-grid"
-                  className={`${styles.pageLink}${pageNumber === currentPage ? ` ${styles.pageLinkActive}` : ""}`}
-                  aria-current={pageNumber === currentPage ? "page" : undefined}
-                  onClick={(event) => changePage(event, pageNumber)}
+        {!!products.length && (
+          <div className={styles.productGrid} id="product-grid" aria-label="Danh sách sản phẩm">
+            {products.map((product) => {
+              const swatches = getProductSwatches(product);
+
+              return (
+                <article
+                  key={product.id || product.slug || product.name}
+                  className={styles.productCard}
+                  role={product.href ? "link" : undefined}
+                  tabIndex={product.href ? 0 : undefined}
+                  onClick={() => openProduct(product.href)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openProduct(product.href);
+                    }
+                  }}
                 >
-                  {pageNumber}
-                </a>
-              </li>
-            ))}
-            {currentPage < totalPages && (
-              <li>
-                <a href="#product-grid" className={styles.pageNext} onClick={(event) => changePage(event, currentPage + 1)}>
-                  Trang sau →
-                </a>
-              </li>
-            )}
-          </ul>
-        </nav>
+                  <div className={styles.cardMedia}>
+                    <div className={styles.cardImageWrapper}>
+                      {product.image ? (
+                        <img className={styles.cardImage} src={product.image} alt={product.name || "Sản phẩm Roborock"} />
+                      ) : null}
+                    </div>
+                    {product.badge && <span className={styles.cardBadge}>{product.badge}</span>}
+                  </div>
+
+                  <div className={styles.cardContent}>
+                    <div className={styles.cardTop}>
+                      <p className={styles.cardVendor}>{product.vendor || "Roborock Vietnam"}</p>
+                    </div>
+                    <div className={styles.cardDetails}>
+                      <h3 className={styles.cardName}>{product.name}</h3>
+                      <span className={styles.cardPrice}>{product.price}</span>
+                    </div>
+                    <div className={styles.cardBottom}>
+                      <ul className={styles.swatchList} aria-label="Màu sắc">
+                        {swatches.map((swatch, idx) => (
+                          <li key={`${swatch.color}-${idx}`} className={styles.swatchItem}>
+                            <span
+                              className={`${styles.swatch}${idx === 0 ? ` ${styles.swatchSelected}` : ""}`}
+                              style={{ background: swatch.color }}
+                              aria-label={swatch.label}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav className={styles.pagination} aria-label="Phân trang">
+            <ul className={styles.pageList}>
+              {pageNumbers.map((pageNumber) => (
+                <li key={pageNumber}>
+                  <a
+                    href="#product-grid"
+                    className={`${styles.pageLink}${pageNumber === currentPage ? ` ${styles.pageLinkActive}` : ""}`}
+                    aria-current={pageNumber === currentPage ? "page" : undefined}
+                    onClick={(event) => changePage(event, pageNumber)}
+                  >
+                    {pageNumber}
+                  </a>
+                </li>
+              ))}
+              {currentPage < totalPages && (
+                <li>
+                  <a href="#product-grid" className={styles.pageNext} onClick={(event) => changePage(event, currentPage + 1)}>
+                    Trang sau →
+                  </a>
+                </li>
+              )}
+            </ul>
+          </nav>
+        )}
       </div>
     </section>
   );

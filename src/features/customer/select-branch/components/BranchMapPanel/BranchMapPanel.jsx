@@ -1,6 +1,5 @@
 "use client";
 
-import { BRANCHES } from "../../data/branches";
 import styles from "./BranchMapPanel.module.css";
 
 function LocationIconLarge() {
@@ -54,8 +53,16 @@ function CrosshairIcon() {
   );
 }
 
-export default function BranchMapPanel({ activeBranch }) {
-  const secondaryPins = BRANCHES.filter((b) => b.id !== activeBranch.id);
+export default function BranchMapPanel({ activeBranch, branches = [] }) {
+  if (!activeBranch) {
+    return (
+      <div className={styles.mapPanel}>
+        <div className={styles.mapCanvas} />
+      </div>
+    );
+  }
+
+  const secondaryPins = branches.filter((b) => b.id !== activeBranch.id);
 
   return (
     <div className={styles.mapPanel}>

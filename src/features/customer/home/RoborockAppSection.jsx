@@ -1,31 +1,24 @@
-const COLLAGE_IMAGES = [
-  {
-    src: "https://api.builder.io/api/v1/image/assets/TEMP/ed990d575db132bbd6e2b86a1cca3e05a8dc97b1?width=1140",
-    alt: "Lập bản đồ 3D thông minh",
-    caption: "Lập bản đồ 3D\nthông minh",
-    aspectClass: "app-collage-img--landscape",
-  },
-  {
-    src: "https://api.builder.io/api/v1/image/assets/TEMP/27c0a825df0a0e25a31fb44253df1a837bdb34a3?width=1140",
-    alt: "Cá nhân hóa các tác vụ làm sạch",
-    caption: "Cá nhân hóa các\ntác vụ làm sạch",
-    aspectClass: "app-collage-img--portrait",
-  },
-  {
-    src: "https://api.builder.io/api/v1/image/assets/TEMP/e2efe0e188bbdd1ec0320f09db7421ad5fe4b0c6?width=1140",
-    alt: "Đề xuất vùng nguy hiểm cần tránh",
-    caption: "Đề xuất vùng nguy\nhiểm cần tránh",
-    aspectClass: "app-collage-img--portrait",
-  },
-  {
-    src: "https://api.builder.io/api/v1/image/assets/TEMP/f4e452b1e2a9dc5c3a88fc20aaafb9122e8c502d?width=1140",
-    alt: "Kiểm tra quá trình dọn dẹp mọi lúc",
-    caption: "Kiểm tra quá trình\ndọn dẹp mọi lúc",
-    aspectClass: "app-collage-img--landscape",
-  },
-];
+"use client";
+
+import { useSections } from "@/features/customer/api/customerData";
 
 export default function RoborockAppSection() {
+  const { data: sections = [] } = useSections({ pageKey: "home" });
+  const appSections = sections.filter((section) => section.sectionKey === "roborock-app");
+  const mainSection = appSections[0];
+  const images = appSections
+    .map((section, index) => ({
+      src: section.imageUrl || section.desktopImageUrl || section.heroImageUrl || "",
+      alt: section.title || "Roborock App",
+      caption: section.subtitle || section.title || "",
+      aspectClass: index % 2 === 0 ? "app-collage-img--landscape" : "app-collage-img--portrait",
+    }))
+    .filter((image) => image.src)
+    .slice(0, 4);
+  const visibleImages = images;
+
+  if (!mainSection || !visibleImages.length) return null;
+
   return (
     <section className="roborock-app-section">
       <div className="app-collage-layout">
@@ -33,7 +26,7 @@ export default function RoborockAppSection() {
         <div className="app-text-col">
           <div className="app-heading-block">
             <h2 className="app-heading">
-              <span className="app-heading-line">Roborock App</span>
+              <span className="app-heading-line">{mainSection.title || "Roborock App"}</span>
               <span className="app-heading-underlined">
                 <svg
                   className="app-red-stroke"
@@ -56,15 +49,11 @@ export default function RoborockAppSection() {
                 Tap. Tap. Clean.
               </span>
             </h2>
-            <p className="app-description">
-              Chỉ cần chạm vào điện thoại và để robot hút bụi bắt đầu làm việc
-              theo ý muốn của bạn. Tận hưởng trải nghiệm dọn dẹp không âu lo
-              với Roborock App!
-            </p>
+            <p className="app-description">{mainSection.description || mainSection.subtitle || ""}</p>
           </div>
 
-          <a href="#" className="app-cta-btn">
-            <span>Trải nghiệm thử</span>
+          <a href={mainSection.ctaHref || "#roborock-app"} className="app-cta-btn">
+            <span>{mainSection.ctaLabel || "Xem them"}</span>
             <svg
               width="20"
               height="20"
@@ -87,7 +76,7 @@ export default function RoborockAppSection() {
         {/* Right: 2-column photo collage */}
         <div className="app-photo-grid">
           <div className="app-photo-col">
-            {[COLLAGE_IMAGES[0], COLLAGE_IMAGES[1]].map((img) => (
+            {visibleImages.slice(0, 2).map((img) => (
               <div key={img.alt} className="app-photo-card">
                 <div className={`app-photo-media ${img.aspectClass}`}>
                   <img src={img.src} alt={img.alt} />
@@ -98,7 +87,7 @@ export default function RoborockAppSection() {
             ))}
           </div>
           <div className="app-photo-col">
-            {[COLLAGE_IMAGES[2], COLLAGE_IMAGES[3]].map((img) => (
+            {visibleImages.slice(2, 4).map((img) => (
               <div key={img.alt} className="app-photo-card">
                 <div className={`app-photo-media ${img.aspectClass}`}>
                   <img src={img.src} alt={img.alt} />

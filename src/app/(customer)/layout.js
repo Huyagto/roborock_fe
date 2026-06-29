@@ -16,9 +16,6 @@ export const metadata = {
   title: "RoboPremium | Smart cleaning showroom",
   description:
     "RoboPremium helps customers choose, install, and support premium smart cleaning robots.",
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 export default function RootLayout({ children }) {

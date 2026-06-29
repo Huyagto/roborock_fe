@@ -1,6 +1,6 @@
-﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
+﻿import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
 
 export default function BdoPage() {
-  return <AdminRolePage role="bdo" />;
+  return <RoleWorkbenchPage role="bdo" />;
 }
 

@@ -1,6 +1,5 @@
-﻿import StaffRolePage from "@/components/dashboard/StaffRolePage";
+import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
 
 export default function StaffPage() {
-  return <StaffRolePage role="pos-staff" />;
+  return <RoleWorkbenchPage role="staff" />;
 }
-

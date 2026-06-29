@@ -1,4 +1,15 @@
+"use client";
+
+import { useSection } from "@/features/customer/api/customerData";
+
+
 export default function KhamPhaSection() {
+  const { data: section } = useSection("home.cta");
+  const content = section;
+  const hasContent = Boolean(content?.title || content?.subtitle || content?.description);
+
+  if (!hasContent) return null;
+
   return (
     <section className="khampha-section">
       <div className="khampha-grid">
@@ -22,7 +33,7 @@ export default function KhamPhaSection() {
                   strokeLinecap="round"
                 />
               </svg>
-              Roborock
+              {content.title || "Roborock"}
             </span>
           </h2>
         </div>
@@ -30,18 +41,12 @@ export default function KhamPhaSection() {
         <div className="khampha-content-col">
           <div className="khampha-body">
             <p className="khampha-paragraph">
-              Đón đầu xu hướng làm sạch thông minh và hiệu quả, với hơn 15 triệu sản phẩm được bán
-              ra trên 170 quốc gia, Roborock hiện đã được Euromonitor chứng nhận là thương hiệu
-              robot hút bụi &ldquo;bán chạy nhất trên toàn cầu&rdquo;.
-            </p>
-            <p className="khampha-paragraph">
-              Với mục tiêu trở thành đơn vị dẫn đầu toàn cầu trong ngành thiết bị gia dụng thông
-              minh, Roborock cam kết nâng cao chất lượng cuộc sống cho mọi gia đình.
+              {content.description || content.subtitle || ""}
             </p>
           </div>
 
-          <a href="#" className="khampha-btn">
-            <span>Xem thêm</span>
+          <a href={content.ctaHref || "/introduce"} className="khampha-btn">
+            <span>{content.ctaLabel || "Xem them"}</span>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path
                 d="M2.85715 10.0001H17.1429M11.5873 15.5557L17.1429 10.0001L11.5873 4.44458"
