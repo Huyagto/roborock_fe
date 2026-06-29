@@ -8,6 +8,23 @@ function roleLabel(user) {
   return user?.role?.name || user?.role || "STAFF";
 }
 
+function compactBranches(branches) {
+  return (Array.isArray(branches) ? branches : [])
+    .map((item) => item?.branch || item)
+    .filter((item) => item && typeof item === "object");
+}
+
+function getAssignedBranches(user, scopedBranches) {
+  const scoped = compactBranches(scopedBranches);
+  if (scoped.length) return scoped;
+
+  const userBranches = compactBranches(user?.branches || user?.assignedBranches || user?.userBranches);
+  if (userBranches.length) return userBranches;
+
+  const singleBranch = user?.branch || user?.assignedBranch || user?.staffProfile?.branch;
+  return singleBranch ? [singleBranch] : [];
+}
+
 export default function StaffWorkbenchShell({
   user,
   items = [],
@@ -15,12 +32,18 @@ export default function StaffWorkbenchShell({
   onSelect,
   onLogout,
   pageTitle,
+  assignedBranches = [],
   renderContent,
 }) {
   const visibleItems = items.filter((item) => hasAnyPermission(user, item.permissions));
-  const branch = user?.branches?.[0] || user?.branch;
-  const branchName = branch?.name || "Chi nhánh làm việc";
-  const branchAddress = branch?.address || "Ch?a g?n ??a ch? chi nh?nh";
+  const branches = getAssignedBranches(user, assignedBranches);
+  const branch = branches[0];
+  const branchName = branches.length > 1
+    ? branches.map((item) => item.name).filter(Boolean).join(", ")
+    : branch?.name || user?.branchName || "Chưa gắn chi nhánh";
+  const branchAddress = branches.length > 1
+    ? `${branches.length} chi nhánh được gán`
+    : branch?.address || [branch?.district, branch?.city].filter(Boolean).join(" / ") || "Chưa gắn địa chỉ chi nhánh";
   const displayName = user?.fullName || user?.name || user?.email || "Nhân viên";
 
   return (
