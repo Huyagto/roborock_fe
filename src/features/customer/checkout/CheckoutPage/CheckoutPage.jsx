@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
+import { customerApi } from "@/features/customer/api/customerApi";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
+import {
+  CHECKOUT_BRANCH_STORAGE_KEY,
+  readJsonStorage,
+} from "@/features/customer/checkout/checkoutStorage";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
@@ -19,16 +26,63 @@ function getCheckoutTotals(items) {
   return { subtotal };
 }
 
+function getInitialShipping() {
+  const user = readJsonStorage("auth_user", {});
+
+  return {
+    name: user?.fullName || user?.name || "",
+    phone: user?.phone || "",
+    email: user?.email || "",
+    address: user?.address || "",
+  };
+}
+
 export default function CheckoutPage() {
-  const [selectedPayment, setSelectedPayment] = useState("credit-card");
-  const [items] = useState([]);
-  const [shipping] = useState(null);
-  const [branch] = useState(null);
+  const router = useRouter();
+  const { items, clearCart } = useCart();
+  const [selectedPayment, setSelectedPayment] = useState("COD");
+  const [shipping, setShipping] = useState(getInitialShipping);
+  const [branch] = useState(() => readJsonStorage(CHECKOUT_BRANCH_STORAGE_KEY));
+  const [submitStatus, setSubmitStatus] = useState("idle");
+  const [submitError, setSubmitError] = useState("");
 
   const totals = getCheckoutTotals(items);
 
-  function handleConfirm() {
-    if (!items.length) return;
+  const canConfirm = Boolean(
+    items.length &&
+      branch?.id &&
+      shipping.name.trim() &&
+      shipping.phone.trim() &&
+      shipping.address.trim() &&
+      submitStatus !== "submitting"
+  );
+
+  async function handleConfirm() {
+    if (!canConfirm) return;
+
+    setSubmitStatus("submitting");
+    setSubmitError("");
+
+    try {
+      const order = await customerApi.createOnlineOrder({
+        branchId: branch.id,
+        paymentMethod: selectedPayment,
+        shipping,
+        items: items.map((item) => ({
+          productId: item.id,
+          quantity: item.qty,
+        })),
+      });
+
+      clearCart();
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(CHECKOUT_BRANCH_STORAGE_KEY);
+      }
+      router.push(`/payment-pending?orderId=${order.id}`);
+    } catch (error) {
+      setSubmitError(error?.message || "Không thể tạo đơn hàng. Vui lòng thử lại.");
+      setSubmitStatus("error");
+    }
   }
 
   return (
@@ -49,11 +103,11 @@ export default function CheckoutPage() {
             <div className={styles.cardsStack}>
               <CheckoutShippingInfo
                 shipping={shipping}
-                onEdit={() => {}}
+                onChange={setShipping}
               />
               <CheckoutBranchInfo
                 branch={branch}
-                onEdit={() => {}}
+                onEdit={() => router.push("/select-branch")}
               />
             </div>
 
@@ -72,6 +126,9 @@ export default function CheckoutPage() {
               items={items}
               totals={totals}
               onConfirm={handleConfirm}
+              disabled={!canConfirm}
+              isSubmitting={submitStatus === "submitting"}
+              error={submitError}
             />
             <CheckoutWarrantyBanner />
           </aside>

@@ -25,6 +25,7 @@ export const API_ENDPOINTS = {
     videos: "/client/videos",
     pageSections: "/client/page-sections",
     branches: "/client/branches",
+    orders: "/client/orders",
   },
   accessManagement: {
     users: "/access-management/users",

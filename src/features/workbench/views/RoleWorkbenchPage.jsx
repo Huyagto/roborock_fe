@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   BarChart3,
@@ -49,19 +49,19 @@ const ROLE_MODULE_IDS = {
 };
 
 const SUPERVISOR_MODULES = [
-  { id: "branch", label: "Chi nhÃ¡nh", icon: LayoutDashboard, permissions: ["branch.read"] },
-  { id: "staff", label: "NhÃ¢n sá»± chi nhÃ¡nh", icon: UsersRound, permissions: ["user.read"] },
-  { id: "inventory", label: "TÃ¡Â»â€œn kho chi nhÃ¡nh", icon: Package, permissions: ["inventory.read"] },
+  { id: "branch", label: "Chi nhánh", icon: LayoutDashboard, permissions: ["branch.read"] },
+  { id: "staff", label: "Nhân sự chi nhánh", icon: UsersRound, permissions: ["user.read"] },
+  { id: "inventory", label: "Tồn kho chi nhánh", icon: Package, permissions: ["inventory.read"] },
   { id: "orders", label: "Don tai quay", icon: ReceiptText, permissions: ["pos.sale.read"] },
-  { id: "onlineOrders", label: "ÄÆ¡n online", icon: ReceiptText, permissions: ["customer.read"] },
+  { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["customer.read"] },
   { id: "tickets", label: "Bao hanh / ho tro", icon: Headphones, permissions: ["repair.read"] },
-  { id: "approvals", label: "PhÃª duyÃ¡Â»â€¡t chi nhÃ¡nh", icon: ClipboardList, permissions: ["workflow.approve"] },
-  { id: "reports", label: "BÃ¡o cÃ¡o chi nhÃ¡nh", icon: BarChart3, permissions: ["analytics.read"] },
+  { id: "approvals", label: "Phê duyệt chi nhánh", icon: ClipboardList, permissions: ["workflow.approve"] },
+  { id: "reports", label: "Báo cáo chi nhánh", icon: BarChart3, permissions: ["analytics.read"] },
 ];
 
 const POS_MODULES = [
-  { id: "sales", label: "BÃ¡n hÃ ng", icon: ShoppingBag, permissions: ["pos.sale.create"] },
-  { id: "orders", label: "Lá»‹ch sá»­ bÃ¡n hÃ ng", icon: ReceiptText, permissions: ["pos.sale.read", "pos.sale.create"] },
+  { id: "sales", label: "Bán hàng", icon: ShoppingBag, permissions: ["pos.sale.create"] },
+  { id: "orders", label: "Lịch sử bán hàng", icon: ReceiptText, permissions: ["pos.sale.read", "pos.sale.create"] },
 ];
 
 function moduleBelongsToRole(module, roleScope) {
@@ -113,7 +113,7 @@ function getPosOrderStatusLabel(status) {
   }
 }
 
-function Table({ columns, rows, emptyText = "ChÆ°a cÃ³ dá»¯ liÃ¡Â»â€¡u." }) {
+function Table({ columns, rows, emptyText = "Chưa có dữ liệu." }) {
   if (!rows.length) return <div className={styles.emptyBox}>{emptyText}</div>;
 
   return (
@@ -142,14 +142,14 @@ function Table({ columns, rows, emptyText = "ChÆ°a cÃ³ dá»¯ liÃ¡Â»â�
 
 function MetricGrid({ overview }) {
   const metrics = [
-    { label: "Chi nhÃ¡nh", value: overview.branchCount || 0 },
-    { label: "SKU tá»“n kho", value: overview.inventorySkuCount || 0 },
-    { label: "ÄÆ¡n vÃ¡Â»â€¹ kháº£ dá»¥ng", value: overview.availableUnits || 0 },
-    { label: "ÄÆ¡n vÃ¡Â»â€¹ lÃ¡Â»â€”i", value: overview.faultyUnits || 0 },
+    { label: "Chi nhánh", value: overview.branchCount || 0 },
+    { label: "SKU tồn kho", value: overview.inventorySkuCount || 0 },
+    { label: "Đơn vị khả dụng", value: overview.availableUnits || 0 },
+    { label: "Đơn vị lỗi", value: overview.faultyUnits || 0 },
     { label: "Transfer pending", value: overview.pendingTransfers || 0 },
-    { label: "KiÃ¡Â»Æ’m kÃª draft", value: overview.stocktakingDrafts || 0 },
-    { label: "Ca Ä‘ang má»Ÿ", value: overview.openShifts || 0 },
-    { label: "ÄÆ¡n online trÃ¡Â»â€¦", value: overview.pendingOrders || 0 },
+    { label: "Kiểm kê draft", value: overview.stocktakingDrafts || 0 },
+    { label: "Ca đang mở", value: overview.openShifts || 0 },
+    { label: "Đơn online trễ", value: overview.pendingOrders || 0 },
   ];
 
   return (
@@ -185,7 +185,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     return registry.filter((module) => moduleBelongsToRole(module, roleScope) && hasAnyPermission(user, module.permissions));
   }, [roleScope, user, registry]);
 
-  const items = availableItems.length > 0 ? availableItems : [{ id: "empty", label: "Kh?ng c? ch?c n?ng", icon: null }];
+  const items = availableItems.length > 0 ? availableItems : [{ id: "empty", label: "Không có chức năng", icon: null }];
   const [activeId, setActiveId] = useState(items[0].id);
   const [overview, setOverview] = useState(null);
   const [branches, setBranches] = useState([]);
@@ -422,7 +422,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
   useEffect(() => {
     if (!shiftForm.branchId && branches.length) {
-      window.setTimeout(() => setShiftForm((current) => ({ ...current, branchId: String(branches[0].id), name: `${branches[0].name} - Ca mÃ¡Â»â€ºi` })), 0);
+      window.setTimeout(() => setShiftForm((current) => ({ ...current, branchId: String(branches[0].id), name: `${branches[0].name} - Ca mới` })), 0);
     }
     if (!posSaleForm.branchId && branches.length) {
       window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(branches[0].id) })), 0);
@@ -529,7 +529,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const posCategories = useMemo(() => {
     const map = new Map();
     inventory.forEach((row) => {
-      const categoryName = row.product?.category?.name || row.product?.categoryName || "Khac";
+      const categoryName = row.product?.category?.name || row.product?.categoryName || "Khác";
       map.set(categoryName, (map.get(categoryName) || 0) + 1);
     });
     return [...map.entries()].map(([name, count]) => ({ name, count }));
@@ -538,7 +538,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     const query = posSearch.trim().toLowerCase();
     return inventory.filter((row) => {
       const product = row.product || {};
-      const categoryName = product.category?.name || product.categoryName || "Khac";
+      const categoryName = product.category?.name || product.categoryName || "Khác";
       const matchesCategory = posCategory === "all" || categoryName === posCategory;
       const matchesSearch = !query
         || product.name?.toLowerCase().includes(query)
@@ -617,7 +617,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         ],
       });
       setTransfers((current) => [created, ...current]);
-      setMessage("ÄÃ£ táº¡o yÃªu cáº§u chuyá»ƒn kho.");
+      setMessage("Đã tạo yêu cầu chuyển kho.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -634,7 +634,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     try {
       const updated = await workbenchApi.updateTransferStatus(id, { status });
       setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      setMessage("ÄÃ£ cáº­p nháº­t transfer.");
+      setMessage("Đã cập nhật transfer.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -660,7 +660,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         }],
       });
       setImportReceipts((current) => [created, ...current]);
-      setMessage("ÄÃ£ táº¡o phiáº¿u nháº­p kho.");
+      setMessage("Đã tạo phiếu nhập kho.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -685,7 +685,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         }],
       });
       setStocktakings((current) => [created, ...current]);
-      setMessage("?? t?o ??t ki?m k?.");
+      setMessage("Đã tạo đợt kiểm kê.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -718,7 +718,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   async function submitPosSale() {
     if (!can("pos.sale.create")) return;
     if (!posCart.length) {
-      setError("Vui lÃ²ng chá»n sáº£n pháº©m vÃ o giá» POS.");
+      setError("Vui lòng chọn sản phẩm vào giỏ POS.");
       return;
     }
     setLoading(true);
@@ -740,7 +740,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       });
       setPosOrders((current) => [created, ...current]);
       setPosCart([]);
-      setMessage("ÄÃ£ thanh toÃ¡n POS vÃ  gá»­i yÃªu cáº§u láº¥y hÃ ng Ä‘áº¿n warehouse.");
+      setMessage("Đã thanh toán POS và gửi yêu cầu lấy hàng đến warehouse.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -751,7 +751,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   async function ensurePosShiftForRequest() {
     const branchId = Number(posSaleForm.branchId || branches[0]?.id);
     if (!branchId) {
-      throw new Error("ChÆ°a cÃ³ chi nhÃ¡nh lÃ m viá»‡c Ä‘á»ƒ gá»­i yÃªu cáº§u láº¥y hÃ ng.");
+      throw new Error("Chưa có chi nhánh làm việc để gửi yêu cầu lấy hàng.");
     }
 
     const openShift = shifts.find((shift) => (
@@ -766,7 +766,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     const branch = branches.find((item) => Number(item.id) === branchId);
     const created = await workbenchApi.openShift({
       branchId,
-      name: `${branch?.name || "POS"} - Ca tá»± Ä‘á»™ng`,
+      name: `${branch?.name || "POS"} - Ca tự động`,
     });
 
     setShifts((current) => [created, ...current]);
@@ -792,7 +792,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         branchId: Number(shift.branch?.id || shift.branchId || posSaleForm.branchId),
         shiftId: Number(shift.id),
         paymentMethod: "CASH",
-        note: `YÃªu cáº§u warehouse láº¥y hÃ ng táº¡i quáº§y: ${product.name}`,
+        note: `Yêu cầu warehouse lấy hàng tại quầy: ${product.name}`,
         items: [{
           productId: Number(product.id),
           quantity: 1,
@@ -800,7 +800,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         }],
       });
       setPosOrders((current) => [created, ...current]);
-      setMessage(`ÄÃ£ gá»­i yÃªu cáº§u láº¥y hÃ ng cho warehouse: ${product.name}.`);
+      setMessage(`Đã gửi yêu cầu lấy hàng cho warehouse: ${product.name}.`);
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -817,7 +817,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     try {
       const updated = await workbenchApi.updateOnlineOrderStatus(id, { status });
       setOnlineOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      setMessage("ÄÃ£ cáº­p nháº­t Ä‘Æ¡n online.");
+      setMessage("Đã cập nhật đơn online.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -847,7 +847,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         const nextInventory = await workbenchApi.listInventory();
         setInventory(nextInventory || []);
       }
-      setMessage("ÄÃ£ hoÃ n táº¥t láº¥y hÃ ng vÃ  cáº­p nháº­t tá»“n kho.");
+      setMessage("Đã hoàn tất lấy hàng và cập nhật tồn kho.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -865,7 +865,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       const created = await hrApi.createCandidate(candidateForm);
       setCandidates((current) => [created, ...current]);
       setCandidateForm({ fullName: "", email: "", phone: "", position: "", notes: "" });
-      setMessage("ÄÃ£ thÃªm á»©ng viÃªn.");
+      setMessage("Đã thêm ứng viên.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -885,7 +885,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         name: shiftForm.name,
       });
       setShifts((current) => [created, ...current]);
-      setMessage("ÄÃ£ mÃ¡Â»Å¸ ca lÃ m viá»‡c.");
+      setMessage("Đã mở ca làm việc.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -901,7 +901,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     try {
       const closed = await workbenchApi.closeShift(id);
       setShifts((current) => current.map((item) => (item.id === closed.id ? closed : item)));
-      setMessage("ÄÃ£ Ä‘Ã³ng ca lÃ m viá»‡c.");
+      setMessage("Đã đóng ca làm việc.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -918,7 +918,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     try {
       const updated = await workbenchApi.updateFaultyStatus(id, { status });
       setFaultyProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      setMessage("ÄÃ£ cáº­p nháº­t tráº¡ng thÃ¡i phiáº¿u lÃ¡Â»â€”i.");
+      setMessage("Đã cập nhật trạng thái phiếu lỗi.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -941,7 +941,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
       updatedUser = await permissionsApi.replaceUserBranches(employeeEdit.userId, employeeEdit.branchIds);
       setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
-      setMessage("ÄÃ£ cáº­p nháº­t vai trÃ² vÃ  chi nhÃ¡nh cho nhÃ¢n viÃªn.");
+      setMessage("Đã cập nhật vai trò và chi nhánh cho nhân viên.");
       cancelEmployeeEdit();
     } catch (nextError) {
       setError(nextError.message);
@@ -952,7 +952,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
   function renderSection() {
     if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
-      return <div className={styles.emptyBox}>Äang táº£i workbench...</div>;
+      return <div className={styles.emptyBox}>Đang tải workbench...</div>;
     }
 
     if (activeId === "overview" || activeId === "reports") {
@@ -961,11 +961,11 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           {activeId === "recruitment" && can("hr.recruitment.create") ? (
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div><h2>ThÃªm á»©ng viÃªn</h2><p>Ghi nháº­n á»©ng viÃªn mÃ¡Â»â€ºi cho pipeline tuyÃ¡Â»Æ’n dá»¥ng.</p></div>
+                <div><h2>Thêm ứng viên</h2><p>Ghi nhận ứng viên mới cho pipeline tuyển dụng.</p></div>
               </div>
               <div className={styles.formGrid}>
                 <label>
-                  Há» tÃªn
+                  Họ tên
                   <input value={candidateForm.fullName} onChange={(event) => setCandidateForm((current) => ({ ...current, fullName: event.target.value }))} />
                 </label>
                 <label>
@@ -973,19 +973,19 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   <input value={candidateForm.email} onChange={(event) => setCandidateForm((current) => ({ ...current, email: event.target.value }))} />
                 </label>
                 <label>
-                  ÄiÃ¡Â»â€¡n thoáº¡i
+                  Điện thoại
                   <input value={candidateForm.phone} onChange={(event) => setCandidateForm((current) => ({ ...current, phone: event.target.value }))} />
                 </label>
                 <label>
-                  VÃ¡Â»â€¹ trÃ­
+                  Vị trí
                   <input value={candidateForm.position} onChange={(event) => setCandidateForm((current) => ({ ...current, position: event.target.value }))} />
                 </label>
                 <label className={styles.fullSpan}>
-                  Ghi chÃº
+                  Ghi chú
                   <textarea value={candidateForm.notes} onChange={(event) => setCandidateForm((current) => ({ ...current, notes: event.target.value }))} />
                 </label>
                 <div className={styles.formActions}>
-                  <button type="button" onClick={submitCandidate} disabled={loading}>ThÃªm á»©ng viÃªn</button>
+                  <button type="button" onClick={submitCandidate} disabled={loading}>Thêm ứng viên</button>
                 </div>
               </div>
             </section>
@@ -993,11 +993,11 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Tá»•ng quan</h2>
-                <p>{overview?.scope === "global" ? "Pháº¡m vi toÃ n há»‡ thá»‘ng" : "Pháº¡m vi theo chi nhÃ¡nh Ä‘Æ°á»£c gáº¯n"}</p>
+                <h2>Tổng quan</h2>
+                <p>{overview?.scope === "global" ? "Phạm vi toàn hệ thống" : "Phạm vi theo chi nhánh được gắn"}</p>
               </div>
             </div>
-            {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>ChÆ°a cÃ³ tÃ¡Â»â€¢ng quan.</div>}
+            {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan.</div>}
           </section>
         </section>
       );
@@ -1231,8 +1231,8 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>Táº¡o phiáº¿u lÃ¡Â»â€”i</h2>
-                  <p>Ghi nháº­n hÃ ng lÃ¡Â»â€”i tá»« kho, báº£o hÃ nh hoáº·c há»— trá»£ khÃ¡ch hÃ ng.</p>
+                  <h2>Tạo phiếu lỗi</h2>
+                  <p>Ghi nhận hàng lỗi từ kho, bảo hành hoặc hỗ trợ khách hàng.</p>
                 </div>
               </div>
               <div className={styles.formGrid}>
@@ -1245,7 +1245,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   </select>
                 </label>
                 <label>
-                  Sáº£n pháº©m
+                  Sản phẩm
                   <select value={faultyForm.productId} onChange={(event) => setFaultyForm((current) => ({ ...current, productId: event.target.value }))}>
                     {currentInventoryProducts.map((product) => (
                       <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
@@ -1253,15 +1253,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   </select>
                 </label>
                 <label>
-                  SÃ¡Â»â€˜ lÆ°á»£ng
+                  Số lượng
                   <input type="number" min="1" value={faultyForm.quantity} onChange={(event) => setFaultyForm((current) => ({ ...current, quantity: event.target.value }))} />
                 </label>
                 <label className={styles.fullSpan}>
-                  LÃ½ do
+                  Lý do
                   <textarea value={faultyForm.reason} onChange={(event) => setFaultyForm((current) => ({ ...current, reason: event.target.value }))} />
                 </label>
                 <div className={styles.formActions}>
-                  <button type="button" onClick={submitFaultyProduct} disabled={loading}>Táº¡o phiáº¿u lÃ¡Â»â€”i</button>
+                  <button type="button" onClick={submitFaultyProduct} disabled={loading}>Tạo phiếu lỗi</button>
                 </div>
               </div>
             </section>
@@ -1269,8 +1269,8 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Phiáº¿u lÃ¡Â»â€”i / sá»­a chá»¯a</h2>
-                <p>Service staff cÃ³ thá»ƒ theo dÃµi, tech staff cÃ³ thá»ƒ Ä‘á»•i tráº¡ng thÃ¡i.</p>
+                <h2>Phiếu lỗi / sửa chữa</h2>
+                <p>Service staff có thể theo dõi, tech staff có thể đổi trạng thái.</p>
               </div>
             </div>
             <div className={styles.listCards}>
@@ -1297,7 +1297,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   ) : null}
                 </article>
               ))}
-              {!faultyProducts.length && <div className={styles.emptyBox}>ChÆ°a cÃ³ phiáº¿u lÃ¡Â»â€”i.</div>}
+              {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có phiếu lỗi.</div>}
             </div>
           </section>
         </section>
@@ -1310,13 +1310,13 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Má»Ÿ ca mÃ¡Â»â€ºi</h2>
-                <p>Má»Ÿ ca lÃ m viá»‡c cho POS táº¡i chi nhÃ¡nh Ä‘Æ°á»£c gáº¯n.</p>
+                <h2>Mở ca mới</h2>
+                <p>Mở ca làm việc cho POS tại chi nhánh được gắn.</p>
               </div>
             </div>
             <div className={styles.formGrid}>
               <label>
-                Chi nhÃ¡nh
+                Chi nhánh
                 <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
                   {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
@@ -1326,12 +1326,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 </select>
               </label>
               <label>
-                TÃªn ca
+                Tên ca
                 <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
               </label>
               <div className={styles.formActions}>
                 <button type="button" onClick={createShift} disabled={loading}>
-                  MÃ£ ca
+                  Mã ca
                 </button>
               </div>
             </div>
@@ -1339,8 +1339,8 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Danh sÃ¡ch ca</h2>
-                <p>CÃ¡c ca Ä‘ang má»Ÿ vÃ  Ä‘Ã£ Ä‘Ã³ng trong pháº¡m vi cá»§a báº¡n.</p>
+                <h2>Danh sách ca</h2>
+                <p>Các ca đang mở và đã đóng trong phạm vi của bạn.</p>
               </div>
             </div>
             <div className={styles.listCards}>
@@ -1358,13 +1358,13 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   {item.status === "OPEN" ? (
                     <div className={styles.ticketActions}>
                       <button type="button" onClick={() => closeShift(item.id)} disabled={loading}>
-                        ÄÃ³ng ca
+                        Đóng ca
                       </button>
                     </div>
                   ) : null}
                 </article>
               ))}
-              {!shifts.length && <div className={styles.emptyBox}>ChÆ°a cÃ³ ca lÃ m viá»‡c.</div>}
+              {!shifts.length && <div className={styles.emptyBox}>Chưa có ca làm việc.</div>}
             </div>
           </section>
         </section>
@@ -1378,18 +1378,18 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <div className={styles.panelHeader}>
               <div>
                 <h2>POS orders</h2>
-                <p>Danh sÃ¡ch Ä‘Æ¡n hÃ ng táº¡i quáº§y vÃ  thanh toÃ¡n.</p>
+                <p>Danh sách đơn hàng tại quầy và thanh toán.</p>
               </div>
             </div>
             <Table
               rows={posSaleHistoryRows}
               columns={[
-                { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-                { key: "productName", label: "Sáº£n pháº©m" },
-                { key: "staff", label: "NhÃ¢n viÃªn", render: (row) => row.staff.fullName },
-                { key: "status", label: "Tráº¡ng thÃ¡i" },
-                { key: "totalAmount", label: "Tá»•ng tiá»n", render: (row) => money(row.totalAmount) },
-                { key: "createdAt", label: "Táº¡o lÃºc", render: (row) => dateTime(row.createdAt) },
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "productName", label: "Sản phẩm" },
+                { key: "staff", label: "Nhân viên", render: (row) => row.staff.fullName },
+                { key: "status", label: "Trạng thái" },
+                { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
               ]}
             />
           </section>
@@ -1403,33 +1403,33 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>ÄÆ¡n online</h2>
-                <p>Service tiáº¿p nháº­n Ä‘Æ¡n web vÃ  gá»­i yÃªu cáº§u warehouse láº¥y hÃ ng khi cáº§n xá»­ lÃ½.</p>
+                <h2>Đơn online</h2>
+                <p>Service tiếp nhận đơn web và gửi yêu cầu warehouse lấy hàng khi cần xử lý.</p>
               </div>
             </div>
             <Table
               rows={onlineOrders}
               columns={[
-                { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-                { key: "customer", label: "KhÃ¡ch hÃ ng", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
-                { key: "branch", label: "Chi nhÃ¡nh", render: (row) => row.branch?.name || "-" },
-                { key: "status", label: "Tráº¡ng thÃ¡i" },
-                { key: "totalAmount", label: "Tá»•ng tiá»n", render: (row) => money(row.totalAmount) },
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "customer", label: "Khách hàng", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
+                { key: "branch", label: "Chi nhánh", render: (row) => row.branch?.name || "-" },
+                { key: "status", label: "Trạng thái" },
+                { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
                 {
                   key: "actions",
-                  label: "Thao tÃ¡c",
+                  label: "Thao tác",
                   render: (row) => (
                     <div className={styles.inlineActions}>
                       {["PENDING_CONFIRMATION", "CONFIRMED"].includes(row.status) ? (
                         <button type="button" onClick={() => requestWarehouseForOnlineOrder(row.id)} disabled={loading}>
-                          YÃªu cáº§u kho láº¥y hÃ ng
+                          Yêu cầu kho lấy hàng
                         </button>
                       ) : "-"}
                     </div>
                   ),
                 },
               ]}
-              emptyText="ChÆ°a cÃ³ Ä‘Æ¡n online."
+              emptyText="Chưa có đơn online."
             />
           </section>
         </section>
@@ -1445,13 +1445,13 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>Sá»­a nhÃ¢n viÃªn</h2>
-                  <p>Cáº­p nháº­t vai trÃ² vÃ  chi nhÃ¡nh lÃ m viá»‡c cho {editingEmployee.fullName}.</p>
+                  <h2>Sửa nhân viên</h2>
+                  <p>Cập nhật vai trò và chi nhánh làm việc cho {editingEmployee.fullName}.</p>
                 </div>
               </div>
               <div className={styles.formGrid}>
                 <label>
-                  Vai trÃ²
+                  Vai trò
                   <select value={employeeEdit.roleId} onChange={(event) => setEmployeeEdit((current) => ({ ...current, roleId: event.target.value }))}>
                     {roleOptions.map((role) => (
                       <option key={role.id} value={role.id}>{role.name}</option>
@@ -1469,7 +1469,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                         />
                         <span>
                           <strong>{branch.name}</strong>
-                          <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || branch.status || "Chi nhÃ¡nh"}</small>
+                          <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || branch.status || "Chi nhánh"}</small>
                         </span>
                       </label>
                     ))}
@@ -1477,10 +1477,10 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 </div>
                 <div className={styles.formActions}>
                   <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.userId}>
-                    LÆ°u thay Ä‘á»•i
+                    Lưu thay đổi
                   </button>
                   <button type="button" onClick={cancelEmployeeEdit} disabled={loading}>
-                    Há»§y
+                    Hủy
                   </button>
                 </div>
               </div>
@@ -1489,14 +1489,14 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>NhÃ¢n sá»± há»‡ thá»‘ng</h2>
-                <p>{roleScope === "supervisor" ? "NhÃ¢n sá»± trong pháº¡m vi chi nhÃ¡nh." : "Danh sÃ¡ch user backoffice."}</p>
+                <h2>Nhân sự hệ thống</h2>
+                <p>{roleScope === "supervisor" ? "Nhân sự trong phạm vi chi nhánh." : "Danh sách user backoffice."}</p>
               </div>
             </div>
             <Table
               rows={scopedUsers}
               columns={[
-                { key: "fullName", label: "Há» tÃªn" },
+                { key: "fullName", label: "Họ tên" },
                 { key: "email", label: "Email" },
                 {
                   key: "role",
@@ -1515,45 +1515,45 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 },
                 {
                   key: "branches",
-                  label: "Chi nhÃ¡nh",
+                  label: "Chi nhánh",
                   render: (row) => String(row.id) === String(employeeEdit.userId) ? (
                     <select
                       className={styles.inlineSelect}
                       value={employeeEdit.branchIds[0] || ""}
                       onChange={(event) => setEmployeeEdit((current) => ({ ...current, branchIds: event.target.value ? [Number(event.target.value)] : [] }))}
                     >
-                      <option value="">ChÆ°a gÃ¡n chi nhÃ¡nh</option>
+                      <option value="">Chưa gán chi nhánh</option>
                       {branches.map((branch) => (
                         <option key={branch.id} value={branch.id}>{branch.name}</option>
                       ))}
                     </select>
                   ) : row.branches?.map((branch) => branch.name).join(", ") || "-",
                 },
-                { key: "status", label: "Tráº¡ng thÃ¡i" },
+                { key: "status", label: "Trạng thái" },
                 {
                   key: "actions",
-                  label: "Thao tÃ¡c",
+                  label: "Thao tác",
                   render: (row) => can("user.update") ? (
                     <div className={styles.inlineActions}>
                       {String(row.id) === String(employeeEdit.userId) ? (
                         <>
                           <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.roleId}>
-                            LÆ°u
+                            Lưu
                           </button>
                           <button type="button" onClick={cancelEmployeeEdit} disabled={loading}>
-                            Há»§y
+                            Hủy
                           </button>
                         </>
                       ) : (
                         <button type="button" onClick={() => startEmployeeEdit(row)} disabled={loading}>
-                          Sá»­a
+                          Sửa
                         </button>
                       )}
                     </div>
                   ) : "-",
                 },
               ]}
-              emptyText="ChÆ°a cÃ³ danh sÃ¡ch nhÃ¢n sá»±."
+              emptyText="Chưa có danh sách nhân sự."
             />
           </section>
         </section>
@@ -1565,15 +1565,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>PhÃ¢n cÃ´ng chi nhÃ¡nh</h2>
-                  <p>HR quyáº¿t Ä‘á»‹nh nhÃ¢n viÃªn staff Ä‘Æ°á»£c lÃ m viá»‡c táº¡i má»™t hoáº·c nhiá»u chi nhÃ¡nh.</p>
+                  <h2>Phân công chi nhánh</h2>
+                  <p>HR quyết định nhân viên staff được làm việc tại một hoặc nhiều chi nhánh.</p>
                 </div>
               </div>
               <div className={styles.formGrid}>
                 <label className={styles.fullSpan}>
-                  NhÃ¢n viÃªn staff
+                  Nhân viên staff
                   <select value={employeeEdit.userId} onChange={(event) => startEmployeeEdit(users.find((item) => String(item.id) === String(event.target.value)))}>
-                    <option value="">Chá»n nhÃ¢n viÃªn</option>
+                    <option value="">Chọn nhân viên</option>
                     {scopedUsers.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.fullName} - {item.role?.name}
@@ -1593,7 +1593,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                         />
                         <span>
                           <strong>{branch.name}</strong>
-                          <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || branch.status || "Chi nhÃ¡nh"}</small>
+                          <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || branch.status || "Chi nhánh"}</small>
                         </span>
                       </label>
                     ))}
@@ -1601,7 +1601,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 </div>
                 <div className={styles.formActions}>
                   <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.userId}>
-                    LÆ°u phÃ¢n cÃ´ng
+                    Lưu phân công
                   </button>
                 </div>
               </div>
@@ -1610,20 +1610,20 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>NhÃ¢n sá»± há»‡ thá»‘ng</h2>
-                <p>{can("user.read") ? "Danh sÃ¡ch user backoffice." : "NhÃ¢n sá»± trong pháº¡m vi chi nhÃ¡nh."}</p>
+                <h2>Nhân sự hệ thống</h2>
+                <p>{can("user.read") ? "Danh sách user backoffice." : "Nhân sự trong phạm vi chi nhánh."}</p>
               </div>
             </div>
             <Table
               rows={scopedUsers}
               columns={[
-                { key: "fullName", label: "Há» tÃªn" },
+                { key: "fullName", label: "Họ tên" },
                 { key: "email", label: "Email" },
                 { key: "role", label: "Role", render: (row) => row.role?.name || "-" },
-                { key: "branches", label: "Chi nhÃ¡nh", render: (row) => row.branches?.map((branch) => branch.name).join(", ") || "-" },
-                { key: "status", label: "Tráº¡ng thÃ¡i" },
+                { key: "branches", label: "Chi nhánh", render: (row) => row.branches?.map((branch) => branch.name).join(", ") || "-" },
+                { key: "status", label: "Trạng thái" },
               ]}
-              emptyText="ChÆ°a cÃ³ danh sÃ¡ch nhÃ¢n sá»±."
+              emptyText="Chưa có danh sách nhân sự."
             />
           </section>
         </section>
@@ -1637,7 +1637,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <div className={styles.panelHeader}>
               <div>
                 <h2>Role catalog</h2>
-                <p>Danh sÃ¡ch role chuáº©n vÃ  sá»‘ permission Ä‘ang gáº¯n.</p>
+                <p>Danh sách role chuẩn và số permission đang gắn.</p>
               </div>
             </div>
             <Table
@@ -1659,8 +1659,8 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Chi nhÃ¡nh</h2>
-                <p>Danh sÃ¡ch chi nhÃ¡nh vÃ  kho gáº¯n kÃ¨m.</p>
+                <h2>Chi nhánh</h2>
+                <p>Danh sách chi nhánh và kho gắn kèm.</p>
               </div>
             </div>
             <Table
@@ -1668,7 +1668,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               columns={[
                 { key: "name", label: "Ten chi nhanh" },
                 { key: "location", label: "Khu vuc", render: (row) => [row.city, row.district].filter(Boolean).join(" / ") || "-" },
-                { key: "manager", label: "Quáº£n lÃ½", render: (row) => row.manager?.fullName || "-" },
+                { key: "manager", label: "Quản lý", render: (row) => row.manager?.fullName || "-" },
                 { key: "warehouses", label: "Kho", render: (row) => row.warehouses.map((warehouse) => warehouse.name).join(", ") || "-" },
               ]}
             />
@@ -1684,7 +1684,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             <div className={styles.panelHeader}>
               <div>
                 <h2>Audit moi nhat</h2>
-                <p>Theo dÃµi cÃ¡c thay Ä‘á»•i quan trá»ng toÃ n há»‡ thá»‘ng.</p>
+                <p>Theo dõi các thay đổi quan trọng toàn hệ thống.</p>
               </div>
             </div>
             <div className={styles.listCards}>
@@ -1701,7 +1701,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   </div>
                 </article>
               ))}
-              {!auditLogs.length && <div className={styles.emptyBox}>ChÆ°a cÃ³ audit log.</div>}
+              {!auditLogs.length && <div className={styles.emptyBox}>Chưa có audit log.</div>}
             </div>
           </section>
         </section>
@@ -1710,31 +1710,31 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
     if (["attendance", "payroll", "recruitment"].includes(activeId)) {
       const hrTitles = {
-        attendance: "Cháº¥m cÃ´ng",
-        payroll: "Báº£ng lÆ°Æ¡ng",
-        recruitment: "TuyÃ¡Â»Æ’n dá»¥ng"
+        attendance: "Chấm công",
+        payroll: "Bảng lương",
+        recruitment: "Tuyển dụng"
       };
 
       const columnsMap = {
         attendance: [
-          { key: "id", label: "MÃ£" },
-          { key: "name", label: "TÃªn NhÃ¢n ViÃªn", render: (row) => row.user?.fullName },
-          { key: "date", label: "NgÃ y", render: (row) => dateTime(row.date) },
+          { key: "id", label: "Mã" },
+          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
+          { key: "date", label: "Ngày", render: (row) => dateTime(row.date) },
           { key: "checkIn", label: "Check-in", render: (row) => dateTime(row.checkIn) },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "status", label: "Trạng thái" }
         ],
         payroll: [
-          { key: "id", label: "MÃ£" },
-          { key: "name", label: "TÃªn NhÃ¢n ViÃªn", render: (row) => row.user?.fullName },
-          { key: "period", label: "Ká»³ lÆ°Æ¡ng", render: (row) => `${row.month}/${row.year}` },
-          { key: "netSalary", label: "Thá»±c lÃ£nh", render: (row) => money(row.netSalary) },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã" },
+          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
+          { key: "period", label: "Kỳ lương", render: (row) => `${row.month}/${row.year}` },
+          { key: "netSalary", label: "Thực lãnh", render: (row) => money(row.netSalary) },
+          { key: "status", label: "Trạng thái" }
         ],
         recruitment: [
-          { key: "id", label: "MÃ£" },
-          { key: "fullName", label: "Há» TÃªn" },
-          { key: "position", label: "VÃ¡Â»â€¹ trÃ­" },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã" },
+          { key: "fullName", label: "Họ Tên" },
+          { key: "position", label: "Vị trí" },
+          { key: "status", label: "Trạng thái" }
         ]
       };
 
@@ -1748,12 +1748,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <div><h2>{hrTitles[activeId]}</h2><p>Chá»©c nÄƒng quáº£n lÃ½ {hrTitles[activeId].toLowerCase()} cho khá»‘i NhÃ¢n sá»±.</p></div>
+              <div><h2>{hrTitles[activeId]}</h2><p>Chức năng quản lý {hrTitles[activeId].toLowerCase()} cho khối Nhân sự.</p></div>
             </div>
             <Table 
               columns={columnsMap[activeId]} 
               rows={rowsMap[activeId]} 
-              emptyText={`ChÆ°a cÃ³ dá»¯ liÃ¡Â»â€¡u cho ${hrTitles[activeId].toLowerCase()}.`} 
+              emptyText={`Chưa có dữ liệu cho ${hrTitles[activeId].toLowerCase()}.`} 
             />
           </section>
         </section>
@@ -1762,38 +1762,38 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
     if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
       const bdoTitles = {
-        partners: "Ã„ÂÃ¡Â»â€˜i tÃ¡c",
-        campaigns: "Chiáº¿n dÃ¡Â»â€¹ch Marketing",
-        leads: "KhÃ¡ch hÃ ng tiá»m nÄƒng",
-        contracts: "Há»£p Ä‘á»“ng",
-        performance: "HiÃ¡Â»â€¡u suáº¥t & KPI"
+        partners: "Đối tác",
+        campaigns: "Chiến dịch Marketing",
+        leads: "Khách hàng tiềm năng",
+        contracts: "Hợp đồng",
+        performance: "Hiệu suất & KPI"
       };
 
       const columnsMap = {
         partners: [
-          { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-          { key: "name", label: "TÃªn Ã„â€˜Ã¡Â»â€˜i tÃ¡c" },
-          { key: "type", label: "Loáº¡i" },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên đối tác" },
+          { key: "type", label: "Loại" },
+          { key: "status", label: "Trạng thái" }
         ],
         campaigns: [
-          { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-          { key: "name", label: "TÃªn chiáº¿n dÃ¡Â»â€¹ch" },
-          { key: "partner", label: "Ã„ÂÃ¡Â»â€˜i tÃ¡c", render: (row) => row.partner?.name || "-" },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên chiến dịch" },
+          { key: "partner", label: "Đối tác", render: (row) => row.partner?.name || "-" },
+          { key: "status", label: "Trạng thái" }
         ],
         leads: [
-          { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-          { key: "name", label: "TÃªn KhÃ¡ch HÃ ng" },
-          { key: "phone", label: "SÃ¡Â»â€˜ ÄT" },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "name", label: "Tên Khách Hàng" },
+          { key: "phone", label: "Số ĐT" },
+          { key: "status", label: "Trạng thái" }
         ],
         contracts: [
-          { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-          { key: "title", label: "Há»£p Ä‘á»“ng" },
-          { key: "partner", label: "Ã„ÂÃ¡Â»â€˜i tÃ¡c", render: (row) => row.partner?.name || "-" },
-          { key: "value", label: "GiÃ¡ trÃ¡Â»â€¹", render: (row) => money(row.value) },
-          { key: "status", label: "Tráº¡ng thÃ¡i" }
+          { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+          { key: "title", label: "Hợp đồng" },
+          { key: "partner", label: "Đối tác", render: (row) => row.partner?.name || "-" },
+          { key: "value", label: "Giá trị", render: (row) => money(row.value) },
+          { key: "status", label: "Trạng thái" }
         ]
       };
 
@@ -1809,31 +1809,31 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.stack}>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div><h2>HiÃ¡Â»â€¡u suáº¥t & KPI</h2><p>BÃ¡o cÃ¡o tÃ¡Â»â€¢ng quan vá» hiÃ¡Â»â€¡u suáº¥t chiáº¿n dÃ¡Â»â€¹ch.</p></div>
+                <div><h2>Hiệu suất & KPI</h2><p>Báo cáo tổng quan về hiệu suất chiến dịch.</p></div>
               </div>
               <div className={styles.metricGrid}>
               {bdoSummary ? (
                 <>
-                  <article className={styles.metricCard}><span>KhÃ¡ch hÃ ng</span><strong>{bdoSummary.customers}</strong></article>
-                  <article className={styles.metricCard}><span>Lead cáº§n chÄƒm sÃ³c</span><strong>{bdoSummary.leads}</strong></article>
+                  <article className={styles.metricCard}><span>Khách hàng</span><strong>{bdoSummary.customers}</strong></article>
+                  <article className={styles.metricCard}><span>Lead cần chăm sóc</span><strong>{bdoSummary.leads}</strong></article>
                   <article className={styles.metricCard}><span>Doanh thu online</span><strong>{money(bdoSummary.revenue)}</strong></article>
-                  <article className={styles.metricCard}><span>ÄÆ¡n há»§y</span><strong>{bdoSummary.cancelled}</strong></article>
+                  <article className={styles.metricCard}><span>Đơn hủy</span><strong>{bdoSummary.cancelled}</strong></article>
                 </>
-              ) : <p>Äang táº£i dá»¯ liÃ¡Â»â€¡u...</p>}
+              ) : <p>Đang tải dữ liệu...</p>}
               </div>
             </section>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div><h2>ÄÆ¡n hÃ ng gáº§n Ä‘Ã¢y</h2></div>
+                <div><h2>Đơn hàng gần đây</h2></div>
               </div>
               <Table 
                 columns={[
-                  { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-                  { key: "amount", label: "GiÃ¡ trÃ¡Â»â€¹", render: (row) => money(row.totalAmount) },
-                  { key: "status", label: "Tráº¡ng thÃ¡i" },
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "amount", label: "Giá trị", render: (row) => money(row.totalAmount) },
+                  { key: "status", label: "Trạng thái" },
                 ]}
                 rows={bdoSummary?.latestOrders || []}
-                emptyText="ChÆ°a cÃ³ dá»¯ liÃ¡Â»â€¡u."
+                emptyText="Chưa có dữ liệu."
               />
             </section>
           </section>
@@ -1844,12 +1844,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <div><h2>{bdoTitles[activeId]}</h2><p>Chá»©c nÄƒng quáº£n lÃ½ {bdoTitles[activeId].toLowerCase()} cho khá»‘i PhÃ¡t triá»ƒn Kinh doanh.</p></div>
+              <div><h2>{bdoTitles[activeId]}</h2><p>Chức năng quản lý {bdoTitles[activeId].toLowerCase()} cho khối Phát triển Kinh doanh.</p></div>
             </div>
             <Table 
               columns={columnsMap[activeId]} 
               rows={rowsMap[activeId]} 
-              emptyText={`ChÆ°a cÃ³ dá»¯ liÃ¡Â»â€¡u cho ${bdoTitles[activeId].toLowerCase()}.`} 
+              emptyText={`Chưa có dữ liệu cho ${bdoTitles[activeId].toLowerCase()}.`} 
             />
           </section>
         </section>
@@ -1858,20 +1858,20 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
     if (["warranty", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
       const techTitles = {
-        warranty: "YÃªu cáº§u báº£o hÃ nh",
-        appointments: "LÃ¡Â»â€¹ch háº¹n khÃ¡ch hÃ ng",
-        handover: "BÃ n giao thiáº¿t bÃ¡Â»â€¹",
-        diagnostics: "Káº¿t quáº£ cháº©n Ä‘oÃ¡n",
-        parts: "Quáº£n lÃ½ linh kiÃ¡Â»â€¡n",
-        quality: "Kiá»ƒm Ä‘á»‹nh cháº¥t lÆ°á»£ng",
-        settings: "Thiáº¿t láº­p ká»¹ thuáº­t",
+        warranty: "Yêu cầu bảo hành",
+        appointments: "Lịch hẹn khách hàng",
+        handover: "Bàn giao thiết bị",
+        diagnostics: "Kết quả chẩn đoán",
+        parts: "Quản lý linh kiện",
+        quality: "Kiểm định chất lượng",
+        settings: "Thiết lập kỹ thuật",
       };
 
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <div><h2>{techTitles[activeId]}</h2><p>Chá»©c nÄƒng há»— trá»£ ká»¹ thuáº­t vÃ  dá»‹ch vá»¥ khÃ¡ch hÃ ng.</p></div>
+              <div><h2>{techTitles[activeId]}</h2><p>Chức năng hỗ trợ kỹ thuật và dịch vụ khách hàng.</p></div>
             </div>
             <div className={styles.listCards}>
               {faultyProducts.map((item) => (
@@ -1897,7 +1897,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   ) : null}
                 </article>
               ))}
-              {!faultyProducts.length && <div className={styles.emptyBox}>ChÆ°a cÃ³ hÃ¡Â»â€œ sÆ¡ ká»¹ thuáº­t.</div>}
+              {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có hồ sơ kỹ thuật.</div>}
             </div>
           </section>
         </section>
@@ -1906,9 +1906,9 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
     if (["sales", "checkout", "customers"].includes(activeId)) {
       const posTitles = {
-        sales: "Pháº§n má»m bÃ¡n hÃ ng (POS)",
-        checkout: "Thanh toÃ¡n táº¡i quáº§y",
-        customers: "ThÃ´ng tin khÃ¡ch hÃ ng"
+        sales: "Phần mềm bán hàng (POS)",
+        checkout: "Thanh toán tại quầy",
+        customers: "Thông tin khách hàng"
       };
 
       if (activeId === "customers") {
@@ -1918,18 +1918,18 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               <div className={styles.panelHeader}>
                 <div>
                   <h2>{posTitles[activeId]}</h2>
-                  <p>Danh sÃ¡ch khÃ¡ch hÃ ng vÃ  lá»‹ch sá»­ Ä‘Æ¡n gáº§n nháº¥t.</p>
+                  <p>Danh sách khách hàng và lịch sử đơn gần nhất.</p>
                 </div>
               </div>
               <Table
                 rows={customers}
                 columns={[
-                  { key: "fullName", label: "KhÃ¡ch hÃ ng" },
+                  { key: "fullName", label: "Khách hàng" },
                   { key: "email", label: "Email" },
-                  { key: "status", label: "Tráº¡ng thÃ¡i" },
-                  { key: "orders", label: "ÄÆ¡n gáº§n nháº¥t", render: (row) => `${row.orders?.length || 0} ??n` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "orders", label: "Đơn gần nhất", render: (row) => `${row.orders?.length || 0} đơn` },
                 ]}
-                emptyText="ChÆ°a cÃ³ khÃ¡ch hÃ ng."
+                emptyText="Chưa có khách hàng."
               />
             </section>
           </section>
@@ -1946,7 +1946,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   <input
                     value={posSearch}
                     onChange={(event) => setPosSearch(event.target.value)}
-                    placeholder="TÃ¬m sáº£n pháº©m theo tÃªn hoáº·c SKU (GÃµ / hoáº·c Ctrl+K Ä‘á»ƒ nhanh)"
+                    placeholder="Tìm sản phẩm theo tên hoặc SKU (Gõ / hoặc Ctrl+K để nhanh)"
                   />
                 </div>
                 <div className={styles.posCategoryTabs}>
@@ -1955,7 +1955,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                     className={posCategory === "all" ? styles.posCategoryActive : ""}
                     onClick={() => setPosCategory("all")}
                   >
-                    Táº¥t cáº£ ({inventory.length})
+                    Tất cả ({inventory.length})
                   </button>
                   {posCategories.map((category) => (
                     <button
@@ -1991,13 +1991,13 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                     >
                       <span className={styles.productMedia}>
                         {imageSrc ? <img src={imageSrc} alt={product.name} /> : <span className={styles.productImageFallback}>{product.name}</span>}
-                        {isOutOfStock ? <em>Háº¾T HÃ€NG</em> : null}
+                        {isOutOfStock ? <em>HẾT HÀNG</em> : null}
                       </span>
                       <span className={styles.productSku}>{product.sku}</span>
                       <strong>{product.name}</strong>
                       <span className={styles.productFooter}>
                         <b>{money(product.pricePos || product.priceOnline)} d</b>
-                        <small>Tá»’N: {row.availableQuantity}</small>
+                        <small>TỒN: {row.availableQuantity}</small>
                       </span>
                       <button
                         type="button"
@@ -2008,19 +2008,19 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                         }}
                         disabled={loading || isOutOfStock}
                       >
-                        YÃªu cáº§u láº¥y hÃ ng
+                        Yêu cầu lấy hàng
                       </button>
                     </article>
                   );
                 })}
-                {!filteredPosInventory.length && <div className={styles.emptyBox}>KhÃ´ng cÃ³ sáº£n pháº©m phÃ¹ há»£p trong tá»“n kho chi nhÃ¡nh.</div>}
+                {!filteredPosInventory.length && <div className={styles.emptyBox}>Không có sản phẩm phù hợp trong tồn kho chi nhánh.</div>}
               </div>
             </div>
 
             <aside className={styles.posCartPanel}>
               <div className={styles.posCartHeader}>
                 <span>{posCart.length}</span>
-                <h2>GIá»Ž HÃ€NG THANH TOÃN</h2>
+                <h2>GIỎ HÀNG THANH TOÁN</h2>
               </div>
               <div className={styles.cartList}>
                 {posCart.map((item) => (
@@ -2036,17 +2036,17 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 {!posCart.length && (
                   <div className={styles.posEmptyCart}>
                     <ReceiptText size={28} strokeWidth={1.8} />
-                    <p>Giá» hÃ ng trá»‘ng. Click vÃ o sáº£n pháº©m trÆ°ng bÃ y bÃªn trÃ¡i Ä‘á»ƒ thanh toÃ¡n nhanh táº¡i quáº§y.</p>
+                    <p>Giỏ hàng trống. Click vào sản phẩm trưng bày bên trái để thanh toán nhanh tại quầy.</p>
                   </div>
                 )}
               </div>
               <div className={styles.checkoutBox}>
                 <div className={styles.paymentMethodGroup}>
-                  <span>HÃŒNH THá»¨C KHÃCH CHá»ŒN</span>
+                  <span>HÌNH THỨC KHÁCH CHỌN</span>
                   <div>
                     {[
-                      ["CASH", "Tiá»n máº·t"],
-                      ["CARD", "CÃ  tháº»"],
+                      ["CASH", "Tiền mặt"],
+                      ["CARD", "Cà thẻ"],
                       ["BANK_TRANSFER", "MOMO / CK"],
                     ].map(([value, label]) => (
                       <button
@@ -2062,33 +2062,33 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 </div>
                 <div className={styles.cashRow}>
                   <label>
-                    TIá»€N KHÃCH ÄÆ¯A
+                    TIỀN KHÁCH ĐƯA
                     <input
                       type="number"
                       min="0"
                       value={cashReceived}
                       onChange={(event) => setCashReceived(event.target.value)}
-                      placeholder="Nháº­p sá»‘ tiá»n..."
+                      placeholder="Nhập số tiền..."
                     />
                   </label>
                   <div>
-                    <span>TIá»€N THá»I KHÃCH</span>
+                    <span>TIỀN THỐI KHÁCH</span>
                     <strong>{money(cashChange)} d</strong>
                   </div>
                 </div>
                 <textarea
                   value={posSaleForm.note}
                   onChange={(event) => setPosSaleForm((current) => ({ ...current, note: event.target.value }))}
-                  placeholder="Ghi chÃº hÃ³a Ä‘Æ¡n (vd: KhÃ¡ch muá»‘n Ä‘á»•i vá» há»™p)..."
+                  placeholder="Ghi chú hóa đơn (vd: Khách muốn đổi vỏ hộp)..."
                 />
                 <div className={styles.checkoutSummary}>
-                  <span>Táº¡m tÃ­nh hÃ ng:</span>
+                  <span>Tạm tính hàng:</span>
                   <strong>{money(posCartTotal)} d</strong>
-                  <span>Tá»•ng pháº£i thanh toÃ¡n:</span>
+                  <span>Tổng phải thanh toán:</span>
                   <b>{money(posCartTotal)} d</b>
                 </div>
                 <div className={styles.formActions}>
-                  <button type="button" onClick={submitPosSale} disabled={loading || !posCart.length}>XÃC NHáº¬N & THU TIá»€N Táº I QUáº¦Y</button>
+                  <button type="button" onClick={submitPosSale} disabled={loading || !posCart.length}>XÁC NHẬN & THU TIỀN TẠI QUẦY</button>
                 </div>
               </div>
             </aside>
@@ -2115,8 +2115,8 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
     if (["inbound", "approvals"].includes(activeId)) {
       const otherTitles = {
-        inbound: "Phiáº¿u nháº­p kho",
-        approvals: "PhÃª duyÃ¡Â»â€¡t yÃªu cáº§u"
+        inbound: "Phiếu nhập kho",
+        approvals: "Phê duyệt yêu cầu"
       };
 
       if (activeId === "inbound") {
@@ -2191,34 +2191,34 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           <section className={styles.stack}>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
-                <div><h2>{otherTitles[activeId]}</h2><p>DuyÃ¡Â»â€¡t, tá»« chÃ¡Â»â€˜i hoáº·c hoÃ n táº¥t transfer giá»¯a cÃ¡c kho.</p></div>
+                <div><h2>{otherTitles[activeId]}</h2><p>Duyệt, từ chối hoặc hoàn tất transfer giữa các kho.</p></div>
               </div>
               <Table
                 rows={transfers}
                 columns={[
-                  { key: "id", label: "MÃ£", render: (row) => `#${row.id}` },
-                  { key: "route", label: "Tuyáº¿n", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
-                  { key: "status", label: "Tráº¡ng thÃ¡i" },
-                  { key: "items", label: "Máº·t hÃ ng", render: (row) => `${row.items.length} item` },
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
                   {
                     key: "actions",
-                    label: "Thao tÃ¡c",
+                    label: "Thao tác",
                     render: (row) => (
                       <div className={styles.inlineActions}>
                         {row.status === "PENDING" ? (
                           <>
-                            <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>DuyÃ¡Â»â€¡t</button>
-                            <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Tá»« chÃ¡Â»â€˜i</button>
+                            <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
+                            <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
                           </>
                         ) : null}
                         {row.status === "APPROVED" ? (
-                          <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>HoÃ n táº¥t</button>
+                          <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Hoàn tất</button>
                         ) : null}
                       </div>
                     ),
                   },
                 ]}
-                emptyText="ChÆ°a cÃ³ yÃªu cáº§u phÃª duyÃ¡Â»â€¡t."
+                emptyText="Chưa có yêu cầu phê duyệt."
               />
             </section>
           </section>
@@ -2229,15 +2229,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <div><h2>{otherTitles[activeId]}</h2><p>Chá»©c nÄƒng há»‡ thá»‘ng.</p></div>
+              <div><h2>{otherTitles[activeId]}</h2><p>Chức năng hệ thống.</p></div>
             </div>
-            <Table columns={[{ key: "id", label: "MÃ£" }, { key: "desc", label: "MÃ´ táº£" }, { key: "status", label: "Tráº¡ng thÃ¡i" }]} rows={[]} emptyText={`ChÆ°a cÃ³ dá»¯ liÃ¡Â»â€¡u: ${otherTitles[activeId]}.`} />
+            <Table columns={[{ key: "id", label: "Mã" }, { key: "desc", label: "Mô tả" }, { key: "status", label: "Trạng thái" }]} rows={[]} emptyText={`Chưa có dữ liệu: ${otherTitles[activeId]}.`} />
           </section>
         </section>
       );
     }
 
-    return <div className={styles.emptyBox}>Section chÆ°a há»— trá»£.</div>;
+    return <div className={styles.emptyBox}>Section chưa hỗ trợ.</div>;
   }
 
   return (

@@ -360,6 +360,37 @@
   padding-top: 8px;
 }
 
+.cardActions {
+  display: flex;
+  align-self: stretch;
+  padding-top: 12px;
+}
+
+.addCartButton {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #343538;
+  border-radius: 9999px;
+  background: #343538;
+  color: #fff;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.addCartButton:hover {
+  background: #4a4c50;
+  border-color: #4a4c50;
+}
+
+.addCartButtonAdded {
+  background: #fff;
+  color: #343538;
+}
+
 /* ── Swatches ── */
 .swatchList {
   display: flex;

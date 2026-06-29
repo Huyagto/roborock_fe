@@ -62,6 +62,6 @@ export const customerApi = {
   },
 
   createOnlineOrder(body) {
-    return apiResource.post(API_ENDPOINTS.workbench.onlineOrders, body);
+    return apiResource.post(API_ENDPOINTS.client.orders, body);
   },
 };

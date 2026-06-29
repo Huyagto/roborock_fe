@@ -17,7 +17,14 @@ function formatVnd(value) {
   return Number(value || 0).toLocaleString("vi-VN");
 }
 
-export default function CheckoutOrderSummary({ items, totals, onConfirm }) {
+export default function CheckoutOrderSummary({
+  items,
+  totals,
+  onConfirm,
+  disabled = false,
+  isSubmitting = false,
+  error = "",
+}) {
   const { subtotal } = totals;
   const hasItems = items.length > 0;
 
@@ -75,10 +82,11 @@ export default function CheckoutOrderSummary({ items, totals, onConfirm }) {
         </div>
       </div>
 
-      <button className={styles.confirmBtn} onClick={onConfirm} type="button" disabled={!hasItems}>
+      <button className={styles.confirmBtn} onClick={onConfirm} type="button" disabled={!hasItems || disabled}>
         <ArrowRightIcon />
-        Xác nhận đơn hàng
+        {isSubmitting ? "Đang tạo đơn..." : "Xác nhận đơn hàng"}
       </button>
+      {error && <p className={styles.summaryError}>{error}</p>}
 
       <p className={styles.termsText}>
         Bằng cách nhấn xác nhận, bạn đồng ý với{" "}

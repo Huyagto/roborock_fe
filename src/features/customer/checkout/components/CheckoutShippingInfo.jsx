@@ -1,27 +1,40 @@
 import styles from "./CheckoutComponents.module.css";
 
-export default function CheckoutShippingInfo({ shipping, onEdit }) {
-  const hasShipping = shipping?.name || shipping?.phone || shipping?.address;
+export default function CheckoutShippingInfo({ shipping, onChange }) {
+  function updateField(field, value) {
+    onChange?.({ ...shipping, [field]: value });
+  }
 
   return (
     <div className={styles.infoCard}>
       <div className={styles.infoCardHeader}>
-        <button className={styles.editLink} onClick={onEdit} type="button">
-          Thay đổi
-        </button>
         <span className={styles.infoCardLabel}>Thông tin giao hàng</span>
       </div>
-      <div className={styles.infoCardBody}>
-        {hasShipping ? (
-          <>
-            <p className={styles.shippingName}>
-              {shipping.name} &bull; {shipping.phone}
-            </p>
-            <p className={styles.shippingAddress}>{shipping.address}</p>
-          </>
-        ) : (
-          <p className={styles.shippingAddress}>Chưa có thông tin giao hàng từ API.</p>
-        )}
+      <div className={styles.shippingForm}>
+        <label className={styles.shippingField}>
+          <span>Người nhận</span>
+          <input
+            value={shipping.name}
+            onChange={(event) => updateField("name", event.target.value)}
+            placeholder="Nguyễn Văn A"
+          />
+        </label>
+        <label className={styles.shippingField}>
+          <span>Số điện thoại</span>
+          <input
+            value={shipping.phone}
+            onChange={(event) => updateField("phone", event.target.value)}
+            placeholder="0901234567"
+          />
+        </label>
+        <label className={styles.shippingFieldFull}>
+          <span>Địa chỉ giao hàng</span>
+          <input
+            value={shipping.address}
+            onChange={(event) => updateField("address", event.target.value)}
+            placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
+          />
+        </label>
       </div>
     </div>
   );

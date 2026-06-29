@@ -12,11 +12,6 @@ const SYSTEM_ITEMS = [
     permissions: ["user.read", "role.read", "permission.assign", "user.update"],
   },
   {
-    id: "staff-users",
-    label: "Staff roles",
-    permissions: ["user.read", "role.read", "permission.assign", "user.update"],
-  },
-  {
     id: "audit",
     label: "Audit log",
     permissions: ["audit_log.read"],
@@ -26,7 +21,6 @@ const SYSTEM_ITEMS = [
 export default function SystemAdminPage() {
   const { user, logout } = useAuth();
   const [activeId, setActiveId] = useState("admin-users");
-  const userGroup = activeId === "staff-users" ? "staff" : "admin";
 
   return (
     <AdminWorkbenchShell
@@ -35,11 +29,11 @@ export default function SystemAdminPage() {
       activeId={activeId}
       onSelect={setActiveId}
       onLogout={logout}
-      pageTitle={activeId === "audit" ? "Audit log" : activeId === "staff-users" ? "Staff roles" : "Admin roles"}
+      pageTitle={activeId === "audit" ? "Audit log" : "Admin roles"}
       renderContent={() => (
         <AccessManagementPage
           initialView={activeId === "audit" ? "audit" : "roles"}
-          userGroup={activeId === "audit" ? "all" : userGroup}
+          userGroup={activeId === "audit" ? "all" : "admin"}
           hideLogout
         />
       )}

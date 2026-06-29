@@ -372,6 +372,12 @@
   background: #333;
 }
 
+.checkoutBtn:disabled {
+  background: #d4d4d8;
+  color: #71717a;
+  cursor: not-allowed;
+}
+
 /* Trust badges */
 .trustBadges {
   display: flex;

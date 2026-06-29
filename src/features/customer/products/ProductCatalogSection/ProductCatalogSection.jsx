@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { mapProduct, normalizeSearchText } from "@/features/customer/api/customerData";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
 import useProducts from "@/hooks/useProducts";
 import styles from "./ProductCatalogSection.module.css";
 
@@ -64,6 +65,27 @@ function mapCatalogProduct(product, fallbackCategorySlug) {
   };
 }
 
+function getProductNumericPrice(product) {
+  const source = product.source || product;
+  const candidatePrice =
+    source.priceSale ??
+    source.priceOnline ??
+    source.pricePos ??
+    source.basePrice ??
+    source.price ??
+    product.price;
+
+  if (typeof candidatePrice === "number") return candidatePrice;
+
+  const normalizedPrice = String(candidatePrice || "").replace(/[^\d]/g, "");
+  return normalizedPrice ? Number(normalizedPrice) : 0;
+}
+
+function getProductSku(product) {
+  const source = product.source || product;
+  return source.sku || product.sku || product.slug || product.id || "ROBOROCK";
+}
+
 function FilterIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -89,12 +111,14 @@ export default function ProductCatalogSection({
   initialProduct = null,
 } = {}) {
   const router = useRouter();
+  const { addItem } = useCart();
   const activeSlug = categorySlug || productSlug || initialProduct?.category?.slug || "robot-hut-bui";
   const apiCategorySlug = CATEGORY_API_SLUGS[activeSlug] || activeSlug;
   const trimmedQuery = searchQuery.trim();
   const normalizedQuery = normalizeSearchText(trimmedQuery);
   const querySignature = `${apiCategorySlug}:${trimmedQuery}`;
   const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
+  const [recentlyAddedId, setRecentlyAddedId] = useState(null);
   const page = pageSelection.signature === querySignature ? pageSelection.page : 1;
   const query = useMemo(
     () => ({
@@ -140,6 +164,29 @@ export default function ProductCatalogSection({
 
   const openProduct = (href) => {
     if (href) router.push(href);
+  };
+
+  const addProductToCart = (event, product) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const cartId = String(product.id || product.slug || product.name);
+
+    addItem({
+      id: cartId,
+      image: product.image || "",
+      name: product.name || "Sản phẩm Roborock",
+      sku: getProductSku(product),
+      price: getProductNumericPrice(product),
+      qty: 1,
+      active: true,
+    });
+
+    setRecentlyAddedId(cartId);
+    window.clearTimeout(addProductToCart.timeoutId);
+    addProductToCart.timeoutId = window.setTimeout(() => {
+      setRecentlyAddedId((currentId) => (currentId === cartId ? null : currentId));
+    }, 1800);
   };
 
   const changePage = (event, nextPage) => {
@@ -223,10 +270,12 @@ export default function ProductCatalogSection({
           <div className={styles.productGrid} id="product-grid" aria-label="Danh sách sản phẩm">
             {products.map((product) => {
               const swatches = getProductSwatches(product);
+              const cartId = String(product.id || product.slug || product.name);
+              const isRecentlyAdded = recentlyAddedId === cartId;
 
               return (
                 <article
-                  key={product.id || product.slug || product.name}
+                  key={cartId}
                   className={styles.productCard}
                   role={product.href ? "link" : undefined}
                   tabIndex={product.href ? 0 : undefined}
@@ -267,6 +316,15 @@ export default function ProductCatalogSection({
                           </li>
                         ))}
                       </ul>
+                    </div>
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        className={`${styles.addCartButton}${isRecentlyAdded ? ` ${styles.addCartButtonAdded}` : ""}`}
+                        onClick={(event) => addProductToCart(event, product)}
+                      >
+                        {isRecentlyAdded ? "Đã thêm vào giỏ" : "Thêm vào giỏ"}
+                      </button>
                     </div>
                   </div>
                 </article>

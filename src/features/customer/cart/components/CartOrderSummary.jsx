@@ -1,10 +1,13 @@
-﻿import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { formatPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 
 export default function CartOrderSummary({ totals }) {
+  const router = useRouter();
   const { subtotal, tax, total } = totals;
+  const hasItems = total > 0;
 
   return (
     <aside className={styles.orderSummary}>
@@ -33,7 +36,12 @@ export default function CartOrderSummary({ totals }) {
         <span className={styles.totalAmount}>{formatPrice(total)}</span>
       </div>
 
-      <button className={styles.checkoutBtn}>
+      <button
+        className={styles.checkoutBtn}
+        type="button"
+        disabled={!hasItems}
+        onClick={() => router.push("/select-branch")}
+      >
         <ArrowRight size={16} strokeWidth={2.4} />
         Tiến hành thanh toán
       </button>
@@ -51,4 +59,3 @@ export default function CartOrderSummary({ totals }) {
     </aside>
   );
 }
-

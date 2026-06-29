@@ -7,10 +7,13 @@ const AVAILABILITY_STYLES = {
 };
 
 export default function BranchCard({ branch, isActive, onSelect }) {
+  const isDisabled = branch.canSelect === false;
+
   return (
     <div
-      className={`${styles.branchCard} ${isActive ? styles.branchCardActive : ""}`}
+      className={`${styles.branchCard} ${isActive ? styles.branchCardActive : ""} ${isDisabled ? styles.branchCardDisabled : ""}`}
       onClick={onSelect}
+      aria-disabled={isDisabled}
     >
       <div className={styles.cardHeader}>
         <h3 className={styles.branchName}>{branch.name}</h3>
@@ -51,12 +54,13 @@ export default function BranchCard({ branch, isActive, onSelect }) {
         </p>
         <button
           className={`${styles.selectBtn} ${isActive ? styles.selectBtnActive : ""}`}
+          disabled={isDisabled}
           onClick={(e) => {
             e.stopPropagation();
             onSelect();
           }}
         >
-          Select
+          {isDisabled ? "Hết hàng" : "Chọn"}
         </button>
       </div>
     </div>

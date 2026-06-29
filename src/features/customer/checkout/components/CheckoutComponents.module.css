@@ -130,6 +130,44 @@
   line-height: 1.32;
 }
 
+.shippingForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.shippingField,
+.shippingFieldFull {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.shippingFieldFull {
+  grid-column: 1 / -1;
+}
+
+.shippingField input,
+.shippingFieldFull input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #111827;
+  font-size: 14px;
+  outline: none;
+}
+
+.shippingField input:focus,
+.shippingFieldFull input:focus {
+  border-color: #14b8a6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+}
+
 /* Branch card body */
 .branchCardBody {
   display: flex;
@@ -494,6 +532,19 @@
   background: #333;
 }
 
+.confirmBtn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.summaryError {
+  margin: 0 0 12px;
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
 .termsText {
   font-size: 10px;
   font-weight: 400;
@@ -581,5 +632,9 @@
 
   .warrantyBanner {
     padding: 16px;
+  }
+
+  .shippingForm {
+    grid-template-columns: 1fr;
   }
 }
