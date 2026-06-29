@@ -1,3 +1,5 @@
+export { getDashboardPathForRole } from "@/shared/config/roleDashboard";
+
 export const ADMIN_ROLE_KEYS = {
   ADMIN: "system-admin",
   SYSTEM_ADMIN: "system-admin",
@@ -29,7 +31,7 @@ export function getStaffRoleKey(role) {
   return STAFF_ROLE_KEYS[normalizeRole(role)] || null;
 }
 
-export function getDashboardPathForRole(role) {
+export function getLegacyDashboardPathForRole(role) {
   const adminRole = getAdminRoleKey(role);
   if (adminRole) return `/admin/${adminRole}`;
 

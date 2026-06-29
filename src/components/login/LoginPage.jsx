@@ -5,34 +5,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getDashboardPathForRole } from "@/components/dashboard/roleAccess";
+import { apiRequest } from "@/shared/api/client";
+import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
-const LOGIN_ENDPOINTS = ["/auth/login/admin", "/auth/login/staff", "/auth/login/customer"];
+const LOGIN_ENDPOINTS = [
+  API_ENDPOINTS.auth.loginAdmin,
+  API_ENDPOINTS.auth.loginStaff,
+  API_ENDPOINTS.auth.loginCustomer,
+];
 
 function getRedirectPath(user) {
   return getDashboardPathForRole(user?.role) || (user?.role?.includes("MANAGER") ? "/admin" : "/");
-}
-
-async function postJson(path, body) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.success === false) {
-    throw new Error(payload.error?.message || payload.message || "Request failed");
-  }
-  return payload.data;
 }
 
 async function loginByRole(credentials) {
   let lastError;
   for (const endpoint of LOGIN_ENDPOINTS) {
     try {
-      return await postJson(endpoint, credentials);
+      return await apiRequest(endpoint, { method: "POST", body: credentials });
     } catch (error) {
       lastError = error;
     }
@@ -127,12 +119,18 @@ export default function LoginPage({
       }
       setSubmitting(true);
       try {
-        await postJson("/auth/register", {
+        await apiRequest(API_ENDPOINTS.auth.register, {
+          method: "POST",
+          body: {
           email: trimmedEmail,
           password,
           fullName: fullName.trim(),
+          },
         });
-        const data = await postJson("/auth/login/customer", { email: trimmedEmail, password });
+        const data = await apiRequest(API_ENDPOINTS.auth.loginCustomer, {
+          method: "POST",
+          body: { email: trimmedEmail, password },
+        });
         login(data);
         router.replace(getRedirectPath(data.user));
       } catch (error) {

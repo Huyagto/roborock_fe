@@ -1,0 +1,251 @@
+.errorCard {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+/* ── Visual panel (left) ── */
+.visualPanel {
+  position: relative;
+  flex: 0 0 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 32px;
+  background: #f4f4f4;
+  overflow: hidden;
+  align-self: stretch;
+}
+
+.visualGradientOverlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  background: radial-gradient(70.71% 70.71% at 50% 50%, #000 70.71%, rgba(0, 0, 0, 0) 70.71%);
+  pointer-events: none;
+}
+
+.cardImageWrapper {
+  position: relative;
+  width: 320px;
+  height: 480px;
+  background: #000;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cardImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.6;
+}
+
+.warningOverlay {
+  position: absolute;
+  left: 24px;
+  bottom: 25px;
+  width: 272px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(2px);
+}
+
+.warningIconBox {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  height: 40px;
+  background: #fef2f2;
+  flex-shrink: 0;
+}
+
+.warningTextBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.warningTitle {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.warningSubtext {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* ── Details panel (right) ── */
+.detailsPanel {
+  flex: 0 0 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 48px;
+}
+
+.errorLabel {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: #dc2626;
+  margin: 0;
+}
+
+.errorHeading {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #1f2937;
+  margin: 0;
+}
+
+.errorDescription {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.holdCallout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-left: 2px solid #ef4444;
+  background: rgba(254, 242, 242, 0.5);
+}
+
+.holdCalloutText {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  color: rgba(127, 29, 29, 0.8);
+  margin: 0;
+}
+
+.actionButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retryBtn {
+  width: 100%;
+  height: 48px;
+  background: #000;
+  color: #fff;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.retryBtn:hover {
+  background: #1a1a1a;
+}
+
+.cancelBtn {
+  width: 100%;
+  height: 48px;
+  background: #fff;
+  color: #374151;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  border: 1px solid #d1d5db;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cancelBtn:hover {
+  background: #f9fafb;
+}
+
+.helpRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.helpLink {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #6b7280;
+  text-decoration: none;
+}
+
+.helpLink:hover {
+  text-decoration: underline;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .errorCard {
+    flex-direction: column;
+  }
+
+  .visualPanel {
+    flex: none;
+    width: 100%;
+    height: 280px;
+    padding: 24px;
+  }
+
+  .cardImageWrapper {
+    width: 200px;
+    height: 240px;
+  }
+
+  .warningOverlay {
+    left: 12px;
+    bottom: 12px;
+    width: calc(100% - 24px);
+  }
+
+  .detailsPanel {
+    flex: none;
+    width: 100%;
+    padding: 32px 24px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .detailsPanel {
+    padding: 24px 16px;
+  }
+
+  .errorHeading {
+    font-size: 16px;
+  }
+}

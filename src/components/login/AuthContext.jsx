@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { apiRequest } from "@/shared/api/client";
+import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { createRealtimeConnection } from "@/features/realtime/client/realtimeClient";
 
 const AuthContext = createContext(null);
 export const AUTH_USER_KEY = "auth_user";
 export const AUTH_ACCESS_TOKEN_KEY = "auth_access_token";
 export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
-const CURRENT_USER_ENDPOINTS = ["/auth/me", "/auth/profile", "/users/me"];
-let currentUserEndpointUnavailable = false;
 
 function persistSession({ accessToken, refreshToken, user }) {
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
@@ -34,33 +34,15 @@ function extractUser(payload) {
 }
 
 async function fetchCurrentUser(accessToken) {
-  if (!accessToken || currentUserEndpointUnavailable) return null;
+  if (!accessToken) return null;
 
-  for (const endpoint of CURRENT_USER_ENDPOINTS) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 2500);
-
-    try {
-      const response = await fetch(`${API_BASE}${endpoint}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: controller.signal,
-      });
-      const payload = await response.json().catch(() => ({}));
-
-      if (response.status === 404) continue;
-      if (!response.ok || payload.success === false) return null;
-
-      const userData = extractUser(payload);
-      return userData && typeof userData === "object" ? userData : null;
-    } catch {
-      return null;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+  try {
+    const data = await apiRequest(API_ENDPOINTS.auth.me);
+    const userData = extractUser(data);
+    return userData && typeof userData === "object" ? userData : null;
+  } catch {
+    return null;
   }
-
-  currentUserEndpointUnavailable = true;
-  return null;
 }
 
 export function AuthProvider({ children }) {
@@ -75,6 +57,11 @@ export function AuthProvider({ children }) {
     setUser(freshUser);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(freshUser));
     return freshUser;
+  }, []);
+
+  const logout = useCallback(function logout() {
+    setUser(null);
+    clearStoredSession();
   }, []);
 
   useEffect(() => {
@@ -111,6 +98,26 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("storage", syncStoredUser);
   }, []);
 
+  useEffect(() => {
+    const accessToken = readStoredToken();
+    if (!accessToken || !user) return undefined;
+
+    const connection = createRealtimeConnection({
+      accessToken,
+      onEvent(event) {
+        if (event.type === "permission.changed" || event.type === "role.changed") {
+          refreshUser();
+        }
+
+        if (event.type === "session.revoked") {
+          logout();
+        }
+      },
+    });
+
+    return () => connection.close();
+  }, [logout, refreshUser, user]);
+
   function login(sessionOrEmail) {
     if (typeof sessionOrEmail === "string") {
       const userData = { email: sessionOrEmail, loginAt: Date.now() };
@@ -136,11 +143,6 @@ export function AuthProvider({ children }) {
     };
     setUser(userData);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
-  }
-
-  function logout() {
-    setUser(null);
-    clearStoredSession();
   }
 
   return (

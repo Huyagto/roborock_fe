@@ -24,11 +24,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/login/AuthContext";
-import AlertsCard from "@/features/product-manager/overview/components/AlertsCard";
-import GlobalActionBar from "@/features/product-manager/overview/components/GlobalActionBar";
-import ProjectsSection from "@/features/product-manager/overview/components/ProjectsSection";
-import RecentPreviewsCard from "@/features/product-manager/overview/components/RecentPreviewsCard";
-import UsageCard from "@/features/product-manager/overview/components/UsageCard";
 import { getAdminRoleKey, getDashboardPathForRole } from "../roleAccess";
 
 import styles from "./AdminRolePage.module.css";
@@ -80,24 +75,6 @@ const ROLE_CONFIGS = {
   },
 };
 
-function ProductManagerContent() {
-  return (
-    <>
-      <GlobalActionBar />
-      <div className={styles.contentGrid}>
-        <div className={styles.leftColumn}>
-          <UsageCard />
-          <AlertsCard />
-          <RecentPreviewsCard />
-        </div>
-        <div className={styles.rightColumn}>
-          <ProjectsSection />
-        </div>
-      </div>
-    </>
-  );
-}
-
 function PlaceholderContent({ roleName, sectionLabel }) {
   return (
     <section className={styles.placeholderPanel}>
@@ -114,10 +91,6 @@ function PlaceholderContent({ roleName, sectionLabel }) {
 }
 
 function renderContent(role, roleName, activeItem) {
-  if (role === "product-manager" && activeItem.id === "products") {
-    return <ProductManagerContent />;
-  }
-
   return <PlaceholderContent roleName={roleName} sectionLabel={activeItem.label} />;
 }
 

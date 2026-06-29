@@ -1,7 +1,10 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+import { API_ENDPOINTS } from "./endpoints";
+import { toApiError } from "./errors";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 const TOKEN_KEY = "auth_access_token";
+const REFRESH_TOKEN_KEY = "auth_refresh_token";
 
 export function getToken() {
   if (typeof window === "undefined") return null;
@@ -21,7 +24,52 @@ export function queryString(params = {}) {
   return value ? `?${value}` : "";
 }
 
+function getRefreshToken() {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+function setAccessToken(accessToken) {
+  if (typeof window === "undefined" || !accessToken) return;
+  localStorage.setItem(TOKEN_KEY, accessToken);
+}
+
+function clearAuthStorage() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem("auth_user");
+}
+
+function withQuery(path, query) {
+  return query ? `${path}${queryString(query)}` : path;
+}
+
+async function refreshAccessToken() {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+
+  const response = await fetch(`${API_BASE}${API_ENDPOINTS.auth.refresh}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+  });
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok || payload.success === false) {
+    clearAuthStorage();
+    return null;
+  }
+
+  if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
+  if (payload.data?.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, payload.data.refreshToken);
+  if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
+
+  return payload.data?.accessToken || null;
+}
+
 export async function apiRequest(path, options = {}) {
+  const requestPath = withQuery(path, options.query);
   const headers = new Headers(options.headers);
   const hasBody = options.body !== undefined;
   const isFormData = options.body instanceof FormData;
@@ -36,18 +84,24 @@ export async function apiRequest(path, options = {}) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${API_BASE}${requestPath}`, {
     ...options,
     headers,
+    query: undefined,
     body: hasBody && !isFormData ? JSON.stringify(options.body) : options.body,
   });
 
   const payload = await response.json().catch(() => ({}));
 
+  if (response.status === 401 && !options.__retried) {
+    const nextToken = await refreshAccessToken();
+    if (nextToken) {
+      return apiRequest(path, { ...options, __retried: true });
+    }
+  }
+
   if (!response.ok || payload.success === false) {
-    throw new Error(
-      payload.error?.message || payload.message || "Request failed"
-    );
+    throw toApiError(response, payload);
   }
 
   return payload.data;

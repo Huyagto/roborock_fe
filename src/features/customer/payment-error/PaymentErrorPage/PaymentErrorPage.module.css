@@ -1,0 +1,23 @@
+.errorPage {
+  min-height: calc(100vh - var(--nav-height));
+  background: #f9f9f9;
+  padding: 120px 24px 96px;
+}
+
+.errorLayout {
+  max-width: 1024px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+@media (max-width: 640px) {
+  .errorPage {
+    padding: 96px 16px 48px;
+  }
+
+  .errorLayout {
+    gap: 32px;
+  }
+}

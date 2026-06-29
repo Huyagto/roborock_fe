@@ -1,0 +1,79 @@
+.checkoutPage {
+  min-height: calc(100vh - var(--nav-height));
+  background: #f9f9f9;
+  padding: 120px 24px 72px;
+}
+
+.checkoutLayout {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+}
+
+/* Left column */
+.checkoutFlow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.pageTitle {
+  font-size: 18px;
+  font-weight: 500;
+  color: #0a0a0a;
+  line-height: 24px;
+  margin-bottom: 28px;
+}
+
+.stepperWrap {
+  margin-bottom: 48px;
+}
+
+.cardsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.trustBadgesWrap {
+  margin-top: 32px;
+}
+
+/* Right sidebar */
+.checkoutSidebar {
+  width: 425px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .checkoutLayout {
+    flex-direction: column;
+  }
+
+  .checkoutSidebar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .checkoutPage {
+    padding: 96px 16px 48px;
+  }
+
+  .checkoutLayout {
+    gap: 24px;
+  }
+
+  .pageTitle {
+    font-size: 16px;
+  }
+}

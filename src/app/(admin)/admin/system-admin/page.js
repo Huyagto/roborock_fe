@@ -1,6 +1,5 @@
-﻿import AdminRolePage from "@/components/dashboard/AdminRolePage";
+import AccessManagementPage from "@/features/permissions/views/AccessManagementPage";
 
 export default function SystemAdminPage() {
-  return <AdminRolePage role="system-admin" />;
+  return <AccessManagementPage />;
 }
-
