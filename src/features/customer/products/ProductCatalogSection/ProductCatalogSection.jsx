@@ -1,183 +1,47 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import useProducts from "@/hooks/useProducts";
 import styles from "./ProductCatalogSection.module.css";
 
-const SUBCOLLECTIONS = [
-  { label: "Tất cả Robot hút bụi", count: 38, active: true },
-  { label: "Saros Series", count: 6 },
-  { label: "Qrevo Series", count: 16 },
-  { label: "Q Series", count: 11 },
-  { label: "S8 Series", count: 4 },
-  { label: "Phụ kiện", count: 7 },
-];
-
-const VACUUM_SUBCOLLECTIONS = [
-  { label: "Tất cả Máy hút bụi lau nhà", count: 12, active: true },
-  { label: "F25 Series", count: 5 },
-  { label: "Flexi Series", count: 3 },
-  { label: "Dyad Series", count: 2 },
-  { label: "H Series", count: 2 },
-  { label: "Phụ kiện", count: 4 },
-];
-
-const PRODUCTS = [
-  {
-    name: "Roborock Saros 20 (Cấp xả nước tự động)",
-    vendor: "Roborock Vietnam",
-    price: "32.990.000₫",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/a0ef3de3a369b2726ad900f91835d8d2cfde130c?width=832",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Qrevo 2 Pro",
-    vendor: "Roborock Vietnam",
-    price: "17.990.000₫",
-    badge: "New Arrival",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/381f440aad0963bd58edc87f65d9b4038c055846?width=832",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Q7 Pro Max+",
-    vendor: "Roborock Vietnam",
-    price: "7.990.000₫",
-    badge: "Pro",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/caab7dd0b04564be05d418848ce20c61eb35c8fe?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Q7 Pro Max",
-    vendor: "Roborock Vietnam",
-    price: "5.990.000₫",
-    badge: "Pro",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/3888073476082b378493538c0bbc342a3d868bc9?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Qrevo Edge 2",
-    vendor: "Roborock Vietnam",
-    price: "24.990.000₫",
-    badge: "Best Seller",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Qrevo S Pro",
-    vendor: "Roborock Vietnam",
-    price: "13.990.000₫",
-    badge: "New Arrival",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/21aece0866d66cbaab9386daf1b6ffbf16e101e1?width=720",
-    swatches: ["#000", "#FFF"],
-  },
-  {
-    name: "Roborock Saros 20 Sonic",
-    vendor: "Roborock Vietnam",
-    price: "35.990.000₫",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/d2e03f3c7acfff215900dacb8f12b647d766d045?width=720",
-    swatches: ["#000", "#FFF"],
-  },
-  {
-    name: "Roborock Saros 20",
-    vendor: "Roborock Vietnam",
-    price: "32.990.000₫",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/9e5b3a8401ab1561c21acce4a3f77b261966ff51?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Qrevo Curv 2 Flow",
-    vendor: "Roborock Vietnam",
-    price: "21.990.000₫",
-    badge: "Best Seller",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=720",
-    swatches: ["#FFF"],
-  },
-  {
-    name: "Roborock Qrevo Curv 2 Pro",
-    vendor: "Roborock Vietnam",
-    price: "29.990.000₫",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/486a1bd468ddb200e8e2d3399bd63f512ca90bbc?width=832",
-    swatches: ["#FFF"],
-  },
-  {
-    name: "Roborock Qrevo C Pro",
-    vendor: "Roborock Vietnam",
-    price: "18.990.000₫",
-    badge: "Best Seller",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/38bc89aedf36807163c57b14356ecb10a4dfb550?width=832",
-    swatches: ["#000", "#FFF"],
-  },
-  {
-    name: "Roborock Qrevo EdgeT",
-    vendor: "Roborock Vietnam",
-    price: "24.990.000₫",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/21aece0866d66cbaab9386daf1b6ffbf16e101e1?width=720",
-    swatches: ["#FFF"],
-  },
-];
-
-const VACUUM_PRODUCTS = [
-  {
-    name: "Roborock F25 ACE Combo",
-    vendor: "Roborock Vietnam",
-    price: "17.990.000đ",
-    badge: "New Arrival",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/3888073476082b378493538c0bbc342a3d868bc9?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock F25 ACE",
-    vendor: "Roborock Vietnam",
-    price: "13.990.000đ",
-    badge: "Flagship",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/e8f9881b47d728eb8c2ccef84dd6894c890e7810?width=720",
-    swatches: ["#000", "#FFF"],
-  },
-  {
-    name: "Roborock F25 RT",
-    vendor: "Roborock Vietnam",
-    price: "9.990.000đ",
-    badge: "Pro",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/d2e03f3c7acfff215900dacb8f12b647d766d045?width=720",
-    swatches: ["#000"],
-  },
-  {
-    name: "Roborock Dyad Pro Combo",
-    vendor: "Roborock Vietnam",
-    price: "12.990.000đ",
-    badge: "Best Seller",
-    image: "https://api.builder.io/api/v1/image/assets/TEMP/9e5b3a8401ab1561c21acce4a3f77b261966ff51?width=720",
-    swatches: ["#000"],
-  },
-];
-
-const CATALOG_BY_SLUG = {
-  "robot-hut-bui": {
-    subcollections: SUBCOLLECTIONS,
-    products: PRODUCTS,
-  },
-  "may-hut-bui-lau-nha": {
-    subcollections: VACUUM_SUBCOLLECTIONS,
-    products: VACUUM_PRODUCTS,
-  },
+const CATEGORY_API_SLUGS = {
+  "may-hut-bui-lau-nha": "may-hut-bui",
 };
 
-const SEARCH_CATALOG = {
-  subcollections: [
-    { label: "T\u1ea5t c\u1ea3 k\u1ebft qu\u1ea3", count: PRODUCTS.length + VACUUM_PRODUCTS.length, active: true },
-    { label: "Robot h\u00fat b\u1ee5i", count: PRODUCTS.length },
-    { label: "M\u00e1y h\u00fat b\u1ee5i lau nh\u00e0", count: VACUUM_PRODUCTS.length },
-  ],
-  products: [...PRODUCTS, ...VACUUM_PRODUCTS],
+const CATEGORY_LABELS = {
+  "robot-hut-bui": "Tất cả Robot hút bụi",
+  "may-hut-bui": "Tất cả Máy hút bụi lau nhà",
+  "may-hut-bui-lau-nha": "Tất cả Máy hút bụi lau nhà",
 };
 
-function normalizeSearchText(value) {
-  return value
-    .toString()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+function formatPrice(value) {
+  const price = Number(value);
+  if (!Number.isFinite(price)) return "";
+
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(price);
+}
+
+function getProductImage(product) {
+  if (product.thumbnail) return product.thumbnail;
+
+  const images = Array.isArray(product.images) ? product.images : [];
+  const primaryImage = images.find((image) => image.isPrimary);
+  return primaryImage?.imageUrl || images[0]?.imageUrl || product.variants?.[0]?.thumbnail || undefined;
+}
+
+function getProductSwatches(product) {
+  if (!Array.isArray(product.variants)) return [];
+
+  return product.variants.filter((variant) => variant.colorHex).map((variant) => ({
+    color: variant.colorHex,
+    label: variant.colorName || variant.name || variant.colorHex,
+  }));
 }
 
 function FilterIcon() {
@@ -201,18 +65,61 @@ function ChevronIcon() {
   );
 }
 
-export default function ProductCatalogSection({ categorySlug, productSlug, searchQuery = "" } = {}) {
-  const activeSlug = productSlug || categorySlug || "robot-hut-bui";
-  const normalizedQuery = normalizeSearchText(searchQuery.trim());
-  const baseCatalog = normalizedQuery ? SEARCH_CATALOG : CATALOG_BY_SLUG[activeSlug] || CATALOG_BY_SLUG["robot-hut-bui"];
-  const filteredProducts = normalizedQuery
-    ? baseCatalog.products.filter((product) =>
-        normalizeSearchText(`${product.name} ${product.vendor} ${product.badge ?? ""}`).includes(normalizedQuery)
-      )
-    : baseCatalog.products;
-  const catalog = {
-    ...baseCatalog,
-    products: filteredProducts,
+export default function ProductCatalogSection({
+  categorySlug,
+  productSlug,
+  searchQuery = "",
+  initialProduct = null,
+} = {}) {
+  const router = useRouter();
+  const activeSlug = initialProduct?.category?.slug || categorySlug || productSlug || "robot-hut-bui";
+  const apiCategorySlug = CATEGORY_API_SLUGS[activeSlug] || activeSlug;
+  const normalizedQuery = searchQuery.trim();
+  const querySignature = `${apiCategorySlug}:${normalizedQuery}`;
+  const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
+  const page = pageSelection.signature === querySignature ? pageSelection.page : 1;
+  const query = useMemo(
+    () => ({
+      page,
+      limit: 12,
+      status: "ACTIVE",
+      search: normalizedQuery || undefined,
+      categorySlug: normalizedQuery ? undefined : apiCategorySlug,
+    }),
+    [apiCategorySlug, normalizedQuery, page],
+  );
+  const {
+    products: apiProducts,
+    pagination: apiPagination,
+  } = useProducts(query, { enabled: !initialProduct });
+  const products = initialProduct ? [initialProduct] : apiProducts;
+  const pagination = initialProduct
+    ? { total: 1, page: 1, limit: 1, totalPages: 1 }
+    : apiPagination;
+  const currentPage = Number(pagination?.page) || 1;
+  const totalPages = Number(pagination?.totalPages) || 0;
+  const totalProducts = Number(pagination?.total) || products.length;
+  const subcollections = [
+    {
+      label: normalizedQuery
+        ? "Tất cả kết quả"
+        : CATEGORY_LABELS[apiCategorySlug] || products[0]?.category?.name || "Tất cả sản phẩm",
+      count: totalProducts,
+      active: true,
+    },
+  ];
+  const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+
+  const openProduct = (slug) => {
+    if (slug) router.push(`/products/${slug}`);
+  };
+
+  const changePage = (event, nextPage) => {
+    event.preventDefault();
+    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+
+    setPageSelection({ signature: querySignature, page: nextPage });
+    document.getElementById("product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -229,7 +136,7 @@ export default function ProductCatalogSection({ categorySlug, productSlug, searc
 
             <nav className={styles.subcollectionNav} aria-label="Dòng sản phẩm">
               <ul className={styles.subcollectionList}>
-                {catalog.subcollections.map((sub, i) => (
+                {subcollections.map((sub, i) => (
                   <li key={sub.label} className={styles.subcollectionItem}>
                     {i > 0 && <span className={styles.subcollectionDivider} aria-hidden="true" />}
                     <a
@@ -256,75 +163,94 @@ export default function ProductCatalogSection({ categorySlug, productSlug, searc
 
         {normalizedQuery && (
           <div className={styles.searchSummary}>
-            <p className={styles.searchEyebrow}>{"K\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm"}</p>
+            <p className={styles.searchEyebrow}>Kết quả tìm kiếm</p>
             <h2 className={styles.searchTitle}>
-              {`${catalog.products.length} s\u1ea3n ph\u1ea9m ph\u00f9 h\u1ee3p v\u1edbi "${searchQuery.trim()}"`}
+              {`${totalProducts} sản phẩm phù hợp với "${normalizedQuery}"`}
             </h2>
           </div>
         )}
 
         {/* Product grid */}
         <div className={styles.productGrid} id="product-grid" aria-label="Danh sách sản phẩm">
-          {catalog.products.map((product) => (
-            <article key={product.name} className={styles.productCard}>
-              <div className={styles.cardMedia}>
-                <div className={styles.cardImageWrapper}>
-                  <img
-                    className={styles.cardImage}
-                    src={product.image}
-                    alt={product.name}
-                  />
-                </div>
-                {product.badge && (
-                  <span className={styles.cardBadge}>{product.badge}</span>
-                )}
-              </div>
+          {products.map((product) => {
+            const swatches = getProductSwatches(product);
 
-              <div className={styles.cardContent}>
-                <div className={styles.cardTop}>
-                  <p className={styles.cardVendor}>{product.vendor}</p>
+            return (
+              <article
+                key={product.id || product.slug || product.name}
+                className={styles.productCard}
+                role={product.slug ? "link" : undefined}
+                tabIndex={product.slug ? 0 : undefined}
+                onClick={() => openProduct(product.slug)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openProduct(product.slug);
+                  }
+                }}
+              >
+                <div className={styles.cardMedia}>
+                  <div className={styles.cardImageWrapper}>
+                    <img
+                      className={styles.cardImage}
+                      src={getProductImage(product)}
+                      alt={product.name || "Sản phẩm Roborock"}
+                    />
+                  </div>
+                  {product.badge && (
+                    <span className={styles.cardBadge}>{product.badge}</span>
+                  )}
                 </div>
-                <div className={styles.cardDetails}>
-                  <h3 className={styles.cardName}>{product.name}</h3>
-                  <span className={styles.cardPrice}>{product.price}</span>
+
+                <div className={styles.cardContent}>
+                  <div className={styles.cardTop}>
+                    <p className={styles.cardVendor}>{product.brand || "Roborock Vietnam"}</p>
+                  </div>
+                  <div className={styles.cardDetails}>
+                    <h3 className={styles.cardName}>{product.name}</h3>
+                    <span className={styles.cardPrice}>{formatPrice(product.priceOnline)}</span>
+                  </div>
+                  <div className={styles.cardBottom}>
+                    <ul className={styles.swatchList} aria-label="Màu sắc">
+                      {swatches.map((swatch, idx) => (
+                        <li key={`${swatch.color}-${idx}`} className={styles.swatchItem}>
+                          <span
+                            className={`${styles.swatch}${idx === 0 ? ` ${styles.swatchSelected}` : ""}`}
+                            style={{ background: swatch.color }}
+                            aria-label={swatch.label}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-                <div className={styles.cardBottom}>
-                  <ul className={styles.swatchList} aria-label="Màu sắc">
-                    {product.swatches.map((color, idx) => (
-                      <li key={color + idx} className={styles.swatchItem}>
-                        <span
-                          className={`${styles.swatch}${idx === 0 ? ` ${styles.swatchSelected}` : ""}`}
-                          style={{ background: color }}
-                          aria-label={color === "#000" ? "Đen" : "Trắng"}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
         {/* Pagination */}
         <nav className={styles.pagination} aria-label="Phân trang">
           <ul className={styles.pageList}>
-            {[1, 2, 3, 4].map((page) => (
-              <li key={page}>
+            {pageNumbers.map((pageNumber) => (
+              <li key={pageNumber}>
                 <a
                   href="#product-grid"
-                  className={`${styles.pageLink}${page === 1 ? ` ${styles.pageLinkActive}` : ""}`}
-                  aria-current={page === 1 ? "page" : undefined}
+                  className={`${styles.pageLink}${pageNumber === currentPage ? ` ${styles.pageLinkActive}` : ""}`}
+                  aria-current={pageNumber === currentPage ? "page" : undefined}
+                  onClick={(event) => changePage(event, pageNumber)}
                 >
-                  {page}
+                  {pageNumber}
                 </a>
               </li>
             ))}
-            <li>
-              <a href="#product-grid" className={styles.pageNext}>
-                Trang sau →
-              </a>
-            </li>
+            {currentPage < totalPages && (
+              <li>
+                <a href="#product-grid" className={styles.pageNext} onClick={(event) => changePage(event, currentPage + 1)}>
+                  Trang sau →
+                </a>
+              </li>
+            )}
           </ul>
         </nav>
       </div>
