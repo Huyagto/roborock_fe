@@ -49,8 +49,18 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     const accessToken = readStoredToken();
+    if (!accessToken) {
+      setUser(null);
+      clearStoredSession();
+      return null;
+    }
+
     const freshUser = await fetchCurrentUser(accessToken);
-    if (!freshUser) return null;
+    if (!freshUser) {
+      setUser(null);
+      clearStoredSession();
+      return null;
+    }
 
     setUser(freshUser);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(freshUser));
@@ -69,7 +79,7 @@ export function AuthProvider({ children }) {
     queueMicrotask(async () => {
       try {
         const stored = localStorage.getItem(AUTH_USER_KEY);
-        if (stored) setUser(JSON.parse(stored));
+        if (stored && readStoredToken()) setUser(JSON.parse(stored));
       } catch {}
 
       await refreshUser();

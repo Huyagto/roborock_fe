@@ -1,13 +1,24 @@
 import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { useAuth } from "@/components/login/AuthContext";
 import { formatPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 
 export default function CartOrderSummary({ totals }) {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const { subtotal, tax, total } = totals;
   const hasItems = total > 0;
+
+  function handleCheckout() {
+    if (!hasItems) return;
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent("/select-branch")}`);
+      return;
+    }
+    router.push("/select-branch");
+  }
 
   return (
     <aside className={styles.orderSummary}>
@@ -40,11 +51,17 @@ export default function CartOrderSummary({ totals }) {
         className={styles.checkoutBtn}
         type="button"
         disabled={!hasItems}
-        onClick={() => router.push("/select-branch")}
+        onClick={handleCheckout}
       >
         <ArrowRight size={16} strokeWidth={2.4} />
-        Tiến hành thanh toán
+        {isAuthenticated ? "Tiến hành thanh toán" : "Đăng nhập để thanh toán"}
       </button>
+
+      {!isAuthenticated && hasItems ? (
+        <p className={styles.checkoutHint}>
+          Giỏ hàng của bạn đã được lưu trên thiết bị này.
+        </p>
+      ) : null}
 
       <div className={styles.trustBadges}>
         <div className={styles.trustBadgeRow}>

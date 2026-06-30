@@ -2,7 +2,25 @@
 
 import styles from "./PaymentStatusCard.module.css";
 
-export default function PaymentStatusCard({ orderRef, totalAmount, onViewOrder, onRefresh }) {
+const STATUS_LABELS = {
+  PENDING_CONFIRMATION: "Chờ xác nhận",
+  CONFIRMED: "Đã xác nhận",
+  PREPARING: "Đang chuẩn bị",
+  READY_TO_SHIP: "Sẵn sàng giao",
+  SHIPPING: "Đang giao",
+  DELIVERED: "Đã giao",
+  CANCELLED: "Đã hủy",
+};
+
+export default function PaymentStatusCard({
+  orderRef,
+  totalAmount,
+  status = "PENDING_CONFIRMATION",
+  isLoading = false,
+  error = "",
+  onViewOrder,
+  onRefresh,
+}) {
   return (
     <div className={styles.statusCard}>
       <div className={styles.statusSidebar}>
@@ -25,34 +43,34 @@ export default function PaymentStatusCard({ orderRef, totalAmount, onViewOrder, 
           <div className={styles.cardIconWrapper}>
             <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
-                d="M26.25 5.625H3.75C3.25272 5.625 2.77581 5.82254 2.42417 6.17417C2.07254 6.52581 1.875 7.00272 1.875 7.5V22.5C1.875 22.9973 2.07254 23.4742 2.42417 23.8258C2.77581 24.1775 3.25272 24.375 3.75 24.375H26.25C26.7473 24.375 27.2242 24.1775 27.5758 23.8258C27.9275 23.4742 28.125 22.9973 28.125 22.5V7.5C28.125 7.00272 27.9275 6.52581 27.5758 6.17417C27.2242 5.82254 26.7473 5.625 26.25 5.625ZM26.25 7.5V10.3125H3.75V7.5H26.25ZM26.25 22.5H3.75V12.1875H26.25V22.5ZM24.375 19.6875C24.375 19.9361 24.2762 20.1746 24.1004 20.3504C23.9246 20.5262 23.6861 20.625 23.4375 20.625H19.6875C19.4389 20.625 19.2004 20.5262 19.0246 20.3504C18.8488 20.1746 18.75 19.9361 18.75 19.6875C18.75 19.4389 18.8488 19.2004 19.0246 19.0246C19.2004 18.8488 19.4389 18.75 19.6875 18.75H23.4375C23.6861 18.75 23.9246 18.8488 24.1004 19.0246C24.2762 19.2004 24.375 19.4389 24.375 19.6875ZM16.875 19.6875C16.875 19.9361 16.7762 20.1746 16.6004 20.3504C16.4246 20.5262 16.1861 20.625 15.9375 20.625H14.0625C13.8139 20.625 13.5754 20.5262 13.3996 20.3504C13.2238 20.1746 13.125 19.9361 13.125 19.6875C13.125 19.4389 13.2238 19.2004 13.3996 19.0246C13.5754 18.8488 13.8139 18.75 14.0625 18.75H15.9375C16.1861 18.75 16.4246 18.8488 16.6004 19.0246C16.7762 19.2004 16.875 19.4389 16.875 19.6875Z"
+                d="M15 2.5C8.107 2.5 2.5 8.107 2.5 15S8.107 27.5 15 27.5 27.5 21.893 27.5 15 21.893 2.5 15 2.5Zm5.663 10.288-6.25 6.25a.938.938 0 0 1-1.326 0l-3.125-3.125a.938.938 0 1 1 1.326-1.326l2.462 2.462 5.587-5.587a.938.938 0 1 1 1.326 1.326Z"
                 fill="#1F2937"
               />
             </svg>
           </div>
         </div>
 
-        <span className={styles.statusLabel}>Status</span>
-        <span className={styles.statusBadge}>Pending</span>
+        <span className={styles.statusLabel}>Trạng thái</span>
+        <span className={styles.statusBadge}>{isLoading ? "Đang tải" : STATUS_LABELS[status] || status}</span>
       </div>
 
       <div className={styles.statusDetails}>
-        <h1 className={styles.detailsTitle}>Verifying your payment...</h1>
+        <h1 className={styles.detailsTitle}>Đơn hàng đã được ghi nhận</h1>
         <p className={styles.detailsDescription}>
-          We are currently waiting for confirmation from your bank. This usually takes less than 2
-          minutes. You can safely refresh this page or check your email for the confirmation
-          receipt.
+          Cảm ơn bạn đã đặt hàng. Nhân viên chăm sóc khách hàng sẽ tiếp nhận đơn online,
+          xác nhận thông tin và liên hệ với bạn trước khi giao hàng.
         </p>
+        {error && <p className={styles.errorText}>{error}</p>}
 
         <div className={styles.detailsDivider} />
 
         <div className={styles.detailsMeta}>
           <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>Order Reference</span>
+            <span className={styles.metaLabel}>Mã đơn hàng</span>
             <span className={styles.metaValue}>{orderRef}</span>
           </div>
           <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>Total Amount</span>
+            <span className={styles.metaLabel}>Tổng tiền</span>
             <span className={styles.metaValue}>{totalAmount}</span>
           </div>
         </div>
@@ -65,10 +83,10 @@ export default function PaymentStatusCard({ orderRef, totalAmount, onViewOrder, 
                 fill="white"
               />
             </svg>
-            View Order Status
+            Xem thông báo
           </button>
           <button className={styles.secondaryBtn} onClick={onRefresh}>
-            Refresh Page
+            Tải lại
           </button>
         </div>
       </div>

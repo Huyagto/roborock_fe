@@ -37,18 +37,47 @@
   border-radius: 8px;
   background: #111827;
   color: #fff;
-  font: 700 11px/1 Inter, system-ui, sans-serif;
+  font: 700 11px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .logoName {
   color: #0f172a;
-  font: 700 14px/1.2 Inter, system-ui, sans-serif;
+  font: 700 14px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .logoSubcopy {
   margin: 10px 0 0;
   color: #475569;
-  font: 500 12px/1.4 Inter, system-ui, sans-serif;
+  font: 500 12px/1.4 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+}
+
+.branchCard {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.branchCard span {
+  color: #64748b;
+  font: 700 10px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.branchCard strong {
+  overflow: hidden;
+  color: #0f172a;
+  font: 700 13px/1.35 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-overflow: ellipsis;
+}
+
+.branchCard p {
+  margin: 0;
+  color: #475569;
+  font: 500 12px/1.45 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .navList {
@@ -90,7 +119,7 @@
 
 .navLabel {
   color: #475569;
-  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+  font: 600 13px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .navLabelActive {
@@ -107,13 +136,13 @@
 
 .scopeLabel {
   color: #0f172a;
-  font: 700 12px/1.2 Inter, system-ui, sans-serif;
+  font: 700 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .scopeBox p {
   margin: 6px 0 0;
   color: #475569;
-  font: 500 12px/1.45 Inter, system-ui, sans-serif;
+  font: 500 12px/1.45 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .userSection {
@@ -146,12 +175,12 @@
 
 .userName {
   color: #334155;
-  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+  font: 600 13px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .userRole {
   color: #64748b;
-  font: 700 10px/1.2 Inter, system-ui, sans-serif;
+  font: 700 10px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .logoutButton {
@@ -161,7 +190,7 @@
   background: #fff;
   color: #334155;
   cursor: pointer;
-  font: 700 12px/1 Inter, system-ui, sans-serif;
+  font: 700 12px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .mainArea {
@@ -176,6 +205,8 @@
   height: 64px;
   padding: 0 24px;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   border-bottom: 1px solid #e2e8f0;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(10px);
@@ -186,8 +217,38 @@
   margin: 0;
   color: #0f172a;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
+}
+
+.pageMeta {
+  margin: 4px 0 0;
+  color: #64748b;
+  font: 600 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+}
+
+.branchBadge {
+  display: grid;
+  gap: 2px;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.branchBadge span {
+  color: #64748b;
+  font: 700 10px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.branchBadge strong {
+  overflow: hidden;
+  color: #0f172a;
+  font: 700 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dashboardCanvas {
@@ -215,5 +276,9 @@
 
   .navItem {
     min-width: max-content;
+  }
+
+  .branchBadge {
+    display: none;
   }
 }

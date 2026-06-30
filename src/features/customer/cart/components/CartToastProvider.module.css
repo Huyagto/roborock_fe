@@ -1,0 +1,137 @@
+.toastRegion {
+  position: fixed;
+  top: calc(var(--nav-height, 80px) + 18px);
+  inset-inline-end: 18px;
+  z-index: 240;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: grid;
+  grid-template-columns: auto 56px minmax(0, 1fr) auto;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
+  width: 100%;
+  max-width: 390px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #111214;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+  animation: toastIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.iconWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5ee0a0;
+}
+
+.productImage,
+.productImageFallback {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  background: #f4f4f5;
+}
+
+.productImage {
+  object-fit: cover;
+}
+
+.productImageFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #343538;
+}
+
+.toastCopy {
+  min-width: 0;
+}
+
+.toastTitle {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.toastText {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toastLink {
+  display: inline-flex;
+  margin-top: 7px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.closeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .toastRegion {
+    top: auto;
+    inset-inline: 16px;
+    bottom: 16px;
+    width: auto;
+  }
+
+  .toast {
+    grid-template-columns: auto 48px minmax(0, 1fr) auto;
+    max-width: none;
+  }
+
+  .productImage,
+  .productImageFallback {
+    width: 48px;
+    height: 48px;
+  }
+}

@@ -24,6 +24,7 @@ export default function CheckoutOrderSummary({
   disabled = false,
   isSubmitting = false,
   error = "",
+  blockReason = "",
 }) {
   const { subtotal } = totals;
   const hasItems = items.length > 0;
@@ -86,6 +87,7 @@ export default function CheckoutOrderSummary({
         <ArrowRightIcon />
         {isSubmitting ? "Đang tạo đơn..." : "Xác nhận đơn hàng"}
       </button>
+      {blockReason && <p className={styles.summaryHint}>{blockReason}</p>}
       {error && <p className={styles.summaryError}>{error}</p>}
 
       <p className={styles.termsText}>

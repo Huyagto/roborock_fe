@@ -50,6 +50,89 @@
   line-height: 1.7;
 }
 
+.errorText {
+  margin: 0;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.notificationItem {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(52, 53, 56, 0.12);
+  border-radius: 8px;
+  background: #fff;
+  color: #171717;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notificationItem:hover {
+  border-color: rgba(23, 23, 23, 0.32);
+}
+
+.unreadItem {
+  border-color: rgba(0, 150, 136, 0.35);
+  background: #f0fdfa;
+}
+
+.itemTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.itemTop strong {
+  min-width: 0;
+  color: #171717;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.itemTop span {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.itemMessage {
+  color: #52525b;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.notificationItem time {
+  color: #9ca3af;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.emptyState {
+  padding: 18px;
+  border: 1px dashed rgba(52, 53, 56, 0.2);
+  border-radius: 8px;
+  color: #71717a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .loginLink {
   display: inline-flex;
   align-items: center;

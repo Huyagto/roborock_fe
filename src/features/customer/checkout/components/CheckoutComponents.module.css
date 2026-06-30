@@ -537,6 +537,14 @@
   cursor: not-allowed;
 }
 
+.summaryHint {
+  margin: 0 0 12px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
 .summaryError {
   margin: 0 0 12px;
   color: #b91c1c;

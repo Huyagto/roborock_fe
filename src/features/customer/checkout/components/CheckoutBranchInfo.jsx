@@ -29,7 +29,7 @@ export default function CheckoutBranchInfo({ branch, onEdit }) {
         <div className={styles.branchDetails}>
           <p className={styles.branchName}>{hasBranch ? branch.name : "Chưa có chi nhánh xử lý"}</p>
           <p className={styles.branchAddress}>
-            {hasBranch ? branch.address : "API chưa trả về chi nhánh cho đơn hàng này."}{" "}
+            {hasBranch ? branch.address : "Vui lòng chọn chi nhánh xử lý đơn hàng."}{" "}
             {branch?.availability && (
               <span className={styles.branchAvailability}>({branch.availability})</span>
             )}

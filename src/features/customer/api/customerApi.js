@@ -64,4 +64,24 @@ export const customerApi = {
   createOnlineOrder(body) {
     return apiResource.post(API_ENDPOINTS.client.orders, body);
   },
+
+  getOnlineOrder(id) {
+    return apiResource.get(API_ENDPOINTS.client.orderDetail(id));
+  },
+
+  async listNotifications(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.notifications, {
+        query: params,
+      })
+    );
+  },
+
+  markNotificationRead(id) {
+    return apiResource.patch(API_ENDPOINTS.client.notificationRead(id), {});
+  },
+
+  createTicket(body) {
+    return apiResource.post(API_ENDPOINTS.client.tickets, body);
+  },
 };

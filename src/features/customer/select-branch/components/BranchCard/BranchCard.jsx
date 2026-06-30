@@ -26,11 +26,11 @@ export default function BranchCard({ branch, isActive, onSelect }) {
 
       <div className={styles.statsGrid}>
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Distance</span>
+          <span className={styles.statLabel}>Khoảng cách</span>
           <span className={styles.statValue}>{branch.distance}</span>
         </div>
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Availability</span>
+          <span className={styles.statLabel}>Tồn kho</span>
           <span
             className={`${styles.statValue} ${AVAILABILITY_STYLES[branch.availabilityType]}`}
           >
@@ -41,10 +41,10 @@ export default function BranchCard({ branch, isActive, onSelect }) {
 
       <div className={styles.cardFooter}>
         <p className={styles.shippingText}>
-          Shipping:{" "}
+          Vận chuyển:{" "}
           <span
             className={
-              branch.shipping === "Free"
+              branch.shipping === "Miễn phí"
                 ? styles.shippingFree
                 : styles.shippingPaid
             }
@@ -55,8 +55,8 @@ export default function BranchCard({ branch, isActive, onSelect }) {
         <button
           className={`${styles.selectBtn} ${isActive ? styles.selectBtnActive : ""}`}
           disabled={isDisabled}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onSelect();
           }}
         >

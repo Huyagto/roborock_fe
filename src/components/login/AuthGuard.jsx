@@ -13,7 +13,7 @@ function GuardInner({ children, loginTitle }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (!user || !pathname) return;
+    if (loading || !isAuthenticated || !user || !pathname) return;
 
     if (pathname === "/admin") {
       router.replace(getDashboardPathForUser(user, "/"));
@@ -28,7 +28,7 @@ function GuardInner({ children, loginTitle }) {
     if ((pathname.startsWith("/admin") || pathname.startsWith("/staff")) && !canAccessPath(user, pathname)) {
       router.replace(getDashboardPathForUser(user, "/"));
     }
-  }, [pathname, router, user]);
+  }, [isAuthenticated, loading, pathname, router, user]);
 
   if (loading) return null;
   if (!isAuthenticated) return <LoginPage title={loginTitle} />;

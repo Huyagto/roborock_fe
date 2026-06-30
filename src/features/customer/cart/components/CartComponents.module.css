@@ -378,6 +378,14 @@
   cursor: not-allowed;
 }
 
+.checkoutHint {
+  margin: -12px 0 0;
+  color: #52525b;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
 /* Trust badges */
 .trustBadges {
   display: flex;

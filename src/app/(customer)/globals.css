@@ -387,6 +387,27 @@ a {
   box-shadow: 0 0 0 2px currentColor;
 }
 
+.cart-count-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px currentColor;
+  transform: translate(20%, -12%);
+  pointer-events: none;
+}
+
 .customer-account {
   display: flex;
   align-items: center;
@@ -447,6 +468,13 @@ a {
 .site-header--menu-open .notification-dot,
 .site-header--search-open .notification-dot,
 .site-header--mobile-open .notification-dot {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.site-header--scrolled .cart-count-badge,
+.site-header--menu-open .cart-count-badge,
+.site-header--search-open .cart-count-badge,
+.site-header--mobile-open .cart-count-badge {
   box-shadow: 0 0 0 2px #fff;
 }
 
@@ -1746,6 +1774,20 @@ a {
 
 .collection-card--hero {
   cursor: pointer;
+  background:
+    radial-gradient(circle at 72% 28%, rgba(255, 255, 255, 0.16), transparent 34%),
+    linear-gradient(145deg, #343538 0%, #1f2023 52%, #111215 100%);
+}
+
+.collection-card--hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(17, 18, 21, 0.1) 0%, rgba(17, 18, 21, 0.2) 46%, rgba(17, 18, 21, 0.78) 100%),
+    linear-gradient(90deg, rgba(17, 18, 21, 0.16) 0%, transparent 58%);
+  pointer-events: none;
 }
 
 .collection-card__media {
@@ -1770,6 +1812,7 @@ a {
 .collection-card__image--hero {
   height: 559px;
   border-radius: 20px;
+  background: #343538;
 }
 
 .collection-card__content {
@@ -1785,6 +1828,7 @@ a {
   bottom: 0;
   left: 0;
   right: 0;
+  z-index: 2;
   padding: 0 40px 28px;
   background: transparent;
 }

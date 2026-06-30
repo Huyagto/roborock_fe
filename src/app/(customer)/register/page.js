@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import LoginPage from "@/components/login/LoginPage";
 
 export const metadata = {
@@ -6,10 +8,12 @@ export const metadata = {
 
 export default function CustomerRegisterPage() {
   return (
-    <LoginPage
-      title="Tạo tài khoản"
-      mode="register"
-      showCustomerOptions
-    />
+    <Suspense fallback={null}>
+      <LoginPage
+        title="Tạo tài khoản"
+        mode="register"
+        showCustomerOptions
+      />
+    </Suspense>
   );
 }

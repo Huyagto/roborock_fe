@@ -112,6 +112,13 @@
   margin: 0;
 }
 
+.errorText {
+  margin: 14px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .detailsDivider {
   width: 100%;
   height: 1px;

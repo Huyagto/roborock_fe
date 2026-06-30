@@ -26,6 +26,10 @@ export const API_ENDPOINTS = {
     pageSections: "/client/page-sections",
     branches: "/client/branches",
     orders: "/client/orders",
+    orderDetail: (id) => `/client/orders/${id}`,
+    notifications: "/client/notifications",
+    notificationRead: (id) => `/client/notifications/${id}/read`,
+    tickets: "/client/tickets",
   },
   accessManagement: {
     users: "/access-management/users",
@@ -41,6 +45,8 @@ export const API_ENDPOINTS = {
   workbench: {
     overview: "/workbench/overview",
     branches: "/workbench/branches",
+    notifications: "/workbench/notifications",
+    notificationRead: (id) => `/workbench/notifications/${id}/read`,
     warehouses: "/workbench/warehouses",
     inventory: "/workbench/inventory",
     transfers: "/workbench/transfers",
@@ -62,6 +68,10 @@ export const API_ENDPOINTS = {
     onlineOrders: "/workbench/online-orders",
     onlineOrderStatus: (id) => `/workbench/online-orders/${id}/status`,
     customers: "/workbench/customers",
+    customerTickets: "/workbench/customer-tickets",
+    customerTicketStatus: (id) => `/workbench/customer-tickets/${id}/status`,
+    procurementRequests: "/workbench/procurement-requests",
+    procurementRequestStatus: (id) => `/workbench/procurement-requests/${id}/status`,
     bdoSummary: "/workbench/bdo-summary",
   },
   hr: {

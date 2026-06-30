@@ -10,6 +10,14 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.branches);
   },
 
+  listNotifications(params = {}) {
+    return apiResource.get(API_ENDPOINTS.workbench.notifications, { query: params });
+  },
+
+  markNotificationRead(id) {
+    return apiResource.patch(API_ENDPOINTS.workbench.notificationRead(id), {});
+  },
+
   listWarehouses() {
     return apiResource.get(API_ENDPOINTS.workbench.warehouses);
   },
@@ -100,6 +108,38 @@ export const workbenchApi = {
 
   listCustomers(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.customers, { query: params });
+  },
+
+  createCustomer(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.customers, body);
+  },
+
+  updateCustomer(id, body) {
+    return apiResource.patch(`${API_ENDPOINTS.workbench.customers}/${id}`, body);
+  },
+
+  listCustomerTickets(params = {}) {
+    return apiResource.get(API_ENDPOINTS.workbench.customerTickets, { query: params });
+  },
+
+  createCustomerTicket(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.customerTickets, body);
+  },
+
+  updateCustomerTicketStatus(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.customerTicketStatus(id), body);
+  },
+
+  listProcurementRequests(params = {}) {
+    return apiResource.get(API_ENDPOINTS.workbench.procurementRequests, { query: params });
+  },
+
+  createProcurementRequest(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.procurementRequests, body);
+  },
+
+  updateProcurementRequestStatus(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.procurementRequestStatus(id), body);
   },
 
   getBdoSummary() {

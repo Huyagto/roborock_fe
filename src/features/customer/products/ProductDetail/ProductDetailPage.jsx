@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import styles from "./ProductDetailPage.module.css";
 import { useProducts } from "@/features/customer/api/customerData";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
 
 const PRODUCT = {
   category: "Máy Hút Bụi Lau Nhà",
@@ -285,6 +286,7 @@ export default function ProductDetailPage({ categorySlug, productSlug } = {}) {
   const [openAccordion, setOpenAccordion] = useState(null);
   const [openFaq, setOpenFaq] = useState(null);
   const [relatedOffset, setRelatedOffset] = useState(0);
+  const { addItem } = useCart();
   const { data: products = [], status } = useProducts();
   const dbProduct =
     products.find((item) => item.slug === productSlug || String(item.id) === String(productSlug)) ||
@@ -314,6 +316,24 @@ export default function ProductDetailPage({ categorySlug, productSlug } = {}) {
 
   function toggleFaq(id) {
     setOpenFaq((prev) => (prev === id ? null : id));
+  }
+
+  function getNumericPrice(value) {
+    const normalizedPrice = String(value || "").replace(/[^\d]/g, "");
+    return normalizedPrice ? Number(normalizedPrice) : 0;
+  }
+
+  function handleBuyNow() {
+    const source = dbProduct?.source || dbProduct || {};
+    addItem({
+      id: String(dbProduct?.id || dbProduct?.slug || productData.name),
+      image: productData.images[activeImage] || productData.images[0] || "",
+      name: productData.name,
+      sku: source.sku || dbProduct?.slug || "ROBOROCK",
+      price: getNumericPrice(source.priceOnline ?? source.price ?? productData.price),
+      qty: 1,
+      active: true,
+    });
   }
 
   return (
@@ -377,7 +397,9 @@ export default function ProductDetailPage({ categorySlug, productSlug } = {}) {
 
           <p className={styles.productDescription}>{productData.description}</p>
 
-          <button className={styles.buyButton}>Mua ngay</button>
+          <button className={styles.buyButton} type="button" onClick={handleBuyNow}>
+            Mua ngay
+          </button>
 
           <div className={styles.shareRow}>
             <span className={styles.shareLabel}>Share:</span>

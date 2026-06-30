@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
 import { apiRequest } from "@/shared/api/client";
@@ -12,6 +12,12 @@ import styles from "./LoginPage.module.css";
 
 function getRedirectPath(user) {
   return getDashboardPathForUser(user, user?.role?.includes("MANAGER") ? "/admin" : "/");
+}
+
+function getSafeRedirectPath(value) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "";
+  if (value.startsWith("/login") || value.startsWith("/register")) return "";
+  return value;
 }
 
 async function loginWithSharedEndpoint(credentials) {
@@ -72,7 +78,14 @@ export default function LoginPage({
 }) {
   const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isRegisterMode = mode === "register";
+  const redirectPath = getSafeRedirectPath(searchParams.get("redirect"));
+  const authModeHref = redirectPath
+    ? `${isRegisterMode ? "/login" : "/register"}?redirect=${encodeURIComponent(redirectPath)}`
+    : isRegisterMode
+      ? "/login"
+      : "/register";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -118,7 +131,7 @@ export default function LoginPage({
           body: { email: trimmedEmail, password },
         });
         login(data);
-        router.replace(getRedirectPath(data.user));
+        router.replace(redirectPath || getRedirectPath(data.user));
       } catch (error) {
         setFormError(error.message);
       } finally {
@@ -137,7 +150,7 @@ export default function LoginPage({
     try {
       const data = await loginWithSharedEndpoint({ email: trimmedEmail, password });
       login(data);
-      router.replace(getRedirectPath(data.user));
+      router.replace(redirectPath || getRedirectPath(data.user));
     } catch (error) {
       setFormError(error.message);
     } finally {
@@ -291,7 +304,7 @@ export default function LoginPage({
           {showCustomerOptions && (
             <p className={styles.signUpPrompt}>
               {isRegisterMode ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
-              <Link href={isRegisterMode ? "/login" : "/register"} className={styles.signUpLink}>
+              <Link href={authModeHref} className={styles.signUpLink}>
                 {isRegisterMode ? "Đăng nhập" : "Đăng ký"}
               </Link>
             </p>

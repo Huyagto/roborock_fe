@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
 import {
@@ -22,7 +23,7 @@ import CheckoutWarrantyBanner from "../components/CheckoutWarrantyBanner";
 import styles from "./CheckoutPage.module.css";
 
 function getCheckoutTotals(items) {
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const subtotal = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
   return { subtotal };
 }
 
@@ -30,15 +31,44 @@ function getInitialShipping() {
   const user = readJsonStorage("auth_user", {});
 
   return {
-    name: user?.fullName || user?.name || "",
-    phone: user?.phone || "",
-    email: user?.email || "",
-    address: user?.address || "",
+    name: String(user?.fullName || user?.name || ""),
+    phone: String(user?.phone || ""),
+    email: String(user?.email || ""),
+    address: String(user?.address || ""),
   };
+}
+
+function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus }) {
+  const name = String(shipping.name || "").trim();
+  const phone = String(shipping.phone || "").trim();
+  const address = String(shipping.address || "").trim();
+
+  if (!items.length) return "Giỏ hàng đang trống.";
+  if (!branch?.id) return "Vui lòng chọn chi nhánh xử lý đơn hàng.";
+  if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
+  if (phone.length < 8) return "Số điện thoại cần ít nhất 8 ký tự.";
+  if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
+  if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
+  if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
+  return "";
+}
+
+function getApiErrorMessage(error) {
+  if (Array.isArray(error?.details) && error.details.length) {
+    return error.details
+      .map((issue) => {
+        const path = Array.isArray(issue.path) ? issue.path.join(".") : "";
+        return path ? `${path}: ${issue.message}` : issue.message;
+      })
+      .join("; ");
+  }
+
+  return error?.message || "Không thể tạo đơn hàng. Vui lòng thử lại.";
 }
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const { items, clearCart } = useCart();
   const [selectedPayment, setSelectedPayment] = useState("COD");
   const [shipping, setShipping] = useState(getInitialShipping);
@@ -47,15 +77,19 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState("");
 
   const totals = getCheckoutTotals(items);
+  const blockReason = getCheckoutBlockReason({
+    items,
+    branch,
+    shipping,
+    selectedPayment,
+    submitStatus,
+  });
+  const canConfirm = !blockReason;
 
-  const canConfirm = Boolean(
-    items.length &&
-      branch?.id &&
-      shipping.name.trim() &&
-      shipping.phone.trim() &&
-      shipping.address.trim() &&
-      submitStatus !== "submitting"
-  );
+  useEffect(() => {
+    if (authLoading || isAuthenticated) return;
+    router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
+  }, [authLoading, isAuthenticated, router]);
 
   async function handleConfirm() {
     if (!canConfirm) return;
@@ -80,9 +114,22 @@ export default function CheckoutPage() {
       }
       router.push(`/payment-pending?orderId=${order.id}`);
     } catch (error) {
-      setSubmitError(error?.message || "Không thể tạo đơn hàng. Vui lòng thử lại.");
+      setSubmitError(getApiErrorMessage(error));
       setSubmitStatus("error");
     }
+  }
+
+  if (authLoading || !isAuthenticated) {
+    return (
+      <>
+        <CustomerNavbar />
+        <main className={styles.authRequiredState}>
+          <h1>Đăng nhập để tiếp tục thanh toán</h1>
+          <p>Giỏ hàng của bạn vẫn được lưu trên thiết bị này.</p>
+        </main>
+        <CustomerFooter />
+      </>
+    );
   }
 
   return (
@@ -129,6 +176,7 @@ export default function CheckoutPage() {
               disabled={!canConfirm}
               isSubmitting={submitStatus === "submitting"}
               error={submitError}
+              blockReason={!canConfirm && submitStatus !== "submitting" ? blockReason : ""}
             />
             <CheckoutWarrantyBanner />
           </aside>

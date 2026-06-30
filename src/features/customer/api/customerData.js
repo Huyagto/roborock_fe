@@ -52,13 +52,25 @@ export function getProductImages(product) {
       url: image.imageUrl || image.url || image.src || "",
       alt: image.alt || product?.name || product?.title || "",
       isPrimary: Boolean(image.isPrimary),
+      role: image.role || "",
+      width: image.width,
+      height: image.height,
       sortOrder: Number(image.sortOrder || 0),
     }))
     .filter((image) => image.url)
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder);
+    .sort((a, b) => imageDisplayRank(a) - imageDisplayRank(b) || a.sortOrder - b.sortOrder);
 
   const fallback = getImageUrl(product);
   return images.length ? images : fallback ? [{ url: fallback, alt: product?.name || product?.title || "" }] : [];
+}
+
+function imageDisplayRank(image) {
+  const maxSide = Math.max(Number(image.width) || 0, Number(image.height) || 0);
+  const isTinyThumbnail = image.role === "THUMBNAIL" && maxSide > 0 && maxSide < 240;
+
+  if (isTinyThumbnail) return 2;
+  if (image.isPrimary) return 0;
+  return 1;
 }
 
 export function mapProduct(product) {

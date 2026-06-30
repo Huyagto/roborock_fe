@@ -67,18 +67,15 @@ export default function BranchMapPanel({ activeBranch, branches = [] }) {
   return (
     <div className={styles.mapPanel}>
       <div className={styles.mapCanvas}>
-        {/* World map background image */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/World_map_-_low_resolution.svg/2560px-World_map_-_low_resolution.svg.png"
-          alt="World map"
+          alt="Bản đồ chi nhánh"
           className={styles.worldMapImage}
         />
 
-        {/* Network dots overlay */}
         <div className={styles.networkOverlay} />
 
-        {/* Secondary pins */}
         {secondaryPins.map((branch) => (
           <div
             key={branch.id}
@@ -91,7 +88,6 @@ export default function BranchMapPanel({ activeBranch, branches = [] }) {
           </div>
         ))}
 
-        {/* Active branch pin */}
         <div
           key={activeBranch.id}
           className={styles.pinAnchor}
@@ -104,23 +100,21 @@ export default function BranchMapPanel({ activeBranch, branches = [] }) {
             <LocationIconLarge />
           </div>
 
-          {/* Tooltip */}
           <div className={styles.branchTooltip}>
-            <span className={styles.tooltipLabel}>Currently Viewing</span>
+            <span className={styles.tooltipLabel}>Đang chọn</span>
             <h4 className={styles.tooltipHubName}>{activeBranch.hubName}</h4>
             <p className={styles.tooltipHubDesc}>{activeBranch.hubDesc}</p>
             {activeBranch.isExpress && (
               <div className={styles.tooltipExpressBadge}>
                 <BoltIcon />
                 <span className={styles.tooltipExpressText}>
-                  2h Priority Delivery
+                  Giao ưu tiên trong 2h
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Map controls */}
         <div className={styles.mapControls}>
           <div className={styles.zoomGroup}>
             <button className={styles.zoomBtn} aria-label="Zoom in">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
@@ -23,6 +23,7 @@ const CONTENT_MANAGEMENT_ENTRY_PERMISSIONS = [
 const PRODUCT_STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "OUT_OF_STOCK"];
 const CATEGORY_STATUS_OPTIONS = ["PUBLISHED", "DRAFT", "ARCHIVED"];
 const CONTENT_STATUS_OPTIONS = ["ACTIVE", "INACTIVE"];
+const CMS_TABLE_PAGE_SIZE = 6;
 
 const PAGE_OPTIONS = [
   { value: "home", label: "Trang chủ" },
@@ -343,10 +344,17 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState(PRODUCT_EMPTY);
+  const [page, setPage] = useState(1);
 
   const canCreate = hasPermission(user, "product.create");
   const canUpdate = hasPermission(user, "product.update");
   const canDelete = hasPermission(user, "product.delete");
+  const totalPages = Math.max(1, Math.ceil(items.length / CMS_TABLE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedItems = useMemo(() => {
+    const start = (safePage - 1) * CMS_TABLE_PAGE_SIZE;
+    return items.slice(start, start + CMS_TABLE_PAGE_SIZE);
+  }, [items, safePage]);
 
   useEffect(() => {
     onPreviewChange("/products", false);
@@ -477,9 +485,15 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
 
       <FilterBar
         query={query}
-        setQuery={setQuery}
+        setQuery={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
         status={status}
-        setStatus={setStatus}
+        setStatus={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
         statusOptions={PRODUCT_STATUS_OPTIONS}
         onRefresh={load}
       />
@@ -501,7 +515,7 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {pagedItems.map((item) => (
               <tr key={item.id}>
                 <td>
                   <div className={styles.nameCell}>
@@ -532,6 +546,13 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
             )}
           </tbody>
         </table>
+        <PaginationControls
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={items.length}
+          pageSize={CMS_TABLE_PAGE_SIZE}
+          onPageChange={setPage}
+        />
       </div>
 
       {isDrawerOpen && (
@@ -1590,6 +1611,36 @@ function FilterBar({ query, setQuery, status, setStatus, statusOptions, onRefres
         ))}
       </select>
       <button type="button" className={styles.ghostButton} onClick={onRefresh}>Tải lại</button>
+    </div>
+  );
+}
+
+function PaginationControls({ page, totalPages, totalItems, pageSize, onPageChange }) {
+  if (totalItems <= pageSize) return null;
+
+  const firstItem = (page - 1) * pageSize + 1;
+  const lastItem = Math.min(page * pageSize, totalItems);
+
+  return (
+    <div className={styles.paginationBar}>
+      <span>
+        {firstItem}-{lastItem} / {totalItems}
+      </span>
+      <div className={styles.paginationActions}>
+        <button type="button" onClick={() => onPageChange(1)} disabled={page === 1}>
+          Đầu
+        </button>
+        <button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1}>
+          Trước
+        </button>
+        <strong>{page} / {totalPages}</strong>
+        <button type="button" onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={page === totalPages}>
+          Sau
+        </button>
+        <button type="button" onClick={() => onPageChange(totalPages)} disabled={page === totalPages}>
+          Cuối
+        </button>
+      </div>
     </div>
   );
 }

@@ -58,26 +58,78 @@
 
 /* Content split */
 .contentSplit {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(440px, 520px) minmax(420px, 1fr);
   flex: 1;
-  min-height: 600px;
+  min-height: 560px;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  border-left: 1px solid #f4f4f5;
+  border-right: 1px solid #f4f4f5;
 }
 
 .branchList {
-  width: 420px;
-  flex-shrink: 0;
-  padding: 32px;
+  min-width: 0;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
   border-right: 1px solid #f4f4f5;
   overflow-y: auto;
   align-self: stretch;
+  max-height: calc(100vh - var(--nav-height, 80px) - 138px);
+}
+
+.branchSelectPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.branchSelectLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: #18181b;
+  text-transform: uppercase;
+}
+
+.branchSelect {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+
+.branchSelect:disabled {
+  color: #71717a;
+  background: #f4f4f5;
+  cursor: not-allowed;
+}
+
+.branchSelectHint,
+.stateText {
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.5;
+}
+
+.stateText {
+  margin: 0;
 }
 
 .continueButton {
   position: sticky;
-  bottom: 0;
+  bottom: 12px;
   width: 100%;
   min-height: 48px;
   border: none;
@@ -95,14 +147,44 @@
   cursor: not-allowed;
 }
 
+.authRequiredState {
+  min-height: calc(100vh - var(--nav-height, 80px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 120px 24px 72px;
+  background: #fff;
+  text-align: center;
+}
+
+.authRequiredState h1 {
+  margin: 0;
+  color: #0a0a0a;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.authRequiredState p {
+  margin: 0;
+  color: #52525b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .contentSplit {
+    display: flex;
     flex-direction: column;
+    border-left: 0;
+    border-right: 0;
   }
 
   .branchList {
     width: 100%;
+    max-height: none;
     border-right: none;
     border-bottom: 1px solid #f4f4f5;
     overflow-y: unset;

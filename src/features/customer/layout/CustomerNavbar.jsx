@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/login/AuthContext";
 import { useSection } from "@/features/customer/api/customerData";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "./SearchOverlay";
 
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
 
 export default function CustomerNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { items: cartItems } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const [catalogLocked, setCatalogLocked] = useState(false);
@@ -82,6 +84,11 @@ export default function CustomerNavbar() {
     setActiveMenu(null);
   };
 
+  const cartQuantity = useMemo(
+    () => cartItems.reduce((total, item) => total + Math.max(1, Number(item.qty) || 1), 0),
+    [cartItems]
+  );
+  const cartBadgeLabel = cartQuantity > 99 ? "99+" : String(cartQuantity);
   const accountLabel = user?.email ? `Tài khoản ${user.email}` : "Tài khoản";
 
   const headerClassName = [
@@ -153,10 +160,15 @@ export default function CustomerNavbar() {
           <Link
             href="/cart"
             className="customer-action-btn"
-            aria-label="Giỏ hàng"
+            aria-label={cartQuantity ? `Giỏ hàng, ${cartQuantity} món` : "Giỏ hàng"}
             onMouseEnter={closeMenus}
           >
             <ShoppingCart size={20} strokeWidth={1.7} />
+            {cartQuantity > 0 ? (
+              <span className="cart-count-badge" aria-hidden="true">
+                {cartBadgeLabel}
+              </span>
+            ) : null}
           </Link>
 
           {isAuthenticated ? (
@@ -231,7 +243,7 @@ export default function CustomerNavbar() {
           </a>
         ))}
         <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
-          Giỏ hàng
+          Giỏ hàng{cartQuantity ? ` (${cartBadgeLabel})` : ""}
         </Link>
         <Link href="/notifications" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Thông báo
