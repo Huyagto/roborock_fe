@@ -4,6 +4,7 @@ export const API_ENDPOINTS = {
     loginAdmin: "/auth/login/admin",
     loginStaff: "/auth/login/staff",
     loginCustomer: "/auth/login/customer",
+    google: "/auth/google",
     register: "/auth/register",
     refresh: "/auth/refresh",
     logout: "/auth/logout",

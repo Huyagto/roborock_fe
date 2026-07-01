@@ -148,6 +148,13 @@
   gap: 8px;
 }
 
+.googleLoginButton,
+.googleLoginButton > div,
+.googleLoginButton iframe {
+  width: 100% !important;
+  max-width: 100%;
+}
+
 .oauthBtn {
   display: flex;
   height: 48px;

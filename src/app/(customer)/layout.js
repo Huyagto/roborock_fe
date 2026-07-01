@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/login/AuthContext";
+import GoogleAuthProvider from "@/components/login/GoogleAuthProvider";
 import CartToastProvider from "@/features/customer/cart/components/CartToastProvider";
 import "./globals.css";
 
@@ -27,9 +28,11 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthProvider>
-          <CartToastProvider>{children}</CartToastProvider>
-        </AuthProvider>
+        <GoogleAuthProvider>
+          <AuthProvider>
+            <CartToastProvider>{children}</CartToastProvider>
+          </AuthProvider>
+        </GoogleAuthProvider>
       </body>
     </html>
   );
