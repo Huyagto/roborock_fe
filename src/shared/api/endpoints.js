@@ -11,6 +11,11 @@ export const API_ENDPOINTS = {
     events: "/auth/events",
     permissions: "/auth/permissions",
   },
+  profiles: {
+    list: "/profiles",
+    detail: (id) => `/profiles/${id}`,
+    setDefault: (id) => `/profiles/${id}/set-default`,
+  },
   contentManagement: {
     products: "/content-management/products",
     categories: "/content-management/categories",
