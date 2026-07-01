@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
-import { CART_STORAGE_KEY } from "@/features/customer/cart/hooks/useCart";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
 import {
   CHECKOUT_BRANCH_STORAGE_KEY,
   writeJsonStorage,
@@ -15,17 +15,6 @@ import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import BranchCard from "./components/BranchCard/BranchCard";
 import BranchMapPanel from "./components/BranchMapPanel/BranchMapPanel";
 import styles from "./SelectBranchPage.module.css";
-
-function readCartItems() {
-  if (typeof window === "undefined") return [];
-
-  try {
-    const parsedValue = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "[]");
-    return Array.isArray(parsedValue) ? parsedValue : [];
-  } catch {
-    return [];
-  }
-}
 
 function getBranchAvailability(branch) {
   if (!branch.stockStatus) {
@@ -100,9 +89,9 @@ function mapBranches(data) {
 export default function SelectBranchPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { items: cartItems } = useCart();
   const [branches, setBranches] = useState([]);
   const [activeBranch, setActiveBranch] = useState(null);
-  const [cartItems, setCartItems] = useState([]);
   const [status, setStatus] = useState("loading");
 
   const selectableBranches = useMemo(
@@ -122,10 +111,9 @@ export default function SelectBranchPage() {
     async function loadBranches() {
       setStatus("loading");
       try {
-        const storedCartItems = readCartItems();
         const data = await customerApi.listBranches({
           items: JSON.stringify(
-            storedCartItems.map((item) => ({
+            cartItems.map((item) => ({
               productId: item.id,
               quantity: item.qty || 1,
             }))
@@ -135,7 +123,6 @@ export default function SelectBranchPage() {
         const firstAvailableBranch = nextBranches.find((branch) => branch.canSelect) || null;
 
         if (!cancelled) {
-          setCartItems(storedCartItems);
           setBranches(nextBranches);
           setActiveBranch(firstAvailableBranch);
           setStatus("ready");
@@ -150,7 +137,7 @@ export default function SelectBranchPage() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, isAuthenticated, router]);
+  }, [authLoading, cartItems, isAuthenticated, router]);
 
   function selectBranch(branch) {
     if (!branch.canSelect) return;

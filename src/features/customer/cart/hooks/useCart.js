@@ -1,142 +1,222 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useAuth } from "@/components/login/AuthContext";
+import { getToken } from "@/shared/api/client";
+import {
+  addToCart,
+  clearBackendCart,
+  getCart,
+  removeFromCart,
+  updateCartItem,
+} from "../api/cartApi";
 import { getCartTotals } from "../utils/cartUtils";
 
-export const CART_STORAGE_KEY = "roborock_customer_cart";
+export const CART_STORAGE_KEY = "guest_cart";
 export const CART_ITEM_ADDED_EVENT = "roborock:cart-item-added";
 export const CART_CHANGED_EVENT = "roborock:cart-changed";
 const EMPTY_CART_ITEMS = [];
+let authenticatedCartSync = null;
 
-function readStoredCart(initialItems) {
+function readGuestCart(initialItems = EMPTY_CART_ITEMS) {
   if (typeof window === "undefined") return initialItems;
-
   try {
-    const rawValue = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!rawValue) return initialItems;
-
-    const parsedValue = JSON.parse(rawValue);
-    return Array.isArray(parsedValue) ? parsedValue : initialItems;
+    const parsed = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : initialItems;
   } catch {
     return initialItems;
   }
 }
 
-function writeStoredCart(items) {
-  if (typeof window === "undefined") return;
-
-  window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+function writeGuestCart(items) {
+  if (typeof window !== "undefined") window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
 }
 
-function notifyCartChanged(items) {
-  if (typeof window === "undefined") return;
+function mapBackendCart(cart) {
+  return (Array.isArray(cart?.items) ? cart.items : []).map((item) => {
+    const product = item.product || {};
+    const thumbnail = product.thumbnail;
+    return {
+      id: String(product.id || item.productId),
+      image: typeof thumbnail === "string" ? thumbnail : thumbnail?.url || "",
+      name: product.name || "Sản phẩm Roborock",
+      sku: product.sku || "ROBOROCK",
+      price: Number(product.priceOnline || 0),
+      qty: Number(item.quantity || 1),
+      active: product.status === "ACTIVE",
+    };
+  });
+}
 
-  writeStoredCart(items);
-  window.dispatchEvent(
-    new CustomEvent(CART_CHANGED_EVENT, {
-      detail: { items },
-    })
-  );
+function broadcastCart(items) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CART_CHANGED_EVENT, { detail: { items } }));
+}
+
+function saveGuestCart(items) {
+  writeGuestCart(items);
+  broadcastCart(items);
+}
+
+function notifyItemAdded(item, quantity) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CART_ITEM_ADDED_EVENT, {
+    detail: {
+      id: item.id,
+      name: item.name || "Sản phẩm",
+      image: item.image || "",
+      qty: quantity,
+    },
+  }));
+}
+
+async function syncAuthenticatedCart({ mergeGuest = true } = {}) {
+  const token = getToken();
+  if (!token) return [];
+  if (authenticatedCartSync?.token === token) return authenticatedCartSync.promise;
+
+  const sync = { token, promise: null };
+  sync.promise = (async () => {
+    const guestItems = mergeGuest ? readGuestCart() : [];
+    if (guestItems.length) {
+      for (const item of guestItems) {
+        if (getToken() !== token) return [];
+        await addToCart(item.id, Math.max(1, Number(item.qty) || 1));
+      }
+      if (getToken() === token) window.localStorage.removeItem(CART_STORAGE_KEY);
+    }
+
+    const items = mapBackendCart(await getCart());
+    if (getToken() !== token) return [];
+    broadcastCart(items);
+    return items;
+  })().finally(() => {
+    if (authenticatedCartSync === sync) authenticatedCartSync = null;
+  });
+  authenticatedCartSync = sync;
+
+  return sync.promise;
 }
 
 export function useCart(initialItems = EMPTY_CART_ITEMS) {
-  const [items, setItems] = useState(() => readStoredCart(initialItems));
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const userIdentity = user?.id || user?.email || "";
+  const [items, setItems] = useState([]);
 
   useEffect(() => {
-    writeStoredCart(items);
-  }, [items]);
+    if (authLoading) return;
+    let cancelled = false;
+
+    if (isAuthenticated) {
+      syncAuthenticatedCart({ mergeGuest: true })
+        .then((nextItems) => { if (!cancelled) setItems(nextItems); })
+        .catch(() => { if (!cancelled) setItems([]); });
+    } else {
+      const guestItems = readGuestCart(initialItems);
+      queueMicrotask(() => { if (!cancelled) setItems(guestItems); });
+    }
+
+    return () => { cancelled = true; };
+  }, [authLoading, initialItems, isAuthenticated, userIdentity]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
     function syncCart(event) {
       const nextItems = event.detail?.items;
-      setItems(Array.isArray(nextItems) ? nextItems : readStoredCart(initialItems));
+      if (Array.isArray(nextItems)) setItems(nextItems);
     }
 
     function syncStoredCart(event) {
-      if (event.key === CART_STORAGE_KEY) {
-        setItems(readStoredCart(initialItems));
-      }
+      if (!isAuthenticated && event.key === CART_STORAGE_KEY) setItems(readGuestCart(initialItems));
+    }
+
+    function handleLogin() {
+      setItems([]);
+      syncAuthenticatedCart({ mergeGuest: true }).catch(() => setItems([]));
+    }
+
+    function handleLogout() {
+      window.localStorage.removeItem(CART_STORAGE_KEY);
+      setItems([]);
+      broadcastCart([]);
     }
 
     window.addEventListener(CART_CHANGED_EVENT, syncCart);
     window.addEventListener("storage", syncStoredCart);
+    window.addEventListener("auth:login", handleLogin);
+    window.addEventListener("auth:logout", handleLogout);
     return () => {
       window.removeEventListener(CART_CHANGED_EVENT, syncCart);
       window.removeEventListener("storage", syncStoredCart);
+      window.removeEventListener("auth:login", handleLogin);
+      window.removeEventListener("auth:logout", handleLogout);
     };
-  }, [initialItems]);
+  }, [initialItems, isAuthenticated]);
 
-  function addItem(nextItem) {
+  async function addItem(nextItem) {
     if (!nextItem?.id) return;
+    const quantity = Math.max(1, Number(nextItem.qty) || 1);
 
-    const quantityToAdd = Math.max(1, Number(nextItem.qty) || 1);
-    const existingItem = items.find((item) => item.id === nextItem.id);
-    const nextItems = existingItem
-      ? items.map((item) =>
-          item.id === nextItem.id ? { ...item, qty: item.qty + quantityToAdd } : item
-        )
-      : [
-          ...items,
-          {
-            ...nextItem,
-            qty: quantityToAdd,
-            active: nextItem.active ?? true,
-          },
-        ];
-
-    setItems(nextItems);
-    notifyCartChanged(nextItems);
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent(CART_ITEM_ADDED_EVENT, {
-          detail: {
-            id: nextItem.id,
-            name: nextItem.name || "Sản phẩm",
-            image: nextItem.image || "",
-            qty: quantityToAdd,
-          },
-        })
-      );
+    if (isAuthenticated) {
+      const nextItems = mapBackendCart(await addToCart(nextItem.id, quantity));
+      setItems(nextItems);
+      broadcastCart(nextItems);
+      notifyItemAdded(nextItem, quantity);
+      return;
     }
+
+    const existingItem = items.find((item) => String(item.id) === String(nextItem.id));
+    const nextItems = existingItem
+      ? items.map((item) => String(item.id) === String(nextItem.id) ? { ...item, qty: item.qty + quantity } : item)
+      : [...items, { ...nextItem, id: String(nextItem.id), qty: quantity, active: nextItem.active ?? true }];
+    setItems(nextItems);
+    saveGuestCart(nextItems);
+    notifyItemAdded(nextItem, quantity);
+  }
+
+  async function changeQuantity(id, quantity) {
+    if (isAuthenticated) {
+      const nextItems = mapBackendCart(await updateCartItem(id, quantity));
+      setItems(nextItems);
+      broadcastCart(nextItems);
+      return;
+    }
+    const nextItems = items.map((item) => String(item.id) === String(id) ? { ...item, qty: quantity } : item);
+    setItems(nextItems);
+    saveGuestCart(nextItems);
   }
 
   function increaseQuantity(id) {
-    const nextItems = items.map((item) => (item.id === id ? { ...item, qty: item.qty + 1 } : item));
-    setItems(nextItems);
-    notifyCartChanged(nextItems);
+    const item = items.find((entry) => String(entry.id) === String(id));
+    if (item) return changeQuantity(id, item.qty + 1);
   }
 
   function decreaseQuantity(id) {
-    const nextItems = items.map((item) =>
-      item.id === id ? { ...item, qty: Math.max(1, item.qty - 1) } : item
-    );
-    setItems(nextItems);
-    notifyCartChanged(nextItems);
+    const item = items.find((entry) => String(entry.id) === String(id));
+    if (item) return changeQuantity(id, Math.max(1, item.qty - 1));
   }
 
-  function removeItem(id) {
-    const nextItems = items.filter((item) => item.id !== id);
+  async function removeItem(id) {
+    if (isAuthenticated) {
+      const nextItems = mapBackendCart(await removeFromCart(id));
+      setItems(nextItems);
+      broadcastCart(nextItems);
+      return;
+    }
+    const nextItems = items.filter((item) => String(item.id) !== String(id));
     setItems(nextItems);
-    notifyCartChanged(nextItems);
+    saveGuestCart(nextItems);
   }
 
-  function clearCart() {
-    notifyCartChanged([]);
+  async function clearCart() {
     setItems([]);
+    broadcastCart([]);
+    if (isAuthenticated) {
+      await clearBackendCart();
+    } else {
+      saveGuestCart([]);
+    }
   }
 
   const totals = useMemo(() => getCartTotals(items), [items]);
 
-  return {
-    items,
-    itemCount: items.length,
-    totals,
-    addItem,
-    increaseQuantity,
-    decreaseQuantity,
-    removeItem,
-    clearCart,
-  };
+  return { items, itemCount: items.length, totals, addItem, increaseQuantity, decreaseQuantity, removeItem, clearCart };
 }

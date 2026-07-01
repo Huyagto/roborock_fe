@@ -73,6 +73,8 @@ export function AuthProvider({ children }) {
     } catch {}
     setUser(null);
     clearStoredSession();
+    localStorage.removeItem("guest_cart");
+    window.dispatchEvent(new Event("auth:logout"));
   }, []);
 
   useEffect(() => {
@@ -136,6 +138,7 @@ export function AuthProvider({ children }) {
       const userData = { email: sessionOrEmail, loginAt: Date.now() };
       setUser(userData);
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+      window.dispatchEvent(new Event("auth:login"));
       return;
     }
 
@@ -143,6 +146,7 @@ export function AuthProvider({ children }) {
     if (!userData) return;
     setUser(userData);
     persistSession(sessionOrEmail);
+    window.dispatchEvent(new Event("auth:login"));
     refreshUser();
   }
 
@@ -156,6 +160,7 @@ export function AuthProvider({ children }) {
     };
     setUser(userData);
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+    window.dispatchEvent(new Event("auth:login"));
   }
 
   return (
