@@ -495,6 +495,18 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     branchIds: [],
   });
   const [hrEmployeeBranchFilter, setHrEmployeeBranchFilter] = useState("");
+  const roleOptions = useMemo(() => {
+    if (roles.length) return roles;
+
+    const map = new Map();
+    users.forEach((item) => {
+      if (item.role?.id && item.role?.name) map.set(item.role.id, item.role);
+    });
+    return [...map.values()];
+  }, [roles, users]);
+  const hrAssignableRoleOptions = useMemo(() => {
+    return roleOptions.filter((role) => role.name !== "CUSTOMER");
+  }, [roleOptions]);
   const [shiftEditId, setShiftEditId] = useState("");
   const [shiftAssignment, setShiftAssignment] = useState({
     shiftId: "",
@@ -876,20 +888,6 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     ));
   }, [hrEmployeeBranchFilter, roleScope, scopedUsers]);
 
-  const roleOptions = useMemo(() => {
-    if (roles.length) return roles;
-
-    const map = new Map();
-    users.forEach((item) => {
-      if (item.role?.id && item.role?.name) map.set(item.role.id, item.role);
-    });
-    return [...map.values()];
-  }, [roles, users]);
-
-  const hrAssignableRoleOptions = useMemo(() => {
-    return roleOptions.filter((role) => role.name !== "CUSTOMER");
-  }, [roleOptions]);
-
   function startEmployeeEdit(employee) {
     setEmployeeEdit({
       userId: employee?.id ? String(employee.id) : "",
@@ -1135,6 +1133,10 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
   }, [myPosOrders, selectedOrderId]);
 
+  const supervisorShiftStaffOptions = useMemo(() => {
+    if (roleScope !== "supervisor") return [];
+    return scopedUsers.filter((item) => ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF"].includes(String(item.role?.name || "")));
+  }, [roleScope, scopedUsers]);
   useEffect(() => {
     if (roleScope !== "supervisor") return;
     if (!shiftAssignment.shiftId && shifts.length) {
@@ -1144,6 +1146,28 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       window.setTimeout(() => setShiftAssignment((current) => ({ ...current, staffId: String(supervisorShiftStaffOptions[0].id) })), 0);
     }
   }, [roleScope, shiftAssignment.shiftId, shiftAssignment.staffId, shifts, supervisorShiftStaffOptions]);
+const syncServiceOrderForm = useCallback((order) => {
+  if (!order) return;
+
+  const shipping = parseShippingAddress(order.shippingAddress);
+
+  setSelectedOnlineOrderId(String(order.id));
+
+  setServiceOrderForm({
+    customerName: shipping.name || order.customer?.fullName || "",
+    customerPhone: shipping.phone || order.customer?.phone || "",
+    customerEmail: shipping.email || order.customer?.email || "",
+    shippingAddressLine: shipping.address || "",
+    note: order.note || "",
+    branchId: String(order.branch?.id || branches[0]?.id || ""),
+    trackingNumber: order.trackingNumber || "",
+  });
+
+  setTicketForm((current) => ({
+    ...current,
+    orderId: String(order.id),
+  }));
+}, [branches]);
 
   useEffect(() => {
     if (!selectedOnlineOrderId && filteredOnlineOrders.length) {
@@ -1313,10 +1337,6 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     return Object.values(rows).sort((left, right) => right.totalRevenue - left.totalRevenue);
   }, [posOrders, roleScope]);
 
-  const supervisorShiftStaffOptions = useMemo(() => {
-    if (roleScope !== "supervisor") return [];
-    return scopedUsers.filter((item) => ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF"].includes(String(item.role?.name || "")));
-  }, [roleScope, scopedUsers]);
 
   const pendingStocktakingApprovals = useMemo(() => {
     return stocktakings.filter((item) => item.status === "SUBMITTED");
@@ -1509,21 +1529,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     ));
   }, [filteredServiceTickets, selectedOnlineOrder]);
 
-  const syncServiceOrderForm = useCallback((order) => {
-    if (!order) return;
-    const shipping = parseShippingAddress(order.shippingAddress);
-    setSelectedOnlineOrderId(String(order.id));
-    setServiceOrderForm({
-      customerName: shipping.name || order.customer?.fullName || "",
-      customerPhone: shipping.phone || order.customer?.phone || "",
-      customerEmail: shipping.email || order.customer?.email || "",
-      shippingAddressLine: shipping.address || "",
-      note: order.note || "",
-      branchId: String(order.branch?.id || branches[0]?.id || ""),
-      trackingNumber: order.trackingNumber || "",
-    });
-    setTicketForm((current) => ({ ...current, orderId: String(order.id) }));
-  }, [branches]);
+
 
   function addProductToCart(productRow) {
     const product = productRow?.product || productRow;
