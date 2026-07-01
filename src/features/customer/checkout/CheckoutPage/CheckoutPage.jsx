@@ -12,6 +12,7 @@ import {
 } from "@/features/customer/checkout/checkoutStorage";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
+import { getProfiles } from "@/features/customer/profile/api/profileApi";
 
 import CheckoutBranchInfo from "../components/CheckoutBranchInfo";
 import CheckoutOrderSummary from "../components/CheckoutOrderSummary";
@@ -46,7 +47,7 @@ function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, subm
   if (!items.length) return "Giỏ hàng đang trống.";
   if (!branch?.id) return "Vui lòng chọn chi nhánh xử lý đơn hàng.";
   if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
-  if (phone.length < 8) return "Số điện thoại cần ít nhất 8 ký tự.";
+  if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
   if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
   if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
   if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
@@ -75,6 +76,11 @@ export default function CheckoutPage() {
   const [branch] = useState(() => readJsonStorage(CHECKOUT_BRANCH_STORAGE_KEY));
   const [submitStatus, setSubmitStatus] = useState("idle");
   const [submitError, setSubmitError] = useState("");
+  const [profiles, setProfiles] = useState([]);
+  const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
+  const [useCustomShipping, setUseCustomShipping] = useState(true);
 
   const totals = getCheckoutTotals(items);
   const blockReason = getCheckoutBlockReason({
@@ -90,6 +96,63 @@ export default function CheckoutPage() {
     if (authLoading || isAuthenticated) return;
     router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
   }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+    let cancelled = false;
+
+    getProfiles()
+      .then((data) => {
+        if (cancelled) return;
+        const loadedProfiles = Array.isArray(data) ? data : [];
+        const initialProfile = loadedProfiles.find((profile) => profile.isDefault) || loadedProfiles[0];
+        setProfiles(loadedProfiles);
+        setProfileError("");
+
+        if (initialProfile) {
+          setSelectedProfileId(initialProfile.id);
+          setUseCustomShipping(false);
+          setShipping((current) => ({
+            ...current,
+            phone: initialProfile.phone || current.phone,
+            address: initialProfile.address || current.address,
+          }));
+        } else {
+          setUseCustomShipping(true);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setProfileError(error?.message || "Không thể tải địa chỉ đã lưu.");
+      })
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [authLoading, isAuthenticated]);
+
+  function handleSelectProfile(profile) {
+    setSelectedProfileId(profile.id);
+    setUseCustomShipping(false);
+    setShipping((current) => ({
+      ...current,
+      phone: String(profile.phone || ""),
+      address: String(profile.address || ""),
+    }));
+  }
+
+  function handleUseCustomShipping() {
+    setSelectedProfileId("");
+    setUseCustomShipping(true);
+  }
+
+  function handleShippingChange(nextShipping, changedField) {
+    setShipping(nextShipping);
+    if (changedField === "phone" || changedField === "address") {
+      setSelectedProfileId("");
+      setUseCustomShipping(true);
+    }
+  }
 
   async function handleConfirm() {
     if (!canConfirm) return;
@@ -150,7 +213,14 @@ export default function CheckoutPage() {
             <div className={styles.cardsStack}>
               <CheckoutShippingInfo
                 shipping={shipping}
-                onChange={setShipping}
+                onChange={handleShippingChange}
+                profiles={profiles}
+                selectedProfileId={selectedProfileId}
+                profileLoading={profileLoading}
+                profileError={profileError}
+                useCustomShipping={useCustomShipping}
+                onSelectProfile={handleSelectProfile}
+                onUseCustomShipping={handleUseCustomShipping}
               />
               <CheckoutBranchInfo
                 branch={branch}
