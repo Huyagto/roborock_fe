@@ -89,6 +89,36 @@ export const contentManagementApi = {
     });
   },
 
+  restoreProduct(id) {
+    return apiRequest(API_ENDPOINTS.contentManagement.productRestore(id), {
+      method: "PATCH",
+    });
+  },
+
+  listProductVariants(productId) {
+    return apiRequest(API_ENDPOINTS.contentManagement.productVariants(productId));
+  },
+
+  createProductVariant(productId, body) {
+    return apiRequest(API_ENDPOINTS.contentManagement.productVariants(productId), {
+      method: "POST",
+      body,
+    });
+  },
+
+  updateProductVariant(variantId, body) {
+    return apiRequest(API_ENDPOINTS.contentManagement.productVariantDetail(variantId), {
+      method: "PATCH",
+      body,
+    });
+  },
+
+  removeProductVariant(variantId) {
+    return apiRequest(API_ENDPOINTS.contentManagement.productVariantDetail(variantId), {
+      method: "DELETE",
+    });
+  },
+
   getSection(key) {
     return apiRequest(`${API_ENDPOINTS.contentManagement.pageSections}/${key}`);
   },

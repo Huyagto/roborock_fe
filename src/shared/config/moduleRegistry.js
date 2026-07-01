@@ -54,7 +54,7 @@ export const ADMIN_MODULES = [
   { id: "payroll", label: "Bảng lương", icon: WalletCards, permissions: ["hr.payroll.read"] },
   { id: "recruitment", label: "Tuyển dụng", icon: BriefcaseBusiness, permissions: ["hr.recruitment.read"] },
 
-  // BDO
+  // BOD business modules
   { id: "partners", label: "Đối tác", icon: Building2, permissions: ["partner.read"] },
   { id: "campaigns", label: "Chiến dịch", icon: Megaphone, permissions: ["marketing.campaign.read"] },
   { id: "leads", label: "Khách hàng", icon: Headphones, permissions: ["marketing.lead.read"] },
@@ -66,6 +66,8 @@ export const ADMIN_MODULES = [
 ];
 
 export const STAFF_MODULES = [
+  { id: "overview", label: "Dashboard", icon: LayoutDashboard, permissions: ["customer.read", "pos.sale.create", "inventory.read"] },
+
   // POS Staff
   { id: "sales", label: "Bán hàng", icon: ShoppingBag, permissions: ["pos.sale.create"] },
   { id: "checkout", label: "Thanh toán", icon: CreditCard, permissions: ["pos.checkout.create"] },
@@ -79,6 +81,8 @@ export const STAFF_MODULES = [
   { id: "warranty", label: "Bảo hành", icon: ShieldCheck, permissions: ["warranty.read", "repair.read"] },
   { id: "appointments", label: "Lịch hẹn", icon: ClipboardList, permissions: ["appointment.read"] },
   { id: "handover", label: "Bàn giao", icon: PackageCheck, permissions: ["handover.read"] },
+
+  { id: "notifications", label: "Thông báo", icon: LayoutDashboard, permissions: ["customer.read", "repair.read", "pos.sale.create"] },
 
   // Tech Staff
   { id: "repairs", label: "Sửa chữa", icon: Wrench, permissions: ["repair.update"] },

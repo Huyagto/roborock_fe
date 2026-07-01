@@ -26,6 +26,10 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.inventory, { query: params });
   },
 
+  listInventoryHistory(params = {}) {
+    return apiResource.get(API_ENDPOINTS.workbench.inventoryHistory, { query: params });
+  },
+
   listTransfers(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.transfers, { query: params });
   },
@@ -46,6 +50,10 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.faultyProductStatus(id), body);
   },
 
+  escalateFaultyProduct(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.faultyProductEscalations, body);
+  },
+
   listShifts(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.shifts, { query: params });
   },
@@ -54,8 +62,16 @@ export const workbenchApi = {
     return apiResource.post(API_ENDPOINTS.workbench.openShift, body);
   },
 
+  updateShift(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.updateShift(id), body);
+  },
+
   closeShift(id) {
     return apiResource.patch(API_ENDPOINTS.workbench.closeShift(id), {});
+  },
+
+  assignShiftStaff(id, body) {
+    return apiResource.post(API_ENDPOINTS.workbench.shiftStaffs(id), body);
   },
 
   listPosOrders(params = {}) {
@@ -90,6 +106,10 @@ export const workbenchApi = {
     return apiResource.post(API_ENDPOINTS.workbench.stocktakingCreate, body);
   },
 
+  updateStocktakingStatus(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.stocktakingStatus(id), body);
+  },
+
   createFaultyProduct(body) {
     return apiResource.post(API_ENDPOINTS.workbench.faultyCreate, body);
   },
@@ -104,6 +124,10 @@ export const workbenchApi = {
 
   updateOnlineOrderStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.onlineOrderStatus(id), body);
+  },
+
+  updateOnlineOrderDetails(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.onlineOrderDetails(id), body);
   },
 
   listCustomers(params = {}) {
@@ -142,8 +166,12 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.procurementRequestStatus(id), body);
   },
 
-  getBdoSummary() {
-    return apiResource.get(API_ENDPOINTS.workbench.bdoSummary);
+  getBodSummary() {
+    return apiResource.get(API_ENDPOINTS.workbench.bodSummary);
+  },
+
+  sendBranchReport(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.sendBranchReport, body);
   },
 };
 

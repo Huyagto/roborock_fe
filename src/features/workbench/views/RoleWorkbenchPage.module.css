@@ -193,6 +193,18 @@
   font-weight: 650;
 }
 
+.inventoryToolbar input {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
 .inventoryToolbar select:disabled {
   cursor: not-allowed;
   opacity: 0.55;

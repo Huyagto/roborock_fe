@@ -2,7 +2,7 @@ import { canAccessPath, getFirstAllowedPath } from "@/shared/lib/access";
 
 export const ROLE_DASHBOARD_PATHS = {
   SYSTEM_ADMIN: "/admin/system-admin",
-  BOD: "/admin/bdo",
+  BOD: "/admin/bod",
   HR_MANAGER: "/admin/hr",
   PRODUCT_MANAGER: "/admin/product-manager",
   OPERATIONS_MANAGER: "/admin/operations",

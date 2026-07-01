@@ -43,10 +43,10 @@ export const ROUTE_ACCESS = [
     mode: "any",
   },
   {
-    path: "/admin/bdo",
+    path: "/admin/bod",
     scope: "admin",
     match: "prefix",
-    permissions: ["analytics.read", "audit_log.read"],
+    permissions: ["analytics.read", "audit_log.read", "inventory.read", "workflow.approve", "partner.read", "marketing.campaign.read", "marketing.lead.read", "contract.read"],
     mode: "any",
   },
   {

@@ -59,11 +59,19 @@ const SECTION_OPTIONS = [
 
 const PRODUCT_EMPTY = {
   name: "",
+  sku: "",
+  brand: "",
+  badge: "",
   shortDescription: "",
   description: "",
   categoryId: "",
+  featuresText: "",
+  specificationsText: "",
   priceOnline: "",
   pricePos: "",
+  warrantyMonths: "",
+  metaTitle: "",
+  metaDescription: "",
   displayStatus: "ACTIVE",
   isFeatured: false,
   sortOrder: 0,
@@ -177,6 +185,76 @@ function previewPathFromPageKey(pageKey) {
   return CUSTOMER_PREVIEW_OPTIONS.find((item) => item.value === pageKey)?.path || "/";
 }
 
+function formatFeatureLines(features) {
+  if (!features) return "";
+  if (Array.isArray(features)) {
+    return features
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const label = item.label || item.name || item.key || "";
+          const value = item.value || item.content || "";
+          return [label, value].filter(Boolean).join(": ");
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (typeof features === "object") {
+    return Object.entries(features).map(([key, value]) => `${key}: ${value}`).join("\n");
+  }
+  return String(features || "");
+}
+
+function parseFeatureLines(value) {
+  const lines = String(value || "")
+    .split("\n")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return lines.length ? lines : undefined;
+}
+
+function formatSpecificationLines(specifications) {
+  if (!specifications) return "";
+  if (Array.isArray(specifications)) {
+    return specifications
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const label = item.label || item.name || item.key || "";
+          const value = item.value || item.content || "";
+          return [label, value].filter(Boolean).join(": ");
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (typeof specifications === "object") {
+    return Object.entries(specifications).map(([key, value]) => `${key}: ${value}`).join("\n");
+  }
+  return String(specifications || "");
+}
+
+function parseSpecificationLines(value) {
+  const lines = String(value || "")
+    .split("\n")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (!lines.length) return undefined;
+  return lines.map((line) => {
+    const separatorIndex = line.indexOf(":");
+    if (separatorIndex === -1) return line;
+    return {
+      label: line.slice(0, separatorIndex).trim(),
+      value: line.slice(separatorIndex + 1).trim(),
+    };
+  });
+}
+
 export default function OverviewPage({ embedded = false, initialSection = "overview" }) {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -236,7 +314,7 @@ export default function OverviewPage({ embedded = false, initialSection = "overv
     <div className={`${styles.workspaceGrid} ${previewConfig.visible ? "" : styles.workspaceGridSingle}`}>
       <div className={styles.workspaceMain}>
         {effectiveActiveSection === "overview" && <OverviewHome setActiveSection={setActiveSection} user={user} />}
-        {effectiveActiveSection === "products" && hasPermission(user, "product.read") && <ProductsPanel key={`products-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
+        {effectiveActiveSection === "products" && hasPermission(user, "product.read") && <ProductsPanelV2 key={`products-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
         {effectiveActiveSection === "categories" && hasPermission(user, "category.read") && <CategoriesPanel key={`categories-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
         {effectiveActiveSection === "media" && <MediaPanel key={`media-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
         {effectiveActiveSection === "sections" && hasPermission(user, "page_section.read") && <SectionsPanel key={`sections-${realtimeTick}`} user={user} onPreviewChange={handlePreviewChange} refreshToken={realtimeTick} />}
@@ -338,6 +416,7 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
   const [categories, setCategories] = useState([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [includeDeleted, setIncludeDeleted] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -365,7 +444,7 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
     setError("");
     try {
       const [productsData, categoriesData] = await Promise.all([
-        contentManagementApi.list("products", { limit: 100, search: query, status }),
+        contentManagementApi.list("products", { limit: 100, search: query, status, includeDeleted }),
         contentManagementApi.list("categories", { limit: 100 }),
       ]);
       setItems(normalizeItems(productsData));
@@ -375,7 +454,7 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
     } finally {
       setLoading(false);
     }
-  }, [query, status]);
+  }, [includeDeleted, query, status]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -396,11 +475,19 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
     setSelected(item);
     setForm({
       name: item.name || "",
+      sku: item.sku || "",
+      brand: item.brand || "",
+      badge: item.badge || "",
       shortDescription: item.shortDescription || "",
       description: item.description || "",
       categoryId: item.categoryId ? String(item.categoryId) : "",
+      featuresText: formatFeatureLines(item.features),
+      specificationsText: formatSpecificationLines(item.specifications),
       priceOnline: item.priceOnline || "",
       pricePos: item.pricePos || "",
+      warrantyMonths: item.warrantyMonths || "",
+      metaTitle: item.metaTitle || "",
+      metaDescription: item.metaDescription || "",
       displayStatus: item.displayStatus || "ACTIVE",
       isFeatured: Boolean(item.isFeatured),
       sortOrder: item.sortOrder || 0,
@@ -429,11 +516,19 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
       const payload = {
         name: form.name,
         slug: selected?.slug || slugify(form.name),
+        sku: form.sku || undefined,
+        brand: form.brand || undefined,
+        badge: form.badge || undefined,
         shortDescription: form.shortDescription || undefined,
         description: form.description || undefined,
+        features: parseFeatureLines(form.featuresText),
+        specifications: parseSpecificationLines(form.specificationsText),
         categoryId: Number(form.categoryId),
         priceOnline: Number(form.priceOnline || 0),
         pricePos: form.pricePos === "" ? undefined : Number(form.pricePos),
+        warrantyMonths: form.warrantyMonths === "" ? undefined : Number(form.warrantyMonths),
+        metaTitle: form.metaTitle || undefined,
+        metaDescription: form.metaDescription || undefined,
         displayStatus: form.displayStatus,
         isFeatured: Boolean(form.isFeatured),
         sortOrder: Number(form.sortOrder || 0),
@@ -473,6 +568,23 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
     }
   };
 
+  const restore = async (item) => {
+    if (!canUpdate || !window.confirm(`Khôi phục sản phẩm ${item.name}?`)) return;
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await contentManagementApi.restoreProduct(item.id);
+      setMessage("Đã khôi phục sản phẩm để tiếp tục kinh doanh.");
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <section className={styles.panel}>
       <PanelHeader
@@ -497,6 +609,12 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
         statusOptions={PRODUCT_STATUS_OPTIONS}
         onRefresh={load}
       />
+      <div className={styles.filterBar}>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={includeDeleted} onChange={(event) => setIncludeDeleted(event.target.checked)} />
+          Hiển thị cả sản phẩm đã ngừng kinh doanh
+        </label>
+      </div>
 
       {error && <div className={styles.errorBox}>{error}</div>}
       {message && <div className={styles.successBox}>{message}</div>}
@@ -505,6 +623,7 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
         <table className={styles.table}>
           <thead>
             <tr>
+              <th>SKU / Brand</th>
               <th>Sản phẩm</th>
               <th>Danh mục</th>
               <th>Giá online</th>
@@ -526,9 +645,17 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
                     </div>
                   </div>
                 </td>
+                <td>
+                  <div className={styles.nameCell}>
+                    <div>
+                      <strong>{item.sku || "-"}</strong>
+                      <span>{item.brand || "Chua gan thuong hieu"}</span>
+                    </div>
+                  </div>
+                </td>
                 <td>{item.category?.name || "-"}</td>
                 <td>{formatMoney(item.priceOnline)}</td>
-                <td><StatusPill value={item.displayStatus} /></td>
+                <td><StatusPill value={item.deletedAt ? "DISCONTINUED" : item.displayStatus} /></td>
                 <td>{item.isFeatured ? "Có" : "Không"}</td>
                 <td>{item.sortOrder || 0}</td>
                 <td>
@@ -643,6 +770,392 @@ function ProductsPanel({ user, onPreviewChange, refreshToken }) {
                 <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
                 <button type="submit" className={styles.primaryButton} disabled={loading}>
                   {selected ? "Lưu thay đổi" : "Tạo sản phẩm"}
+                </button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ProductsPanelV2({ user, onPreviewChange, refreshToken }) {
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [includeDeleted, setIncludeDeleted] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [form, setForm] = useState(PRODUCT_EMPTY);
+  const [page, setPage] = useState(1);
+
+  const canCreate = hasPermission(user, "product.create");
+  const canUpdate = hasPermission(user, "product.update");
+  const canDelete = hasPermission(user, "product.delete");
+  const totalPages = Math.max(1, Math.ceil(items.length / CMS_TABLE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedItems = useMemo(() => {
+    const start = (safePage - 1) * CMS_TABLE_PAGE_SIZE;
+    return items.slice(start, start + CMS_TABLE_PAGE_SIZE);
+  }, [items, safePage]);
+
+  useEffect(() => {
+    onPreviewChange("/products", false);
+  }, [onPreviewChange]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [productsData, categoriesData] = await Promise.all([
+        contentManagementApi.list("products", { limit: 100, search: query, status, includeDeleted }),
+        contentManagementApi.list("categories", { limit: 100 }),
+      ]);
+      setItems(normalizeItems(productsData));
+      setCategories(normalizeItems(categoriesData));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [includeDeleted, query, status]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load, refreshToken]);
+
+  const openCreate = () => {
+    setSelected(null);
+    setForm(PRODUCT_EMPTY);
+    setMessage("");
+    setError("");
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (item) => {
+    setSelected(item);
+    setForm({
+      name: item.name || "",
+      sku: item.sku || "",
+      brand: item.brand || "",
+      badge: item.badge || "",
+      shortDescription: item.shortDescription || "",
+      description: item.description || "",
+      categoryId: item.categoryId ? String(item.categoryId) : "",
+      featuresText: formatFeatureLines(item.features),
+      specificationsText: formatSpecificationLines(item.specifications),
+      priceOnline: item.priceOnline || "",
+      pricePos: item.pricePos || "",
+      warrantyMonths: item.warrantyMonths || "",
+      metaTitle: item.metaTitle || "",
+      metaDescription: item.metaDescription || "",
+      displayStatus: item.displayStatus || "ACTIVE",
+      isFeatured: Boolean(item.isFeatured),
+      sortOrder: item.sortOrder || 0,
+    });
+    setMessage("");
+    setError("");
+    setDrawerOpen(true);
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setSelected(null);
+    setForm(PRODUCT_EMPTY);
+  };
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!selected?.id && !canCreate) return;
+    if (selected?.id && !canUpdate) return;
+
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const payload = {
+        name: form.name,
+        slug: selected?.slug || slugify(form.name),
+        sku: form.sku || undefined,
+        brand: form.brand || undefined,
+        badge: form.badge || undefined,
+        shortDescription: form.shortDescription || undefined,
+        description: form.description || undefined,
+        features: parseFeatureLines(form.featuresText),
+        specifications: parseSpecificationLines(form.specificationsText),
+        categoryId: Number(form.categoryId),
+        priceOnline: Number(form.priceOnline || 0),
+        pricePos: form.pricePos === "" ? undefined : Number(form.pricePos),
+        warrantyMonths: form.warrantyMonths === "" ? undefined : Number(form.warrantyMonths),
+        metaTitle: form.metaTitle || undefined,
+        metaDescription: form.metaDescription || undefined,
+        displayStatus: form.displayStatus,
+        isFeatured: Boolean(form.isFeatured),
+        sortOrder: Number(form.sortOrder || 0),
+      };
+
+      if (selected?.id) {
+        await contentManagementApi.update("products", selected.id, payload);
+        setMessage("Da luu thay doi san pham.");
+      } else {
+        await contentManagementApi.create("products", payload);
+        setMessage("Da tao san pham moi.");
+      }
+
+      closeDrawer();
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const remove = async (item) => {
+    if (!canDelete || !window.confirm(`Ngung kinh doanh san pham ${item.name}?`)) return;
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await contentManagementApi.remove("products", item.id);
+      setMessage("Da cap nhat trang thai san pham.");
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const restore = async (item) => {
+    if (!canUpdate || !window.confirm(`Khoi phuc san pham ${item.name}?`)) return;
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await contentManagementApi.restoreProduct(item.id);
+      setMessage("Da khoi phuc san pham.");
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className={styles.panel}>
+      <PanelHeader
+        kicker="Product workspace"
+        title="Danh sach san pham"
+        description="Quan ly san pham, gia, khuyen mai, thuong hieu, thong so, thuoc tinh, SKU va bien the trong cung mot workbench."
+        actionLabel={canCreate ? "Tao san pham" : ""}
+        onAction={openCreate}
+      />
+
+      <FilterBar
+        query={query}
+        setQuery={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        status={status}
+        setStatus={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+        statusOptions={PRODUCT_STATUS_OPTIONS}
+        onRefresh={load}
+      />
+      <div className={styles.filterBar}>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={includeDeleted} onChange={(event) => setIncludeDeleted(event.target.checked)} />
+          Hien thi ca san pham da ngung kinh doanh
+        </label>
+      </div>
+
+      {error && <div className={styles.errorBox}>{error}</div>}
+      {message && <div className={styles.successBox}>{message}</div>}
+
+      <div className={styles.tableCard}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>San pham</th>
+              <th>SKU / Brand</th>
+              <th>Danh muc</th>
+              <th>Gia online</th>
+              <th>Hien thi</th>
+              <th>Noi bat</th>
+              <th>Thu tu</th>
+              <th>Thao tac</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pagedItems.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <div className={styles.nameCell}>
+                    {item.thumbnail ? <img className={styles.thumb} src={item.thumbnail} alt={item.name} /> : <div className={styles.thumbPlaceholder}>No image</div>}
+                    <div>
+                      <strong>{item.name}</strong>
+                      <span>{item.shortDescription || item.slug}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div className={styles.nameCell}>
+                    <div>
+                      <strong>{item.sku || "-"}</strong>
+                      <span>{item.brand || "Chua gan thuong hieu"}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>{item.category?.name || "-"}</td>
+                <td>{formatMoney(item.priceOnline)}</td>
+                <td><StatusPill value={item.deletedAt ? "DISCONTINUED" : item.displayStatus} /></td>
+                <td>{item.isFeatured ? "Co" : "Khong"}</td>
+                <td>{item.sortOrder || 0}</td>
+                <td>
+                  <div className={styles.rowActions}>
+                    {canUpdate && <button type="button" onClick={() => openEdit(item)}>{item.deletedAt ? "Xem" : "Sua"}</button>}
+                    {item.deletedAt
+                      ? (canUpdate && <button type="button" onClick={() => restore(item)}>Khoi phuc</button>)
+                      : (canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => remove(item)}>Ngung ban</button>)}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!items.length && (
+              <tr>
+                <td colSpan={8} className={styles.emptyRow}>{loading ? "Dang tai du lieu..." : "Chua co san pham."}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <PaginationControls
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={items.length}
+          pageSize={CMS_TABLE_PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      </div>
+
+      {isDrawerOpen && (
+        <div className={styles.drawerOverlay} role="presentation" onClick={closeDrawer}>
+          <aside className={styles.drawer} role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+            <div className={styles.drawerHeader}>
+              <div>
+                <span className={styles.kicker}>{selected ? "Chinh sua san pham" : "San pham moi"}</span>
+                <h3>{selected?.name || "Thong tin san pham"}</h3>
+                <p>Bo form nay bao phu thong tin, gia, thuoc tinh, thong so ky thuat, thuong hieu, bo anh va SKU bien the.</p>
+              </div>
+              <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Huy</button>
+            </div>
+
+            <form className={styles.drawerBody} onSubmit={save}>
+              <section className={styles.formSection}>
+                <div className={styles.sectionTitleRow}>
+                  <h4>Thong tin co ban</h4>
+                </div>
+                <div className={styles.formGrid}>
+                  <Field label="Ten san pham" value={form.name} required onChange={(value) => setForm((current) => ({ ...current, name: value }))} />
+                  <Field label="SKU chinh" value={form.sku} onChange={(value) => setForm((current) => ({ ...current, sku: value }))} />
+                  <Field label="Thuong hieu" value={form.brand} onChange={(value) => setForm((current) => ({ ...current, brand: value }))} />
+                  <Field label="Badge / nhan KM" value={form.badge} onChange={(value) => setForm((current) => ({ ...current, badge: value }))} />
+                  <SelectField
+                    label="Danh muc"
+                    value={form.categoryId}
+                    required
+                    options={categories.map((item) => ({ value: String(item.id), label: item.name }))}
+                    placeholder="Chon danh muc"
+                    onChange={(value) => setForm((current) => ({ ...current, categoryId: value }))}
+                  />
+                  <Field label="Bao hanh (thang)" type="number" value={form.warrantyMonths} onChange={(value) => setForm((current) => ({ ...current, warrantyMonths: value }))} />
+                  <TextAreaField label="Mo ta ngan" value={form.shortDescription} onChange={(value) => setForm((current) => ({ ...current, shortDescription: value }))} rows={3} />
+                  <TextAreaField label="Mo ta chi tiet" value={form.description} onChange={(value) => setForm((current) => ({ ...current, description: value }))} rows={7} />
+                </div>
+              </section>
+
+              <section className={styles.formSection}>
+                <div className={styles.sectionTitleRow}>
+                  <h4>Gia va hien thi</h4>
+                </div>
+                <div className={styles.formGrid}>
+                  <Field label="Gia online / khuyen mai" type="number" value={form.priceOnline} required onChange={(value) => setForm((current) => ({ ...current, priceOnline: value }))} />
+                  <Field label="Gia POS" type="number" value={form.pricePos} onChange={(value) => setForm((current) => ({ ...current, pricePos: value }))} />
+                  <SelectField
+                    label="Trang thai hien thi"
+                    value={form.displayStatus}
+                    options={PRODUCT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
+                    onChange={(value) => setForm((current) => ({ ...current, displayStatus: value }))}
+                  />
+                  <Field label="Thu tu hien thi" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
+                  <Field label="Meta title" value={form.metaTitle} onChange={(value) => setForm((current) => ({ ...current, metaTitle: value }))} />
+                  <TextAreaField label="Meta description" value={form.metaDescription} onChange={(value) => setForm((current) => ({ ...current, metaDescription: value }))} rows={3} />
+                </div>
+                <label className={styles.checkField}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.isFeatured)}
+                    onChange={(event) => setForm((current) => ({ ...current, isFeatured: event.target.checked }))}
+                  />
+                  Danh dau san pham noi bat
+                </label>
+              </section>
+
+              <section className={styles.formSection}>
+                <div className={styles.sectionTitleRow}>
+                  <h4>Thuoc tinh va thong so</h4>
+                  <span>Thuoc tinh moi dong mot gia tri. Thong so nen theo format Ten: Gia tri.</span>
+                </div>
+                <div className={styles.formGrid}>
+                  <TextAreaField label="Thuoc tinh san pham" value={form.featuresText} onChange={(value) => setForm((current) => ({ ...current, featuresText: value }))} rows={6} />
+                  <TextAreaField label="Thong so ky thuat" value={form.specificationsText} onChange={(value) => setForm((current) => ({ ...current, specificationsText: value }))} rows={6} />
+                </div>
+              </section>
+
+              <section className={styles.formSection}>
+                <div className={styles.sectionTitleRow}>
+                  <h4>SKU / bien the</h4>
+                  <span>{selected?.id ? "Quan ly mau sac, SKU, gia va trang thai cua tung bien the." : "Luu san pham truoc de them bien the."}</span>
+                </div>
+                {selected?.id ? <ProductVariantsManager productId={selected.id} canUpdate={canUpdate} /> : <div className={styles.placeholderBox}>Bien the se kha dung sau khi san pham duoc tao.</div>}
+              </section>
+
+              <section className={styles.formSection}>
+                <div className={styles.sectionTitleRow}>
+                  <h4>Bo anh san pham</h4>
+                  <span>{selected?.id ? "Upload, xoa, sap xep va doi anh chinh tai day." : "Luu san pham truoc de them anh."}</span>
+                </div>
+                {selected?.id ? (
+                  <ProductImagesManager
+                    productId={selected.id}
+                    canCreate={hasPermission(user, "product_image.create")}
+                    canUpdate={hasPermission(user, "product_image.update")}
+                    canDelete={hasPermission(user, "product_image.delete")}
+                  />
+                ) : (
+                  <div className={styles.placeholderBox}>Thong tin anh se hien sau khi san pham duoc tao.</div>
+                )}
+              </section>
+
+              <div className={styles.stickyActions}>
+                <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Huy</button>
+                <button type="submit" className={styles.primaryButton} disabled={loading || Boolean(selected?.deletedAt)}>
+                  {selected ? "Luu thay doi" : "Tao san pham"}
                 </button>
               </div>
             </form>
@@ -1446,6 +1959,162 @@ function SectionsPanel({ user, onPreviewChange, refreshToken }) {
         </form>
       )}
     </section>
+  );
+}
+
+function ProductVariantsManager({ productId, canUpdate }) {
+  const [variants, setVariants] = useState([]);
+  const [form, setForm] = useState({
+    id: "",
+    name: "",
+    sku: "",
+    colorName: "",
+    colorHex: "",
+    priceOnline: "",
+    pricePos: "",
+    sortOrder: 0,
+    status: "ACTIVE",
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await contentManagementApi.listProductVariants(productId);
+      setVariants(normalizeItems(data));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [productId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const resetForm = () => {
+    setForm({
+      id: "",
+      name: "",
+      sku: "",
+      colorName: "",
+      colorHex: "",
+      priceOnline: "",
+      pricePos: "",
+      sortOrder: 0,
+      status: "ACTIVE",
+    });
+  };
+
+  const saveVariant = async (event) => {
+    event.preventDefault();
+    if (!canUpdate) return;
+    setLoading(true);
+    setError("");
+    try {
+      const payload = {
+        name: form.name || undefined,
+        sku: form.sku || undefined,
+        colorName: form.colorName || undefined,
+        colorHex: form.colorHex || undefined,
+        priceOnline: form.priceOnline === "" ? undefined : Number(form.priceOnline),
+        pricePos: form.pricePos === "" ? undefined : Number(form.pricePos),
+        sortOrder: Number(form.sortOrder || 0),
+        status: form.status,
+      };
+
+      if (form.id) {
+        await contentManagementApi.updateProductVariant(form.id, payload);
+      } else {
+        await contentManagementApi.createProductVariant(productId, payload);
+      }
+
+      resetForm();
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const editVariant = (variant) => {
+    setForm({
+      id: String(variant.id),
+      name: variant.name || "",
+      sku: variant.sku || "",
+      colorName: variant.colorName || "",
+      colorHex: variant.colorHex || "",
+      priceOnline: variant.priceOnline || "",
+      pricePos: variant.pricePos || "",
+      sortOrder: variant.sortOrder || 0,
+      status: variant.status || "ACTIVE",
+    });
+  };
+
+  const removeVariant = async (variantId) => {
+    if (!canUpdate || !window.confirm("Xoa bien the nay?")) return;
+    setLoading(true);
+    setError("");
+    try {
+      await contentManagementApi.removeProductVariant(variantId);
+      if (String(form.id) === String(variantId)) resetForm();
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className={styles.mediaManager}>
+      {error && <div className={styles.errorBox}>{error}</div>}
+      <form className={styles.uploadBar} onSubmit={saveVariant}>
+        <input placeholder="Ten bien the" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+        <input placeholder="SKU" value={form.sku} onChange={(event) => setForm((current) => ({ ...current, sku: event.target.value }))} />
+        <input placeholder="Mau sac" value={form.colorName} onChange={(event) => setForm((current) => ({ ...current, colorName: event.target.value }))} />
+        <input placeholder="#FFFFFF" value={form.colorHex} onChange={(event) => setForm((current) => ({ ...current, colorHex: event.target.value }))} />
+        <input type="number" placeholder="Gia online" value={form.priceOnline} onChange={(event) => setForm((current) => ({ ...current, priceOnline: event.target.value }))} />
+        <input type="number" placeholder="Gia POS" value={form.pricePos} onChange={(event) => setForm((current) => ({ ...current, pricePos: event.target.value }))} />
+        <input type="number" placeholder="Thu tu" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} />
+        <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+        </select>
+        <button type="submit" className={styles.primaryButton} disabled={loading || !canUpdate}>
+          {form.id ? "Luu bien the" : "Them bien the"}
+        </button>
+        {form.id ? <button type="button" className={styles.ghostButton} onClick={resetForm}>Huy</button> : null}
+      </form>
+
+      <div className={styles.mediaGrid}>
+        {variants.map((variant) => (
+          <article key={variant.id} className={styles.imageCard}>
+            <div className={styles.imageCardBody}>
+              <div className={styles.categoryMeta}>
+                <StatusPill value={variant.status} />
+                <span>{variant.colorName || variant.colorHex || "Default"}</span>
+              </div>
+              <strong>{variant.name || variant.sku || `Variant #${variant.id}`}</strong>
+              <span>{variant.sku || "-"}</span>
+              <span>{formatMoney(variant.priceOnline)} / {formatMoney(variant.pricePos)}</span>
+              <div className={styles.rowActions}>
+                <button type="button" onClick={() => editVariant(variant)} disabled={!canUpdate}>Sua</button>
+                <button type="button" className={styles.ghostDangerButton} onClick={() => removeVariant(variant.id)} disabled={!canUpdate}>Xoa</button>
+              </div>
+            </div>
+          </article>
+        ))}
+        {!variants.length && <div className={styles.placeholderBox}>{loading ? "Dang tai bien the..." : "Chua co bien the nao."}</div>}
+      </div>
+    </div>
   );
 }
 

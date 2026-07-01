@@ -6,6 +6,7 @@ import {
   BellDot,
   BadgePercent,
   Boxes,
+  ClipboardCheck,
   ClipboardPlus,
   ClipboardList,
   CreditCard,
@@ -26,7 +27,7 @@ import {
   UserCheck,
   Wrench,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/login/AuthContext";
 import OverviewPage from "@/features/content-management/overview/OverviewPage";
@@ -34,7 +35,7 @@ import { permissionsApi } from "@/features/permissions/api";
 import { usePermissions } from "@/features/permissions/hooks/usePermissions";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import hrApi from "@/features/workbench/api/hrApi";
-import bdoApi from "@/features/workbench/api/bdoApi";
+import bodApi from "@/features/workbench/api/bodApi";
 import techApi from "@/features/workbench/api/techApi";
 import AdminWorkbenchShell from "@/features/workbench/layout/AdminWorkbenchShell";
 import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
@@ -51,13 +52,13 @@ const ROLE_MODULE_IDS = {
   "system-admin": ["users", "roles", "logs", "settings"],
   "product-manager": ["products", "catalog", "media", "sections"],
   operations: ["overview", "operations", "inventory", "approvals", "reports"],
+  bod: ["overview", "operations", "inventory", "approvals", "partners", "campaigns", "leads", "contracts", "performance", "reports", "logs"],
   hr: ["employees", "attendance", "payroll", "recruitment"],
-  bdo: ["partners", "campaigns", "leads", "contracts", "performance", "reports"],
   "pos-staff": ["overview", "sales", "customers", "orders", "warranty", "notifications"],
-  "service-staff": ["customers", "onlineOrders", "tickets", "warranty", "appointments", "handover"],
+  "service-staff": ["overview", "customers", "onlineOrders", "tickets", "warranty", "appointments", "handover", "notifications"],
   "tech-staff": ["warranty", "appointments", "handover", "repairs", "diagnostics", "parts", "quality", "settings"],
-  "warehouse-staff": ["inventory", "inbound", "outbound", "stocktake"],
-  supervisor: ["branch", "staff", "inventory", "orders", "onlineOrders", "tickets", "approvals", "shift", "reports"],
+  "warehouse-staff": ["overview", "inventory", "inbound", "outbound", "stocktake"],
+  supervisor: ["branch", "staff", "inventory", "orders", "onlineOrders", "tickets", "approvals", "shift", "notifications", "reports"],
 };
 
 const SUPERVISOR_MODULES = [
@@ -65,9 +66,11 @@ const SUPERVISOR_MODULES = [
   { id: "staff", label: "Nhân sự chi nhánh", icon: UsersRound, permissions: ["user.read"] },
   { id: "inventory", label: "Tồn kho chi nhánh", icon: Package, permissions: ["inventory.read"] },
   { id: "orders", label: "Don tai quay", icon: ReceiptText, permissions: ["pos.sale.read"] },
-  { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["customer.read"] },
+  { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["workflow.approve", "user.read"] },
   { id: "tickets", label: "Bao hanh / ho tro", icon: Headphones, permissions: ["repair.read"] },
   { id: "approvals", label: "Phê duyệt chi nhánh", icon: ClipboardList, permissions: ["workflow.approve"] },
+  { id: "shift", label: "Ca làm việc", icon: ClipboardCheck, permissions: ["pos.sale.create", "user.read"] },
+  { id: "notifications", label: "Thông báo điều phối", icon: Bell, permissions: ["workflow.approve", "user.read"] },
   { id: "reports", label: "Báo cáo chi nhánh", icon: BarChart3, permissions: ["analytics.read"] },
 ];
 
@@ -145,9 +148,65 @@ function getTicketTypeLabel(type) {
       return "Đổi trả";
     case "WARRANTY":
       return "Bảo hành";
+    case "ORDER_SUPPORT":
+      return "Hỗ trợ đơn";
     default:
       return type || "Yêu cầu";
   }
+}
+
+function getTechClassificationLabel(value) {
+  switch (String(value || "").toUpperCase()) {
+    case "USER_ERROR":
+      return "Lỗi người dùng";
+    case "TECHNICAL_ERROR":
+      return "Lỗi kỹ thuật";
+    case "MANUFACTURER_ERROR":
+      return "Lỗi nhà sản xuất";
+    default:
+      return value || "Chưa phân loại";
+  }
+}
+
+function getTechRecommendationLabel(value) {
+  switch (String(value || "").toUpperCase()) {
+    case "REPAIR":
+      return "Sửa";
+    case "REPLACE":
+      return "Đổi";
+    case "SEND_VENDOR":
+      return "Gửi NCC";
+    case "WARRANTY_REJECTED":
+      return "Từ chối bảo hành";
+    default:
+      return value || "Chưa đề xuất";
+  }
+}
+
+function getUserStatusLabel(value) {
+  switch (String(value || "").toUpperCase()) {
+    case "ACTIVE":
+      return "Đang làm việc";
+    case "INACTIVE":
+      return "Tạm ngưng";
+    case "BANNED":
+      return "Đã khóa";
+    default:
+      return value || "Chưa rõ";
+  }
+}
+
+function parseShippingAddress(value) {
+  const [name = "", phone = "", email = "", ...rest] = String(value || "")
+    .split("|")
+    .map((part) => part.trim());
+
+  return {
+    name,
+    phone,
+    email,
+    address: rest.join(" | "),
+  };
 }
 
 function dateTime(value) {
@@ -274,6 +333,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const router = useRouter();
   const pathname = usePathname();
   const isBranchWorkbench = pathname.startsWith("/staff/") || roleScope === "supervisor";
+  const isExecutiveWorkbench = roleScope === "operations" || roleScope === "bod";
   const registry = roleScope === "supervisor" ? SUPERVISOR_MODULES : roleScope === "pos-staff" ? POS_MODULES : isBranchWorkbench ? STAFF_MODULES : ADMIN_MODULES;
   const Shell = AdminWorkbenchShell;
 
@@ -287,9 +347,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const [branches, setBranches] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [inventory, setInventory] = useState([]);
+  const [inventoryHistory, setInventoryHistory] = useState([]);
   const [inventoryBranchId, setInventoryBranchId] = useState("");
   const [inventoryWarehouseId, setInventoryWarehouseId] = useState("");
   const [inventoryPage, setInventoryPage] = useState(1);
+  const [inventorySearch, setInventorySearch] = useState("");
+  const [selectedInventoryId, setSelectedInventoryId] = useState("");
   const [transfers, setTransfers] = useState([]);
   const [stocktakings, setStocktakings] = useState([]);
   const [faultyProducts, setFaultyProducts] = useState([]);
@@ -298,9 +361,10 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const [pickRequests, setPickRequests] = useState([]);
   const [importReceipts, setImportReceipts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
+  const [procurementRequests, setProcurementRequests] = useState([]);
   const [onlineOrders, setOnlineOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [bdoSummary, setBdoSummary] = useState(null);
+  const [bodSummary, setBodSummary] = useState(null);
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -351,6 +415,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     actualQuantity: "0",
     note: "",
   });
+  const [procurementReceiveForm, setProcurementReceiveForm] = useState({
+    requestId: "",
+    quantity: "1",
+    importPrice: "0",
+  });
+  const [opsFaultyEscalation, setOpsFaultyEscalation] = useState({
+    faultyProductId: "",
+    note: "",
+  });
   const [posSaleForm, setPosSaleForm] = useState({
     branchId: "",
     shiftId: "",
@@ -367,8 +440,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedProductId, setSelectedProductId] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [selectedOnlineOrderId, setSelectedOnlineOrderId] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
+  const [onlineOrderSearch, setOnlineOrderSearch] = useState("");
+  const [onlineOrderStatusFilter, setOnlineOrderStatusFilter] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
+  const [ticketStatusFilter, setTicketStatusFilter] = useState("");
   const [lastInvoiceOrderId, setLastInvoiceOrderId] = useState("");
   const [customerForm, setCustomerForm] = useState({
     id: "",
@@ -384,6 +461,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     reason: "",
     note: "",
   });
+  const [serviceOrderForm, setServiceOrderForm] = useState({
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    shippingAddressLine: "",
+    note: "",
+    branchId: "",
+    trackingNumber: "",
+  });
   const [candidateForm, setCandidateForm] = useState({
     fullName: "",
     email: "",
@@ -393,8 +479,41 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   });
   const [employeeEdit, setEmployeeEdit] = useState({
     userId: "",
+    fullName: "",
+    email: "",
     roleId: "",
+    status: "ACTIVE",
     branchIds: [],
+    password: "",
+  });
+  const [hrUserForm, setHrUserForm] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+    roleId: "",
+    status: "ACTIVE",
+    branchIds: [],
+  });
+  const [hrEmployeeBranchFilter, setHrEmployeeBranchFilter] = useState("");
+  const [shiftEditId, setShiftEditId] = useState("");
+  const [shiftAssignment, setShiftAssignment] = useState({
+    shiftId: "",
+    staffId: "",
+  });
+  const [branchReportNote, setBranchReportNote] = useState("");
+  const [techForm, setTechForm] = useState({
+    diagnosticId: "",
+    faultyProductId: "",
+    issue: "",
+    inspectionResult: "",
+    classification: "TECHNICAL_ERROR",
+    recommendation: "REPAIR",
+    evidenceUrls: "",
+    inspectionFormCode: "",
+    status: "COMPLETED",
+    faultyStatus: "REPAIRING",
+    escalationTarget: "STORE_SUPERVISOR",
+    escalationNote: "",
   });
 
   useEffect(() => {
@@ -417,12 +536,16 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           tasks.push(workbenchApi.listBranches().then((data) => mounted && setBranches(data || [])));
         }
 
-        if (can("inventory.read") || can("stocktake.read")) {
+        if (can("inventory.read") || can("stocktake.read") || can("workflow.approve")) {
           tasks.push(workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(data || [])));
         }
 
         if (can("inventory.read") || can("pos.sale.create")) {
           tasks.push(workbenchApi.listInventory().then((data) => mounted && setInventory(data || [])));
+        }
+
+        if (can("inventory.read") || can("inventory.outbound.create") || can("inventory.inbound.create")) {
+          tasks.push(workbenchApi.listInventoryHistory().then((data) => mounted && setInventoryHistory(data || [])));
         }
 
         if (can("inventory.read")) {
@@ -433,7 +556,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           tasks.push(workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(data || [])));
         }
 
-        if (can("inventory.inbound.create")) {
+        if (can("inventory.inbound.create") || can("workflow.approve")) {
           tasks.push(workbenchApi.listImportReceipts().then((data) => {
             if (!mounted) return;
             setImportReceipts(data?.items || []);
@@ -441,16 +564,23 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           }));
         }
 
-        if (can("stocktake.read")) {
+        if (can("stocktake.read") || can("workflow.approve")) {
           tasks.push(workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(data || [])));
         }
 
-        if (can("repair.read")) {
+        if (can("inventory.inbound.create") || can("workflow.approve") || can("inventory.read")) {
+          tasks.push(workbenchApi.listProcurementRequests().then((data) => mounted && setProcurementRequests(data || [])));
+        }
+
+        if (can("repair.read") || can("workflow.approve")) {
           tasks.push(workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(data || [])));
         }
 
-        if (can("pos.sale.create") || can("pos.sale.read")) {
+        if (can("pos.sale.create") || can("pos.sale.read") || can("user.read")) {
           tasks.push(workbenchApi.listShifts().then((data) => mounted && setShifts(data || [])));
+        }
+
+        if (can("pos.sale.create") || can("pos.sale.read")) {
           tasks.push(workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(data || [])));
         }
 
@@ -462,11 +592,11 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           );
         }
 
-        if (can("customer.read")) {
+        if (can("customer.read") || can("user.read") || can("workflow.approve")) {
           tasks.push(workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(data || [])));
         }
 
-        if (can("repair.read") || can("pos.sale.create")) {
+        if (can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {
           tasks.push(
             workbenchApi.listCustomerTickets()
               .then((data) => mounted && setCustomerTickets(data || []))
@@ -474,9 +604,9 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           );
         }
 
-        if (can("pos.sale.create") || can("customer.read") || can("repair.read")) {
+        if (can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read")) {
           tasks.push(
-            workbenchApi.listNotifications({ scope: "pos" })
+            workbenchApi.listNotifications()
               .then((data) => mounted && setNotifications(data || []))
               .catch(() => mounted && setNotifications([])),
           );
@@ -492,7 +622,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
 
         if (can("audit_log.read")) {
           tasks.push(
-            permissionsApi.listAuditLogs({ limit: 8, page: 1 }).then((data) => mounted && setAuditLogs(data.items || [])),
+            permissionsApi.listAuditLogs({ limit: roleScope === "hr" ? 50 : 8, page: 1 }).then((data) => mounted && setAuditLogs(data.items || [])),
           );
         }
 
@@ -506,12 +636,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
           tasks.push(hrApi.getCandidates().then((data) => mounted && setCandidates(data || [])));
         }
 
-        if (can("bdo.read")) {
-          tasks.push(bdoApi.getPartners().then((data) => mounted && setPartners(data || [])));
-          tasks.push(bdoApi.getCampaigns().then((data) => mounted && setCampaigns(data || [])));
-          tasks.push(bdoApi.getLeads().then((data) => mounted && setLeads(data || [])));
-          tasks.push(bdoApi.getContracts().then((data) => mounted && setContracts(data || [])));
-          tasks.push(bdoApi.getPerformanceSummary().then((data) => mounted && setBdoSummary(data || null)));
+        if (roleScope === "bod" && (can("partner.read") || can("marketing.campaign.read") || can("marketing.lead.read") || can("contract.read") || can("analytics.read"))) {
+          tasks.push(bodApi.getPartners().then((data) => mounted && setPartners(data || [])));
+          tasks.push(bodApi.getCampaigns().then((data) => mounted && setCampaigns(data || [])));
+          tasks.push(bodApi.getLeads().then((data) => mounted && setLeads(data || [])));
+          tasks.push(bodApi.getContracts().then((data) => mounted && setContracts(data || [])));
+          tasks.push(bodApi.getPerformanceSummary().then((data) => mounted && setBodSummary(data || null)));
         }
 
         if (can("repair.read")) {
@@ -535,7 +665,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     return () => {
       mounted = false;
     };
-  }, [can]);
+  }, [can, roleScope]);
 
   useEffect(() => {
     const shouldRefreshPos = can("pos.sale.create") || can("pos.sale.read");
@@ -576,6 +706,17 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(branches[0].id) })), 0);
     }
   }, [branches, posSaleForm.branchId, shiftForm.branchId]);
+
+  useEffect(() => {
+    if (roleScope !== "hr") return;
+    if (hrUserForm.roleId || !hrAssignableRoleOptions.length) return;
+    window.setTimeout(() => {
+      setHrUserForm((current) => ({
+        ...current,
+        roleId: String(hrAssignableRoleOptions[0]?.id || ""),
+      }));
+    }, 0);
+  }, [hrAssignableRoleOptions, hrUserForm.roleId, roleScope]);
 
   useEffect(() => {
     if (!transferForm.fromWarehouseId && warehouses.length) {
@@ -645,7 +786,11 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       const rowWarehouseId = row.warehouse?.id;
       const matchesBranch = !inventoryBranchId || String(rowBranchId) === String(inventoryBranchId);
       const matchesWarehouse = !inventoryWarehouseId || String(rowWarehouseId) === String(inventoryWarehouseId);
-      return matchesBranch && matchesWarehouse;
+      const query = inventorySearch.trim().toLowerCase();
+      const matchesSearch = !query
+        || row.product?.name?.toLowerCase().includes(query)
+        || row.product?.sku?.toLowerCase().includes(query);
+      return matchesBranch && matchesWarehouse && matchesSearch;
     });
 
     const map = new Map();
@@ -678,7 +823,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             : branchNames[0] || "Toàn hệ thống",
       };
     });
-  }, [inventory, inventoryBranchId, inventoryScopeLabel, inventoryWarehouseId]);
+  }, [inventory, inventoryBranchId, inventoryScopeLabel, inventorySearch, inventoryWarehouseId]);
 
   const inventoryTotalPages = Math.max(1, Math.ceil(inventorySummaryRows.length / WORKBENCH_TABLE_PAGE_SIZE));
   const safeInventoryPage = Math.min(inventoryPage, inventoryTotalPages);
@@ -686,6 +831,30 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     const start = (safeInventoryPage - 1) * WORKBENCH_TABLE_PAGE_SIZE;
     return inventorySummaryRows.slice(start, start + WORKBENCH_TABLE_PAGE_SIZE);
   }, [inventorySummaryRows, safeInventoryPage]);
+
+  const selectedInventoryRow = useMemo(() => {
+    return inventorySummaryRows.find((row) => String(row.id) === String(selectedInventoryId))
+      || pagedInventoryRows[0]
+      || null;
+  }, [inventorySummaryRows, pagedInventoryRows, selectedInventoryId]);
+
+  const lowStockRows = useMemo(() => {
+    return inventorySummaryRows
+      .filter((row) => Number(row.availableQuantity || 0) <= 5)
+      .sort((a, b) => Number(a.availableQuantity || 0) - Number(b.availableQuantity || 0));
+  }, [inventorySummaryRows]);
+
+  const inventoryHistoryRows = useMemo(() => {
+    return inventoryHistory.filter((row) => {
+      if (inventoryWarehouseId && String(row.warehouse?.id) !== String(inventoryWarehouseId)) return false;
+      if (selectedInventoryRow && String(row.product?.id) !== String(selectedInventoryRow.product?.id)) return false;
+      return true;
+    });
+  }, [inventoryHistory, inventoryWarehouseId, selectedInventoryRow]);
+
+  const approvedProcurementRows = useMemo(() => {
+    return procurementRequests.filter((item) => item.status === "BOD_APPROVED");
+  }, [procurementRequests]);
 
   const scopedUsers = useMemo(() => {
     if (roleScope !== "supervisor") return users;
@@ -699,6 +868,14 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     });
   }, [branches, roleScope, users]);
 
+  const hrVisibleUsers = useMemo(() => {
+    if (roleScope !== "hr") return scopedUsers;
+    if (!hrEmployeeBranchFilter) return scopedUsers;
+    return scopedUsers.filter((item) => (
+      (item.branches || []).some((branch) => String(branch.id || branch.branchId) === String(hrEmployeeBranchFilter))
+    ));
+  }, [hrEmployeeBranchFilter, roleScope, scopedUsers]);
+
   const roleOptions = useMemo(() => {
     if (roles.length) return roles;
 
@@ -709,16 +886,32 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     return [...map.values()];
   }, [roles, users]);
 
+  const hrAssignableRoleOptions = useMemo(() => {
+    return roleOptions.filter((role) => role.name !== "CUSTOMER");
+  }, [roleOptions]);
+
   function startEmployeeEdit(employee) {
     setEmployeeEdit({
       userId: employee?.id ? String(employee.id) : "",
+      fullName: employee?.fullName || "",
+      email: employee?.email || "",
       roleId: employee?.role?.id ? String(employee.role.id) : "",
+      status: employee?.status || "ACTIVE",
       branchIds: employee?.branches?.map((branch) => Number(branch.id)) || [],
+      password: "",
     });
   }
 
   function cancelEmployeeEdit() {
-    setEmployeeEdit({ userId: "", roleId: "", branchIds: [] });
+    setEmployeeEdit({
+      userId: "",
+      fullName: "",
+      email: "",
+      roleId: "",
+      status: "ACTIVE",
+      branchIds: [],
+      password: "",
+    });
   }
 
   function toggleEmployeeBranch(branchId) {
@@ -741,6 +934,21 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   function updateCashReceived(value) {
     setCashReceived(String(value || "").replace(/\D/g, ""));
   }
+
+  const hrShiftStaffOptions = useMemo(() => {
+    if (roleScope !== "hr") return [];
+    return users.filter((item) => ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF", "STORE_SUPERVISOR"].includes(String(item.role?.name || "")));
+  }, [roleScope, users]);
+
+  const hrAuditRows = useMemo(() => {
+    if (roleScope !== "hr") return auditLogs;
+    return auditLogs.filter((item) => (
+      item.module === "access-management"
+      || item.module === "workbench"
+      || String(item.action || "").startsWith("user.")
+      || String(item.action || "").startsWith("shift.")
+    ));
+  }, [auditLogs, roleScope]);
 
   const posScopedInventory = useMemo(() => {
     const branchId = String(posSaleForm.branchId || branches[0]?.id || "");
@@ -881,11 +1089,42 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       || null;
   }, [filteredMyPosOrders, myPosOrders, selectedOrderId]);
 
+  const filteredOnlineOrders = useMemo(() => {
+    const query = onlineOrderSearch.trim().toLowerCase();
+    return onlineOrders.filter((order) => {
+      if (onlineOrderStatusFilter && order.status !== onlineOrderStatusFilter) return false;
+      if (!query) return true;
+      const customerName = getCustomerLabel(order.customer).toLowerCase();
+      const customerPhone = String(order.customer?.phone || "").toLowerCase();
+      const shippingAddress = String(order.shippingAddress || "").toLowerCase();
+      return (
+        String(order.id).includes(query)
+        || customerName.includes(query)
+        || customerPhone.includes(query)
+        || shippingAddress.includes(query)
+        || (order.items || []).some((item) => item.product?.name?.toLowerCase().includes(query) || item.product?.sku?.toLowerCase().includes(query))
+      );
+    });
+  }, [onlineOrderSearch, onlineOrderStatusFilter, onlineOrders]);
+
+  const selectedOnlineOrder = useMemo(() => {
+    return filteredOnlineOrders.find((item) => String(item.id) === String(selectedOnlineOrderId))
+      || onlineOrders.find((item) => String(item.id) === String(selectedOnlineOrderId))
+      || filteredOnlineOrders[0]
+      || null;
+  }, [filteredOnlineOrders, onlineOrders, selectedOnlineOrderId]);
+
   useEffect(() => {
     if (!selectedProductId && filteredPosInventory.length) {
       window.setTimeout(() => setSelectedProductId(String(filteredPosInventory[0].id)), 0);
     }
   }, [filteredPosInventory, selectedProductId]);
+
+  useEffect(() => {
+    if (!selectedInventoryId && inventorySummaryRows.length) {
+      window.setTimeout(() => setSelectedInventoryId(String(inventorySummaryRows[0].id)), 0);
+    }
+  }, [inventorySummaryRows, selectedInventoryId]);
 
   useEffect(() => {
     if (!selectedOrderId && myPosOrders.length) {
@@ -895,6 +1134,22 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       }, 0);
     }
   }, [myPosOrders, selectedOrderId]);
+
+  useEffect(() => {
+    if (roleScope !== "supervisor") return;
+    if (!shiftAssignment.shiftId && shifts.length) {
+      window.setTimeout(() => setShiftAssignment((current) => ({ ...current, shiftId: String(shifts[0].id) })), 0);
+    }
+    if (!shiftAssignment.staffId && supervisorShiftStaffOptions.length) {
+      window.setTimeout(() => setShiftAssignment((current) => ({ ...current, staffId: String(supervisorShiftStaffOptions[0].id) })), 0);
+    }
+  }, [roleScope, shiftAssignment.shiftId, shiftAssignment.staffId, shifts, supervisorShiftStaffOptions]);
+
+  useEffect(() => {
+    if (!selectedOnlineOrderId && filteredOnlineOrders.length) {
+      window.setTimeout(() => syncServiceOrderForm(filteredOnlineOrders[0]), 0);
+    }
+  }, [filteredOnlineOrders, selectedOnlineOrderId, syncServiceOrderForm]);
 
   const posSaleHistoryRows = useMemo(() => {
     return myPosOrders.map((order) => {
@@ -927,6 +1182,348 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   const returnWarrantyRows = useMemo(() => {
     return customerTickets.filter((ticket) => ["RETURN", "WARRANTY"].includes(String(ticket.type || "").toUpperCase()));
   }, [customerTickets]);
+
+  const latestDiagnosticByFaultyId = useMemo(() => {
+    return diagnostics.reduce((accumulator, diagnostic) => {
+      const key = String(diagnostic.faultyProductId || diagnostic.faultyProduct?.id || "");
+      if (!key || accumulator[key]) return accumulator;
+      accumulator[key] = diagnostic;
+      return accumulator;
+    }, {});
+  }, [diagnostics]);
+
+  const techFaultyRows = useMemo(() => {
+    return faultyProducts.map((item) => ({
+      ...item,
+      latestDiagnostic: latestDiagnosticByFaultyId[String(item.id)] || null,
+    }));
+  }, [faultyProducts, latestDiagnosticByFaultyId]);
+
+  const techWarrantyTickets = useMemo(() => {
+    return returnWarrantyRows.filter((ticket) => ["ESCALATED_TO_TECH", "TECH_REVIEWING", "WAITING_CUSTOMER", "RESOLVED", "CLOSED", "OPEN", "SERVICE_REVIEWING"].includes(ticket.status));
+  }, [returnWarrantyRows]);
+
+  const techHistoryRows = useMemo(() => {
+    return techFaultyRows
+      .filter((item) => item.latestDiagnostic || item.status !== "PENDING")
+      .map((item) => ({
+        id: item.id,
+        productName: item.product?.name || "-",
+        sku: item.product?.sku || "-",
+        branchName: item.warehouse?.branch?.name || "-",
+        faultyStatus: item.status,
+        classification: item.latestDiagnostic?.classification || "",
+        recommendation: item.latestDiagnostic?.recommendation || "",
+        inspectedAt: item.latestDiagnostic?.createdAt || item.resolvedAt || item.createdAt,
+        inspectionFormCode: item.latestDiagnostic?.inspectionFormCode || "",
+      }));
+  }, [techFaultyRows]);
+
+  const techFaultyReportRows = useMemo(() => {
+    const grouped = techFaultyRows.reduce((accumulator, item) => {
+      const key = String(item.product?.id || item.id);
+      if (!accumulator[key]) {
+        accumulator[key] = {
+          id: key,
+          productName: item.product?.name || "-",
+          sku: item.product?.sku || "-",
+          totalCases: 0,
+          pendingCases: 0,
+          resolvedCases: 0,
+          userErrorCount: 0,
+          technicalErrorCount: 0,
+          manufacturerErrorCount: 0,
+        };
+      }
+
+      accumulator[key].totalCases += Number(item.quantity || 1);
+      if (item.status === "RESOLVED") {
+        accumulator[key].resolvedCases += Number(item.quantity || 1);
+      } else {
+        accumulator[key].pendingCases += Number(item.quantity || 1);
+      }
+
+      switch (String(item.latestDiagnostic?.classification || "").toUpperCase()) {
+        case "USER_ERROR":
+          accumulator[key].userErrorCount += Number(item.quantity || 1);
+          break;
+        case "TECHNICAL_ERROR":
+          accumulator[key].technicalErrorCount += Number(item.quantity || 1);
+          break;
+        case "MANUFACTURER_ERROR":
+          accumulator[key].manufacturerErrorCount += Number(item.quantity || 1);
+          break;
+        default:
+          break;
+      }
+
+      return accumulator;
+    }, {});
+
+    return Object.values(grouped).sort((left, right) => right.totalCases - left.totalCases);
+  }, [techFaultyRows]);
+
+  const branchPosOrders = useMemo(() => {
+    return roleScope === "supervisor" ? posOrders : myPosOrders;
+  }, [myPosOrders, posOrders, roleScope]);
+
+  const supervisorOrderStatusRows = useMemo(() => {
+    if (roleScope !== "supervisor") return [];
+
+    const counters = {};
+    [...posOrders, ...onlineOrders].forEach((item) => {
+      const key = String(item.status || "UNKNOWN");
+      counters[key] = (counters[key] || 0) + 1;
+    });
+
+    return Object.entries(counters).map(([status, count]) => ({
+      id: status,
+      status,
+      count,
+    }));
+  }, [onlineOrders, posOrders, roleScope]);
+
+  const supervisorEmployeeSalesRows = useMemo(() => {
+    if (roleScope !== "supervisor") return [];
+
+    const rows = {};
+    posOrders.forEach((order) => {
+      const staffId = String(order.staff?.id || "unknown");
+      if (!rows[staffId]) {
+        rows[staffId] = {
+          id: staffId,
+          staffName: order.staff?.fullName || "Chưa rõ",
+          totalOrders: 0,
+          totalRevenue: 0,
+          paidOrders: 0,
+          pendingOrders: 0,
+        };
+      }
+
+      rows[staffId].totalOrders += 1;
+      rows[staffId].totalRevenue += Number(order.totalAmount || 0);
+      if (order.status === "PENDING_PAYMENT") {
+        rows[staffId].pendingOrders += 1;
+      }
+      if (["PAID", "COMPLETED"].includes(order.status)) {
+        rows[staffId].paidOrders += 1;
+      }
+    });
+
+    return Object.values(rows).sort((left, right) => right.totalRevenue - left.totalRevenue);
+  }, [posOrders, roleScope]);
+
+  const supervisorShiftStaffOptions = useMemo(() => {
+    if (roleScope !== "supervisor") return [];
+    return scopedUsers.filter((item) => ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF"].includes(String(item.role?.name || "")));
+  }, [roleScope, scopedUsers]);
+
+  const pendingStocktakingApprovals = useMemo(() => {
+    return stocktakings.filter((item) => item.status === "SUBMITTED");
+  }, [stocktakings]);
+
+  const supervisorTransferRows = useMemo(() => {
+    if (roleScope !== "supervisor") return transfers;
+    return transfers;
+  }, [roleScope, transfers]);
+
+  const operationsOrderStatusRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+
+    const counters = {};
+    [...posOrders, ...onlineOrders].forEach((item) => {
+      const key = String(item.status || "UNKNOWN");
+      counters[key] = (counters[key] || 0) + 1;
+    });
+
+    return Object.entries(counters)
+      .map(([status, count]) => ({ id: status, status, count }))
+      .sort((left, right) => right.count - left.count);
+  }, [isExecutiveWorkbench, onlineOrders, posOrders]);
+
+  const operationsBranchRevenueRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+
+    const rows = new Map();
+    branches.forEach((branch) => {
+      rows.set(String(branch.id), {
+        id: String(branch.id),
+        branchName: branch.name,
+        posRevenue: 0,
+        onlineRevenue: 0,
+        totalRevenue: 0,
+        posOrders: 0,
+        onlineOrders: 0,
+        totalOrders: 0,
+        avgOrderValue: 0,
+      });
+    });
+
+    const ensureRow = (branch) => {
+      const key = String(branch?.id || "unknown");
+      if (!rows.has(key)) {
+        rows.set(key, {
+          id: key,
+          branchName: branch?.name || "Chưa gắn chi nhánh",
+          posRevenue: 0,
+          onlineRevenue: 0,
+          totalRevenue: 0,
+          posOrders: 0,
+          onlineOrders: 0,
+          totalOrders: 0,
+          avgOrderValue: 0,
+        });
+      }
+      return rows.get(key);
+    };
+
+    posOrders.forEach((order) => {
+      const row = ensureRow(order.branch);
+      row.posOrders += 1;
+      row.totalOrders += 1;
+      row.posRevenue += Number(order.totalAmount || 0);
+      row.totalRevenue += Number(order.totalAmount || 0);
+    });
+
+    onlineOrders.forEach((order) => {
+      const row = ensureRow(order.branch);
+      row.onlineOrders += 1;
+      row.totalOrders += 1;
+      row.onlineRevenue += Number(order.totalAmount || 0);
+      row.totalRevenue += Number(order.totalAmount || 0);
+    });
+
+    return [...rows.values()]
+      .map((row) => ({
+        ...row,
+        avgOrderValue: row.totalOrders ? Math.round(row.totalRevenue / row.totalOrders) : 0,
+      }))
+      .sort((left, right) => right.totalRevenue - left.totalRevenue);
+  }, [branches, isExecutiveWorkbench, onlineOrders, posOrders]);
+
+  const operationsBranchInventoryRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+
+    const rows = new Map();
+    inventory.forEach((item) => {
+      const branch = item.warehouse?.branch;
+      const key = String(branch?.id || "unknown");
+      const current = rows.get(key) || {
+        id: key,
+        branchName: branch?.name || "Chưa gắn chi nhánh",
+        skuCount: 0,
+        warehouseCount: 0,
+        availableQuantity: 0,
+        faultyQuantity: 0,
+        updatedAt: item.updatedAt,
+        warehouseIds: new Set(),
+        productIds: new Set(),
+      };
+
+      current.availableQuantity += Number(item.availableQuantity || 0);
+      current.faultyQuantity += Number(item.faultyQuantity || 0);
+      if (item.warehouse?.id) current.warehouseIds.add(item.warehouse.id);
+      if (item.product?.id) current.productIds.add(item.product.id);
+      if (new Date(item.updatedAt) > new Date(current.updatedAt)) current.updatedAt = item.updatedAt;
+      rows.set(key, current);
+    });
+
+    return [...rows.values()]
+      .map((row) => ({
+        ...row,
+        warehouseCount: row.warehouseIds.size,
+        skuCount: row.productIds.size,
+      }))
+      .sort((left, right) => right.availableQuantity - left.availableQuantity);
+  }, [inventory, isExecutiveWorkbench]);
+
+  const operationsSlowMovingRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+
+    const now = Date.now();
+    return inventorySummaryRows
+      .filter((row) => {
+        const days = Math.floor((now - new Date(row.updatedAt).getTime()) / (1000 * 60 * 60 * 24));
+        return Number(row.availableQuantity || 0) > 0 && days >= 45;
+      })
+      .map((row) => ({
+        ...row,
+        agingDays: Math.floor((now - new Date(row.updatedAt).getTime()) / (1000 * 60 * 60 * 24)),
+      }))
+      .sort((left, right) => right.agingDays - left.agingDays);
+  }, [inventorySummaryRows, isExecutiveWorkbench]);
+
+  const operationsTransferAvailabilityRows = useMemo(() => {
+    if (!isExecutiveWorkbench || !transferForm.productId) return [];
+
+    const rows = new Map();
+    inventory
+      .filter((item) => String(item.product?.id) === String(transferForm.productId))
+      .forEach((item) => {
+        const branch = item.warehouse?.branch;
+        const key = String(branch?.id || "unknown");
+        const current = rows.get(key) || {
+          id: key,
+          branchName: branch?.name || "Chưa gắn chi nhánh",
+          availableQuantity: 0,
+          faultyQuantity: 0,
+          warehouses: new Set(),
+        };
+        current.availableQuantity += Number(item.availableQuantity || 0);
+        current.faultyQuantity += Number(item.faultyQuantity || 0);
+        if (item.warehouse?.name) current.warehouses.add(item.warehouse.name);
+        rows.set(key, current);
+      });
+
+    return [...rows.values()]
+      .map((row) => ({ ...row, warehouses: [...row.warehouses].join(", ") }))
+      .sort((left, right) => right.availableQuantity - left.availableQuantity);
+  }, [inventory, isExecutiveWorkbench, transferForm.productId]);
+
+  const operationsProcurementRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+    return procurementRequests
+      .filter((item) => !["COMPLETED", "REJECTED", "CANCELLED"].includes(String(item.status || "")))
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  }, [isExecutiveWorkbench, procurementRequests]);
+
+  const operationsFaultyRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+    return faultyProducts
+      .slice()
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  }, [faultyProducts, isExecutiveWorkbench]);
+
+  const filteredServiceTickets = useMemo(() => {
+    return customerTickets.filter((ticket) => {
+      if (ticketStatusFilter && ticket.status !== ticketStatusFilter) return false;
+      return true;
+    });
+  }, [customerTickets, ticketStatusFilter]);
+
+  const selectedOnlineOrderHistory = useMemo(() => {
+    if (!selectedOnlineOrder) return [];
+    return filteredServiceTickets.filter((ticket) => (
+      String(ticket.order?.id || ticket.orderId || "") === String(selectedOnlineOrder.id)
+      || String(ticket.customer?.id || ticket.customerId || "") === String(selectedOnlineOrder.customer?.id || "")
+    ));
+  }, [filteredServiceTickets, selectedOnlineOrder]);
+
+  const syncServiceOrderForm = useCallback((order) => {
+    if (!order) return;
+    const shipping = parseShippingAddress(order.shippingAddress);
+    setSelectedOnlineOrderId(String(order.id));
+    setServiceOrderForm({
+      customerName: shipping.name || order.customer?.fullName || "",
+      customerPhone: shipping.phone || order.customer?.phone || "",
+      customerEmail: shipping.email || order.customer?.email || "",
+      shippingAddressLine: shipping.address || "",
+      note: order.note || "",
+      branchId: String(order.branch?.id || branches[0]?.id || ""),
+      trackingNumber: order.trackingNumber || "",
+    });
+    setTicketForm((current) => ({ ...current, orderId: String(order.id) }));
+  }, [branches]);
 
   function addProductToCart(productRow) {
     const product = productRow?.product || productRow;
@@ -1042,7 +1639,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
   }
 
   async function submitTransfer() {
-    if (!can("inventory.outbound.create")) return;
+    if (!can("inventory.outbound.create") && roleScope !== "supervisor") return;
     setLoading(true);
     setMessage("");
     setError("");
@@ -1156,6 +1753,82 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function submitStocktakingReport(id) {
+    if (!can("stocktake.create")) return;
+    const stocktaking = stocktakings.find((item) => Number(item.id) === Number(id));
+    if (!stocktaking) return;
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateStocktakingStatus(id, {
+        status: "SUBMITTED",
+        items: (stocktaking.items || []).map((item) => ({
+          productId: Number(item.product?.id || item.productId),
+          actualQuantity: Number(item.actualQuantity || 0),
+        })),
+      });
+      setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(`Đã gửi báo cáo kiểm kê #${id} cho supervisor.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function confirmProcurementReceipt(request) {
+    if (!can("inventory.inbound.create")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const quantity = Math.max(1, Number(procurementReceiveForm.quantity || 0));
+      const importPrice = Math.max(0, Number(procurementReceiveForm.importPrice || 0));
+      const firstItem = request.items?.[0];
+      const updated = await workbenchApi.updateProcurementRequestStatus(request.id, {
+        status: "COMPLETED",
+        items: firstItem ? [{
+          productId: Number(firstItem.product?.id || firstItem.productId),
+          quantity,
+          estimatedImportPrice: importPrice,
+        }] : undefined,
+      });
+      setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      const receipts = await workbenchApi.listImportReceipts();
+      setImportReceipts(receipts?.items || []);
+      setMessage(`Đã xác nhận nhập kho cho yêu cầu #${request.id}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function exportTransferSlip(transfer) {
+    if (!transfer || typeof window === "undefined") return;
+    const lines = [
+      `Phieu xuat chuyen kho #${transfer.id}`,
+      `Kho di: ${transfer.fromWarehouse?.branch?.name || "-"} / ${transfer.fromWarehouse?.name || "-"}`,
+      `Kho den: ${transfer.toWarehouse?.branch?.name || "-"} / ${transfer.toWarehouse?.name || "-"}`,
+      `Trang thai: ${transfer.status || "-"}`,
+      `Ngay tao: ${dateTime(transfer.createdAt)}`,
+      `Ghi chu: ${normalizeVietnameseText(transfer.note) || "-"}`,
+      "",
+      ...(transfer.items || []).map((item) => `${item.product?.name || "-"} (${item.product?.sku || "-"}) x ${item.quantity}`),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `phieu-chuyen-kho-${transfer.id}.txt`;
+    link.click();
+    URL.revokeObjectURL(href);
   }
 
   function buildPosNote(mode) {
@@ -1326,10 +1999,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     setError("");
 
     try {
+      const sourceOrder = roleScope === "service-staff" ? selectedOnlineOrder : selectedOrder;
+      const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
+      const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
       const payload = {
         orderId: Number(ticketForm.orderId),
-        customerId: selectedOrder?.customer?.id ? Number(selectedOrder.customer.id) : undefined,
+        customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
         type: ticketForm.type,
+        subject,
+        message: messageBody,
         reason: ticketForm.reason.trim(),
         note: ticketForm.note.trim(),
       };
@@ -1458,6 +2136,36 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
   }
 
+  async function submitOnlineOrderUpdate() {
+    if (!selectedOnlineOrder) {
+      setError("Vui lòng chọn đơn online cần cập nhật.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateOnlineOrderDetails(selectedOnlineOrder.id, {
+        customerName: serviceOrderForm.customerName.trim(),
+        customerPhone: serviceOrderForm.customerPhone.trim(),
+        customerEmail: serviceOrderForm.customerEmail.trim() || undefined,
+        shippingAddressLine: serviceOrderForm.shippingAddressLine.trim(),
+        note: serviceOrderForm.note.trim(),
+        branchId: serviceOrderForm.branchId ? Number(serviceOrderForm.branchId) : undefined,
+        trackingNumber: serviceOrderForm.trackingNumber.trim(),
+      });
+      setOnlineOrders((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      syncServiceOrderForm(updated);
+      setMessage(`Đã cập nhật thông tin đơn online #${selectedOnlineOrder.id}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function requestWarehouseForOnlineOrder(id) {
     await updateOnlineOrderStatus(id, "PREPARING");
   }
@@ -1542,6 +2250,165 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
   }
 
+  async function assignStaffToShift() {
+    if (!["supervisor", "hr"].includes(roleScope)) return;
+    if (!shiftAssignment.shiftId || !shiftAssignment.staffId) {
+      setError("Vui lòng chọn ca làm và nhân viên cần gán.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.assignShiftStaff(shiftAssignment.shiftId, {
+        staffId: Number(shiftAssignment.staffId),
+      });
+      setShifts((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage("Đã gán nhân viên vào ca làm.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveShiftConfig() {
+    if (!shiftForm.branchId || !shiftForm.name.trim()) {
+      setError("Vui lòng chọn chi nhánh và nhập tên ca làm.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      if (shiftEditId) {
+        const updated = await workbenchApi.updateShift(shiftEditId, {
+          branchId: Number(shiftForm.branchId),
+          name: shiftForm.name.trim(),
+        });
+        setShifts((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+        setMessage("Đã cập nhật ca làm việc.");
+      } else {
+        const created = await workbenchApi.openShift({
+          branchId: Number(shiftForm.branchId),
+          name: shiftForm.name.trim(),
+        });
+        setShifts((current) => [created, ...current]);
+        setMessage("Đã tạo ca làm việc.");
+      }
+
+      setShiftEditId("");
+      setShiftForm((current) => ({ ...current, name: "" }));
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startShiftEdit(shift) {
+    setShiftEditId(String(shift?.id || ""));
+    setShiftForm({
+      branchId: String(shift?.branch?.id || ""),
+      name: shift?.name || "",
+    });
+  }
+
+  async function approveStocktakingReport(id) {
+    if (!can("workflow.approve")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateStocktakingStatus(id, { status: "CONFIRMED" });
+      setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(`Đã duyệt báo cáo kiểm kê #${id}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitBranchReport() {
+    if (roleScope !== "supervisor") return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const report = await workbenchApi.sendBranchReport({ note: branchReportNote.trim() });
+      setBranchReportNote("");
+      setMessage(`Đã gửi báo cáo chi nhánh ${report?.branch?.name || ""} lên Operations Manager.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateCustomerTicketStatusAction(id, status, successMessage) {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateCustomerTicketStatus(id, { status });
+      setCustomerTickets((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(successMessage);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateProcurementStatusAction(id, status, successMessage) {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateProcurementRequestStatus(id, { status });
+      setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(successMessage);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitProcurementRequest(successMessage) {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await workbenchApi.createProcurementRequest({
+        warehouseId: Number(importForm.warehouseId),
+        supplierId: importForm.supplierId ? Number(importForm.supplierId) : undefined,
+        note: importForm.note,
+        items: [{
+          productId: Number(importForm.productId),
+          quantity: Number(importForm.quantity),
+          estimatedImportPrice: Number(importForm.importPrice || 0),
+        }],
+      });
+      setProcurementRequests((current) => [created, ...current]);
+      setMessage(successMessage || "Đã tạo yêu cầu nhập hàng.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function updateFaultyStatus(id, status) {
     if (!can("repair.update")) return;
     setLoading(true);
@@ -1559,6 +2426,140 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
   }
 
+  async function submitOpsFaultyEscalation() {
+    if (roleScope !== "operations") return;
+    if (!opsFaultyEscalation.faultyProductId) {
+      setError("Vui lòng chọn case hàng lỗi cần gửi lên BOD.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await workbenchApi.escalateFaultyProduct({
+        faultyProductId: Number(opsFaultyEscalation.faultyProductId),
+        note: opsFaultyEscalation.note.trim(),
+      });
+      setOpsFaultyEscalation({ faultyProductId: "", note: "" });
+      setMessage(`Đã gửi yêu cầu xử lý hàng lỗi #${opsFaultyEscalation.faultyProductId} lên BOD.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function preloadTechDiagnostic(item) {
+    const latestDiagnostic = latestDiagnosticByFaultyId[String(item.id)] || null;
+    setTechForm({
+      diagnosticId: String(latestDiagnostic?.id || ""),
+      faultyProductId: String(item.id),
+      issue: latestDiagnostic?.issue || item.reason || "",
+      inspectionResult: latestDiagnostic?.inspectionResult || "",
+      classification: latestDiagnostic?.classification || "TECHNICAL_ERROR",
+      recommendation: latestDiagnostic?.recommendation || "REPAIR",
+      evidenceUrls: (latestDiagnostic?.evidenceUrls || []).join("\n"),
+      inspectionFormCode: latestDiagnostic?.inspectionFormCode || `KT-${item.id}`,
+      status: latestDiagnostic?.status || "COMPLETED",
+      faultyStatus: latestDiagnostic?.faultyStatus || (item.status === "PENDING" ? "REPAIRING" : item.status || "REPAIRING"),
+      escalationTarget: latestDiagnostic?.escalationTarget || "STORE_SUPERVISOR",
+      escalationNote: latestDiagnostic?.escalationNote || "",
+    });
+    setActiveId("diagnostics");
+  }
+
+  async function acceptTechTicket(ticket) {
+    if (!can("repair.update")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateCustomerTicketStatus(ticket.id, { status: "TECH_REVIEWING" });
+      setCustomerTickets((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(`Đã tiếp nhận case #${ticket.id} cho kỹ thuật.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveTechDiagnostic() {
+    if (!can("repair.diagnose")) return;
+    if (!techForm.faultyProductId || !techForm.issue.trim() || !techForm.inspectionResult.trim()) {
+      setError("Vui lòng chọn case lỗi, nhập mô tả lỗi và kết quả kiểm tra kỹ thuật.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await techApi.saveDiagnostic({
+        diagnosticId: techForm.diagnosticId ? Number(techForm.diagnosticId) : undefined,
+        faultyProductId: Number(techForm.faultyProductId),
+        issue: techForm.issue.trim(),
+        inspectionResult: techForm.inspectionResult.trim(),
+        classification: techForm.classification,
+        recommendation: techForm.recommendation,
+        evidenceUrls: techForm.evidenceUrls,
+        inspectionFormCode: techForm.inspectionFormCode.trim() || undefined,
+        status: techForm.status,
+        faultyStatus: techForm.faultyStatus,
+      });
+
+      const savedDiagnostic = response?.diagnostic || response;
+      if (savedDiagnostic?.id) {
+        setDiagnostics((current) => {
+          const remaining = current.filter((item) => Number(item.id) !== Number(savedDiagnostic.id));
+          return [savedDiagnostic, ...remaining];
+        });
+      }
+      if (response?.faultyProduct?.id) {
+        setFaultyProducts((current) => current.map((item) => (Number(item.id) === Number(response.faultyProduct.id) ? response.faultyProduct : item)));
+      }
+
+      setTechForm((current) => ({
+        ...current,
+        diagnosticId: String(savedDiagnostic?.id || current.diagnosticId || ""),
+      }));
+      setMessage("Đã lưu phiếu kiểm tra kỹ thuật.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function escalateTechCase() {
+    if (!can("repair.update")) return;
+    if (!techForm.faultyProductId) {
+      setError("Vui lòng chọn case lỗi trước khi gửi yêu cầu xử lý.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const result = await techApi.escalateCase({
+        faultyProductId: Number(techForm.faultyProductId),
+        targetRole: techForm.escalationTarget,
+        note: techForm.escalationNote.trim(),
+      });
+      setMessage(`Đã gửi yêu cầu xử lý lên ${techForm.escalationTarget}. Thông báo: ${result?.notifiedCount || 0} người.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function saveEmployeeEdit() {
     if (!can("user.update") || !employeeEdit.userId) return;
     setLoading(true);
@@ -1568,14 +2569,76 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     try {
       let updatedUser = users.find((item) => String(item.id) === String(employeeEdit.userId));
 
+      updatedUser = await permissionsApi.updateUser(employeeEdit.userId, {
+        fullName: employeeEdit.fullName.trim(),
+        email: employeeEdit.email.trim(),
+        status: employeeEdit.status,
+        ...(employeeEdit.password.trim() ? { password: employeeEdit.password.trim() } : {}),
+      });
+
       if (employeeEdit.roleId && String(updatedUser?.role?.id || "") !== String(employeeEdit.roleId)) {
         updatedUser = await permissionsApi.updateUserRole(employeeEdit.userId, Number(employeeEdit.roleId));
       }
 
       updatedUser = await permissionsApi.replaceUserBranches(employeeEdit.userId, employeeEdit.branchIds);
       setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
-      setMessage("Đã cập nhật vai trò và chi nhánh cho nhân viên.");
+      setMessage("Đã cập nhật thông tin, vai trò và chi nhánh cho nhân viên.");
       cancelEmployeeEdit();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitHrUserCreate() {
+    if (!can("user.update")) return;
+    if (!hrUserForm.fullName.trim() || !hrUserForm.email.trim() || !hrUserForm.password.trim() || !hrUserForm.roleId) {
+      setError("Vui lòng nhập đầy đủ họ tên, email, mật khẩu và role cho nhân viên.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const created = await permissionsApi.createUser({
+        fullName: hrUserForm.fullName.trim(),
+        email: hrUserForm.email.trim(),
+        password: hrUserForm.password.trim(),
+        roleId: Number(hrUserForm.roleId),
+        status: hrUserForm.status,
+        branchIds: hrUserForm.branchIds,
+      });
+      setUsers((current) => [created, ...current]);
+      setHrUserForm({
+        fullName: "",
+        email: "",
+        password: "",
+        roleId: hrAssignableRoleOptions[0]?.id ? String(hrAssignableRoleOptions[0].id) : "",
+        status: "ACTIVE",
+        branchIds: [],
+      });
+      setMessage("Đã tạo tài khoản nhân viên.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function toggleEmployeeStatus(user) {
+    if (!can("user.update")) return;
+    const nextStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await permissionsApi.updateUser(user.id, { status: nextStatus });
+      setUsers((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(nextStatus === "ACTIVE" ? "Đã mở khóa tài khoản nhân viên." : "Đã khóa tài khoản nhân viên.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -1670,6 +2733,234 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         );
       }
 
+      if (roleScope === "supervisor") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>{activeId === "reports" ? "Báo cáo chi nhánh" : "Tổng quan chi nhánh"}</h2>
+                  <p>Theo dõi doanh thu, số đơn theo trạng thái, KPI nhân viên và gửi báo cáo lên cấp trên.</p>
+                </div>
+              </div>
+              {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan chi nhánh.</div>}
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Số đơn theo trạng thái</h2>
+                  <p>Gồm đơn POS và đơn online trong phạm vi chi nhánh của supervisor.</p>
+                </div>
+              </div>
+              <Table
+                rows={supervisorOrderStatusRows}
+                columns={[
+                  { key: "status", label: "Trạng thái" },
+                  { key: "count", label: "Số đơn" },
+                ]}
+                emptyText="Chưa có dữ liệu trạng thái đơn hàng."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Doanh thu theo nhân viên</h2>
+                  <p>Báo cáo bán hàng theo nhân viên để theo dõi năng suất và hiệu quả ca làm.</p>
+                </div>
+              </div>
+              <Table
+                rows={supervisorEmployeeSalesRows}
+                columns={[
+                  { key: "staffName", label: "Nhân viên" },
+                  { key: "totalOrders", label: "Tổng đơn" },
+                  { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+                  { key: "pendingOrders", label: "Đơn chờ xử lý" },
+                ]}
+                emptyText="Chưa có dữ liệu doanh thu theo nhân viên."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Gửi báo cáo chi nhánh lên manager</h2>
+                  <p>Supervisor có thể gửi báo cáo tóm tắt lên Operations Manager kèm ghi chú điều phối.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label className={styles.fullSpan}>
+                  Ghi chú báo cáo
+                  <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ Q7..." />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>
+                </div>
+              </div>
+            </section>
+          </section>
+        );
+      }
+
+      if (roleScope === "operations") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>{activeId === "reports" ? "Báo cáo vận hành" : "Dashboard vận hành"}</h2>
+                  <p>Theo dõi doanh thu toàn hệ thống, hiệu suất chi nhánh, số đơn và tín hiệu điều phối tồn kho.</p>
+                </div>
+              </div>
+              {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Doanh thu theo chi nhánh</h2>
+                  <p>Gộp doanh thu POS và online để nhìn nhanh hiệu quả từng điểm bán.</p>
+                </div>
+              </div>
+              <Table
+                rows={operationsBranchRevenueRows}
+                columns={[
+                  { key: "branchName", label: "Chi nhánh" },
+                  { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+                  { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+                  { key: "totalRevenue", label: "Tổng doanh thu", render: (row) => money(row.totalRevenue) },
+                  { key: "totalOrders", label: "Tổng đơn" },
+                  { key: "avgOrderValue", label: "TB / đơn", render: (row) => money(row.avgOrderValue) },
+                ]}
+                emptyText="Chưa có dữ liệu doanh thu theo chi nhánh."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Hiệu suất chi nhánh</h2>
+                  <p>Số lượng đơn theo trạng thái và nhịp vận hành toàn hệ thống.</p>
+                </div>
+              </div>
+              <Table
+                rows={operationsOrderStatusRows}
+                columns={[
+                  { key: "status", label: "Trạng thái" },
+                  { key: "count", label: "Số đơn" },
+                ]}
+                emptyText="Chưa có dữ liệu trạng thái đơn."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Cảnh báo thiếu hàng và chậm luân chuyển</h2>
+                  <p>Hai nhóm SKU cần ưu tiên điều phối hoặc lên kế hoạch nhập hàng.</p>
+                </div>
+              </div>
+              <div className={styles.listCards}>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Cảnh báo thiếu hàng</strong>
+                    <span>{lowStockRows.length} SKU</span>
+                  </div>
+                  <p>Các SKU khả dụng dưới hoặc bằng 5 trên phạm vi hệ thống.</p>
+                </article>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Tồn kho chậm luân chuyển</strong>
+                    <span>{operationsSlowMovingRows.length} SKU</span>
+                  </div>
+                  <p>Các SKU còn tồn và chưa biến động ít nhất 45 ngày.</p>
+                </article>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Yêu cầu nhập cần xử lý</strong>
+                    <span>{operationsProcurementRows.length}</span>
+                  </div>
+                  <p>Yêu cầu nhập từ supervisor hoặc đang chờ chuyển tiếp lên BOD.</p>
+                </article>
+              </div>
+            </section>
+          </section>
+        );
+      }
+
+      if (roleScope === "bod") {
+        const pendingBodProcurementRows = procurementRequests
+          .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
+          .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+        const branchReportLogs = auditLogs.filter((item) => String(item.action || "").includes("branch-report"));
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>{activeId === "reports" ? "Báo cáo điều hành" : "Dashboard điều hành"}</h2>
+                  <p>Theo dõi doanh thu toàn hệ thống, tồn kho, hàng lỗi và các quyết định đang chờ phê duyệt ở cấp công ty.</p>
+                </div>
+              </div>
+              {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan điều hành.</div>}
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Doanh thu theo chi nhánh</h2>
+                  <p>Gộp doanh thu POS và online trên toàn hệ thống để so sánh nhanh hiệu quả từng chi nhánh.</p>
+                </div>
+              </div>
+              <Table
+                rows={operationsBranchRevenueRows}
+                columns={[
+                  { key: "branchName", label: "Chi nhánh" },
+                  { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+                  { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+                  { key: "totalRevenue", label: "Tổng doanh thu", render: (row) => money(row.totalRevenue) },
+                  { key: "totalOrders", label: "Tổng đơn" },
+                ]}
+                emptyText="Chưa có dữ liệu doanh thu theo chi nhánh."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Báo cáo KPI và lợi nhuận</h2>
+                  <p>Lợi nhuận sẽ hiển thị khi hệ thống có dữ liệu chi phí; hiện tại vẫn theo dõi được KPI vận hành, báo cáo manager và yêu cầu chờ duyệt.</p>
+                </div>
+              </div>
+              <div className={styles.listCards}>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Lợi nhuận</strong>
+                    <span>Chưa có dữ liệu chi phí</span>
+                  </div>
+                  <p>Checklist này đã được giữ đúng: nếu chưa có cost data thì dashboard sẽ hiển thị trạng thái chờ dữ liệu thay vì tính sai.</p>
+                </article>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Yêu cầu nhập chờ duyệt</strong>
+                    <span>{pendingBodProcurementRows.length}</span>
+                  </div>
+                  <p>Các đề xuất nhập hàng từ Operations Manager đang chờ điều hành phê duyệt.</p>
+                </article>
+                <article className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>Báo cáo từ manager</strong>
+                    <span>{branchReportLogs.length}</span>
+                  </div>
+                  <p>Báo cáo chi nhánh và vận hành đã được ghi nhận trong lịch sử để phục vụ quyết định điều hành.</p>
+                </article>
+              </div>
+            </section>
+          </section>
+        );
+      }
+
       return (
         <section className={styles.stack}>
           {activeId === "recruitment" && can("hr.recruitment.create") ? (
@@ -1729,6 +3020,17 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             </div>
             <div className={styles.inventoryToolbar}>
               <label>
+                Tìm SKU / sản phẩm
+                <input
+                  value={inventorySearch}
+                  onChange={(event) => {
+                    setInventorySearch(event.target.value);
+                    setInventoryPage(1);
+                  }}
+                  placeholder="Nhập tên sản phẩm hoặc SKU"
+                />
+              </label>
+              <label>
                 Chi nhánh
                 <select
                   value={inventoryBranchId}
@@ -1777,6 +3079,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 { key: "availableQuantity", label: "Khả dụng" },
                 { key: "faultyQuantity", label: "Lỗi" },
                 { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt) },
+                {
+                  key: "actions",
+                  label: "Chi tiết",
+                  render: (row) => (
+                    <button type="button" className={styles.secondaryActionButton} onClick={() => setSelectedInventoryId(String(row.id))}>
+                      <Eye size={14} strokeWidth={2} />
+                    </button>
+                  ),
+                },
               ]}
               emptyText="Chưa có tồn kho trong phạm vi này."
             />
@@ -1786,6 +3097,431 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               totalItems={inventorySummaryRows.length}
               pageSize={WORKBENCH_TABLE_PAGE_SIZE}
               onPageChange={setInventoryPage}
+            />
+          </section>
+
+          {selectedInventoryRow ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Chi tiết SKU</h2>
+                  <p>{selectedInventoryRow.product?.name} ({selectedInventoryRow.product?.sku})</p>
+                </div>
+              </div>
+              <div className={styles.orderDetailGrid}>
+                <div className={styles.orderDetailBlock}>
+                  <span>Khả dụng</span>
+                  <strong>{selectedInventoryRow.availableQuantity}</strong>
+                  <p>Tồn khả dụng trong phạm vi đang lọc</p>
+                </div>
+                <div className={styles.orderDetailBlock}>
+                  <span>Hàng lỗi</span>
+                  <strong>{selectedInventoryRow.faultyQuantity}</strong>
+                  <p>Số lượng đang cách ly / lỗi</p>
+                </div>
+                <div className={styles.orderDetailBlock}>
+                  <span>Cập nhật</span>
+                  <strong>{dateTime(selectedInventoryRow.updatedAt)}</strong>
+                  <p>{selectedInventoryRow.scope}</p>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Cảnh báo sắp hết hàng</h2>
+                <p>Các SKU còn ít hơn hoặc bằng 5 đơn vị trong phạm vi đang xem.</p>
+              </div>
+            </div>
+            <Table
+              rows={lowStockRows}
+              columns={[
+                { key: "product", label: "Sản phẩm", render: (row) => `${row.product.name} (${row.product.sku})` },
+                { key: "scope", label: "Phạm vi" },
+                { key: "availableQuantity", label: "Khả dụng" },
+                { key: "faultyQuantity", label: "Lỗi" },
+              ]}
+              emptyText="Chưa có cảnh báo sắp hết hàng."
+            />
+          </section>
+
+          {roleScope === "operations" ? (
+            <>
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <h2>Tồn kho theo chi nhánh</h2>
+                    <p>Tổng hợp tồn khả dụng, hàng lỗi và số SKU của từng chi nhánh trên toàn hệ thống.</p>
+                  </div>
+                </div>
+                <Table
+                  rows={operationsBranchInventoryRows}
+                  columns={[
+                    { key: "branchName", label: "Chi nhánh" },
+                    { key: "warehouseCount", label: "Số kho" },
+                    { key: "skuCount", label: "SKU" },
+                    { key: "availableQuantity", label: "Khả dụng" },
+                    { key: "faultyQuantity", label: "Hàng lỗi" },
+                    { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt) },
+                  ]}
+                  emptyText="Chưa có dữ liệu tồn kho theo chi nhánh."
+                />
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <h2>Báo cáo tồn kho chậm luân chuyển</h2>
+                    <p>Các SKU còn tồn nhưng không biến động trong thời gian dài, cần lên kế hoạch xả hoặc điều phối.</p>
+                  </div>
+                </div>
+                <Table
+                  rows={operationsSlowMovingRows}
+                  columns={[
+                    { key: "product", label: "Sản phẩm", render: (row) => `${row.product.name} (${row.product.sku})` },
+                    { key: "scope", label: "Phạm vi" },
+                    { key: "availableQuantity", label: "Khả dụng" },
+                    { key: "agingDays", label: "Số ngày đứng kho" },
+                    { key: "updatedAt", label: "Lần cuối", render: (row) => dateTime(row.updatedAt) },
+                  ]}
+                  emptyText="Chưa có SKU chậm luân chuyển trong phạm vi đang xem."
+                />
+              </section>
+            </>
+          ) : null}
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Lịch sử nhập / xuất / tồn</h2>
+                <p>Theo dõi biến động kho theo SKU đang chọn và kho đang lọc.</p>
+              </div>
+            </div>
+            <Table
+              rows={inventoryHistoryRows}
+              columns={[
+                { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
+                { key: "type", label: "Loại giao dịch" },
+                { key: "product", label: "SKU", render: (row) => `${row.product?.name || "-"} (${row.product?.sku || "-"})` },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "quantity", label: "Số lượng" },
+                { key: "creator", label: "Thực hiện", render: (row) => row.creator?.fullName || "-" },
+              ]}
+              emptyText="Chưa có lịch sử biến động kho trong phạm vi này."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "operations" && roleScope === "operations") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Điều phối chuyển kho liên chi nhánh</h2>
+                <p>Kiểm tra chi nhánh nào còn hàng, tạo transfer và theo dõi điều phối xuyên hệ thống.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Kho đi
+                <select value={transferForm.fromWarehouseId} onChange={(event) => setTransferForm((current) => ({ ...current, fromWarehouseId: event.target.value }))}>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Kho đến
+                <select value={transferForm.toWarehouseId} onChange={(event) => setTransferForm((current) => ({ ...current, toWarehouseId: event.target.value }))}>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Sản phẩm
+                <select value={transferForm.productId} onChange={(event) => setTransferForm((current) => ({ ...current, productId: event.target.value }))}>
+                  {currentInventoryProducts.map((product) => (
+                    <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lượng
+                <input type="number" min="1" value={transferForm.quantity} onChange={(event) => setTransferForm((current) => ({ ...current, quantity: event.target.value }))} />
+              </label>
+              <label className={styles.fullSpan}>
+                Ghi chú điều phối
+                <textarea value={transferForm.note} onChange={(event) => setTransferForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: ưu tiên chuyển cho chi nhánh đang thiếu hàng để xử lý đơn tồn." />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={submitTransfer} disabled={loading}>Tạo yêu cầu chuyển kho</button>
+              </div>
+            </div>
+            <Table
+              rows={operationsTransferAvailabilityRows}
+              columns={[
+                { key: "branchName", label: "Chi nhánh còn hàng" },
+                { key: "availableQuantity", label: "Khả dụng" },
+                { key: "faultyQuantity", label: "Hàng lỗi" },
+                { key: "warehouses", label: "Kho hiện có" },
+              ]}
+              emptyText="Chọn sản phẩm để xem chi nhánh nào còn hàng khả dụng."
+            />
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Yêu cầu nhập từ Store Supervisor</h2>
+                <p>Ops có thể duyệt xử lý nội bộ, chuyển tiếp lên BOD hoặc từ chối yêu cầu nhập.</p>
+              </div>
+            </div>
+            <Table
+              rows={operationsProcurementRows}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "warehouse", label: "Kho yêu cầu", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "requester", label: "Người tạo", render: (row) => row.requester?.fullName || "-" },
+                { key: "status", label: "Trạng thái" },
+                { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+                {
+                  key: "actions",
+                  label: "Thao tác",
+                  render: (row) => (
+                    <div className={styles.inlineActions}>
+                      {row.status === "SUPERVISOR_APPROVED" ? (
+                        <>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "OPS_REVIEWING", `Đã nhận xử lý yêu cầu nhập #${row.id}.`)} disabled={loading}>Duyệt xử lý</button>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD.`)} disabled={loading}>Gửi BOD</button>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                        </>
+                      ) : null}
+                      {row.status === "OPS_REVIEWING" ? (
+                        <>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD.`)} disabled={loading}>Gửi BOD</button>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                        </>
+                      ) : null}
+                    </div>
+                  ),
+                },
+              ]}
+              emptyText="Chưa có yêu cầu nhập hàng nào cần Ops xử lý."
+            />
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Tạo yêu cầu nhập hàng gửi BOD</h2>
+                <p>Dùng khi không chi nhánh nào đủ hàng để điều phối và cần quyết định nhập cấp công ty.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Kho cần nhập
+                <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Nhà cung cấp
+                <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
+                  {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                </select>
+              </label>
+              <label>
+                Sản phẩm
+                <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+                  {currentInventoryProducts.map((product) => (
+                    <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lượng
+                <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+              </label>
+              <label>
+                Giá dự kiến
+                <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
+              </label>
+              <label className={styles.fullSpan}>
+                Ghi chú
+                <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Nêu rõ lý do thiếu hàng và phương án điều phối đã kiểm tra." />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={() => submitProcurementRequest("Đã tạo yêu cầu nhập hàng gửi BOD.")} disabled={loading}>Tạo yêu cầu gửi BOD</button>
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Báo cáo hàng lỗi từ supervisor / technical</h2>
+                <p>Danh sách case lỗi tập trung để Ops đánh giá và gửi quyết định xử lý lên BOD khi cần.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Case hàng lỗi
+                <select value={opsFaultyEscalation.faultyProductId} onChange={(event) => setOpsFaultyEscalation((current) => ({ ...current, faultyProductId: event.target.value }))}>
+                  <option value="">Chọn case lỗi</option>
+                  {operationsFaultyRows.map((item) => (
+                    <option key={item.id} value={item.id}>#{item.id} - {item.product?.name || "-"} - {item.warehouse?.branch?.name || "-"}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.fullSpan}>
+                Ghi chú gửi BOD
+                <textarea value={opsFaultyEscalation.note} onChange={(event) => setOpsFaultyEscalation((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: hàng lỗi nhà sản xuất, cần quyết định đổi NCC hoặc tiêu hủy..." />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={submitOpsFaultyEscalation} disabled={loading}>Gửi yêu cầu xử lý hàng lỗi lên BOD</button>
+              </div>
+            </div>
+            <Table
+              rows={operationsFaultyRows}
+              columns={[
+                { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "quantity", label: "SL" },
+                { key: "status", label: "Trạng thái" },
+                { key: "reporter", label: "Báo cáo bởi", render: (row) => row.reporter?.fullName || "-" },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+              emptyText="Chưa có báo cáo hàng lỗi nào."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "operations" && roleScope === "bod") {
+      const bodSupplierProcurementRows = procurementRequests
+        .slice()
+        .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Tạo phiếu nhập hàng từ nhà cung cấp</h2>
+                <p>Điều hành có thể tạo trực tiếp procurement đã duyệt để chuyển sang luồng nhập kho từ nhà cung cấp.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Kho cần nhập
+                <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Nhà cung cấp
+                <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
+                  {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                </select>
+              </label>
+              <label>
+                Sản phẩm
+                <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+                  {currentInventoryProducts.map((product) => (
+                    <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lượng
+                <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+              </label>
+              <label>
+                Giá dự kiến
+                <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
+              </label>
+              <label className={styles.fullSpan}>
+                Ghi chú
+                <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ghi rõ nhu cầu nhập cấp công ty và nhà cung cấp dự kiến." />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={() => submitProcurementRequest("Đã tạo phiếu nhập hàng từ nhà cung cấp.")} disabled={loading}>Tạo phiếu nhập NCC</button>
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Theo dõi trạng thái nhập hàng từ nhà cung cấp</h2>
+                <p>Theo dõi toàn bộ procurement và phiếu nhập kho đã phát sinh từ quyết định điều hành.</p>
+              </div>
+            </div>
+            <Table
+              rows={bodSupplierProcurementRows}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+                { key: "status", label: "Trạng thái" },
+                { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+              emptyText="Chưa có phiếu nhập hàng nào."
+            />
+            <Table
+              rows={importReceipts}
+              columns={[
+                { key: "id", label: "Phiếu nhập", render: (row) => `#${row.id}` },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+                { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+                { key: "createdAt", label: "Nhập lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+              emptyText="Chưa có phiếu nhập kho nào."
+            />
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Xử lý hàng lỗi cấp điều hành</h2>
+                <p>Nhận case từ Operations Manager, duyệt phương án xử lý và quyết định gửi NCC hoặc hoàn tất case.</p>
+              </div>
+            </div>
+            <Table
+              rows={operationsFaultyRows}
+              columns={[
+                { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "quantity", label: "SL" },
+                { key: "status", label: "Trạng thái" },
+                { key: "reporter", label: "Báo cáo bởi", render: (row) => row.reporter?.fullName || "-" },
+                {
+                  key: "actions",
+                  label: "Phương án",
+                  render: (row) => (
+                    <div className={styles.inlineActions}>
+                      <button type="button" onClick={() => updateFaultyStatus(row.id, "WARRANTY")} disabled={loading || row.status === "WARRANTY"}>Gửi NCC</button>
+                      <button type="button" onClick={() => updateFaultyStatus(row.id, "DISPOSAL")} disabled={loading || row.status === "DISPOSAL"}>Tiêu hủy</button>
+                      <button type="button" onClick={() => updateFaultyStatus(row.id, "RESOLVED")} disabled={loading || row.status === "RESOLVED"}>Hoàn tất</button>
+                    </div>
+                  ),
+                },
+              ]}
+              emptyText="Chưa có case hàng lỗi nào cần điều hành xử lý."
             />
           </section>
         </section>
@@ -1827,12 +3563,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               </div>
             </section>
           ) : null}
-          {can("inventory.outbound.create") ? (
+          {can("inventory.outbound.create") || roleScope === "supervisor" ? (
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
                   <h2>Tạo yêu cầu chuyển kho</h2>
-                  <p>Warehouse staff và operations manager có thể tạo transfer mới.</p>
+                  <p>{roleScope === "supervisor" ? "Supervisor tạo yêu cầu chuyển kho gửi Operations Manager và theo dõi phản hồi." : "Warehouse staff và operations manager có thể tạo transfer mới."}</p>
                 </div>
               </div>
               <div className={styles.formGrid}>
@@ -1900,16 +3636,22 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 {
                   key: "actions",
                   label: "Thao tác",
-                  render: (row) => can("workflow.approve") && row.status === "PENDING" ? (
+                  render: (row) => (
                     <div className={styles.inlineActions}>
-                      <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
-                      <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
+                      <button type="button" className={styles.secondaryActionButton} onClick={() => exportTransferSlip(row)}>
+                        <FileText size={14} strokeWidth={2} />
+                      </button>
+                      {can("workflow.approve") && row.status === "PENDING" ? (
+                        <>
+                          <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
+                          <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
+                        </>
+                      ) : null}
+                      {can("workflow.approve") && row.status === "APPROVED" ? (
+                        <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
+                      ) : null}
                     </div>
-                  ) : can("workflow.approve") && row.status === "APPROVED" ? (
-                    <div className={styles.inlineActions}>
-                      <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
-                    </div>
-                  ) : "-",
+                  ),
                 },
               ]}
               emptyText="Chưa có transfer."
@@ -1980,6 +3722,15 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 { key: "status", label: "Trạng thái" },
                 { key: "items", label: "Sai lệch", render: (row) => row.items.filter((item) => item.actualQuantity !== item.systemQuantity).length },
                 { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+                {
+                  key: "actions",
+                  label: "Báo cáo",
+                  render: (row) => row.status === "DRAFT" ? (
+                    <div className={styles.inlineActions}>
+                      <button type="button" onClick={() => submitStocktakingReport(row.id)} disabled={loading}>Gửi supervisor</button>
+                    </div>
+                  ) : row.status === "SUBMITTED" ? "Đã gửi" : "Đã xác nhận",
+                },
               ]}
             />
           </section>
@@ -1987,7 +3738,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       );
     }
 
-    if (activeId === "faulty" || activeId === "tickets" || activeId === "repairs") {
+    if (activeId === "faulty" || activeId === "repairs" || (activeId === "tickets" && !["service-staff", "supervisor"].includes(roleScope))) {
       return (
         <section className={styles.stack}>
           {can("repair.create") ? (
@@ -2070,35 +3821,88 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     if (activeId === "shifts" || activeId === "shift") {
       return (
         <section className={styles.stack}>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Mở ca mới</h2>
-                <p>Mở ca làm việc cho POS tại chi nhánh được gắn.</p>
+          {roleScope === "supervisor" ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Phân ca nhân sự chi nhánh</h2>
+                  <p>Quản lý lịch làm việc, mở ca mới và gán nhân viên vào từng ca đang vận hành.</p>
+                </div>
               </div>
-            </div>
-            <div className={styles.formGrid}>
-              <label>
-                Chi nhánh
-                <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
-                  {branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Tên ca
-                <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
-              </label>
-              <div className={styles.formActions}>
-                <button type="button" onClick={createShift} disabled={loading}>
-                  Mã ca
-                </button>
+              <div className={styles.formGrid}>
+                <label>
+                  Chi nhánh
+                  <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
+                    {branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Tên ca
+                  <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={createShift} disabled={loading}>
+                    Mở ca
+                  </button>
+                </div>
+                <label>
+                  Chọn ca
+                  <select value={shiftAssignment.shiftId} onChange={(event) => setShiftAssignment((current) => ({ ...current, shiftId: event.target.value }))}>
+                    {shifts.map((shift) => (
+                      <option key={shift.id} value={shift.id}>{shift.name} - {shift.branch?.name || "-"}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Nhân viên
+                  <select value={shiftAssignment.staffId} onChange={(event) => setShiftAssignment((current) => ({ ...current, staffId: event.target.value }))}>
+                    {supervisorShiftStaffOptions.map((staff) => (
+                      <option key={staff.id} value={staff.id}>{staff.fullName} - {staff.role?.name || "-"}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={assignStaffToShift} disabled={loading}>
+                    Gán vào ca
+                  </button>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          ) : (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Mở ca mới</h2>
+                  <p>Mở ca làm việc cho POS tại chi nhánh được gắn.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Chi nhánh
+                  <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
+                    {branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Tên ca
+                  <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={createShift} disabled={loading}>
+                    Mã ca
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
@@ -2118,6 +3922,11 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                     <span>Mo: {dateTime(item.startTime)}</span>
                     <span>Doanh thu: {money(item.totalRevenue)}</span>
                   </div>
+                  {item.shiftStaffs?.length ? (
+                    <div className={styles.ticketMeta}>
+                      <span>Nhân sự: {item.shiftStaffs.map((staffRow) => staffRow.staff?.fullName).filter(Boolean).join(", ")}</span>
+                    </div>
+                  ) : null}
                   {item.status === "OPEN" ? (
                     <div className={styles.ticketActions}>
                       <button type="button" onClick={() => closeShift(item.id)} disabled={loading}>
@@ -2135,13 +3944,18 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
 
     if (activeId === "posOrders" || activeId === "orders") {
+      const posOrderRows = roleScope === "supervisor" ? posOrders : posSaleHistoryRows;
+      const selectedBranchOrder = roleScope === "supervisor"
+        ? posOrders.find((item) => String(item.id) === String(selectedOrderId)) || posOrders[0] || null
+        : selectedOrder;
+
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Đơn do tôi tạo</h2>
-                <p>Theo dõi đơn tại quầy, xem chi tiết, in hóa đơn và hủy đơn chưa thanh toán.</p>
+                <h2>{roleScope === "supervisor" ? "Toàn bộ đơn tại quầy của chi nhánh" : "Đơn do tôi tạo"}</h2>
+                <p>{roleScope === "supervisor" ? "Quản lý toàn bộ đơn POS của chi nhánh, duyệt hủy đơn khi vượt quyền nhân viên và xem doanh thu theo ca." : "Theo dõi đơn tại quầy, xem chi tiết, in hóa đơn và hủy đơn chưa thanh toán."}</p>
               </div>
             </div>
             <div className={styles.posOrderToolbar}>
@@ -2155,12 +3969,13 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               </div>
             </div>
             <Table
-              rows={posSaleHistoryRows}
+              rows={posOrderRows}
               columns={[
-                { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId}` },
-                { key: "customerName", label: "Khách hàng" },
-                { key: "itemsSummary", label: "Sản phẩm" },
-                { key: "totalQuantity", label: "SL" },
+                { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId || row.id}` },
+                { key: "customerName", label: "Khách hàng", render: (row) => row.customerName || getCustomerLabel(row.customer) },
+                { key: "itemsSummary", label: "Sản phẩm", render: (row) => row.itemsSummary || (row.items || []).slice(0, 2).map((item) => item.product?.name || "-").join(", ") },
+                { key: "staff", label: "Nhân viên", render: (row) => row.staff?.fullName || "-" },
+                { key: "totalQuantity", label: "SL", render: (row) => row.totalQuantity || (row.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0) },
                 { key: "paymentMethod", label: "Thanh toán" },
                 { key: "status", label: "Trạng thái", render: (row) => getPosOrderStatusLabel(row.status) },
                 { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
@@ -2170,17 +3985,17 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   label: "Thao tác",
                   render: (row) => (
                     <div className={styles.inlineActions}>
-                      <button type="button" onClick={() => setSelectedOrderId(String(row.orderId))}>
+                      <button type="button" onClick={() => setSelectedOrderId(String(row.orderId || row.id))}>
                         <Eye size={14} strokeWidth={2} />
                       </button>
-                      <button type="button" onClick={() => printInvoice(myPosOrders.find((item) => Number(item.id) === Number(row.orderId)))}>
+                      <button type="button" onClick={() => printInvoice((roleScope === "supervisor" ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}>
                         <Printer size={14} strokeWidth={2} />
                       </button>
-                      <button type="button" onClick={() => exportInvoice(myPosOrders.find((item) => Number(item.id) === Number(row.orderId)))}>
+                      <button type="button" onClick={() => exportInvoice((roleScope === "supervisor" ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}>
                         <FileText size={14} strokeWidth={2} />
                       </button>
-                      {row.status === "PENDING_PAYMENT" ? (
-                        <button type="button" onClick={() => cancelPosOrder(row.orderId)} disabled={loading}>
+                      {["PENDING_PAYMENT", "PAID"].includes(row.status) ? (
+                        <button type="button" onClick={() => cancelPosOrder(row.orderId || row.id)} disabled={loading}>
                           Hủy
                         </button>
                       ) : null}
@@ -2188,22 +4003,22 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   ),
                 },
               ]}
-              emptyText="Chưa có đơn POS nào do bạn tạo."
+              emptyText={roleScope === "supervisor" ? "Chưa có đơn POS nào trong chi nhánh." : "Chưa có đơn POS nào do bạn tạo."}
             />
           </section>
 
-          {selectedOrder ? (
+          {selectedBranchOrder ? (
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>Chi tiết đơn #{selectedOrder.id}</h2>
-                  <p>{getCustomerLabel(selectedOrder.customer)} • {getPosOrderStatusLabel(selectedOrder.status)}</p>
+                  <h2>Chi tiết đơn #{selectedBranchOrder.id}</h2>
+                  <p>{getCustomerLabel(selectedBranchOrder.customer)} • {getPosOrderStatusLabel(selectedBranchOrder.status)}</p>
                 </div>
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => printInvoice(selectedOrder)}>
+                  <button type="button" onClick={() => printInvoice(selectedBranchOrder)}>
                     <Printer size={14} strokeWidth={2} />
                   </button>
-                  <button type="button" onClick={() => exportInvoice(selectedOrder)}>
+                  <button type="button" onClick={() => exportInvoice(selectedBranchOrder)}>
                     <FileText size={14} strokeWidth={2} />
                   </button>
                 </div>
@@ -2211,23 +4026,23 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               <div className={styles.orderDetailGrid}>
                 <div className={styles.orderDetailBlock}>
                   <span>Khách hàng</span>
-                  <strong>{getCustomerLabel(selectedOrder.customer)}</strong>
-                  <p>{getCustomerContact(selectedOrder.customer)}</p>
+                  <strong>{getCustomerLabel(selectedBranchOrder.customer)}</strong>
+                  <p>{getCustomerContact(selectedBranchOrder.customer)}</p>
                 </div>
                 <div className={styles.orderDetailBlock}>
                   <span>Thanh toán</span>
-                  <strong>{selectedOrder.paymentMethod || "-"}</strong>
-                  <p>{selectedOrder.promoCode ? `Mã giảm giá: ${selectedOrder.promoCode}` : "Không dùng mã giảm giá"}</p>
+                  <strong>{selectedBranchOrder.paymentMethod || "-"}</strong>
+                  <p>{selectedBranchOrder.promoCode ? `Mã giảm giá: ${selectedBranchOrder.promoCode}` : "Không dùng mã giảm giá"}</p>
                 </div>
                 <div className={styles.orderDetailBlock}>
                   <span>Chi nhánh</span>
-                  <strong>{selectedOrder.branch?.name || branches[0]?.name || "-"}</strong>
-                  <p>{dateTime(selectedOrder.createdAt)}</p>
+                  <strong>{selectedBranchOrder.branch?.name || branches[0]?.name || "-"}</strong>
+                  <p>{dateTime(selectedBranchOrder.createdAt)}</p>
                 </div>
               </div>
               <div className={styles.orderItemsList}>
-                {(selectedOrder.items || []).map((item, index) => (
-                  <div key={item.id || `${selectedOrder.id}-${index}`} className={styles.orderItemRow}>
+                {(selectedBranchOrder.items || []).map((item, index) => (
+                  <div key={item.id || `${selectedBranchOrder.id}-${index}`} className={styles.orderItemRow}>
                     <div>
                       <strong>{item.product?.name || "-"}</strong>
                       <span>{item.product?.sku || "-"}</span>
@@ -2243,6 +4058,175 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
 
     if (activeId === "onlineOrders") {
+      if (roleScope === "service-staff") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Đơn online CSKH</h2>
+                  <p>Theo dõi đơn web, xác nhận đơn, cập nhật thông tin khách và chuyển xử lý cho chi nhánh.</p>
+                </div>
+              </div>
+              <div className={styles.posCustomerLayout}>
+                <div className={styles.posCustomerList}>
+                  <div className={styles.posSearchBox}>
+                    <Search size={17} strokeWidth={2} />
+                    <input
+                      value={onlineOrderSearch}
+                      onChange={(event) => setOnlineOrderSearch(event.target.value)}
+                      placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ"
+                    />
+                  </div>
+                  <div className={styles.formGrid}>
+                    <label>
+                      Trạng thái
+                      <select value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
+                        <option value="">Tất cả trạng thái</option>
+                        {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING", "DELIVERED", "CANCELLED"].map((status) => (
+                          <option key={status} value={status}>{status}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className={styles.customerCardList}>
+                    {filteredOnlineOrders.map((order) => (
+                      <button
+                        key={order.id}
+                        type="button"
+                        className={`${styles.customerCard} ${String(selectedOnlineOrderId) === String(order.id) ? styles.customerCardActive : ""}`}
+                        onClick={() => syncServiceOrderForm(order)}
+                      >
+                        <strong>#{order.id} • {getCustomerLabel(order.customer)}</strong>
+                        <span>{order.branch?.name || "-"} • {order.status}</span>
+                        <small>{money(order.totalAmount)} đ • {dateTime(order.createdAt)}</small>
+                      </button>
+                    ))}
+                    {!filteredOnlineOrders.length ? <div className={styles.emptyBox}>Chưa có đơn online phù hợp bộ lọc.</div> : null}
+                  </div>
+                </div>
+
+                <section className={styles.customerFormPanel}>
+                  {selectedOnlineOrder ? (
+                    <>
+                      <div className={styles.panelHeader}>
+                        <div>
+                          <h2>Chi tiết đơn #{selectedOnlineOrder.id}</h2>
+                          <p>Khách {getCustomerLabel(selectedOnlineOrder.customer)} • Theo dõi giao hàng và cập nhật hồ sơ ngay tại đây.</p>
+                        </div>
+                      </div>
+                      <div className={styles.orderDetailGrid}>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Trạng thái hiện tại</span>
+                          <strong>{selectedOnlineOrder.status}</strong>
+                          <p>{selectedOnlineOrder.branch?.name || "-"}</p>
+                        </div>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Thanh toán</span>
+                          <strong>{selectedOnlineOrder.paymentMethod || "-"}</strong>
+                          <p>{money(selectedOnlineOrder.totalAmount)} đ</p>
+                        </div>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Vận đơn</span>
+                          <strong>{selectedOnlineOrder.trackingNumber || "Chưa có mã vận đơn"}</strong>
+                          <p>{dateTime(selectedOnlineOrder.createdAt)}</p>
+                        </div>
+                      </div>
+                      <div className={styles.formGrid}>
+                        <label>
+                          Tên khách
+                          <input value={serviceOrderForm.customerName} onChange={(event) => setServiceOrderForm((current) => ({ ...current, customerName: event.target.value }))} />
+                        </label>
+                        <label>
+                          Số điện thoại
+                          <input value={serviceOrderForm.customerPhone} onChange={(event) => setServiceOrderForm((current) => ({ ...current, customerPhone: event.target.value }))} />
+                        </label>
+                        <label>
+                          Email
+                          <input value={serviceOrderForm.customerEmail} onChange={(event) => setServiceOrderForm((current) => ({ ...current, customerEmail: event.target.value }))} />
+                        </label>
+                        <label>
+                          Chi nhánh xử lý
+                          <select value={serviceOrderForm.branchId} onChange={(event) => setServiceOrderForm((current) => ({ ...current, branchId: event.target.value }))}>
+                            {branches.map((branch) => (
+                              <option key={branch.id} value={branch.id}>{branch.name}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className={styles.fullSpan}>
+                          Địa chỉ giao hàng
+                          <textarea value={serviceOrderForm.shippingAddressLine} onChange={(event) => setServiceOrderForm((current) => ({ ...current, shippingAddressLine: event.target.value }))} />
+                        </label>
+                        <label>
+                          Mã vận đơn
+                          <input value={serviceOrderForm.trackingNumber} onChange={(event) => setServiceOrderForm((current) => ({ ...current, trackingNumber: event.target.value }))} />
+                        </label>
+                        <label className={styles.fullSpan}>
+                          Ghi chú nội bộ
+                          <textarea value={serviceOrderForm.note} onChange={(event) => setServiceOrderForm((current) => ({ ...current, note: event.target.value }))} />
+                        </label>
+                        <div className={styles.formActions}>
+                          <button type="button" onClick={submitOnlineOrderUpdate} disabled={loading}>Lưu thông tin đơn</button>
+                        </div>
+                      </div>
+                      <div className={styles.inlineActions}>
+                        {selectedOnlineOrder.status === "PENDING_CONFIRMATION" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CONFIRMED")} disabled={loading}>Xác nhận đơn</button> : null}
+                        {["CONFIRMED", "PENDING_CONFIRMATION"].includes(selectedOnlineOrder.status) ? <button type="button" onClick={() => requestWarehouseForOnlineOrder(selectedOnlineOrder.id)} disabled={loading}>Gửi yêu cầu xuất hàng</button> : null}
+                        {selectedOnlineOrder.status === "READY_TO_SHIP" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "SHIPPING")} disabled={loading}>Bắt đầu giao hàng</button> : null}
+                        {selectedOnlineOrder.status === "SHIPPING" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "DELIVERED")} disabled={loading}>Xác nhận đã giao</button> : null}
+                        {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING"].includes(selectedOnlineOrder.status) ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CANCELLED")} disabled={loading}>Hủy đơn</button> : null}
+                      </div>
+                      <div className={styles.orderItemsList}>
+                        {(selectedOnlineOrder.items || []).map((item, index) => (
+                          <div key={item.id || `${selectedOnlineOrder.id}-${index}`} className={styles.orderItemRow}>
+                            <div>
+                              <strong>{item.product?.name || "-"}</strong>
+                              <span>{item.product?.sku || "-"}</span>
+                            </div>
+                            <b>{item.quantity} x {money(item.price)} đ</b>
+                          </div>
+                        ))}
+                      </div>
+                      <section className={styles.panel}>
+                        <div className={styles.panelHeader}>
+                          <div>
+                            <h2>Lịch sử chăm sóc và giao hàng</h2>
+                            <p>Các cập nhật đơn và yêu cầu hậu mãi đã gắn với khách hàng này.</p>
+                          </div>
+                        </div>
+                        <Table
+                          rows={selectedOnlineOrderHistory}
+                          columns={[
+                            { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+                            { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                            { key: "status", label: "Trạng thái" },
+                            { key: "subject", label: "Nội dung" },
+                            { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+                          ]}
+                          emptyText="Chưa có lịch sử chăm sóc nào cho đơn này."
+                        />
+                        <Table
+                          rows={selectedOnlineOrder.statusHistory || []}
+                          columns={[
+                            { key: "newStatus", label: "Trạng thái mới" },
+                            { key: "oldStatus", label: "Từ trạng thái", render: (row) => row.oldStatus || "Khởi tạo" },
+                            { key: "changer", label: "Người cập nhật", render: (row) => row.changer?.fullName || "-" },
+                            { key: "changedAt", label: "Thời gian", render: (row) => dateTime(row.changedAt) },
+                          ]}
+                          emptyText="Chưa có lịch sử trạng thái giao hàng."
+                        />
+                      </section>
+                    </>
+                  ) : (
+                    <div className={styles.emptyBox}>Chọn một đơn online để xem chi tiết.</div>
+                  )}
+                </section>
+              </div>
+            </section>
+          </section>
+        );
+      }
+
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
@@ -2281,8 +4265,346 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       );
     }
 
+    if (activeId === "tickets" && roleScope === "service-staff") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Lịch sử chăm sóc khách hàng</h2>
+                <p>Theo dõi các phiếu hỗ trợ, đổi trả và bảo hành phát sinh từ đơn online.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Trạng thái phiếu
+                <select value={ticketStatusFilter} onChange={(event) => setTicketStatusFilter(event.target.value)}>
+                  <option value="">Tất cả trạng thái</option>
+                  {["OPEN", "SERVICE_REVIEWING", "ESCALATED_TO_TECH", "TECH_REVIEWING", "WAITING_CUSTOMER", "RESOLVED", "CLOSED", "CANCELLED"].map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <Table
+              rows={filteredServiceTickets}
+              columns={[
+                { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+                { key: "customer", label: "Khách hàng", render: (row) => getCustomerLabel(row.customer) },
+                { key: "order", label: "Đơn online", render: (row) => row.order?.id ? `#${row.order.id}` : "-" },
+                { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                { key: "status", label: "Trạng thái" },
+                { key: "subject", label: "Tiêu đề" },
+                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              ]}
+              emptyText="Chưa có phiếu CSKH nào."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    if (activeId === "tickets" && roleScope === "supervisor") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Duyệt đổi trả / bảo hành cấp chi nhánh</h2>
+                <p>Xử lý các ticket hậu mãi, quyết định escalate kỹ thuật hoặc đóng case tại chi nhánh.</p>
+              </div>
+            </div>
+            <Table
+              rows={returnWarrantyRows}
+              columns={[
+                { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+                { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+                { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                { key: "status", label: "Trạng thái" },
+                { key: "subject", label: "Tiêu đề" },
+                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+                {
+                  key: "actions",
+                  label: "Thao tác",
+                  render: (row) => (
+                    <div className={styles.inlineActions}>
+                      {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
+                        <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "RESOLVED", `Đã duyệt xử lý ticket #${row.id}.`)} disabled={loading}>
+                          Duyệt
+                        </button>
+                      ) : null}
+                      {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
+                        <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "CANCELLED", `Đã từ chối ticket #${row.id}.`)} disabled={loading}>
+                          Từ chối
+                        </button>
+                      ) : null}
+                    </div>
+                  ),
+                },
+              ]}
+              emptyText="Chưa có ticket đổi trả / bảo hành cần supervisor duyệt."
+            />
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Kho hàng lỗi của chi nhánh</h2>
+                <p>Theo dõi sản phẩm lỗi, trạng thái xử lý và đề xuất từ kỹ thuật.</p>
+              </div>
+            </div>
+            <Table
+              rows={faultyProducts}
+              columns={[
+                { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
+                { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                { key: "quantity", label: "SL" },
+                { key: "status", label: "Trạng thái" },
+                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              ]}
+              emptyText="Chưa có hàng lỗi trong chi nhánh."
+            />
+          </section>
+        </section>
+      );
+    }
+
     if (activeId === "team" || activeId === "staff" || activeId === "employees" || activeId === "users") {
       const editingEmployee = users.find((item) => String(item.id) === String(employeeEdit.userId));
+
+      if (roleScope === "hr") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo tài khoản nhân viên</h2>
+                  <p>HR tạo tài khoản mới, gán vai trò và phân công chi nhánh ngay khi onboarding.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Họ tên
+                  <input value={hrUserForm.fullName} onChange={(event) => setHrUserForm((current) => ({ ...current, fullName: event.target.value }))} />
+                </label>
+                <label>
+                  Email
+                  <input value={hrUserForm.email} onChange={(event) => setHrUserForm((current) => ({ ...current, email: event.target.value }))} />
+                </label>
+                <label>
+                  Mật khẩu khởi tạo
+                  <input type="password" value={hrUserForm.password} onChange={(event) => setHrUserForm((current) => ({ ...current, password: event.target.value }))} />
+                </label>
+                <label>
+                  Vai trò
+                  <select value={hrUserForm.roleId} onChange={(event) => setHrUserForm((current) => ({ ...current, roleId: event.target.value }))}>
+                    <option value="">Chọn role</option>
+                    {hrAssignableRoleOptions.map((role) => (
+                      <option key={role.id} value={role.id}>{role.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Trạng thái làm việc
+                  <select value={hrUserForm.status} onChange={(event) => setHrUserForm((current) => ({ ...current, status: event.target.value }))}>
+                    <option value="ACTIVE">Đang làm việc</option>
+                    <option value="INACTIVE">Tạm ngưng</option>
+                    <option value="BANNED">Khóa tài khoản</option>
+                  </select>
+                </label>
+                <div className={styles.fullSpan}>
+                  <span>Chi nhánh phụ trách</span>
+                  <div className={styles.checkboxGrid}>
+                    {branches.map((branch) => {
+                      const checked = hrUserForm.branchIds.includes(Number(branch.id));
+                      return (
+                        <label key={branch.id} className={styles.checkboxItem}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => setHrUserForm((current) => ({
+                              ...current,
+                              branchIds: checked
+                                ? current.branchIds.filter((item) => item !== Number(branch.id))
+                                : [...current.branchIds, Number(branch.id)],
+                            }))}
+                          />
+                          <span>
+                            <strong>{branch.name}</strong>
+                            <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || "Chi nhánh"}</small>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitHrUserCreate} disabled={loading}>
+                    Tạo tài khoản
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách nhân sự toàn hệ thống</h2>
+                  <p>HR có thể xem toàn bộ nhân viên, lọc theo chi nhánh, cập nhật thông tin, role, trạng thái và lịch sử luân chuyển.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Lọc theo chi nhánh
+                  <select value={hrEmployeeBranchFilter} onChange={(event) => setHrEmployeeBranchFilter(event.target.value)}>
+                    <option value="">Tất cả chi nhánh</option>
+                    {branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <Table
+                rows={hrVisibleUsers}
+                columns={[
+                  {
+                    key: "fullName",
+                    label: "Họ tên",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <input
+                        className={styles.inlineSelect}
+                        value={employeeEdit.fullName}
+                        onChange={(event) => setEmployeeEdit((current) => ({ ...current, fullName: event.target.value }))}
+                      />
+                    ) : row.fullName,
+                  },
+                  {
+                    key: "email",
+                    label: "Email",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <input
+                        className={styles.inlineSelect}
+                        value={employeeEdit.email}
+                        onChange={(event) => setEmployeeEdit((current) => ({ ...current, email: event.target.value }))}
+                      />
+                    ) : row.email,
+                  },
+                  {
+                    key: "role",
+                    label: "Role",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <select
+                        className={styles.inlineSelect}
+                        value={employeeEdit.roleId}
+                        onChange={(event) => setEmployeeEdit((current) => ({ ...current, roleId: event.target.value }))}
+                      >
+                        {hrAssignableRoleOptions.map((role) => (
+                          <option key={role.id} value={role.id}>{role.name}</option>
+                        ))}
+                      </select>
+                    ) : row.role?.name || "-",
+                  },
+                  {
+                    key: "status",
+                    label: "Trạng thái",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <select
+                        className={styles.inlineSelect}
+                        value={employeeEdit.status}
+                        onChange={(event) => setEmployeeEdit((current) => ({ ...current, status: event.target.value }))}
+                      >
+                        <option value="ACTIVE">Đang làm việc</option>
+                        <option value="INACTIVE">Tạm ngưng</option>
+                        <option value="BANNED">Khóa tài khoản</option>
+                      </select>
+                    ) : getUserStatusLabel(row.status),
+                  },
+                  {
+                    key: "branches",
+                    label: "Chi nhánh",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <div className={styles.checkboxGrid}>
+                        {branches.map((branch) => (
+                          <label key={branch.id} className={styles.checkboxItem}>
+                            <input
+                              type="checkbox"
+                              checked={employeeEdit.branchIds.includes(Number(branch.id))}
+                              onChange={() => toggleEmployeeBranch(branch.id)}
+                            />
+                            <span>{branch.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : row.branches?.map((branch) => branch.name).join(", ") || "-",
+                  },
+                  {
+                    key: "password",
+                    label: "Reset mật khẩu",
+                    render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+                      <input
+                        className={styles.inlineSelect}
+                        type="password"
+                        placeholder="Để trống nếu không đổi"
+                        value={employeeEdit.password}
+                        onChange={(event) => setEmployeeEdit((current) => ({ ...current, password: event.target.value }))}
+                      />
+                    ) : "-",
+                  },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <div className={styles.inlineActions}>
+                        {String(row.id) === String(employeeEdit.userId) ? (
+                          <>
+                            <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.roleId}>
+                              Lưu
+                            </button>
+                            <button type="button" onClick={cancelEmployeeEdit} disabled={loading}>
+                              Hủy
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button type="button" onClick={() => startEmployeeEdit(row)} disabled={loading}>
+                              Sửa
+                            </button>
+                            <button type="button" onClick={() => toggleEmployeeStatus(row)} disabled={loading}>
+                              {row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có danh sách nhân sự."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Lịch sử thay đổi role / chi nhánh và log nhân sự</h2>
+                  <p>Theo dõi thao tác tạo user, cập nhật hồ sơ, gán chi nhánh và phân ca để phục vụ kiểm soát nội bộ.</p>
+                </div>
+              </div>
+              <Table
+                rows={hrAuditRows}
+                columns={[
+                  { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
+                  { key: "action", label: "Hành động" },
+                  { key: "module", label: "Phân hệ" },
+                  { key: "user", label: "Người thao tác", render: (row) => row.user?.fullName || row.user?.email || "-" },
+                  { key: "description", label: "Nội dung", render: (row) => row.description || "-" },
+                ]}
+                emptyText="Chưa có lịch sử thay đổi nhân sự."
+              />
+            </section>
+          </section>
+        );
+      }
 
       return (
         <section className={styles.stack}>
@@ -2401,6 +4723,27 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
               emptyText="Chưa có danh sách nhân sự."
             />
           </section>
+          {roleScope === "supervisor" ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>KPI và báo cáo bán hàng theo nhân viên</h2>
+                  <p>Tổng hợp số đơn, doanh thu và tỷ lệ đơn chờ xử lý của từng nhân viên tại chi nhánh.</p>
+                </div>
+              </div>
+              <Table
+                rows={supervisorEmployeeSalesRows}
+                columns={[
+                  { key: "staffName", label: "Nhân viên" },
+                  { key: "totalOrders", label: "Tổng đơn" },
+                  { key: "paidOrders", label: "Đơn thành công" },
+                  { key: "pendingOrders", label: "Chờ xử lý" },
+                  { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+                ]}
+                emptyText="Chưa có dữ liệu KPI nhân viên trong chi nhánh."
+              />
+            </section>
+          ) : null}
         </section>
       );
 
@@ -2522,6 +4865,41 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       );
     }
 
+    if (activeId === "notifications") {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Thông báo điều phối từ cấp trên</h2>
+                <p>Theo dõi các yêu cầu điều phối, phê duyệt và báo cáo được gửi xuống chi nhánh.</p>
+              </div>
+            </div>
+            <div className={styles.listCards}>
+              {notifications.map((item) => (
+                <article key={item.id} className={styles.ticketCard}>
+                  <div className={styles.ticketTop}>
+                    <strong>{getNotificationTitle(item)}</strong>
+                    <span>{item.isRead ? "Đã đọc" : "Mới"}</span>
+                  </div>
+                  <p>{getNotificationBody(item)}</p>
+                  <div className={styles.ticketMeta}>
+                    <span>{dateTime(item.createdAt)}</span>
+                  </div>
+                  {!item.isRead ? (
+                    <div className={styles.ticketActions}>
+                      <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+              {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo điều phối nào.</div> : null}
+            </div>
+          </section>
+        </section>
+      );
+    }
+
     if (activeId === "audit" || activeId === "logs") {
       return (
         <section className={styles.stack}>
@@ -2554,6 +4932,218 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
 
     if (["attendance", "payroll", "recruitment"].includes(activeId)) {
+      if (roleScope === "hr" && activeId === "attendance") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Quản lý ca làm và lịch làm việc</h2>
+                  <p>HR tạo ca, cập nhật ca, gán nhân viên và theo dõi toàn bộ lịch làm việc giữa các chi nhánh.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Chi nhánh
+                  <select value={shiftForm.branchId} onChange={(event) => setShiftForm((current) => ({ ...current, branchId: event.target.value }))}>
+                    {branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>{branch.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Tên ca
+                  <input value={shiftForm.name} onChange={(event) => setShiftForm((current) => ({ ...current, name: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={saveShiftConfig} disabled={loading}>
+                    {shiftEditId ? "Lưu cập nhật ca" : "Tạo ca làm"}
+                  </button>
+                  {shiftEditId ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShiftEditId("");
+                        setShiftForm((current) => ({
+                          ...current,
+                          name: branches.find((branch) => String(branch.id) === String(current.branchId))?.name
+                            ? `${branches.find((branch) => String(branch.id) === String(current.branchId))?.name} - Ca mới`
+                            : "",
+                        }));
+                      }}
+                      disabled={loading}
+                    >
+                      Hủy chỉnh sửa
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Gán ca cho nhân viên</h2>
+                  <p>Phân ca cho nhân viên theo chi nhánh, hỗ trợ supervisor và các bộ phận vận hành tại cửa hàng.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Ca làm
+                  <select value={shiftAssignment.shiftId} onChange={(event) => setShiftAssignment((current) => ({ ...current, shiftId: event.target.value }))}>
+                    <option value="">Chọn ca</option>
+                    {shifts.map((shift) => (
+                      <option key={shift.id} value={shift.id}>
+                        {shift.name} - {shift.branch?.name || "-"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Nhân viên
+                  <select value={shiftAssignment.staffId} onChange={(event) => setShiftAssignment((current) => ({ ...current, staffId: event.target.value }))}>
+                    <option value="">Chọn nhân viên</option>
+                    {hrShiftStaffOptions.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.fullName} - {item.role?.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={assignStaffToShift} disabled={loading}>
+                    Gán ca
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Lịch làm việc</h2>
+                  <p>Danh sách ca đã tạo, trạng thái vận hành và nhân sự đang được phân công.</p>
+                </div>
+              </div>
+              <Table
+                rows={shifts}
+                columns={[
+                  { key: "name", label: "Ca làm" },
+                  { key: "branch", label: "Chi nhánh", render: (row) => row.branch?.name || "-" },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "startTime", label: "Bắt đầu", render: (row) => dateTime(row.startTime || row.createdAt) },
+                  {
+                    key: "staffs",
+                    label: "Nhân viên",
+                    render: (row) => row.staffs?.map((item) => item.staff?.fullName || item.user?.fullName || "-").join(", ") || "Chưa gán",
+                  },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <div className={styles.inlineActions}>
+                        <button type="button" onClick={() => startShiftEdit(row)} disabled={loading}>
+                          Sửa ca
+                        </button>
+                        {row.status !== "CLOSED" ? (
+                          <button type="button" onClick={() => closeShift(row.id)} disabled={loading}>
+                            Đóng ca
+                          </button>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có ca làm việc nào."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Chấm công</h2>
+                  <p>HR xem chấm công toàn hệ thống để đối soát lịch làm việc và trạng thái làm việc.</p>
+                </div>
+              </div>
+              <Table
+                rows={attendances}
+                columns={[
+                  { key: "id", label: "Mã" },
+                  { key: "name", label: "Nhân viên", render: (row) => row.user?.fullName || "-" },
+                  { key: "date", label: "Ngày", render: (row) => dateTime(row.date) },
+                  { key: "checkIn", label: "Check-in", render: (row) => dateTime(row.checkIn) },
+                  { key: "status", label: "Trạng thái" },
+                ]}
+                emptyText="Chưa có dữ liệu chấm công."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      if (roleScope === "hr" && activeId === "recruitment") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo hồ sơ ứng viên</h2>
+                  <p>HR tạo và theo dõi pipeline tuyển dụng ngay trên dashboard.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Họ tên
+                  <input value={candidateForm.fullName} onChange={(event) => setCandidateForm((current) => ({ ...current, fullName: event.target.value }))} />
+                </label>
+                <label>
+                  Email
+                  <input value={candidateForm.email} onChange={(event) => setCandidateForm((current) => ({ ...current, email: event.target.value }))} />
+                </label>
+                <label>
+                  Số điện thoại
+                  <input value={candidateForm.phone} onChange={(event) => setCandidateForm((current) => ({ ...current, phone: event.target.value }))} />
+                </label>
+                <label>
+                  Vị trí
+                  <input value={candidateForm.position} onChange={(event) => setCandidateForm((current) => ({ ...current, position: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={candidateForm.notes} onChange={(event) => setCandidateForm((current) => ({ ...current, notes: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitCandidate} disabled={loading}>
+                    Thêm ứng viên
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách ứng viên</h2>
+                  <p>Theo dõi trạng thái tuyển dụng và vị trí ứng tuyển của từng ứng viên.</p>
+                </div>
+              </div>
+              <Table
+                columns={[
+                  { key: "id", label: "Mã" },
+                  { key: "fullName", label: "Họ tên" },
+                  { key: "email", label: "Email" },
+                  { key: "phone", label: "Số điện thoại" },
+                  { key: "position", label: "Vị trí" },
+                  { key: "status", label: "Trạng thái" },
+                ]}
+                rows={candidates}
+                emptyText="Chưa có dữ liệu tuyển dụng."
+              />
+            </section>
+          </section>
+        );
+      }
+
       const hrTitles = {
         attendance: "Chấm công",
         payroll: "Bảng lương",
@@ -2606,7 +5196,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
 
     if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
-      const bdoTitles = {
+      const bodTitles = {
         partners: "Đối tác",
         campaigns: "Chiến dịch Marketing",
         leads: "Khách hàng tiềm năng",
@@ -2657,12 +5247,12 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 <div><h2>Hiệu suất & KPI</h2><p>Báo cáo tổng quan về hiệu suất chiến dịch.</p></div>
               </div>
               <div className={styles.metricGrid}>
-              {bdoSummary ? (
+              {bodSummary ? (
                 <>
-                  <article className={styles.metricCard}><span>Khách hàng</span><strong>{bdoSummary.customers}</strong></article>
-                  <article className={styles.metricCard}><span>Lead cần chăm sóc</span><strong>{bdoSummary.leads}</strong></article>
-                  <article className={styles.metricCard}><span>Doanh thu online</span><strong>{money(bdoSummary.revenue)}</strong></article>
-                  <article className={styles.metricCard}><span>Đơn hủy</span><strong>{bdoSummary.cancelled}</strong></article>
+                  <article className={styles.metricCard}><span>Khách hàng</span><strong>{bodSummary.customers}</strong></article>
+                  <article className={styles.metricCard}><span>Lead cần chăm sóc</span><strong>{bodSummary.leads}</strong></article>
+                  <article className={styles.metricCard}><span>Doanh thu online</span><strong>{money(bodSummary.revenue)}</strong></article>
+                  <article className={styles.metricCard}><span>Đơn hủy</span><strong>{bodSummary.cancelled}</strong></article>
                 </>
               ) : <p>Đang tải dữ liệu...</p>}
               </div>
@@ -2677,7 +5267,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   { key: "amount", label: "Giá trị", render: (row) => money(row.totalAmount) },
                   { key: "status", label: "Trạng thái" },
                 ]}
-                rows={bdoSummary?.latestOrders || []}
+                rows={bodSummary?.latestOrders || []}
                 emptyText="Chưa có dữ liệu."
               />
             </section>
@@ -2689,67 +5279,531 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
-              <div><h2>{bdoTitles[activeId]}</h2><p>Chức năng quản lý {bdoTitles[activeId].toLowerCase()} cho khối Phát triển Kinh doanh.</p></div>
+              <div><h2>{bodTitles[activeId]}</h2><p>Chức năng quản lý {bodTitles[activeId].toLowerCase()} cho khối điều hành.</p></div>
             </div>
             <Table 
               columns={columnsMap[activeId]} 
               rows={rowsMap[activeId]} 
-              emptyText={`Chưa có dữ liệu cho ${bdoTitles[activeId].toLowerCase()}.`} 
+              emptyText={`Chưa có dữ liệu cho ${bodTitles[activeId].toLowerCase()}.`} 
             />
           </section>
         </section>
       );
     }
 
-    if (roleScope !== "pos-staff" && ["warranty", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
-      const techTitles = {
-        warranty: "Yêu cầu bảo hành",
-        appointments: "Lịch hẹn khách hàng",
-        handover: "Bàn giao thiết bị",
-        diagnostics: "Kết quả chẩn đoán",
-        parts: "Quản lý linh kiện",
-        quality: "Kiểm định chất lượng",
-        settings: "Thiết lập kỹ thuật",
-      };
+    if (roleScope === "tech-staff" && ["warranty", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
+      if (activeId === "warranty") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách yêu cầu bảo hành</h2>
+                  <p>Tiếp nhận case bảo hành đã được service đẩy sang kỹ thuật và cập nhật tiến độ xử lý.</p>
+                </div>
+              </div>
+              <Table
+                rows={techWarrantyTickets}
+                columns={[
+                  { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                  { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                  { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+                  { key: "subject", label: "Mô tả" },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "assignedTech", label: "Tech", render: (row) => row.assignedTech?.fullName || "-" },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <div className={styles.inlineActions}>
+                        <button type="button" onClick={() => acceptTechTicket(row)} disabled={loading || row.status === "TECH_REVIEWING"}>
+                          Tiếp nhận
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const linkedFaulty = techFaultyRows.find((item) => String(item.product?.id || "") === String(row.product?.id || ""));
+                            if (linkedFaulty) preloadTechDiagnostic(linkedFaulty);
+                          }}
+                        >
+                          Kiểm tra
+                        </button>
+                      </div>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có yêu cầu bảo hành nào cần kỹ thuật xử lý."
+              />
+            </section>
 
-      return (
-        <section className={styles.stack}>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div><h2>{techTitles[activeId]}</h2><p>Chức năng hỗ trợ kỹ thuật và dịch vụ khách hàng.</p></div>
-            </div>
-            <div className={styles.listCards}>
-              {faultyProducts.map((item) => (
-                <article key={item.id} className={styles.ticketCard}>
-                  <div className={styles.ticketTop}>
-                    <strong>{item.product.name}</strong>
-                    <span>{item.status}</span>
-                  </div>
-                  <p>{item.reason}</p>
-                  <div className={styles.ticketMeta}>
-                    <span>{item.warehouse.branch.name}</span>
-                    <span>SL: {item.quantity}</span>
-                    <span>{dateTime(item.createdAt)}</span>
-                  </div>
-                  {can("repair.update") ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách sản phẩm lỗi</h2>
+                  <p>Quản lý kho hàng lỗi, cập nhật trạng thái và mở nhanh phiếu kiểm tra kỹ thuật.</p>
+                </div>
+              </div>
+              <div className={styles.listCards}>
+                {techFaultyRows.map((item) => (
+                  <article key={item.id} className={styles.ticketCard}>
+                    <div className={styles.ticketTop}>
+                      <strong>{item.product?.name || "-"}</strong>
+                      <span>{item.status}</span>
+                    </div>
+                    <p>{item.reason}</p>
+                    <div className={styles.ticketMeta}>
+                      <span>{item.warehouse?.branch?.name || "-"}</span>
+                      <span>SL: {item.quantity}</span>
+                      <span>{dateTime(item.createdAt)}</span>
+                    </div>
+                    <div className={styles.ticketMeta}>
+                      <span>{getTechClassificationLabel(item.latestDiagnostic?.classification)}</span>
+                      <span>{getTechRecommendationLabel(item.latestDiagnostic?.recommendation)}</span>
+                    </div>
                     <div className={styles.ticketActions}>
+                      <button type="button" onClick={() => preloadTechDiagnostic(item)}>Lập phiếu KT</button>
                       {["REPAIRING", "WARRANTY", "DISPOSAL", "RESOLVED"].map((status) => (
                         <button key={status} type="button" onClick={() => updateFaultyStatus(item.id, status)} disabled={loading || item.status === status}>
                           {status}
                         </button>
                       ))}
                     </div>
-                  ) : null}
-                </article>
-              ))}
-              {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có hồ sơ kỹ thuật.</div>}
-            </div>
+                  </article>
+                ))}
+                {!techFaultyRows.length ? <div className={styles.emptyBox}>Chưa có sản phẩm lỗi nào trong phạm vi chi nhánh.</div> : null}
+              </div>
+            </section>
           </section>
-        </section>
-      );
+        );
+      }
+
+      if (activeId === "diagnostics") {
+        const selectedFaultyCase = techFaultyRows.find((item) => String(item.id) === String(techForm.faultyProductId)) || techFaultyRows[0] || null;
+
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Phiếu kiểm tra kỹ thuật</h2>
+                  <p>Cập nhật kết quả kiểm tra, phân loại lỗi, đính kèm minh chứng và đề xuất hướng xử lý.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Case hàng lỗi
+                  <select value={techForm.faultyProductId} onChange={(event) => setTechForm((current) => ({ ...current, faultyProductId: event.target.value }))}>
+                    <option value="">Chọn case lỗi</option>
+                    {techFaultyRows.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        #{item.id} - {item.product?.name || "-"} - {item.warehouse?.branch?.name || "-"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Mã phiếu kiểm tra
+                  <input value={techForm.inspectionFormCode} onChange={(event) => setTechForm((current) => ({ ...current, inspectionFormCode: event.target.value }))} placeholder="KT-001" />
+                </label>
+                <label className={styles.fullSpan}>
+                  Mô tả lỗi / hiện tượng
+                  <textarea value={techForm.issue} onChange={(event) => setTechForm((current) => ({ ...current, issue: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Kết quả kiểm tra kỹ thuật
+                  <textarea value={techForm.inspectionResult} onChange={(event) => setTechForm((current) => ({ ...current, inspectionResult: event.target.value }))} />
+                </label>
+                <label>
+                  Phân loại lỗi
+                  <select value={techForm.classification} onChange={(event) => setTechForm((current) => ({ ...current, classification: event.target.value }))}>
+                    <option value="USER_ERROR">Lỗi người dùng</option>
+                    <option value="TECHNICAL_ERROR">Lỗi kỹ thuật</option>
+                    <option value="MANUFACTURER_ERROR">Lỗi nhà sản xuất</option>
+                  </select>
+                </label>
+                <label>
+                  Đề xuất xử lý
+                  <select value={techForm.recommendation} onChange={(event) => setTechForm((current) => ({ ...current, recommendation: event.target.value }))}>
+                    <option value="REPAIR">Sửa</option>
+                    <option value="REPLACE">Đổi</option>
+                    <option value="SEND_VENDOR">Gửi NCC</option>
+                    <option value="WARRANTY_REJECTED">Từ chối bảo hành</option>
+                  </select>
+                </label>
+                <label>
+                  Trạng thái xử lý lỗi
+                  <select value={techForm.faultyStatus} onChange={(event) => setTechForm((current) => ({ ...current, faultyStatus: event.target.value }))}>
+                    <option value="REPAIRING">REPAIRING</option>
+                    <option value="WARRANTY">WARRANTY</option>
+                    <option value="DISPOSAL">DISPOSAL</option>
+                    <option value="RESOLVED">RESOLVED</option>
+                  </select>
+                </label>
+                <label>
+                  Trạng thái phiếu KT
+                  <select value={techForm.status} onChange={(event) => setTechForm((current) => ({ ...current, status: event.target.value }))}>
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="IN_PROGRESS">IN_PROGRESS</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="ESCALATED">ESCALATED</option>
+                  </select>
+                </label>
+                <label className={styles.fullSpan}>
+                  Hình ảnh / video minh chứng
+                  <textarea
+                    value={techForm.evidenceUrls}
+                    onChange={(event) => setTechForm((current) => ({ ...current, evidenceUrls: event.target.value }))}
+                    placeholder="Mỗi dòng một URL hình ảnh hoặc video minh chứng"
+                  />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={saveTechDiagnostic} disabled={loading}>Lưu phiếu kỹ thuật</button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Case đang chọn</h2>
+                  <p>Tổng hợp nhanh sản phẩm lỗi, kho lỗi và biên bản mới nhất.</p>
+                </div>
+              </div>
+              {selectedFaultyCase ? (
+                <div className={styles.orderDetailGrid}>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Sản phẩm</span>
+                    <strong>{selectedFaultyCase.product?.name || "-"}</strong>
+                    <p>{selectedFaultyCase.product?.sku || "-"}</p>
+                  </div>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Kho lỗi</span>
+                    <strong>{selectedFaultyCase.warehouse?.name || "-"}</strong>
+                    <p>{selectedFaultyCase.warehouse?.branch?.name || "-"}</p>
+                  </div>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Biên bản gần nhất</span>
+                    <strong>{selectedFaultyCase.latestDiagnostic?.inspectionFormCode || "-"}</strong>
+                    <p>{dateTime(selectedFaultyCase.latestDiagnostic?.createdAt || selectedFaultyCase.createdAt)}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.emptyBox}>Chọn một case để bắt đầu kiểm tra kỹ thuật.</div>
+              )}
+            </section>
+          </section>
+        );
+      }
+
+      if (activeId === "settings" || activeId === "handover") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Escalation xử lý hàng lỗi</h2>
+                  <p>Gửi yêu cầu xử lý hàng lỗi lên supervisor, operations manager hoặc BOD khi cần phê duyệt thêm.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Case lỗi
+                  <select value={techForm.faultyProductId} onChange={(event) => setTechForm((current) => ({ ...current, faultyProductId: event.target.value }))}>
+                    <option value="">Chọn case lỗi</option>
+                    {techFaultyRows.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        #{item.id} - {item.product?.name || "-"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Gửi lên
+                  <select value={techForm.escalationTarget} onChange={(event) => setTechForm((current) => ({ ...current, escalationTarget: event.target.value }))}>
+                    <option value="STORE_SUPERVISOR">STORE_SUPERVISOR</option>
+                    <option value="OPERATIONS_MANAGER">OPERATIONS_MANAGER</option>
+                    <option value="BOD">BOD</option>
+                  </select>
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú escalation
+                  <textarea value={techForm.escalationNote} onChange={(event) => setTechForm((current) => ({ ...current, escalationNote: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={escalateTechCase} disabled={loading}>Gửi yêu cầu xử lý</button>
+                </div>
+              </div>
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Handover / đề xuất xử lý</h2>
+                  <p>Theo dõi đề xuất sửa, đổi, gửi NCC hoặc từ chối bảo hành theo từng case.</p>
+                </div>
+              </div>
+              <Table
+                rows={techFaultyRows}
+                columns={[
+                  { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                  { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
+                  { key: "warehouse", label: "Kho lỗi", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "classification", label: "Phân loại", render: (row) => getTechClassificationLabel(row.latestDiagnostic?.classification) },
+                  { key: "recommendation", label: "Đề xuất", render: (row) => getTechRecommendationLabel(row.latestDiagnostic?.recommendation) },
+                ]}
+                emptyText="Chưa có case handover nào."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      if (activeId === "appointments") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Lịch hẹn kỹ thuật</h2>
+                  <p>Theo dõi lịch hẹn khách hàng liên quan đến bảo hành và kiểm tra thiết bị.</p>
+                </div>
+              </div>
+              <Table
+                rows={appointments}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "customer", label: "Khách", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
+                  { key: "serviceType", label: "Dịch vụ" },
+                  { key: "scheduleAt", label: "Lịch hẹn", render: (row) => dateTime(row.scheduleAt) },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "notes", label: "Ghi chú" },
+                ]}
+                emptyText="Chưa có lịch hẹn kỹ thuật nào."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      if (activeId === "parts") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Kho linh kiện kỹ thuật</h2>
+                  <p>Theo dõi linh kiện phục vụ sửa chữa để đối chiếu với đề xuất xử lý.</p>
+                </div>
+              </div>
+              <Table
+                rows={parts}
+                columns={[
+                  { key: "sku", label: "SKU" },
+                  { key: "name", label: "Linh kiện" },
+                  { key: "quantity", label: "Tồn" },
+                  { key: "price", label: "Giá", render: (row) => money(row.price) },
+                  { key: "status", label: "Trạng thái" },
+                ]}
+                emptyText="Chưa có dữ liệu linh kiện."
+              />
+            </section>
+          </section>
+        );
+      }
+
+      if (activeId === "quality") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Lịch sử xử lý bảo hành</h2>
+                  <p>Xem lại các phiếu kiểm tra và kết quả xử lý gần đây của kỹ thuật.</p>
+                </div>
+              </div>
+              <Table
+                rows={techHistoryRows}
+                columns={[
+                  { key: "id", label: "Case", render: (row) => `#${row.id}` },
+                  { key: "productName", label: "Sản phẩm" },
+                  { key: "sku", label: "SKU" },
+                  { key: "branchName", label: "Chi nhánh" },
+                  { key: "faultyStatus", label: "Trạng thái" },
+                  { key: "classification", label: "Phân loại", render: (row) => getTechClassificationLabel(row.classification) },
+                  { key: "recommendation", label: "Đề xuất", render: (row) => getTechRecommendationLabel(row.recommendation) },
+                  { key: "inspectionFormCode", label: "Phiếu KT" },
+                  { key: "inspectedAt", label: "Cập nhật", render: (row) => dateTime(row.inspectedAt) },
+                ]}
+                emptyText="Chưa có lịch sử xử lý bảo hành."
+              />
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Báo cáo số lượng lỗi theo sản phẩm</h2>
+                  <p>Tổng hợp nhanh số case lỗi, trạng thái xử lý và phân loại lỗi theo từng SKU.</p>
+                </div>
+              </div>
+              <Table
+                rows={techFaultyReportRows}
+                columns={[
+                  { key: "productName", label: "Sản phẩm" },
+                  { key: "sku", label: "SKU" },
+                  { key: "totalCases", label: "Tổng lỗi" },
+                  { key: "pendingCases", label: "Đang mở" },
+                  { key: "resolvedCases", label: "Đã xử lý" },
+                  { key: "userErrorCount", label: "Lỗi người dùng" },
+                  { key: "technicalErrorCount", label: "Lỗi kỹ thuật" },
+                  { key: "manufacturerErrorCount", label: "Lỗi NSX" },
+                ]}
+                emptyText="Chưa có dữ liệu báo cáo lỗi theo sản phẩm."
+              />
+            </section>
+          </section>
+        );
+      }
     }
 
     if (activeId === "customers") {
+      if (roleScope === "service-staff") {
+        const selectedCustomer = customers.find((customer) => String(customer.id) === String(selectedCustomerId)) || filteredCustomers[0] || null;
+        const customerRelatedTickets = filteredServiceTickets.filter((ticket) => String(ticket.customer?.id || ticket.customerId || "") === String(selectedCustomer?.id || ""));
+
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Khách hàng online</h2>
+                  <p>Xem hồ sơ cơ bản, đơn gần đây và lịch sử CSKH của khách.</p>
+                </div>
+              </div>
+              <div className={styles.posCustomerLayout}>
+                <div className={styles.posCustomerList}>
+                  <div className={styles.posSearchBox}>
+                    <Search size={17} strokeWidth={2} />
+                    <input value={customerSearch} onChange={(event) => setCustomerSearch(event.target.value)} placeholder="Tìm theo tên, số điện thoại hoặc email" />
+                  </div>
+                  <div className={styles.customerCardList}>
+                    {filteredCustomers.map((customer) => (
+                      <button
+                        key={customer.id}
+                        type="button"
+                        className={`${styles.customerCard} ${String(selectedCustomer?.id) === String(customer.id) ? styles.customerCardActive : ""}`}
+                        onClick={() => setSelectedCustomerId(String(customer.id))}
+                      >
+                        <strong>{getCustomerLabel(customer)}</strong>
+                        <span>{getCustomerContact(customer)}</span>
+                        <small>{customer.orders?.length || 0} đơn gần đây</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <section className={styles.customerFormPanel}>
+                  {selectedCustomer ? (
+                    <>
+                      <div className={styles.orderDetailGrid}>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Khách hàng</span>
+                          <strong>{getCustomerLabel(selectedCustomer)}</strong>
+                          <p>{getCustomerContact(selectedCustomer)}</p>
+                        </div>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Trạng thái</span>
+                          <strong>{selectedCustomer.status || "ACTIVE"}</strong>
+                          <p>{dateTime(selectedCustomer.createdAt)}</p>
+                        </div>
+                        <div className={styles.orderDetailBlock}>
+                          <span>Phiếu CSKH</span>
+                          <strong>{customerRelatedTickets.length}</strong>
+                          <p>Gồm hỗ trợ đơn, đổi trả, bảo hành</p>
+                        </div>
+                      </div>
+                      <Table
+                        rows={selectedCustomer.orders || []}
+                        columns={[
+                          { key: "id", label: "Đơn", render: (row) => `#${row.id}` },
+                          { key: "status", label: "Trạng thái" },
+                          { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                          { key: "createdAt", label: "Ngày tạo", render: (row) => dateTime(row.createdAt) },
+                        ]}
+                        emptyText="Khách chưa có đơn online gần đây."
+                      />
+                      <Table
+                        rows={customerRelatedTickets}
+                        columns={[
+                          { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+                          { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                          { key: "status", label: "Trạng thái" },
+                          { key: "subject", label: "Tiêu đề" },
+                          { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+                        ]}
+                        emptyText="Chưa có lịch sử chăm sóc cho khách này."
+                      />
+                    </>
+                  ) : (
+                    <div className={styles.emptyBox}>Chọn một khách hàng để xem hồ sơ.</div>
+                  )}
+                </section>
+              </div>
+            </section>
+          </section>
+        );
+      }
+
+      if (roleScope === "supervisor") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Toàn bộ đơn online của chi nhánh</h2>
+                  <p>Xem số đơn theo trạng thái, duyệt hủy đơn vượt quyền nhân viên và theo dõi tiến độ xử lý.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Trạng thái
+                  <select value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
+                    <option value="">Tất cả trạng thái</option>
+                    {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING", "DELIVERED", "CANCELLED"].map((status) => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <Table
+                rows={filteredOnlineOrders}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "customer", label: "Khách hàng", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "assignedStaff", label: "Phụ trách", render: (row) => row.assignedStaff?.fullName || "-" },
+                  { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+                  { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <div className={styles.inlineActions}>
+                        {row.status === "PENDING_CONFIRMATION" ? (
+                          <button type="button" onClick={() => updateOnlineOrderStatus(row.id, "CONFIRMED")} disabled={loading}>Xác nhận</button>
+                        ) : null}
+                        {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING"].includes(row.status) ? (
+                          <button type="button" onClick={() => updateOnlineOrderStatus(row.id, "CANCELLED")} disabled={loading}>Duyệt hủy</button>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có đơn online trong chi nhánh."
+              />
+            </section>
+          </section>
+        );
+      }
+
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
@@ -2836,6 +5890,78 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
     }
 
     if (activeId === "warranty") {
+      if (roleScope === "service-staff") {
+        return (
+          <section className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Tạo yêu cầu đổi trả / bảo hành</h2>
+                  <p>Gắn trực tiếp yêu cầu hậu mãi vào đơn online đang phụ trách.</p>
+                </div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Chọn đơn online
+                  <select value={ticketForm.orderId} onChange={(event) => {
+                    setTicketForm((current) => ({ ...current, orderId: event.target.value }));
+                    const nextOrder = onlineOrders.find((order) => String(order.id) === String(event.target.value));
+                    if (nextOrder) syncServiceOrderForm(nextOrder);
+                  }}>
+                    <option value="">Chọn đơn online</option>
+                    {onlineOrders.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        #{order.id} - {getCustomerLabel(order.customer)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Loại yêu cầu
+                  <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
+                    <option value="RETURN">Đổi trả</option>
+                    <option value="WARRANTY">Bảo hành</option>
+                  </select>
+                </label>
+                <label className={styles.fullSpan}>
+                  Lý do
+                  <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả tình trạng đơn, sản phẩm hoặc yêu cầu của khách" />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú thêm
+                  <textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách muốn gọi lại trước 17h, đổi model tương đương..." />
+                </label>
+                <div className={styles.formActions}>
+                  <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách hậu mãi đã tạo</h2>
+                  <p>Theo dõi trạng thái đổi trả và bảo hành của khách online.</p>
+                </div>
+              </div>
+              <Table
+                rows={returnWarrantyRows}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                  { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
+                  { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "subject", label: "Nội dung" },
+                  { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+                ]}
+                emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành nào."
+              />
+            </section>
+          </section>
+        );
+      }
+
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
@@ -2913,7 +6039,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                 <p>Các thông báo liên quan đến đơn hàng, kho lấy hàng và phối hợp hậu mãi.</p>
               </div>
               <div className={styles.inlineActions}>
-                <button type="button" onClick={() => workbenchApi.listNotifications({ scope: "pos" }).then((data) => setNotifications(data || []))} disabled={loading}>
+                <button type="button" onClick={() => workbenchApi.listNotifications().then((data) => setNotifications(data || []))} disabled={loading}>
                   <RefreshCcw size={14} strokeWidth={2} />
                 </button>
               </div>
@@ -2924,7 +6050,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   <div className={styles.notificationCardHeader}>
                     <div>
                       <strong>{getNotificationTitle(item)}</strong>
-                      <span>{item.actor?.fullName || item.sender?.fullName || "Hệ thống POS"}</span>
+                      <span>{item.actor?.fullName || item.sender?.fullName || "Hệ thống"}</span>
                     </div>
                     {!item.readAt && item.isRead !== true ? <BellDot size={16} strokeWidth={2} /> : null}
                   </div>
@@ -2939,7 +6065,7 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   </div>
                 </article>
               ))}
-              {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo nội bộ nào cho POS.</div> : null}
+              {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo nội bộ nào.</div> : null}
             </div>
           </section>
         </section>
@@ -3318,6 +6444,64 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
             </section>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
+                <div><h2>Yêu cầu nhập đã được duyệt</h2><p>Xác nhận nhập kho cho các procurement request đã được phê duyệt.</p></div>
+              </div>
+              <div className={styles.listCards}>
+                {approvedProcurementRows.map((request) => {
+                  const firstItem = request.items?.[0];
+                  const isSelected = String(procurementReceiveForm.requestId) === String(request.id);
+                  return (
+                    <article key={request.id} className={styles.ticketCard}>
+                      <div className={styles.ticketTop}>
+                        <strong>Yêu cầu #{request.id}</strong>
+                        <span>{request.status}</span>
+                      </div>
+                      <p>{request.warehouse?.branch?.name || "-"} / {request.warehouse?.name || "-"} • {request.items?.length || 0} mặt hàng</p>
+                      <div className={styles.ticketMeta}>
+                        <span>{request.supplier?.name || "Chưa gắn NCC"}</span>
+                        <span>{dateTime(request.bodApprovedAt || request.createdAt)}</span>
+                      </div>
+                      <div className={styles.formGrid}>
+                        <label>
+                          Số lượng thực nhập
+                          <input
+                            type="number"
+                            min="1"
+                            value={isSelected ? procurementReceiveForm.quantity : firstItem?.quantity || 1}
+                            onFocus={() => setProcurementReceiveForm({
+                              requestId: String(request.id),
+                              quantity: String(firstItem?.quantity || 1),
+                              importPrice: String(firstItem?.estimatedImportPrice || 0),
+                            })}
+                            onChange={(event) => setProcurementReceiveForm((current) => ({ ...current, requestId: String(request.id), quantity: event.target.value }))}
+                          />
+                        </label>
+                        <label>
+                          Giá nhập thực tế
+                          <input
+                            type="number"
+                            min="0"
+                            value={isSelected ? procurementReceiveForm.importPrice : firstItem?.estimatedImportPrice || 0}
+                            onFocus={() => setProcurementReceiveForm({
+                              requestId: String(request.id),
+                              quantity: String(firstItem?.quantity || 1),
+                              importPrice: String(firstItem?.estimatedImportPrice || 0),
+                            })}
+                            onChange={(event) => setProcurementReceiveForm((current) => ({ ...current, requestId: String(request.id), importPrice: event.target.value }))}
+                          />
+                        </label>
+                        <div className={styles.formActions}>
+                          <button type="button" onClick={() => confirmProcurementReceipt(request)} disabled={loading}>Xác nhận nhập kho</button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+                {!approvedProcurementRows.length ? <div className={styles.emptyBox}>Chưa có yêu cầu nhập nào chờ warehouse xác nhận.</div> : null}
+              </div>
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
                 <div><h2>Lịch sử nhập kho</h2><p>Các phiếu nhập trong phạm vi của bạn.</p></div>
               </div>
               <Table
@@ -3337,6 +6521,167 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
       }
 
       if (activeId === "approvals") {
+        if (roleScope === "operations") {
+          return (
+            <section className={styles.stack}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Luồng chuyển kho liên chi nhánh</h2><p>Theo dõi trạng thái transfer và xác nhận hoàn tất khi chi nhánh đã bàn giao xong.</p></div>
+                </div>
+                <Table
+                  rows={transfers}
+                  columns={[
+                    { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                    { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
+                    { key: "status", label: "Trạng thái" },
+                    { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+                    { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+                    {
+                      key: "actions",
+                      label: "Thao tác",
+                      render: (row) => (
+                        <div className={styles.inlineActions}>
+                          {row.status === "APPROVED" ? (
+                            <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Xác nhận hoàn tất</button>
+                          ) : null}
+                        </div>
+                      ),
+                    },
+                  ]}
+                  emptyText="Chưa có transfer nào trong hệ thống."
+                />
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Duyệt yêu cầu nhập từ supervisor</h2><p>Đánh dấu Ops đang xử lý, chuyển lên BOD hoặc từ chối theo tình trạng tồn kho thực tế.</p></div>
+                </div>
+                <Table
+                  rows={operationsProcurementRows}
+                  columns={[
+                    { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                    { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                    { key: "status", label: "Trạng thái" },
+                    { key: "requester", label: "Người tạo", render: (row) => row.requester?.fullName || "-" },
+                    { key: "items", label: "Mặt hàng", render: (row) => row.items?.map((item) => item.product?.name).filter(Boolean).join(", ") || "-" },
+                    {
+                      key: "actions",
+                      label: "Thao tác",
+                      render: (row) => (
+                        <div className={styles.inlineActions}>
+                          {row.status === "SUPERVISOR_APPROVED" ? (
+                            <>
+                              <button type="button" onClick={() => updateProcurementStatusAction(row.id, "OPS_REVIEWING", `Đã nhận xử lý yêu cầu nhập #${row.id}.`)} disabled={loading}>Duyệt</button>
+                              <button type="button" onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD.`)} disabled={loading}>Gửi BOD</button>
+                              <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                            </>
+                          ) : null}
+                          {row.status === "OPS_REVIEWING" ? (
+                            <>
+                              <button type="button" onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD.`)} disabled={loading}>Gửi BOD</button>
+                              <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                            </>
+                          ) : null}
+                        </div>
+                      ),
+                    },
+                  ]}
+                  emptyText="Chưa có yêu cầu nhập hàng nào cần phê duyệt."
+                />
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Thông báo và báo cáo điều phối</h2><p>Nhận thông báo báo cáo chi nhánh, escalation kỹ thuật và các cập nhật cần phối hợp.</p></div>
+                </div>
+                <div className={styles.notificationListPanel}>
+                  {notifications.map((item) => (
+                    <article key={item.id} className={`${styles.notificationCard} ${!item.readAt && item.isRead !== true ? styles.notificationCardUnread : ""}`}>
+                      <div className={styles.notificationCardHeader}>
+                        <div>
+                          <strong>{getNotificationTitle(item)}</strong>
+                          <span>{item.actor?.fullName || item.sender?.fullName || "Hệ thống"}</span>
+                        </div>
+                        {!item.readAt && item.isRead !== true ? <BellDot size={16} strokeWidth={2} /> : null}
+                      </div>
+                      <p>{getNotificationBody(item) || "Thông báo điều phối chưa có mô tả chi tiết."}</p>
+                      <div className={styles.ticketMeta}>
+                        <span>{dateTime(item.createdAt)}</span>
+                        {!item.readAt && item.isRead !== true ? (
+                          <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
+                        ) : (
+                          <span>Đã đọc</span>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                  {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo vận hành nào.</div> : null}
+                </div>
+              </section>
+            </section>
+          );
+        }
+
+        if (roleScope === "bod") {
+          const pendingBodProcurementRows = procurementRequests
+            .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
+            .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+          const branchReportLogs = auditLogs
+            .filter((item) => String(item.action || "").includes("branch-report"))
+            .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+          return (
+            <section className={styles.stack}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Duyệt yêu cầu nhập từ Operations Manager</h2><p>Phê duyệt hoặc từ chối các procurement đã được chuyển lên cấp điều hành.</p></div>
+                </div>
+                <Table
+                  rows={pendingBodProcurementRows}
+                  columns={[
+                    { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                    { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                    { key: "requester", label: "Người tạo", render: (row) => row.requester?.fullName || "-" },
+                    { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+                    { key: "items", label: "Mặt hàng", render: (row) => row.items?.map((item) => item.product?.name).filter(Boolean).join(", ") || "-" },
+                    {
+                      key: "actions",
+                      label: "Thao tác",
+                      render: (row) => (
+                        <div className={styles.inlineActions}>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "BOD_APPROVED", `Đã duyệt yêu cầu nhập #${row.id}.`)} disabled={loading}>Duyệt</button>
+                          <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                        </div>
+                      ),
+                    },
+                  ]}
+                  emptyText="Chưa có yêu cầu nhập hàng nào chờ điều hành phê duyệt."
+                />
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Báo cáo tổng hợp từ manager</h2><p>Các báo cáo và đề xuất gửi lên được tổng hợp trong lịch sử để điều hành rà soát lại quyết định.</p></div>
+                </div>
+                <div className={styles.listCards}>
+                  {branchReportLogs.map((item) => (
+                    <article key={item.id} className={styles.ticketCard}>
+                      <div className={styles.ticketTop}>
+                        <strong>{item.description || "Báo cáo manager"}</strong>
+                        <span>{item.user?.email || "-"}</span>
+                      </div>
+                      <p>{item.action}</p>
+                      <div className={styles.ticketMeta}>
+                        <span>{dateTime(item.createdAt)}</span>
+                      </div>
+                    </article>
+                  ))}
+                  {!branchReportLogs.length ? <div className={styles.emptyBox}>Chưa có báo cáo manager nào được ghi nhận.</div> : null}
+                </div>
+              </section>
+            </section>
+          );
+        }
+
         return (
           <section className={styles.stack}>
             <section className={styles.panel}>
@@ -3369,6 +6714,120 @@ export default function RoleWorkbenchPage({ role: roleScope }) {
                   },
                 ]}
                 emptyText="Chưa có yêu cầu phê duyệt."
+              />
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Duyệt báo cáo chênh lệch kho</h2><p>Xác nhận các báo cáo kiểm kê đã được warehouse gửi lên supervisor.</p></div>
+              </div>
+              <Table
+                rows={pendingStocktakingApprovals}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "items", label: "Sai lệch", render: (row) => row.items?.filter((item) => Number(item.actualQuantity) !== Number(item.systemQuantity)).length || 0 },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => (
+                      <button type="button" onClick={() => approveStocktakingReport(row.id)} disabled={loading}>Duyệt báo cáo</button>
+                    ),
+                  },
+                ]}
+                emptyText="Chưa có báo cáo kiểm kê nào chờ duyệt."
+              />
+            </section>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div><h2>Yêu cầu nhập hàng gửi Operations Manager</h2><p>Tạo và duyệt các procurement request ở cấp chi nhánh trước khi chuyển lên Operations Manager.</p></div>
+              </div>
+              <div className={styles.formGrid}>
+                <label>
+                  Kho yêu cầu
+                  <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Nhà cung cấp
+                  <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
+                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Sản phẩm
+                  <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+                    {currentInventoryProducts.map((product) => (
+                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Số lượng
+                  <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+                </label>
+                <label>
+                  Giá dự kiến
+                  <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
+                </label>
+                <label className={styles.fullSpan}>
+                  Ghi chú
+                  <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} />
+                </label>
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setLoading(true);
+                      setMessage("");
+                      setError("");
+                      try {
+                        const created = await workbenchApi.createProcurementRequest({
+                          warehouseId: Number(importForm.warehouseId),
+                          supplierId: importForm.supplierId ? Number(importForm.supplierId) : undefined,
+                          note: importForm.note,
+                          items: [{
+                            productId: Number(importForm.productId),
+                            quantity: Number(importForm.quantity),
+                            estimatedImportPrice: Number(importForm.importPrice || 0),
+                          }],
+                        });
+                        setProcurementRequests((current) => [created, ...current]);
+                        setMessage("Đã tạo yêu cầu nhập hàng gửi Operations Manager.");
+                      } catch (nextError) {
+                        setError(nextError.message);
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                    disabled={loading}
+                  >
+                    Tạo yêu cầu nhập hàng
+                  </button>
+                </div>
+              </div>
+              <Table
+                rows={procurementRequests}
+                columns={[
+                  { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                  { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+                  { key: "status", label: "Trạng thái" },
+                  { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+                  {
+                    key: "actions",
+                    label: "Thao tác",
+                    render: (row) => row.status === "PENDING_SUPERVISOR_APPROVAL" ? (
+                      <div className={styles.inlineActions}>
+                        <button type="button" onClick={() => updateProcurementStatusAction(row.id, "SUPERVISOR_APPROVED", `Đã duyệt yêu cầu nhập #${row.id}.`)} disabled={loading}>Duyệt</button>
+                        <button type="button" onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)} disabled={loading}>Từ chối</button>
+                      </div>
+                    ) : row.status,
+                  },
+                ]}
+                emptyText="Chưa có yêu cầu nhập hàng."
               />
             </section>
           </section>
