@@ -5,6 +5,8 @@ export const API_ENDPOINTS = {
     loginStaff: "/auth/login/staff",
     loginCustomer: "/auth/login/customer",
     google: "/auth/google",
+    forgotPassword: "/auth/forgot-password",
+    resetPassword: "/auth/reset-password",
     register: "/auth/register",
     refresh: "/auth/refresh",
     logout: "/auth/logout",

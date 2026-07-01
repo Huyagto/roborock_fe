@@ -135,6 +135,14 @@
   margin: -2px 0 0;
 }
 
+.formSuccess {
+  color: #18794e;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  margin: -2px 0 0;
+}
+
 .divider {
   height: 1px;
   background: var(--login-border);
