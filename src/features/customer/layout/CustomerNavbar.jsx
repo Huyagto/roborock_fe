@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/login/AuthContext";
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
 ];
 
 export default function CustomerNavbar() {
+  const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const { items: cartItems } = useCart();
   const [scrolled, setScrolled] = useState(false);
@@ -173,14 +175,16 @@ export default function CustomerNavbar() {
 
           {isAuthenticated ? (
             <div className="customer-account">
-              <span
-                className="customer-account-chip"
+              <Link
+                href="/profile"
+                className={`customer-account-chip${pathname === "/profile" ? " nav-link--active" : ""}`}
                 title={user?.email ?? "Tài khoản"}
                 aria-label={accountLabel}
+                aria-current={pathname === "/profile" ? "page" : undefined}
                 onMouseEnter={closeMenus}
               >
                 <UserRound size={16} strokeWidth={1.8} />
-              </span>
+              </Link>
               <button
                 className="customer-logout-btn"
                 type="button"
@@ -248,8 +252,13 @@ export default function CustomerNavbar() {
         <Link href="/notifications" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Thông báo
         </Link>
-        <Link href="/login" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
-          {isAuthenticated ? "Tài khoản" : "Đăng nhập"}
+        <Link
+          href={isAuthenticated ? "/profile" : "/login"}
+          className="mobile-nav-link"
+          aria-current={isAuthenticated && pathname === "/profile" ? "page" : undefined}
+          onClick={() => setMobileOpen(false)}
+        >
+          {isAuthenticated ? "Hồ sơ của tôi" : "Đăng nhập"}
         </Link>
         {isAuthenticated && (
           <button
