@@ -1,0 +1,66 @@
+.locationGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.locationCard {
+  border-radius: 12px;
+  border: 1px solid #f3f4f6;
+  background: #fff;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
+  line-height: 16px;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.primaryLine {
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 18.5px;
+}
+
+.secondaryLine {
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #4b5563;
+  line-height: 18.5px;
+}
+
+.statusLine {
+  margin: 8px 0 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0d9488;
+  line-height: 18.5px;
+}
+
+@media (max-width: 640px) {
+  .locationGrid {
+    grid-template-columns: 1fr;
+  }
+}

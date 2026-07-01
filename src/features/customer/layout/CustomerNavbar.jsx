@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, ShoppingCart, UserRound } from "lucide-react";
+import { Bell, LogOut, ReceiptText, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/login/AuthContext";
 import { useSection } from "@/features/customer/api/customerData";
@@ -13,7 +13,7 @@ import SearchOverlay from "./SearchOverlay";
 const NAV_ITEMS = [
   { label: "Robot Hút Bụi", href: "/products/robot-hut-bui", menu: "robot" },
   { label: "Máy Hút Bụi", href: "/products/may-hut-bui-lau-nha", menu: "vacuum" },
-  { label: "Bảo Hành", href: "#bao-hanh" },
+  { label: "Bảo Hành", href: "/support" },
   { label: "Cửa Hàng", href: "/store" },
   { label: "Giới Thiệu", href: "/introduce" },
 ];
@@ -176,6 +176,16 @@ export default function CustomerNavbar() {
           {isAuthenticated ? (
             <div className="customer-account">
               <Link
+                href="/orders"
+                className={`customer-action-btn${pathname.startsWith("/orders") ? " nav-link--active" : ""}`}
+                title="Đơn hàng của tôi"
+                aria-label="Đơn hàng của tôi"
+                aria-current={pathname.startsWith("/orders") ? "page" : undefined}
+                onMouseEnter={closeMenus}
+              >
+                <ReceiptText size={20} strokeWidth={1.7} />
+              </Link>
+              <Link
                 href="/profile"
                 className={`customer-account-chip${pathname === "/profile" ? " nav-link--active" : ""}`}
                 title={user?.email ?? "Tài khoản"}
@@ -252,6 +262,11 @@ export default function CustomerNavbar() {
         <Link href="/notifications" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Thông báo
         </Link>
+        {isAuthenticated ? (
+          <Link href="/orders" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
+            Đơn hàng của tôi
+          </Link>
+        ) : null}
         <Link
           href={isAuthenticated ? "/profile" : "/login"}
           className="mobile-nav-link"

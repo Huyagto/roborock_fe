@@ -839,6 +839,10 @@ a {
   transform: translateX(2px);
 }
 
+.mega-menu__series--loading {
+  pointer-events: none;
+}
+
 .mega-menu__products {
   display: grid;
   grid-template-columns: repeat(4, minmax(210px, 1fr));
@@ -907,6 +911,40 @@ a {
   font-weight: 500;
 }
 
+.mega-product-card--loading {
+  pointer-events: none;
+}
+
+.mega-skeleton {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #f2f2f2 0%, #e7e7e7 50%, #f2f2f2 100%);
+  background-size: 200% 100%;
+  animation: megaSkeletonShimmer 1.2s linear infinite;
+}
+
+.mega-skeleton--text {
+  width: min(23ch, 100%);
+  height: 50px;
+}
+
+.mega-skeleton--price {
+  width: 132px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+@keyframes megaSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 /* ─── Mobile Nav ─────────────────────────────────────────────────────── */
 .mobile-nav {
   display: none;
@@ -951,6 +989,7 @@ a {
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
 }
 
+.hero-bg-poster,
 .hero-bg-video {
   position: absolute;
   inset: 0;
@@ -961,10 +1000,47 @@ a {
   z-index: 0;
 }
 
+.hero-bg-poster {
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+
+.hero-bg-poster--hidden {
+  opacity: 0;
+}
+
+.hero-bg-video {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.hero-bg-video--ready {
+  opacity: 1;
+}
+
+.hero-loading-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(14, 17, 24, 0.22), rgba(14, 17, 24, 0.16)),
+    linear-gradient(135deg, #151823 0%, #1c2230 50%, #232d42 100%);
+}
+
+.hero-loading-shell {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-loading-shell > div {
+  min-height: 100%;
+  padding: 0;
+}
+
 .hero-overlay {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.58) 38%, rgba(0, 0, 0, 0.24) 72%),
     linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.08) 52%, rgba(0, 0, 0, 0.42) 100%);
@@ -973,7 +1049,7 @@ a {
 
 .hero-content {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   max-width: 600px;
   padding: 80px 48px 80px 96px;
 }

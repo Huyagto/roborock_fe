@@ -25,7 +25,14 @@ export function formatPrice(value) {
 }
 
 export function getImageUrl(item) {
+  const galleryImage =
+    item?.images?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.imageUrl ||
+    item?.images?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.url ||
+    item?.productImages?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.imageUrl ||
+    item?.productImages?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.url;
+
   return (
+    galleryImage ||
     item?.primaryImage ||
     item?.imageUrl ||
     item?.heroImageUrl ||
@@ -65,12 +72,16 @@ export function getProductImages(product) {
 }
 
 function imageDisplayRank(image) {
+  const role = String(image.role || "").toUpperCase();
+  const isThumbnail = role === "THUMBNAIL";
   const maxSide = Math.max(Number(image.width) || 0, Number(image.height) || 0);
-  const isTinyThumbnail = image.role === "THUMBNAIL" && maxSide > 0 && maxSide < 240;
+  const isTinyThumbnail = isThumbnail && maxSide > 0 && maxSide < 240;
 
-  if (isTinyThumbnail) return 2;
-  if (image.isPrimary) return 0;
-  return 1;
+  if (!isThumbnail && image.isPrimary) return 0;
+  if (!isThumbnail) return 1;
+  if (image.isPrimary) return 2;
+  if (isTinyThumbnail) return 3;
+  return 3;
 }
 
 export function mapProduct(product) {

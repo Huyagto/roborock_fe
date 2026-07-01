@@ -1,7 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, LoaderCircle, MapPin, Pencil, Plus, RotateCw, Star, Trash2, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Home,
+  LoaderCircle,
+  LogOut,
+  MapPin,
+  MoreVertical,
+  Pencil,
+  Plus,
+  RotateCw,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  Trash2,
+  User,
+} from "lucide-react";
 
 import { useAuth } from "@/components/login/AuthContext";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
@@ -12,6 +31,13 @@ import styles from "./ProfilePage.module.css";
 const EMPTY_FORM = { phone: "", address: "", isDefault: false };
 const PROVINCES_API = "https://provinces.open-api.vn/api/v2";
 let googlePlacesPromise;
+
+const NAV_ITEMS = [
+  { key: "personal", label: "Thông tin cá nhân", icon: User },
+  { key: "address", label: "Địa chỉ đã lưu", icon: MapPin },
+  { key: "security", label: "Bảo mật", icon: ShieldCheck },
+  { key: "notifications", label: "Cài đặt thông báo", icon: Bell },
+];
 
 function loadGooglePlaces(apiKey) {
   if (!apiKey || typeof window === "undefined") return Promise.resolve(null);
@@ -314,86 +340,305 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
   );
 }
 
-export default function ProfilePage() {
-  const { user, loading: authLoading } = useAuth();
+function AddressCardMenu({ profile, pendingAction, onEdit, onSetDefault, onDelete }) {
+  const rootRef = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, []);
+
+  return (
+    <div ref={rootRef} className={styles.addressMenu}>
+      <button type="button" className={styles.addressMenuTrigger} aria-label="Tùy chọn địa chỉ" onClick={() => setOpen((current) => !current)}>
+        <MoreVertical size={16} />
+      </button>
+      {open && (
+        <div className={styles.addressMenuList} role="menu">
+          {!profile.isDefault && (
+            <button type="button" role="menuitem" disabled={Boolean(pendingAction)} onClick={() => { setOpen(false); onSetDefault(profile.id); }}>
+              <Star size={14} /> Đặt mặc định
+            </button>
+          )}
+          <button type="button" role="menuitem" disabled={Boolean(pendingAction)} onClick={() => { setOpen(false); onEdit(profile.id); }}>
+            <Pencil size={14} /> Sửa
+          </button>
+          <button type="button" role="menuitem" className={styles.addressMenuDanger} disabled={Boolean(pendingAction)} onClick={() => { setOpen(false); onDelete(profile); }}>
+            <Trash2 size={14} /> Xóa
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ToggleSwitch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`${styles.toggle} ${checked ? styles.toggleOn : ""}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span className={styles.toggleThumb} />
+    </button>
+  );
+}
+
+export default function ProfilePage({ redirectTo = "" }) {
+  const router = useRouter();
+  const { user, loading: authLoading, logout } = useAuth();
   const { profiles, loading, error, pendingAction, refresh, create, update, remove, setDefault } = useProfiles();
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [activeNav, setActiveNav] = useState("personal");
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
+  const [notifications, setNotifications] = useState({ promotions: true, orderStatus: true, deviceUpdates: false });
+  const redirectTarget = redirectTo;
+
+  const sectionRefs = {
+    personal: useRef(null),
+    address: useRef(null),
+    security: useRef(null),
+    notifications: useRef(null),
+  };
+
+  function goToSection(key) {
+    setActiveNav(key);
+    sectionRefs[key].current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function returnToCheckoutIfNeeded() {
+    if (!redirectTarget.startsWith("/")) return;
+    router.push(redirectTarget);
+  }
 
   async function createNew(data) {
     const success = await create(data);
-    if (success) setShowCreate(false);
+    if (success) {
+      setShowCreate(false);
+      returnToCheckoutIfNeeded();
+    }
   }
 
   async function saveEdit(id, data) {
     const success = await update(id, data);
-    if (success) setEditingId(null);
+    if (success) {
+      setEditingId(null);
+      returnToCheckoutIfNeeded();
+    }
   }
 
   async function confirmDelete(profile) {
     if (window.confirm(`Bạn có chắc muốn xóa địa chỉ “${profile.address || "này"}”?`)) await remove(profile.id);
   }
 
+  const name = displayName(user);
+
   return (
     <>
       <CustomerNavbar />
       <main className={styles.page}>
         <div className={styles.container}>
-          <header className={styles.hero}>
-            <div><span className={styles.eyebrow}>Tài khoản của tôi</span><h1>Hồ sơ khách hàng</h1><p>Quản lý thông tin tài khoản và các địa chỉ nhận hàng của bạn.</p></div>
-            <div className={styles.heroIcon}><UserRound size={30} /></div>
+          <header className={styles.pageHeader}>
+            <div>
+              <h1>Hồ sơ khách hàng</h1>
+              <p>Quản lý thông tin cá nhân và thiết lập tài khoản Precision Robotics của bạn.</p>
+            </div>
+            <div className={styles.headerActions}>
+              <button type="button" className={styles.outlineButton}>
+                <ShoppingBag size={14} /> Đơn hàng của tôi
+              </button>
+              <button type="button" className={styles.outlineButton}>
+                <Bell size={14} /> Yêu cầu hỗ trợ
+              </button>
+            </div>
           </header>
 
-          <section className={styles.accountCard} aria-labelledby="account-title">
-            <div className={styles.avatar}>{displayName(user).charAt(0).toUpperCase()}</div>
-            <div className={styles.accountCopy}>
-              <span className={styles.sectionLabel}>Thông tin tài khoản</span>
-              <h2 id="account-title">{authLoading ? "Đang tải..." : displayName(user)}</h2>
-              <p>{user?.email || "Chưa có thông tin email"}</p>
-            </div>
-            <span className={styles.accountStatus}><Check size={14} /> Tài khoản đang hoạt động</span>
-          </section>
-
-          <section className={styles.addressSection} aria-labelledby="address-title">
-            <div className={styles.sectionHeader}>
-              <div><span className={styles.sectionLabel}>Sổ địa chỉ</span><h2 id="address-title">Profile / địa chỉ đã lưu</h2><p>{profiles.length ? `${profiles.length} địa chỉ trong tài khoản` : "Thêm địa chỉ để thanh toán nhanh hơn"}</p></div>
-              <button className={styles.primaryButton} type="button" onClick={() => { setShowCreate(true); setEditingId(null); }} disabled={showCreate}><Plus size={17} /> Thêm profile</button>
-            </div>
-
-            {error && <div className={styles.errorState} role="alert"><span>{error}</span><button type="button" onClick={() => refresh()}><RotateCw size={15} /> Thử lại</button></div>}
-
-            {showCreate && <div className={styles.formCard}><div className={styles.formHeading}><h3>Thêm profile mới</h3><p>Thông tin này sẽ được dùng làm địa chỉ giao hàng.</p></div><ProfileForm submitting={pendingAction === "create"} submitLabel="Lưu profile" onSubmit={createNew} onCancel={() => setShowCreate(false)} /></div>}
-
-            {loading ? (
-              <div className={styles.loadingState} aria-live="polite"><LoaderCircle className={styles.spinner} /><p>Đang tải danh sách địa chỉ...</p></div>
-            ) : profiles.length === 0 ? (
-              <div className={styles.emptyState}><span><MapPin size={28} /></span><h3>Chưa có profile nào</h3><p>Hãy thêm địa chỉ đầu tiên. Backend sẽ tự đặt địa chỉ này làm mặc định.</p><button className={styles.secondaryButton} type="button" onClick={() => setShowCreate(true)}><Plus size={16} /> Thêm địa chỉ đầu tiên</button></div>
-            ) : (
-              <div className={styles.profileList}>
-                {profiles.map((profile) => (
-                  <article key={profile.id} className={`${styles.profileCard} ${profile.isDefault ? styles.defaultCard : ""}`}>
-                    {editingId === profile.id ? (
-                      <><div className={styles.formHeading}><h3>Chỉnh sửa profile</h3><p>Cập nhật số điện thoại hoặc địa chỉ giao hàng.</p></div><ProfileForm initialValue={profile} submitting={pendingAction === `update-${profile.id}`} submitLabel="Lưu thay đổi" onSubmit={(data) => saveEdit(profile.id, data)} onCancel={() => setEditingId(null)} /></>
-                    ) : (
-                      <>
-                        <div className={styles.pin}><MapPin size={21} /></div>
-                        <div className={styles.profileInfo}>
-                          <div className={styles.profileMeta}><h3>Địa chỉ #{profile.id}</h3>{profile.isDefault && <span className={styles.defaultBadge}><Star size={12} fill="currentColor" /> Mặc định</span>}</div>
-                          <p className={styles.address}>{profile.address || "Chưa cập nhật địa chỉ"}</p>
-                          <p className={styles.phone}>{profile.phone ? `Số điện thoại: ${profile.phone}` : "Chưa thêm số điện thoại"}</p>
-                        </div>
-                        <div className={styles.cardActions}>
-                          {!profile.isDefault && <button type="button" onClick={() => setDefault(profile.id)} disabled={Boolean(pendingAction)}>{pendingAction === `default-${profile.id}` ? <LoaderCircle size={15} className={styles.spinner} /> : <Star size={15} />} Đặt mặc định</button>}
-                          <button type="button" onClick={() => { setEditingId(profile.id); setShowCreate(false); }} disabled={Boolean(pendingAction)}><Pencil size={15} /> Sửa</button>
-                          <button type="button" className={styles.deleteButton} onClick={() => confirmDelete(profile)} disabled={Boolean(pendingAction)}>{pendingAction === `delete-${profile.id}` ? <LoaderCircle size={15} className={styles.spinner} /> : <Trash2 size={15} />} Xóa</button>
-                        </div>
-                      </>
-                    )}
-                  </article>
-                ))}
+          <div className={styles.grid}>
+            <aside className={styles.sidebar}>
+              <div className={styles.profileCardSummary}>
+                <div className={styles.avatarWrap}>
+                  <div className={styles.avatar}>{name.charAt(0).toUpperCase()}</div>
+                  <button type="button" className={styles.avatarEdit} aria-label="Đổi ảnh đại diện">
+                    <Pencil size={12} />
+                  </button>
+                </div>
+                <h2>{authLoading ? "Đang tải..." : name}</h2>
+                <p className={styles.membership}>Thành viên Platinum</p>
+                <div className={styles.statGrid}>
+                  <div className={styles.statBox}>
+                    <span className={styles.statLabel}>Thiết bị</span>
+                    <span className={styles.statValue}>04</span>
+                  </div>
+                  <div className={styles.statBox}>
+                    <span className={styles.statLabel}>Điểm thưởng</span>
+                    <span className={styles.statValue}>1.2k</span>
+                  </div>
+                </div>
               </div>
-            )}
-          </section>
+
+              <nav className={styles.sideNav} aria-label="Điều hướng hồ sơ">
+                {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`${styles.sideNavItem} ${activeNav === key ? styles.sideNavItemActive : ""}`}
+                    onClick={() => goToSection(key)}
+                  >
+                    <span className={styles.sideNavLabel}>
+                      <Icon size={18} />
+                      {label}
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </nav>
+
+              <button type="button" className={styles.logoutButton} onClick={logout}>
+                <LogOut size={18} /> ĐĂNG XUẤT
+              </button>
+            </aside>
+
+            <div className={styles.mainContent}>
+              <section ref={sectionRefs.personal} className={styles.card} aria-labelledby="personal-title">
+                <div className={styles.cardHeader}>
+                  <h2 id="personal-title">Thông tin cá nhân</h2>
+                  <button type="button" className={styles.editLink}>Chỉnh sửa</button>
+                </div>
+                <div className={styles.infoGrid}>
+                  <div className={styles.infoField}>
+                    <span className={styles.infoLabel}>Họ và tên</span>
+                    <span className={styles.infoValue}>{authLoading ? "Đang tải..." : name}</span>
+                  </div>
+                  <div className={styles.infoField}>
+                    <span className={styles.infoLabel}>Email</span>
+                    <span className={styles.infoValue}>{user?.email || "Chưa cập nhật"}</span>
+                  </div>
+                  <div className={styles.infoField}>
+                    <span className={styles.infoLabel}>Số điện thoại</span>
+                    <span className={styles.infoValue}>{user?.phone || "Chưa cập nhật"}</span>
+                  </div>
+                  <div className={styles.infoField}>
+                    <span className={styles.infoLabel}>Ngày sinh</span>
+                    <span className={styles.infoValue}>{user?.dateOfBirth || "Chưa cập nhật"}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section ref={sectionRefs.address} className={styles.card} aria-labelledby="address-title">
+                <div className={styles.cardHeader}>
+                  <button className={styles.primaryButton} type="button" onClick={() => { setShowCreate(true); setEditingId(null); }} disabled={showCreate}>
+                    <Plus size={16} /> Thêm địa chỉ
+                  </button>
+                  <h2 id="address-title">Địa chỉ đã lưu</h2>
+                </div>
+
+                {error && <div className={styles.errorState} role="alert"><span>{error}</span><button type="button" onClick={() => refresh()}><RotateCw size={15} /> Thử lại</button></div>}
+
+                {showCreate && (
+                  <div className={styles.formCard}>
+                    <div className={styles.formHeading}><h3>Thêm địa chỉ mới</h3><p>Thông tin này sẽ được dùng làm địa chỉ giao hàng.</p></div>
+                    <ProfileForm submitting={pendingAction === "create"} submitLabel="Lưu địa chỉ" onSubmit={createNew} onCancel={() => setShowCreate(false)} />
+                  </div>
+                )}
+
+                {loading ? (
+                  <div className={styles.loadingState} aria-live="polite"><LoaderCircle className={styles.spinner} /><p>Đang tải danh sách địa chỉ...</p></div>
+                ) : profiles.length === 0 ? (
+                  <div className={styles.emptyState}><span><MapPin size={28} /></span><h3>Chưa có địa chỉ nào</h3><p>Hãy thêm địa chỉ đầu tiên. Hệ thống sẽ tự đặt địa chỉ này làm mặc định.</p><button className={styles.secondaryButton} type="button" onClick={() => setShowCreate(true)}><Plus size={16} /> Thêm địa chỉ đầu tiên</button></div>
+                ) : (
+                  <div className={styles.addressList}>
+                    {profiles.map((profile) => (
+                      <article key={profile.id} className={styles.addressCard}>
+                        {editingId === profile.id ? (
+                          <div className={styles.editingAddress}>
+                            <div className={styles.formHeading}><h3>Chỉnh sửa địa chỉ</h3><p>Cập nhật số điện thoại hoặc địa chỉ giao hàng.</p></div>
+                            <ProfileForm initialValue={profile} submitting={pendingAction === `update-${profile.id}`} submitLabel="Lưu thay đổi" onSubmit={(data) => saveEdit(profile.id, data)} onCancel={() => setEditingId(null)} />
+                          </div>
+                        ) : (
+                          <>
+                            <div className={styles.addressIcon}><Home size={20} /></div>
+                            <div className={styles.addressInfo}>
+                              <div className={styles.addressMeta}>
+                                <span className={styles.addressName}>Địa chỉ #{profile.id}</span>
+                                {profile.isDefault && <span className={styles.defaultBadge}>Mặc định</span>}
+                              </div>
+                              <p className={styles.addressText}>{profile.address || "Chưa cập nhật địa chỉ"}</p>
+                            </div>
+                            <AddressCardMenu
+                              profile={profile}
+                              pendingAction={pendingAction}
+                              onEdit={(id) => { setEditingId(id); setShowCreate(false); }}
+                              onSetDefault={setDefault}
+                              onDelete={confirmDelete}
+                            />
+                          </>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <div className={styles.splitGrid}>
+                <section ref={sectionRefs.security} className={styles.card} aria-labelledby="security-title">
+                  <h2 id="security-title">Bảo mật</h2>
+                  <div className={styles.settingsList}>
+                    <div className={styles.settingsRow}>
+                      <div>
+                        <p className={styles.settingsTitle}>Xác thực 2 yếu tố</p>
+                        <p className={styles.settingsSubtitle}>Tăng cường bảo mật tài khoản</p>
+                      </div>
+                      <ToggleSwitch checked={twoFactorEnabled} onChange={setTwoFactorEnabled} label="Xác thực 2 yếu tố" />
+                    </div>
+                    <button type="button" className={styles.settingsLink}>
+                      Đổi mật khẩu <ChevronRight size={16} />
+                    </button>
+                    <button type="button" className={styles.settingsLink}>
+                      Quản lý thiết bị đã đăng nhập <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </section>
+
+                <section ref={sectionRefs.notifications} className={styles.card} aria-labelledby="notifications-title">
+                  <h2 id="notifications-title">Thông báo</h2>
+                  <div className={styles.settingsList}>
+                    <div className={styles.settingsRow}>
+                      <p className={styles.settingsTitle}>Khuyến mãi & Ưu đãi</p>
+                      <ToggleSwitch
+                        checked={notifications.promotions}
+                        onChange={(value) => setNotifications((current) => ({ ...current, promotions: value }))}
+                        label="Khuyến mãi & Ưu đãi"
+                      />
+                    </div>
+                    <div className={styles.settingsRow}>
+                      <p className={styles.settingsTitle}>Trạng thái đơn hàng</p>
+                      <ToggleSwitch
+                        checked={notifications.orderStatus}
+                        onChange={(value) => setNotifications((current) => ({ ...current, orderStatus: value }))}
+                        label="Trạng thái đơn hàng"
+                      />
+                    </div>
+                    <div className={styles.settingsRow}>
+                      <p className={styles.settingsTitle}>Cập nhật thiết bị</p>
+                      <ToggleSwitch
+                        checked={notifications.deviceUpdates}
+                        onChange={(value) => setNotifications((current) => ({ ...current, deviceUpdates: value }))}
+                        label="Cập nhật thiết bị"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
       <CustomerFooter />

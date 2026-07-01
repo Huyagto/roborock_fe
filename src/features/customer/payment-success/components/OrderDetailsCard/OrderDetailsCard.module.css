@@ -1,0 +1,171 @@
+.orderDetails {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  border: 1px solid #f3f4f6;
+  background: #fff;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  padding: 32px;
+}
+
+.title {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0a0a0a;
+  line-height: 26.5px;
+  margin: 0 0 8px;
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid #f9fafb;
+}
+
+.itemImageWrapper {
+  display: flex;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  border-radius: 4px;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+
+.itemImage {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.itemName {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0a0a0a;
+  line-height: 24px;
+  margin: 0;
+}
+
+.itemMeta {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #9ca3af;
+  line-height: 18.5px;
+  margin: 0;
+}
+
+.itemPrice {
+  flex-shrink: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: #0a0a0a;
+  line-height: 21.5px;
+  text-align: right;
+}
+
+.emptyState {
+  padding: 24px 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.paymentInfo,
+.totalInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.totalInfo {
+  align-items: flex-end;
+}
+
+.paymentLabel,
+.totalLabel {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 13.5px;
+}
+
+.paymentValue {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0a0a0a;
+  line-height: 21.5px;
+}
+
+.totalValue {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #0a0a0a;
+  line-height: 34px;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .orderDetails {
+    padding: 24px;
+  }
+
+  .item {
+    gap: 16px;
+    padding: 16px 0;
+  }
+
+  .itemImageWrapper {
+    width: 64px;
+    height: 64px;
+  }
+
+  .itemImage {
+    width: 64px;
+    height: 64px;
+  }
+
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .totalInfo {
+    align-items: flex-start;
+  }
+}

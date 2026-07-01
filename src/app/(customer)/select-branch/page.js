@@ -1,11 +1,11 @@
-import SelectBranchPage from "@/features/customer/select-branch";
+import { redirect } from "next/navigation";
 
 export const metadata = {
-  title: "Select Branch | RoboPremium",
+  title: "Checkout | RoboPremium",
   description:
-    "Choose your preferred branch location for pickup or local delivery.",
+    "Proceed to checkout with the nearest branch selected automatically.",
 };
 
 export default function Page() {
-  return <SelectBranchPage />;
+  redirect("/checkout");
 }

@@ -2,8 +2,7 @@ import styles from "./CheckoutComponents.module.css";
 
 const STEPS = [
   { number: 1, label: "Giao hàng" },
-  { number: 2, label: "Chi nhánh" },
-  { number: 3, label: "Thanh toán" },
+  { number: 2, label: "Thanh toán" },
 ];
 
 export default function CheckoutStepper({ currentStep = 2 }) {

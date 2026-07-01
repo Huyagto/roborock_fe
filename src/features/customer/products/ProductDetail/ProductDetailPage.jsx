@@ -288,10 +288,7 @@ export default function ProductDetailPage({ categorySlug, productSlug } = {}) {
   const [relatedOffset, setRelatedOffset] = useState(0);
   const { addItem } = useCart();
   const { data: products = [], status } = useProducts();
-  const dbProduct =
-    products.find((item) => item.slug === productSlug || String(item.id) === String(productSlug)) ||
-    products.find((item) => item.categorySlug === categorySlug) ||
-    null;
+  const dbProduct = products.find((item) => item.slug === productSlug || String(item.id) === String(productSlug)) || null;
   const relatedProducts = products.filter((item) => item.id !== dbProduct?.id).slice(0, 6);
   const productData = dbProduct
     ? {

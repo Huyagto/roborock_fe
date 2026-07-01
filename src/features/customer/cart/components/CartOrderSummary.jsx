@@ -14,10 +14,10 @@ export default function CartOrderSummary({ totals }) {
   function handleCheckout() {
     if (!hasItems) return;
     if (!isAuthenticated) {
-      router.push(`/login?redirect=${encodeURIComponent("/select-branch")}`);
+      router.push(`/login?redirect=${encodeURIComponent("/checkout")}`);
       return;
     }
-    router.push("/select-branch");
+    router.push("/checkout");
   }
 
   return (

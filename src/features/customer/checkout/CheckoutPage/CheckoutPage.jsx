@@ -1,15 +1,11 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
-import {
-  CHECKOUT_BRANCH_STORAGE_KEY,
-  readJsonStorage,
-} from "@/features/customer/checkout/checkoutStorage";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import { getProfiles } from "@/features/customer/profile/api/profileApi";
@@ -29,7 +25,15 @@ function getCheckoutTotals(items) {
 }
 
 function getInitialShipping() {
-  const user = readJsonStorage("auth_user", {});
+  let user = {};
+
+  if (typeof window !== "undefined") {
+    try {
+      user = JSON.parse(window.localStorage.getItem("auth_user") || "{}");
+    } catch {
+      user = {};
+    }
+  }
 
   return {
     name: String(user?.fullName || user?.name || ""),
@@ -39,16 +43,17 @@ function getInitialShipping() {
   };
 }
 
-function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus }) {
+function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus, branchLoading }) {
   const name = String(shipping.name || "").trim();
   const phone = String(shipping.phone || "").trim();
   const address = String(shipping.address || "").trim();
 
   if (!items.length) return "Giỏ hàng đang trống.";
-  if (!branch?.id) return "Vui lòng chọn chi nhánh xử lý đơn hàng.";
   if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
   if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
   if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
+  if (branchLoading) return "Hệ thống đang xác định chi nhánh gần nhất.";
+  if (!branch?.id) return "Chưa thể xác định chi nhánh phù hợp cho đơn hàng này.";
   if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
   if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
   return "";
@@ -67,13 +72,31 @@ function getApiErrorMessage(error) {
   return error?.message || "Không thể tạo đơn hàng. Vui lòng thử lại.";
 }
 
+function getBranchAvailability(branch) {
+  if (!branch?.stockStatus) return branch?.availability || branch?.status || "Đang hoạt động";
+  if (branch.stockStatus === "IN_STOCK") return `Còn hàng (${branch.availableQuantity || 0})`;
+  if (branch.stockStatus === "LOW_STOCK") return `Thiếu hàng (${branch.availableQuantity || 0})`;
+  return "Hết hàng";
+}
+
+function mapPreviewBranch(branch) {
+  if (!branch) return null;
+
+  return {
+    id: branch.id,
+    name: branch.name || branch.code || "Chi nhánh",
+    address: branch.address || branch.fullAddress || "-",
+    availability: getBranchAvailability(branch),
+    distance: branch.distance || null,
+  };
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { items, clearCart } = useCart();
   const [selectedPayment, setSelectedPayment] = useState("COD");
   const [shipping, setShipping] = useState(getInitialShipping);
-  const [branch] = useState(() => readJsonStorage(CHECKOUT_BRANCH_STORAGE_KEY));
   const [submitStatus, setSubmitStatus] = useState("idle");
   const [submitError, setSubmitError] = useState("");
   const [profiles, setProfiles] = useState([]);
@@ -81,14 +104,28 @@ export default function CheckoutPage() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [useCustomShipping, setUseCustomShipping] = useState(true);
+  const [customerLocation, setCustomerLocation] = useState(null);
+  const [branch, setBranch] = useState(null);
+  const [branchLoading, setBranchLoading] = useState(false);
+  const [branchError, setBranchError] = useState("");
 
   const totals = getCheckoutTotals(items);
+  const locationQuery = useMemo(() => {
+    if (!customerLocation) return null;
+    if (!Number.isFinite(customerLocation.latitude) || !Number.isFinite(customerLocation.longitude)) return null;
+
+    return {
+      latitude: String(customerLocation.latitude),
+      longitude: String(customerLocation.longitude),
+    };
+  }, [customerLocation]);
   const blockReason = getCheckoutBlockReason({
     items,
     branch,
     shipping,
     selectedPayment,
     submitStatus,
+    branchLoading,
   });
   const canConfirm = !blockReason;
 
@@ -96,6 +133,27 @@ export default function CheckoutPage() {
     if (authLoading || isAuthenticated) return;
     router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
   }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.navigator?.geolocation) return;
+
+    const onSuccess = ({ coords }) => {
+      setCustomerLocation({
+        latitude: Number(coords.latitude),
+        longitude: Number(coords.longitude),
+      });
+    };
+
+    const onError = () => {
+      setCustomerLocation(null);
+    };
+
+    window.navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+      enableHighAccuracy: false,
+      timeout: 8000,
+      maximumAge: 300000,
+    });
+  }, []);
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -108,6 +166,11 @@ export default function CheckoutPage() {
         const initialProfile = loadedProfiles.find((profile) => profile.isDefault) || loadedProfiles[0];
         setProfiles(loadedProfiles);
         setProfileError("");
+
+        if (!loadedProfiles.length) {
+          router.replace(`/profile?redirect=${encodeURIComponent("/checkout")}`);
+          return;
+        }
 
         if (initialProfile) {
           setSelectedProfileId(initialProfile.id);
@@ -128,8 +191,60 @@ export default function CheckoutPage() {
         if (!cancelled) setProfileLoading(false);
       });
 
-    return () => { cancelled = true; };
-  }, [authLoading, isAuthenticated]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !items.length) {
+      setBranch(null);
+      setBranchLoading(false);
+      setBranchError("");
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setBranchLoading(true);
+      setBranchError("");
+
+      try {
+        const branches = await customerApi.listBranches({
+          items: JSON.stringify(
+            items.map((item) => ({
+              productId: item.id,
+              quantity: item.qty || 1,
+            }))
+          ),
+          address: shipping.address || "",
+          ...locationQuery,
+        });
+        const nextBranch = Array.isArray(branches)
+          ? branches.find((item) => item.stockStatus === "IN_STOCK") || null
+          : null;
+
+        if (!cancelled) {
+          setBranch(mapPreviewBranch(nextBranch));
+          if (!nextBranch) {
+            setBranchError("Hiện chưa có chi nhánh phù hợp để xử lý đơn hàng này.");
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setBranch(null);
+          setBranchError(error?.message || "Không thể xác định chi nhánh gần nhất.");
+        }
+      } finally {
+        if (!cancelled) setBranchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [authLoading, isAuthenticated, items, shipping.address, locationQuery]);
 
   function handleSelectProfile(profile) {
     setSelectedProfileId(profile.id);
@@ -162,9 +277,11 @@ export default function CheckoutPage() {
 
     try {
       const order = await customerApi.createOnlineOrder({
-        branchId: branch.id,
         paymentMethod: selectedPayment,
-        shipping,
+        shipping: {
+          ...shipping,
+          ...(locationQuery || {}),
+        },
         items: items.map((item) => ({
           productId: item.id,
           quantity: item.qty,
@@ -172,10 +289,7 @@ export default function CheckoutPage() {
       });
 
       clearCart();
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem(CHECKOUT_BRANCH_STORAGE_KEY);
-      }
-      router.push(`/payment-pending?orderId=${order.id}`);
+      router.push(`/payment-success?orderId=${order.id}`);
     } catch (error) {
       setSubmitError(getApiErrorMessage(error));
       setSubmitStatus("error");
@@ -224,7 +338,8 @@ export default function CheckoutPage() {
               />
               <CheckoutBranchInfo
                 branch={branch}
-                onEdit={() => router.push("/select-branch")}
+                loading={branchLoading}
+                error={branchError}
               />
             </div>
 

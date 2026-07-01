@@ -1,0 +1,148 @@
+.itemsCard {
+  border-radius: 12px;
+  border: 1px solid #f3f4f6;
+  background: #fff;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.header {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f3f4f6;
+  background: #f9fafb;
+}
+
+.title {
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0a0a0a;
+  line-height: 18.5px;
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.item:first-child {
+  border-top: none;
+}
+
+.itemImageWrapper {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+
+.itemImage {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.itemTopRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.itemName {
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 21.5px;
+}
+
+.itemPrice {
+  flex-shrink: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0a0a0a;
+  line-height: 21.5px;
+}
+
+.itemMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #6b7280;
+  line-height: 16px;
+}
+
+.itemVariant {
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 16px;
+}
+
+.itemQty {
+  margin: 4px 0 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #111827;
+  line-height: 16px;
+}
+
+.emptyState {
+  padding: 24px;
+  margin: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  color: #9ca3af;
+}
+
+@media (max-width: 640px) {
+  .item {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .itemImageWrapper {
+    width: 72px;
+    height: 72px;
+  }
+
+  .itemImage {
+    width: 72px;
+    height: 72px;
+  }
+
+  .itemTopRow {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

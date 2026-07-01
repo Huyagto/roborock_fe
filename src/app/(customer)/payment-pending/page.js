@@ -1,10 +1,11 @@
-import PaymentPendingPage from "@/features/customer/payment-pending/PaymentPendingPage/PaymentPendingPage";
+﻿import PaymentPendingPage from "@/features/customer/payment-pending/PaymentPendingPage/PaymentPendingPage";
 
 export const metadata = {
-  title: "Verifying Payment | RoboPremium",
-  description: "We are verifying your payment. This usually takes less than 2 minutes.",
+  title: "Đang xác nhận đơn hàng | RoboPremium",
+  description: "Chúng tôi đang xác nhận đơn hàng của bạn.",
 };
 
-export default function Page() {
-  return <PaymentPendingPage />;
+export default async function Page({ searchParams }) {
+  const params = await searchParams;
+  return <PaymentPendingPage initialOrderId={params?.orderId || params?.id || ""} />;
 }

@@ -3,17 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 
 import { customerApi } from "@/features/customer/api/customerApi";
+import AppRouteLoading from "@/components/loading/AppRouteLoading";
 
 export default function HomeSection() {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const [heroMedia, setHeroMedia] = useState(null);
   const [heroContent, setHeroContent] = useState({});
+  const [heroLoading, setHeroLoading] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadHeroMedia() {
+      setHeroLoading(true);
+      setVideoReady(false);
+
       try {
         const [videos, section] = await Promise.all([
           customerApi.listVideos({ sectionKey: "home.hero", limit: 1 }),
@@ -34,9 +40,16 @@ export default function HomeSection() {
         if (!cancelled) {
           setHeroContent(nextContent);
           setHeroMedia(videoUrl || posterUrl ? { videoUrl: videoUrl || "", posterUrl: posterUrl || "" } : null);
+          if (!videoUrl) {
+            setHeroLoading(false);
+            setVideoReady(Boolean(posterUrl));
+          }
         }
       } catch (error) {
         console.error("Failed to load home hero media", error);
+        if (!cancelled) {
+          setHeroLoading(false);
+        }
       }
     }
 
@@ -95,24 +108,46 @@ export default function HomeSection() {
     };
   }, [heroMedia?.videoUrl]);
 
+  const handleVideoReady = () => {
+    setVideoReady(true);
+    setHeroLoading(false);
+  };
+
+  const handleVideoError = () => {
+    setVideoReady(false);
+    setHeroLoading(false);
+  };
+
   return (
     <section ref={sectionRef} className="hero-section" id="hero">
+      {heroMedia?.posterUrl ? (
+        <img
+          className={`hero-bg-poster${videoReady ? " hero-bg-poster--hidden" : ""}`}
+          src={heroMedia.posterUrl}
+          alt=""
+          aria-hidden="true"
+        />
+      ) : null}
       {heroMedia?.videoUrl ? (
         <video
           ref={videoRef}
-          className="hero-bg-video"
+          className={`hero-bg-video${videoReady ? " hero-bg-video--ready" : ""}`}
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
           poster={heroMedia.posterUrl || undefined}
+          onLoadedData={handleVideoReady}
+          onCanPlay={handleVideoReady}
+          onError={handleVideoError}
           aria-hidden="true"
         >
           <source src={heroMedia.videoUrl} type="video/mp4" />
         </video>
-      ) : heroMedia?.posterUrl ? (
-        <img className="hero-bg-video" src={heroMedia.posterUrl} alt="" aria-hidden="true" />
+      ) : null}
+      {heroLoading ? (
+        <AppRouteLoading variant="customer" fullscreen />
       ) : null}
       <div className="hero-overlay" />
       <div className="hero-content">

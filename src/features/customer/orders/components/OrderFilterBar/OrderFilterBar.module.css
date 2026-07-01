@@ -1,0 +1,133 @@
+.controlsRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.searchWrapper {
+  position: relative;
+  width: 320px;
+  flex-shrink: 0;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  width: 18px;
+  height: 18px;
+}
+
+.searchInput {
+  width: 100%;
+  height: 42px;
+  padding: 11px 16px 11px 44px;
+  border-radius: 8px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #0a0a0a;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: #0a0a0a;
+}
+
+.searchInput:focus {
+  border-color: #a1a1aa;
+}
+
+.dateWrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.filterDateBtn {
+  display: flex;
+  height: 42px;
+  padding: 10px 16px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid #e4e4e7;
+  background: #fff;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #3f3f46;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filterDateBtn:hover {
+  border-color: #d4d4d8;
+}
+
+.filterDateBtnActive {
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.datePopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 240px;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e4e4e7;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #52525b;
+}
+
+.dateField input {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #e4e4e7;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 13px;
+  color: #0a0a0a;
+}
+
+.clearDateBtn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0891b2;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .controlsRight {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .searchWrapper {
+    width: 100%;
+  }
+}

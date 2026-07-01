@@ -1,0 +1,142 @@
+.sidePanel {
+  width: 347px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.deliveryCard {
+  padding: 32px;
+  border-radius: 2px;
+  background: #0a0a0a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deliveryBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.deliveryBadgeText {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 13.5px;
+  opacity: 0.7;
+}
+
+.deliveryDate {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 36px;
+  margin: 0;
+}
+
+.deliveryWindow {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: #9ca3af;
+  line-height: 21.5px;
+  margin: 0 0 8px;
+}
+
+.deliveryStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #00bfa5;
+}
+
+.statusText {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #fff;
+  line-height: 18.5px;
+  opacity: 0.9;
+}
+
+.branchCard {
+  padding: 32px;
+  border-radius: 2px;
+  background: #e9ecef;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.branchLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.branchLabelText {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 13.5px;
+}
+
+.branchName {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0a0a0a;
+  line-height: 21.5px;
+  margin: 0;
+}
+
+.branchAddress {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #4b5563;
+  line-height: 18.5px;
+  margin: 0 0 8px;
+}
+
+.mapPreview {
+  width: 100%;
+  height: 128px;
+  border-radius: 4px;
+  opacity: 0.8;
+  background:
+    radial-gradient(circle, rgba(0, 138, 138, 0.35) 1.3px, transparent 1.3px) 0 0 / 24px 24px,
+    #d1d5db;
+}
+
+@media (max-width: 1024px) {
+  .sidePanel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .deliveryCard,
+  .branchCard {
+    padding: 24px;
+  }
+}

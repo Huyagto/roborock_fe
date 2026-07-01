@@ -1,0 +1,38 @@
+.successPage {
+  min-height: calc(100vh - var(--nav-height));
+  background: #f9f9f9;
+  padding-top: var(--nav-height);
+}
+
+.contentGrid {
+  max-width: 1104px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 32px;
+  padding: 0 24px 80px;
+}
+
+.errorText {
+  max-width: 1104px;
+  margin: 0 auto 48px;
+  padding: 0 24px;
+  text-align: center;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  color: #b91c1c;
+}
+
+@media (max-width: 1024px) {
+  .contentGrid {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 640px) {
+  .contentGrid {
+    padding: 0 16px 48px;
+  }
+}

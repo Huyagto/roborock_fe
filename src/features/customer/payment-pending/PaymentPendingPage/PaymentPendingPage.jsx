@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,18 +12,21 @@ import PaymentStatusCard from "../components/PaymentStatusCard";
 import styles from "./PaymentPendingPage.module.css";
 
 function formatVnd(value) {
-  return `${Number(value || 0).toLocaleString("vi-VN")} VNĐ`;
+  return `${Number(value || 0).toLocaleString("vi-VN")} VND`;
 }
 
-function getOrderIdFromUrl() {
-  if (typeof window === "undefined") return "";
-  const searchParams = new URLSearchParams(window.location.search);
-  return searchParams.get("orderId") || searchParams.get("id") || "";
-}
+const REDIRECTABLE_STATUSES = new Set([
+  "PENDING_CONFIRMATION",
+  "CONFIRMED",
+  "PREPARING",
+  "READY_TO_SHIP",
+  "SHIPPING",
+  "DELIVERED",
+]);
 
-export default function PaymentPendingPage() {
+export default function PaymentPendingPage({ initialOrderId = "" }) {
   const router = useRouter();
-  const [orderId] = useState(getOrderIdFromUrl);
+  const [orderId] = useState(() => String(initialOrderId || ""));
   const [order, setOrder] = useState(null);
   const [status, setStatus] = useState(orderId ? "loading" : "missing");
   const [error, setError] = useState("");
@@ -40,6 +43,11 @@ export default function PaymentPendingPage() {
       try {
         const data = await customerApi.getOnlineOrder(orderId);
         if (!cancelled) {
+          if (REDIRECTABLE_STATUSES.has(data?.status)) {
+            router.replace(`/payment-success?orderId=${data?.id || orderId}`);
+            return;
+          }
+
           setOrder(data);
           setStatus("ready");
         }
@@ -55,7 +63,7 @@ export default function PaymentPendingPage() {
     return () => {
       cancelled = true;
     };
-  }, [orderId]);
+  }, [orderId, router]);
 
   function handleViewOrder() {
     router.push("/notifications");

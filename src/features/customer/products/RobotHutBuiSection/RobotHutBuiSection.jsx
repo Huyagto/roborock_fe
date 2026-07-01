@@ -40,6 +40,7 @@ export default function RobotHutBuiSection({ collection = DEFAULT_COLLECTION } =
   const { data: section, status } = useSection("products.page");
   const category = categories.find((item) => item.slug === slug);
   const image =
+    collection?.heroImage ||
     category?.source?.heroImageUrl ||
     category?.source?.imageUrl ||
     section?.imageUrl ||
@@ -49,10 +50,10 @@ export default function RobotHutBuiSection({ collection = DEFAULT_COLLECTION } =
   const hero = {
     ...DEFAULT_COLLECTION,
     ...collection,
-    title: section?.title || category?.title || collection?.title,
-    breadcrumbLabel: section?.subtitle || category?.title || collection?.breadcrumbLabel,
+    title: collection?.title || category?.title || section?.title || DEFAULT_COLLECTION.title,
+    breadcrumbLabel: collection?.breadcrumbLabel || category?.title || section?.subtitle || DEFAULT_COLLECTION.breadcrumbLabel,
     heroImage: image,
-    heroAlt: category?.source?.heroAlt || section?.alt || section?.title || collection?.heroAlt,
+    heroAlt: collection?.heroAlt || category?.source?.heroAlt || section?.alt || section?.title || DEFAULT_COLLECTION.heroAlt,
   };
 
   if (status === "ready" && !image) return null;

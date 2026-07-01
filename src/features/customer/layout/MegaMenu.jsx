@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { customerApi } from "@/features/customer/api/customerApi";
@@ -8,13 +8,15 @@ import { customerApi } from "@/features/customer/api/customerApi";
 const MENU_DATA = {
   robot: {
     id: "robot-mega-menu",
-    label: "Danh mục Robot Hút Bụi",
+    label: "Danh muc Robot Hut Bui",
     href: "/products/robot-hut-bui",
+    categorySlug: "robot-hut-bui",
   },
   vacuum: {
     id: "vacuum-mega-menu",
-    label: "Danh mục Máy Hút Bụi",
+    label: "Danh muc May Hut Bui",
     href: "/products/may-hut-bui-lau-nha",
+    categorySlug: "may-hut-bui",
   },
 };
 
@@ -50,12 +52,19 @@ const itemVariants = {
 
 function formatPrice(value) {
   const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return "Liên hệ";
-  return `${new Intl.NumberFormat("vi-VN").format(number)}đ`;
+  if (!Number.isFinite(number) || number <= 0) return "Lien he";
+  return `${new Intl.NumberFormat("vi-VN").format(number)}d`;
 }
 
 function getImage(product) {
+  const galleryImage =
+    product.images?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.imageUrl ||
+    product.images?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.url ||
+    product.productImages?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.imageUrl ||
+    product.productImages?.find((image) => (image.role || "").toUpperCase() !== "THUMBNAIL")?.url;
+
   return (
+    galleryImage ||
     product.primaryImage ||
     product.imageUrl ||
     product.thumbnailUrl ||
@@ -68,11 +77,39 @@ function getImage(product) {
   );
 }
 
+function getCategoryName(category) {
+  return category.name || category.title || "";
+}
+
+function buildMenuData(type, productData, categoryData) {
+  const menu = MENU_DATA[type] ?? MENU_DATA.robot;
+  const products = productData.slice(0, 5).map((product) => ({
+    name: product.name || product.title || "San pham",
+    price: formatPrice(product.priceOnline ?? product.price ?? product.salePrice),
+    image: getImage(product),
+  }));
+
+  const matchedCategories = categoryData
+    .filter((category) => {
+      const slug = category.slug || category.source?.slug || "";
+      return slug === menu.categorySlug;
+    })
+    .map(getCategoryName)
+    .filter(Boolean);
+
+  return {
+    products,
+    series: matchedCategories.length ? matchedCategories : [type === "robot" ? "Robot Hut Bui" : "May Hut Bui"],
+  };
+}
+
 export default function MegaMenu({ open, type = "robot", onClose }) {
   const shouldReduceMotion = useReducedMotion();
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
   const [series, setSeries] = useState([]);
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const cacheRef = useRef({});
   const variants = shouldReduceMotion
     ? {
         hidden: { opacity: 0 },
@@ -87,27 +124,39 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
     let cancelled = false;
 
     async function loadMenu() {
+      const cached = cacheRef.current[type];
+      if (cached) {
+        setSeries(cached.series);
+        setProducts(cached.products);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
       try {
         const [productData, categoryData] = await Promise.all([
-          customerApi.listProducts({ limit: 5 }),
-          customerApi.listCategories({ limit: 8 }),
+          customerApi.listProducts({
+            limit: 5,
+            status: "ACTIVE",
+            categorySlug: menu.categorySlug,
+          }),
+          customerApi.listCategories({ limit: 20 }),
         ]);
 
-        if (!cancelled) {
-          setProducts(
-            productData.slice(0, 5).map((product) => ({
-              name: product.name || product.title || "Sản phẩm",
-              price: formatPrice(product.priceOnline ?? product.price ?? product.salePrice),
-              image: getImage(product),
-            }))
-          );
-          setSeries(categoryData.map((category) => category.name || category.title).filter(Boolean).slice(0, 8));
-        }
+        if (cancelled) return;
+
+        const nextData = buildMenuData(type, productData, categoryData);
+        cacheRef.current[type] = nextData;
+        setProducts(nextData.products);
+        setSeries(nextData.series);
+        setLoading(false);
       } catch (error) {
         console.error("Failed to load mega menu", error);
         if (!cancelled) {
           setProducts([]);
           setSeries([]);
+          setLoading(false);
         }
       }
     }
@@ -116,15 +165,17 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [menu.categorySlug, open, type]);
+
+  const loadingSeries = series.length ? series : [type === "robot" ? "Robot Hut Bui" : "May Hut Bui"];
+  const loadingCards = Array.from({ length: 4 }, (_, index) => index);
 
   return (
     <AnimatePresence mode="wait">
       {open && (
         <motion.div
-          key={menu.id}
           id={menu.id}
-          className="mega-menu"
+          className={`mega-menu${loading ? " mega-menu--loading" : ""}`}
           initial="hidden"
           animate="visible"
           exit="exit"
@@ -135,13 +186,13 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
         >
           <div className="mega-menu__inner">
             <motion.aside className="mega-menu__sidebar" variants={shouldReduceMotion ? undefined : itemVariants}>
-              <p className="mega-menu__label">Khám phá</p>
+              <p className="mega-menu__label">Kham pha</p>
               <ul className="mega-menu__series-list">
-                {series.map((seriesName, index) => (
+                {(loading ? loadingSeries : series).map((seriesName, index) => (
                   <li key={seriesName}>
                     <a
                       href={menu.href}
-                      className={`mega-menu__series${index === 0 ? " mega-menu__series--active" : ""}`}
+                      className={`mega-menu__series${index === 0 ? " mega-menu__series--active" : ""}${loading ? " mega-menu__series--loading" : ""}`}
                       onClick={onClose}
                     >
                       {seriesName}
@@ -152,32 +203,44 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
             </motion.aside>
 
             <motion.div className="mega-menu__products" variants={shouldReduceMotion ? undefined : itemVariants}>
-              {products.map((product) => (
-                <motion.a
-                  key={product.name}
-                  href={menu.href}
-                  className="mega-product-card"
-                  variants={shouldReduceMotion ? undefined : itemVariants}
-                  whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-                  onClick={onClose}
-                >
-                  <span className="mega-product-card__image-wrap">
-                    {product.image ? (
-                      <img
-                        className="mega-product-card__image"
-                        src={product.image}
-                        alt={product.name}
-                        width={360}
-                        height={360}
-                      />
-                    ) : null}
-                  </span>
-                  <span className="mega-product-card__body">
-                    <span className="mega-product-card__name">{product.name}</span>
-                    <span className="mega-product-card__price">{product.price}</span>
-                  </span>
-                </motion.a>
-              ))}
+              {loading
+                ? loadingCards.map((cardIndex) => (
+                  <div key={`${menu.categorySlug}-loading-${cardIndex}`} className="mega-product-card mega-product-card--loading" aria-hidden="true">
+                    <span className="mega-product-card__image-wrap">
+                      <span className="mega-product-card__image mega-skeleton" />
+                    </span>
+                    <span className="mega-product-card__body">
+                      <span className="mega-product-card__name mega-skeleton mega-skeleton--text" />
+                      <span className="mega-product-card__price mega-skeleton mega-skeleton--price" />
+                    </span>
+                  </div>
+                ))
+                : products.map((product) => (
+                  <motion.a
+                    key={`${menu.categorySlug}-${product.name}`}
+                    href={menu.href}
+                    className="mega-product-card"
+                    variants={shouldReduceMotion ? undefined : itemVariants}
+                    whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+                    onClick={onClose}
+                  >
+                    <span className="mega-product-card__image-wrap">
+                      {product.image ? (
+                        <img
+                          className="mega-product-card__image"
+                          src={product.image}
+                          alt={product.name}
+                          width={360}
+                          height={360}
+                        />
+                      ) : null}
+                    </span>
+                    <span className="mega-product-card__body">
+                      <span className="mega-product-card__name">{product.name}</span>
+                      <span className="mega-product-card__price">{product.price}</span>
+                    </span>
+                  </motion.a>
+                ))}
             </motion.div>
           </div>
         </motion.div>
