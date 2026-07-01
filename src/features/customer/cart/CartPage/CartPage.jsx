@@ -27,7 +27,7 @@ export default function CartPage() {
               onIncrease={increaseQuantity}
               onRemove={removeItem}
             />
-            <CartPromoBanner />
+            {/* <CartPromoBanner /> */}
           </section>
 
           <CartOrderSummary totals={totals} />
