@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
   },
   payment: {
     createZaloPay: "/payment/zalopay/create",
+    createVnpay: "/payment/vnpay/create",
   },
   contentManagement: {
     products: "/content-management/products",

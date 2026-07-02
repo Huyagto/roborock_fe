@@ -293,6 +293,21 @@ export default function CheckoutPage() {
         return;
       }
 
+      if (selectedPayment === "VNPAY") {
+        const payment = await customerApi.createVnpayPayment({
+          orderId: `checkout_${Date.now()}`,
+          amount: totals.total,
+          description: "Thanh toán đơn hàng Roborock",
+        });
+
+        if (!payment?.paymentUrl) {
+          throw new Error("VNPAY không trả về đường dẫn thanh toán.");
+        }
+
+        window.location.href = payment.paymentUrl;
+        return;
+      }
+
       const order = await customerApi.createOnlineOrder({
         paymentMethod: "COD",
         shipping: {

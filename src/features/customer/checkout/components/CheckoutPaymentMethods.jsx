@@ -24,6 +24,12 @@ const PAYMENT_OPTIONS = [
     icon: <span aria-hidden="true">ZP</span>,
     badge: "Sandbox",
   },
+  {
+    id: "VNPAY",
+    label: "VNPAY",
+    icon: <span aria-hidden="true">VN</span>,
+    badge: "Sandbox",
+  },
 ];
 
 export default function CheckoutPaymentMethods({ selected, onSelect }) {

@@ -69,6 +69,10 @@ export const customerApi = {
     return apiResource.post(API_ENDPOINTS.payment.createZaloPay, body);
   },
 
+  createVnpayPayment(body) {
+    return apiResource.post(API_ENDPOINTS.payment.createVnpay, body);
+  },
+
   getOnlineOrder(id) {
     return apiResource.get(API_ENDPOINTS.client.orderDetail(id));
   },
