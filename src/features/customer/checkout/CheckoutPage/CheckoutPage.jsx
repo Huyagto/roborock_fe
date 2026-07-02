@@ -278,8 +278,23 @@ export default function CheckoutPage() {
     setSubmitError("");
 
     try {
+      if (selectedPayment === "ZALOPAY") {
+        const payment = await customerApi.createZaloPayPayment({
+          orderId: `checkout-temp-${Date.now()}`,
+          amount: totals.total,
+          description: "Thanh toán đơn hàng Roborock",
+        });
+
+        if (!payment?.orderUrl) {
+          throw new Error("ZaloPay không trả về đường dẫn thanh toán.");
+        }
+
+        window.location.href = payment.orderUrl;
+        return;
+      }
+
       const order = await customerApi.createOnlineOrder({
-        paymentMethod: selectedPayment,
+        paymentMethod: "COD",
         shipping: {
           ...shipping,
           ...(locationLatitude != null && locationLongitude != null

@@ -19,6 +19,9 @@ export const API_ENDPOINTS = {
     detail: (id) => `/profiles/${id}`,
     setDefault: (id) => `/profiles/${id}/set-default`,
   },
+  payment: {
+    createZaloPay: "/payment/zalopay/create",
+  },
   contentManagement: {
     products: "/content-management/products",
     productRestore: (id) => `/content-management/products/${id}/restore`,

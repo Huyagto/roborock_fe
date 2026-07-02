@@ -18,6 +18,12 @@ const PAYMENT_OPTIONS = [
     icon: <CashIcon />,
     badge: "Đang hỗ trợ",
   },
+  {
+    id: "ZALOPAY",
+    label: "ZaloPay",
+    icon: <span aria-hidden="true">ZP</span>,
+    badge: "Sandbox",
+  },
 ];
 
 export default function CheckoutPaymentMethods({ selected, onSelect }) {
