@@ -34,7 +34,6 @@ export default function HomeSection() {
           description: section?.description || video?.description || "",
           ctaLabel: section?.ctaLabel || "",
           ctaHref: section?.ctaHref || "",
-          posterUrl: posterUrl || "",
         };
 
         if (!cancelled) {

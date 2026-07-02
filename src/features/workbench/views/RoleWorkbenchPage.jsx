@@ -39,6 +39,7 @@ import bodApi from "@/features/workbench/api/bodApi";
 import techApi from "@/features/workbench/api/techApi";
 import AdminWorkbenchShell from "@/features/workbench/layout/AdminWorkbenchShell";
 import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
+import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import styles from "./RoleWorkbenchPage.module.css";
 
 import { ADMIN_MODULES, STAFF_MODULES } from "@/shared/config/moduleRegistry";
@@ -2654,7 +2655,7 @@ const syncServiceOrderForm = useCallback((order) => {
 
   function renderSection() {
     if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
-      return <div className={styles.emptyBox}>Đang tải workbench...</div>;
+      return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen />;
     }
 
     if (activeId === "overview" || activeId === "reports") {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { mapProduct, normalizeSearchText } from "@/features/customer/api/customerData";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
+import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import useProducts from "@/hooks/useProducts";
 import styles from "./ProductCatalogSection.module.css";
 
@@ -196,6 +197,10 @@ export default function ProductCatalogSection({
     setPageSelection({ signature: querySignature, page: nextPage });
     document.getElementById("product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  if (loading && !products.length) {
+    return <AppRouteLoading variant="customer" fullscreen />;
+  }
 
   return (
     <section className={styles.catalogSection} data-product-catalog>

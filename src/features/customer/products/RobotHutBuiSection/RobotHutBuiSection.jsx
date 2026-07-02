@@ -1,16 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useCategories, useSection } from "@/features/customer/api/customerData";
+import { useCategories } from "@/features/customer/api/customerData";
+import AppRouteLoading from "@/components/loading/AppRouteLoading";
 
 import styles from "./RobotHutBuiSection.module.css";
 
-const DEFAULT_COLLECTION = {
-  slug: "robot-hut-bui",
-  title: "Robot Hút Bụi",
-  breadcrumbLabel: "Robot Hút Bụi",
-  heroAlt: "Robot Hút Bụi Roborock - gia đình hạnh phúc",
+const CATEGORY_API_SLUGS = {
+  "may-hut-bui-lau-nha": "may-hut-bui",
 };
+
+function getCategoryApiSlug(slug) {
+  return CATEGORY_API_SLUGS[slug] || slug || "robot-hut-bui";
+}
+
+function formatCategoryTitle(slug) {
+  return String(slug || "")
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
 
 function HomeIcon() {
   return (
@@ -34,29 +44,27 @@ function BreadcrumbSeparator() {
   );
 }
 
-export default function RobotHutBuiSection({ collection = DEFAULT_COLLECTION } = {}) {
-  const slug = collection?.slug || DEFAULT_COLLECTION.slug;
-  const { data: categories = [] } = useCategories();
-  const { data: section, status } = useSection("products.page");
+export default function RobotHutBuiSection({ collection } = {}) {
+  const routeSlug = collection?.slug || "robot-hut-bui";
+  const slug = getCategoryApiSlug(routeSlug);
+  const fallbackTitle = formatCategoryTitle(routeSlug);
+  const { data: categories = [], status } = useCategories();
   const category = categories.find((item) => item.slug === slug);
   const image =
-    collection?.heroImage ||
     category?.source?.heroImageUrl ||
     category?.source?.imageUrl ||
-    section?.imageUrl ||
-    section?.desktopImageUrl ||
-    section?.heroImageUrl ||
     "";
   const hero = {
-    ...DEFAULT_COLLECTION,
-    ...collection,
-    title: collection?.title || category?.title || section?.title || DEFAULT_COLLECTION.title,
-    breadcrumbLabel: collection?.breadcrumbLabel || category?.title || section?.subtitle || DEFAULT_COLLECTION.breadcrumbLabel,
+    slug: routeSlug,
+    title: category?.title || fallbackTitle,
+    breadcrumbLabel: category?.title || fallbackTitle,
     heroImage: image,
-    heroAlt: collection?.heroAlt || category?.source?.heroAlt || section?.alt || section?.title || DEFAULT_COLLECTION.heroAlt,
+    heroAlt: category?.source?.heroAlt || category?.title || fallbackTitle,
   };
 
-  if (status === "ready" && !image) return null;
+  if (status !== "ready") {
+    return <AppRouteLoading variant="customer" fullscreen />;
+  }
   if (!image) return null;
 
   return (
