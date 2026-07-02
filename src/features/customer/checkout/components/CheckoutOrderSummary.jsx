@@ -26,7 +26,7 @@ export default function CheckoutOrderSummary({
   error = "",
   blockReason = "",
 }) {
-  const { subtotal } = totals;
+  const { subtotal, tax = 0, shippingFee = 0, total = subtotal + tax + shippingFee } = totals;
   const hasItems = items.length > 0;
 
   return (
@@ -64,19 +64,19 @@ export default function CheckoutOrderSummary({
           <span className={styles.pricingValue}>{formatVnd(subtotal)} VNĐ</span>
         </div>
         <div className={styles.pricingRow}>
-          <span className={styles.pricingLabel}>VAT (10%)</span>
-          <span className={styles.pricingValue}>Đã bao gồm</span>
+          <span className={styles.pricingLabel}>Thuế VAT 10%</span>
+          <span className={styles.pricingValue}>{formatVnd(tax)} VNĐ</span>
         </div>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Phí vận chuyển</span>
-          <span className={styles.pricingFree}>Miễn phí</span>
+          <span className={styles.pricingValue}>{formatVnd(shippingFee)} VNĐ (tạm tính)</span>
         </div>
       </div>
 
       <div className={styles.summaryDivider} />
 
       <div className={styles.summaryTotal}>
-        <div className={styles.totalAmount}>{formatVnd(subtotal)}</div>
+        <div className={styles.totalAmount}>{formatVnd(total)}</div>
         <div className={styles.totalMeta}>
           <span className={styles.totalCurrency}>VNĐ</span>
           <span className={styles.totalLabel}>Tổng cộng</span>

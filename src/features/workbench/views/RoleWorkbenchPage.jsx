@@ -2161,7 +2161,6 @@ const syncServiceOrderForm = useCallback((order) => {
         shippingAddressLine: serviceOrderForm.shippingAddressLine.trim(),
         note: serviceOrderForm.note.trim(),
         branchId: serviceOrderForm.branchId ? Number(serviceOrderForm.branchId) : undefined,
-        trackingNumber: serviceOrderForm.trackingNumber.trim(),
       });
       setOnlineOrders((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       syncServiceOrderForm(updated);
@@ -4135,8 +4134,8 @@ const syncServiceOrderForm = useCallback((order) => {
                         </div>
                         <div className={styles.orderDetailBlock}>
                           <span>Vận đơn</span>
-                          <strong>{selectedOnlineOrder.trackingNumber || "Chưa có mã vận đơn"}</strong>
-                          <p>{dateTime(selectedOnlineOrder.createdAt)}</p>
+                          <strong>{selectedOnlineOrder.shippingOrderCode || "Chưa tạo (chỉ tạo sau khi kho hoàn tất)"}</strong>
+                          <p>{selectedOnlineOrder.shippingProvider || `Phí tạm tính: ${money(selectedOnlineOrder.shippingFee)} đ`}</p>
                         </div>
                       </div>
                       <div className={styles.formGrid}>
@@ -4164,10 +4163,6 @@ const syncServiceOrderForm = useCallback((order) => {
                           Địa chỉ giao hàng
                           <textarea value={serviceOrderForm.shippingAddressLine} onChange={(event) => setServiceOrderForm((current) => ({ ...current, shippingAddressLine: event.target.value }))} />
                         </label>
-                        <label>
-                          Mã vận đơn
-                          <input value={serviceOrderForm.trackingNumber} onChange={(event) => setServiceOrderForm((current) => ({ ...current, trackingNumber: event.target.value }))} />
-                        </label>
                         <label className={styles.fullSpan}>
                           Ghi chú nội bộ
                           <textarea value={serviceOrderForm.note} onChange={(event) => setServiceOrderForm((current) => ({ ...current, note: event.target.value }))} />
@@ -4178,7 +4173,7 @@ const syncServiceOrderForm = useCallback((order) => {
                       </div>
                       <div className={styles.inlineActions}>
                         {selectedOnlineOrder.status === "PENDING_CONFIRMATION" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CONFIRMED")} disabled={loading}>Xác nhận đơn</button> : null}
-                        {["CONFIRMED", "PENDING_CONFIRMATION"].includes(selectedOnlineOrder.status) ? <button type="button" onClick={() => requestWarehouseForOnlineOrder(selectedOnlineOrder.id)} disabled={loading}>Gửi yêu cầu xuất hàng</button> : null}
+                        {selectedOnlineOrder.status === "CONFIRMED" ? <button type="button" onClick={() => requestWarehouseForOnlineOrder(selectedOnlineOrder.id)} disabled={loading}>Chuyển sang kho</button> : null}
                         {selectedOnlineOrder.status === "READY_TO_SHIP" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "SHIPPING")} disabled={loading}>Bắt đầu giao hàng</button> : null}
                         {selectedOnlineOrder.status === "SHIPPING" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "DELIVERED")} disabled={loading}>Xác nhận đã giao</button> : null}
                         {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING"].includes(selectedOnlineOrder.status) ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CANCELLED")} disabled={loading}>Hủy đơn</button> : null}
@@ -4256,7 +4251,7 @@ const syncServiceOrderForm = useCallback((order) => {
                   label: "Thao tác",
                   render: (row) => (
                     <div className={styles.inlineActions}>
-                      {["PENDING_CONFIRMATION", "CONFIRMED"].includes(row.status) ? (
+                      {row.status === "CONFIRMED" ? (
                         <button type="button" onClick={() => requestWarehouseForOnlineOrder(row.id)} disabled={loading}>
                           Yêu cầu kho lấy hàng
                         </button>
