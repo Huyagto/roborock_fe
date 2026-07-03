@@ -38,3 +38,7 @@ export function getLegacyDashboardPathForRole(role) {
   if (normalizeRole(role) === "CUSTOMER") return "/";
   return null;
 }
+
+export function getUserRoleValue(user) {
+  return user?.role?.name || user?.role || "";
+}

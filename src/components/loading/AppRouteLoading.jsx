@@ -4,17 +4,17 @@ const THEMES = {
   customer: {
     tint: "#f4f1ea",
     accent: "#2f3136",
-    title: "Dang tai noi dung cho khach hang",
+    title: "Đang tải nội dung cho khách hàng",
   },
   admin: {
     tint: "#eff4fb",
     accent: "#1d4ed8",
-    title: "Dang tai khu vuc quan tri",
+    title: "Đang tải khu vực quản trị",
   },
   staff: {
     tint: "#eff7f1",
     accent: "#1f7a45",
-    title: "Dang tai khu vuc nhan vien",
+    title: "Đang tải khu vực nhân viên",
   },
 };
 
@@ -62,11 +62,11 @@ export default function AppRouteLoading({ variant = "customer", fullscreen = fal
             <div className={styles.brand}>
               <span className={styles.eyebrow}>Loading</span>
               <h2 className={styles.heading}>{theme.title}</h2>
-              <p className={styles.summary}>He thong dang chuan bi du lieu va giao dien cho ban.</p>
+              <p className={styles.summary}>Hệ thống đang chuẩn bị dữ liệu và giao diện cho bạn.</p>
             </div>
             <div className={styles.status}>
               <span className={styles.pulseDot} />
-              <span className={styles.statusText}>Dang tai</span>
+              <span className={styles.statusText}>Đang tải</span>
             </div>
           </div>
 

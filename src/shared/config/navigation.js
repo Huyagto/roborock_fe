@@ -1,7 +1,7 @@
-import { CONTENT_MANAGEMENT_MODULE } from "@/features/content-management/config/contentManagementNavigation";
+import { CONTENT_MODULE } from "@/shared/config/contentNavigation";
 
 export const MODULE_NAV_GROUPS = [
-  CONTENT_MANAGEMENT_MODULE,
+  CONTENT_MODULE,
   {
     id: "access-management",
     label: "Quản lý truy cập",
@@ -19,10 +19,11 @@ export const NAV_GROUPS = MODULE_NAV_GROUPS.map((group) => ({
   label: group.label,
   basePath: group.basePath,
   children: group.features
-    .filter((feature) => feature.permission)
+    .filter((feature) => feature.permission || feature.permissions?.length)
     .map((feature) => ({
       label: feature.label,
       href: feature.href || `${group.basePath}?section=${feature.key}`,
       permission: feature.permission,
+      permissions: feature.permissions || [],
     })),
 }));

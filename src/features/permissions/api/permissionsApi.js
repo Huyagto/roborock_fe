@@ -58,6 +58,10 @@ export const permissionsApi = {
     return apiResource.get(API_ENDPOINTS.accessManagement.activityLogs, { query: params });
   },
 
+  listStaffChangeHistory(params) {
+    return apiResource.get(API_ENDPOINTS.accessManagement.staffChangeHistory, { query: params });
+  },
+
   listBranches() {
     return apiResource.get(API_ENDPOINTS.accessManagement.branches);
   },
@@ -76,17 +80,5 @@ export const permissionsApi = {
 
   listErrorLogs(params = {}) {
     return apiResource.get(API_ENDPOINTS.accessManagement.errorLogs, { query: params });
-  },
-
-  listSystemBackups() {
-    return apiResource.get(API_ENDPOINTS.accessManagement.systemBackups);
-  },
-
-  createSystemBackup() {
-    return apiResource.post(API_ENDPOINTS.accessManagement.systemBackups, {});
-  },
-
-  restoreSystemBackup(fileName) {
-    return apiResource.post(API_ENDPOINTS.accessManagement.systemBackupRestore, { fileName });
   },
 };

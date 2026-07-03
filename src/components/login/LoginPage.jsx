@@ -2,17 +2,47 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
+import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/components/dashboard/roleAccess";
 import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
 
 function getRedirectPath(user) {
-  return getDashboardPathForUser(user, user?.role?.includes("MANAGER") ? "/admin" : "/");
+  return getDashboardPathForUser(user, "/workbench");
+}
+
+function getPostLoginPath(user, pathname, redirectPath) {
+  const namespacePath = getLegacyDashboardPathForRole(getUserRoleValue(user));
+  const redirectIsInternal = redirectPath.startsWith("/admin")
+    || redirectPath.startsWith("/staff")
+    || redirectPath.startsWith("/workbench");
+  const redirectCrossesNamespace = namespacePath && (
+    (redirectPath.startsWith("/admin") && namespacePath.startsWith("/staff/"))
+    || (redirectPath.startsWith("/staff") && namespacePath.startsWith("/admin/"))
+    || redirectPath.startsWith("/workbench")
+  );
+
+  if (redirectPath) {
+    if (redirectIsInternal && redirectCrossesNamespace) {
+      return namespacePath;
+    }
+    return redirectPath;
+  }
+
+  const isInternalLoginPath = pathname === "/admin"
+    || pathname === "/staff"
+    || pathname.startsWith("/admin/")
+    || pathname.startsWith("/staff/");
+
+  if (isInternalLoginPath) {
+    if (namespacePath) return namespacePath;
+  }
+
+  return getRedirectPath(user);
 }
 
 function getSafeRedirectPath(value) {
@@ -32,6 +62,7 @@ export default function LoginPage({
 }) {
   const { login } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const isRegisterMode = mode === "register";
   const redirectPath = getSafeRedirectPath(searchParams.get("redirect"));
@@ -70,7 +101,7 @@ export default function LoginPage({
         body: { token },
       });
       login(data);
-      router.replace(redirectPath || getRedirectPath(data.user));
+      router.replace(getPostLoginPath(data.user, pathname, redirectPath));
     } catch (error) {
       setFormError(error?.message || "Không thể đăng nhập bằng Google. Vui lòng thử lại.");
     } finally {
@@ -115,7 +146,7 @@ export default function LoginPage({
           body: { email: trimmedEmail, password },
         });
         login(data);
-        router.replace(redirectPath || getRedirectPath(data.user));
+        router.replace(getPostLoginPath(data.user, pathname, redirectPath));
       } catch (error) {
         setFormError(error.message);
       } finally {
@@ -134,7 +165,7 @@ export default function LoginPage({
     try {
       const data = await loginWithSharedEndpoint({ email: trimmedEmail, password });
       login(data);
-      router.replace(redirectPath || getRedirectPath(data.user));
+      router.replace(getPostLoginPath(data.user, pathname, redirectPath));
     } catch (error) {
       setFormError(error.message);
     } finally {

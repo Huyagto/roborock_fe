@@ -1,0 +1,271 @@
+import styles from "../views/RoleWorkbenchPage.module.css";
+
+export default function AfterSalesSection({
+  activeId,
+  canUseServiceViews,
+  canUseSupervisorViews,
+  ticketForm,
+  setTicketForm,
+  onlineOrders,
+  syncServiceOrderForm,
+  getCustomerLabel,
+  submitCustomerTicket,
+  loading,
+  returnWarrantyRows,
+  Table,
+  getTicketTypeLabel,
+  dateTime,
+  myPosOrders,
+  filteredServiceTickets,
+  ticketStatusFilter,
+  setTicketStatusFilter,
+  updateCustomerTicketStatusAction,
+  faultyProducts,
+}) {
+  if (activeId === "warranty") {
+    if (canUseServiceViews && !canUseSupervisorViews) {
+      return (
+        <section className={styles.stack}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Tạo yêu cầu đổi trả / bảo hành</h2>
+                <p>Gắn trực tiếp yêu cầu hậu mãi vào đơn online đang phụ trách.</p>
+              </div>
+            </div>
+            <div className={styles.formGrid}>
+              <label>
+                Chọn đơn online
+                <select value={ticketForm.orderId} onChange={(event) => {
+                  setTicketForm((current) => ({ ...current, orderId: event.target.value }));
+                  const nextOrder = onlineOrders.find((order) => String(order.id) === String(event.target.value));
+                  if (nextOrder) syncServiceOrderForm(nextOrder);
+                }}>
+                  <option value="">Chọn đơn online</option>
+                  {onlineOrders.map((order) => (
+                    <option key={order.id} value={order.id}>
+                      #{order.id} - {getCustomerLabel(order.customer)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Loại yêu cầu
+                <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
+                  <option value="RETURN">Đổi trả</option>
+                  <option value="WARRANTY">Bảo hành</option>
+                </select>
+              </label>
+              <label className={styles.fullSpan}>
+                Lý do
+                <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả tình trạng đơn, sản phẩm hoặc yêu cầu của khách" />
+              </label>
+              <label className={styles.fullSpan}>
+                Ghi chú thêm
+                <textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách muốn gọi lại trước 17h, đổi model tương đương..." />
+              </label>
+              <div className={styles.formActions}>
+                <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Danh sách hậu mãi đã tạo</h2>
+                <p>Theo dõi trạng thái đổi trả và bảo hành của khách online.</p>
+              </div>
+            </div>
+            <Table
+              rows={returnWarrantyRows}
+              columns={[
+                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+                { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
+                { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+                { key: "status", label: "Trạng thái" },
+                { key: "subject", label: "Nội dung" },
+                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              ]}
+              emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành nào."
+            />
+          </section>
+        </section>
+      );
+    }
+
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Đổi trả và bảo hành</h2>
+              <p>Tạo yêu cầu sau bán hàng từ các đơn do bạn đã lập tại quầy.</p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <label>
+              Chọn đơn
+              <select value={ticketForm.orderId} onChange={(event) => setTicketForm((current) => ({ ...current, orderId: event.target.value }))}>
+                <option value="">Chọn đơn bán tại quầy</option>
+                {myPosOrders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    #{order.id} - {getCustomerLabel(order.customer)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Loại yêu cầu
+              <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
+                <option value="RETURN">Đổi trả</option>
+                <option value="WARRANTY">Bảo hành</option>
+              </select>
+            </label>
+            <label className={styles.fullSpan}>
+              Lý do
+              <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả lỗi, tình trạng máy hoặc mong muốn đổi trả của khách" />
+            </label>
+            <label className={styles.fullSpan}>
+              Ghi chú thêm
+              <textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách mang đủ phụ kiện, cần gọi lại trước 18h..." />
+            </label>
+            <div className={styles.formActions}>
+              <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Trạng thái yêu cầu</h2>
+              <p>Theo dõi tất cả hồ sơ đổi trả và bảo hành bạn đã tiếp nhận.</p>
+            </div>
+          </div>
+          <Table
+            rows={returnWarrantyRows}
+            columns={[
+              { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+              { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+              { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
+              { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+              { key: "status", label: "Trạng thái" },
+              { key: "reason", label: "Nội dung", render: (row) => row.reason || row.note || "-" },
+              { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+            ]}
+            emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành."
+          />
+        </section>
+      </section>
+    );
+  }
+
+  if (activeId === "tickets" && canUseServiceViews && !canUseSupervisorViews) {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Lịch sử chăm sóc khách hàng</h2>
+              <p>Theo dõi các phiếu hỗ trợ, đổi trả và bảo hành phát sinh từ đơn online.</p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <label>
+              Trạng thái phiếu
+              <select value={ticketStatusFilter} onChange={(event) => setTicketStatusFilter(event.target.value)}>
+                <option value="">Tất cả trạng thái</option>
+                {["OPEN", "SERVICE_REVIEWING", "ESCALATED_TO_TECH", "TECH_REVIEWING", "WAITING_CUSTOMER", "RESOLVED", "CLOSED", "CANCELLED"].map((status) => (
+                  <option key={status} value={status}>{status}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Table
+            rows={filteredServiceTickets}
+            columns={[
+              { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+              { key: "customer", label: "Khách hàng", render: (row) => getCustomerLabel(row.customer) },
+              { key: "order", label: "Đơn online", render: (row) => row.order?.id ? `#${row.order.id}` : "-" },
+              { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+              { key: "status", label: "Trạng thái" },
+              { key: "subject", label: "Tiêu đề" },
+              { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+            ]}
+            emptyText="Chưa có phiếu CSKH nào."
+          />
+        </section>
+      </section>
+    );
+  }
+
+  if (activeId === "tickets" && canUseSupervisorViews) {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Duyệt đổi trả / bảo hành cấp chi nhánh</h2>
+              <p>Xử lý các ticket hậu mãi, quyết định escalate kỹ thuật hoặc đóng case tại chi nhánh.</p>
+            </div>
+          </div>
+          <Table
+            rows={returnWarrantyRows}
+            columns={[
+              { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+              { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
+              { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
+              { key: "status", label: "Trạng thái" },
+              { key: "subject", label: "Tiêu đề" },
+              { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              {
+                key: "actions",
+                label: "Thao tác",
+                render: (row) => (
+                  <div className={styles.inlineActions}>
+                    {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
+                      <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "RESOLVED", `Đã duyệt xử lý ticket #${row.id}.`)} disabled={loading}>
+                        Duyệt
+                      </button>
+                    ) : null}
+                    {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
+                      <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "CANCELLED", `Đã từ chối ticket #${row.id}.`)} disabled={loading}>
+                        Từ chối
+                      </button>
+                    ) : null}
+                  </div>
+                ),
+              },
+            ]}
+            emptyText="Chưa có ticket đổi trả / bảo hành cần supervisor duyệt."
+          />
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Kho hàng lỗi của chi nhánh</h2>
+              <p>Theo dõi sản phẩm lỗi, trạng thái xử lý và đề xuất từ kỹ thuật.</p>
+            </div>
+          </div>
+          <Table
+            rows={faultyProducts}
+            columns={[
+              { key: "id", label: "Case", render: (row) => `#${row.id}` },
+              { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
+              { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+              { key: "quantity", label: "SL" },
+              { key: "status", label: "Trạng thái" },
+              { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+            ]}
+            emptyText="Chưa có hàng lỗi trong chi nhánh."
+          />
+        </section>
+      </section>
+    );
+  }
+
+  return null;
+}

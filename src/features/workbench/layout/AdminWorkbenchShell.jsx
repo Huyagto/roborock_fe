@@ -91,6 +91,7 @@ export default function AdminWorkbenchShell({
               <span className={`${styles.navLabel} ${activeId === item.id ? styles.navLabelActive : ""}`}>
                 {item.label}
               </span>
+              {item.badge ? <span className={styles.navBadge}>{item.badge}</span> : null}
             </button>
           ))}
         </div>

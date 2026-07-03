@@ -21,8 +21,6 @@ export default function CTASection() {
     <section className="featured-product-section" id="bao-hanh">
       <span id="cua-hang" className="anchor-target" aria-hidden="true" />
       <div className="featured-product-grid">
-
-        {/* ── Gallery ── */}
         <div className="gallery-container">
           <div className="gallery-viewer">
             <div className="gallery-thumbnails">
@@ -39,16 +37,11 @@ export default function CTASection() {
             </div>
 
             <div className="gallery-main">
-              <img
-                src={activeImage.url}
-                alt={activeImage.alt || product.name}
-                className="gallery-main-img"
-              />
+              <img src={activeImage.url} alt={activeImage.alt || product.name} className="gallery-main-img" />
             </div>
           </div>
         </div>
 
-        {/* ── Product Info ── */}
         <div className="product-info">
           <p className="product-category">{product.categoryName || "Roborock"}</p>
 
@@ -57,7 +50,6 @@ export default function CTASection() {
             <span className="product-price">{product.price}</span>
           </div>
 
-          {/* Color picker */}
           <div className="color-picker">
             <div className="color-picker-label">
               <span className="color-label-text">Màu sắc:</span>
@@ -79,12 +71,10 @@ export default function CTASection() {
             ) : null}
           </div>
 
-          {/* Description */}
           <div className="product-description">
-            <p>{product.description || "Thong tin san pham duoc quan ly tu he thong CMS."}</p>
+            <p>{product.description || "Thông tin sản phẩm được quản lý từ hệ thống CMS."}</p>
           </div>
 
-          {/* Detail link */}
           <a href={product.href} className="product-detail-link">
             <span>Xem chi tiết</span>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -92,7 +82,6 @@ export default function CTASection() {
             </svg>
           </a>
 
-          {/* Share */}
           <div className="product-share">
             <span className="product-share-label">Share:</span>
             <div className="product-share-icons">
@@ -129,7 +118,6 @@ export default function CTASection() {
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );

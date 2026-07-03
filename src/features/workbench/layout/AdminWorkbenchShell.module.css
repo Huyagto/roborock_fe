@@ -126,6 +126,17 @@
   color: #111827;
 }
 
+.navBadge {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #111827;
+  color: #fff;
+  font: 700 11px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-align: center;
+}
+
 .scopeBox {
   margin: 0 0 16px;
   padding: 12px;

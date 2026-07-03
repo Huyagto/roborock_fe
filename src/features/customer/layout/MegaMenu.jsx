@@ -84,7 +84,7 @@ function getCategoryName(category) {
 function buildMenuData(type, productData, categoryData) {
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
   const products = productData.slice(0, 5).map((product) => ({
-    name: product.name || product.title || "San pham",
+    name: product.name || product.title || "Sản phẩm",
     price: formatPrice(product.priceOnline ?? product.price ?? product.salePrice),
     image: getImage(product),
   }));
@@ -99,7 +99,7 @@ function buildMenuData(type, productData, categoryData) {
 
   return {
     products,
-    series: matchedCategories.length ? matchedCategories : [type === "robot" ? "Robot Hut Bui" : "May Hut Bui"],
+    series: matchedCategories.length ? matchedCategories : [type === "robot" ? "Robot Hút Bụi" : "Máy Hút Bụi"],
   };
 }
 
@@ -167,7 +167,7 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
     };
   }, [menu.categorySlug, open, type]);
 
-  const loadingSeries = series.length ? series : [type === "robot" ? "Robot Hut Bui" : "May Hut Bui"];
+  const loadingSeries = series.length ? series : [type === "robot" ? "Robot Hút Bụi" : "Máy Hút Bụi"];
   const loadingCards = Array.from({ length: 4 }, (_, index) => index);
 
   return (
@@ -186,7 +186,7 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
         >
           <div className="mega-menu__inner">
             <motion.aside className="mega-menu__sidebar" variants={shouldReduceMotion ? undefined : itemVariants}>
-              <p className="mega-menu__label">Kham pha</p>
+              <p className="mega-menu__label">Khám phá</p>
               <ul className="mega-menu__series-list">
                 {(loading ? loadingSeries : series).map((seriesName, index) => (
                   <li key={seriesName}>

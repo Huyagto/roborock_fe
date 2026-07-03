@@ -29,7 +29,7 @@ export default function NotificationsPage() {
         if (!cancelled) setItems(notifications);
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message || "Khong the tai thong bao.");
+        if (!cancelled) setError(err.message || "Không thể tải thông báo.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -47,7 +47,7 @@ export default function NotificationsPage() {
       const updated = await customerApi.markNotificationRead(notification.id);
       setItems((current) => current.map((item) => (item.id === notification.id ? updated : item)));
     } catch (err) {
-      setError(err.message || "Khong the cap nhat thong bao.");
+      setError(err.message || "Không thể cập nhật thông báo.");
     }
   };
 
@@ -61,12 +61,12 @@ export default function NotificationsPage() {
           </div>
           <div className={styles.content}>
             <h1 id="notifications-title" className={styles.title}>
-              Thong bao
+              Thông báo
             </h1>
             {isAuthenticated ? (
               <>
                 <p className={styles.description}>
-                  Cap nhat don hang, bao hanh va phan hoi ho tro cua {user?.email || "tai khoan cua ban"}.
+                  Cập nhật đơn hàng, bảo hành và phản hồi hỗ trợ của {user?.email || "tài khoản của bạn"}.
                 </p>
                 {error && <p className={styles.errorText}>{error}</p>}
                 <div className={styles.list}>
@@ -79,7 +79,7 @@ export default function NotificationsPage() {
                     >
                       <span className={styles.itemTop}>
                         <strong>{item.title}</strong>
-                        {!item.isRead && <span>Chua doc</span>}
+                        {!item.isRead && <span>Chưa đọc</span>}
                       </span>
                       <span className={styles.itemMessage}>{item.message}</span>
                       <time>{new Date(item.createdAt).toLocaleString("vi-VN")}</time>
@@ -88,8 +88,8 @@ export default function NotificationsPage() {
                   {!items.length && (
                     <div className={styles.emptyState}>
                       {loading
-                        ? "Dang tai thong bao..."
-                        : "Chua co thong bao moi. Cac cap nhat don hang va bao hanh se xuat hien tai day."}
+                        ? "Đang tải thông báo..."
+                        : "Chưa có thông báo mới. Các cập nhật đơn hàng và bảo hành sẽ xuất hiện tại đây."}
                     </div>
                   )}
                 </div>
@@ -97,10 +97,10 @@ export default function NotificationsPage() {
             ) : (
               <>
                 <p className={styles.description}>
-                  Dang nhap de xem thong bao don hang, lich bao hanh va uu dai danh rieng cho ban.
+                  Đăng nhập để xem thông báo đơn hàng, lịch bảo hành và ưu đãi dành riêng cho bạn.
                 </p>
                 <Link href="/login" className={styles.loginLink}>
-                  Dang nhap
+                  Đăng nhập
                 </Link>
               </>
             )}

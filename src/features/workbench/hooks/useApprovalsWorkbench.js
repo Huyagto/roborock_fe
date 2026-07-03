@@ -1,0 +1,171 @@
+import { useCallback, useMemo } from "react";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+
+export default function useApprovalsWorkbench({
+  can,
+  canUseSupervisorViews,
+  isExecutiveWorkbench,
+  notifications,
+  stocktakings,
+  procurementRequests,
+  faultyProducts,
+  branchReportNote,
+  setBranchReportNote,
+  setNotifications,
+  setStocktakings,
+  setProcurementRequests,
+  setFaultyProducts,
+  opsFaultyEscalation,
+  setOpsFaultyEscalation,
+  setLoading,
+  setMessage,
+  setError,
+  branches,
+}) {
+  const unreadNotificationsCount = useMemo(() => {
+    return notifications.filter((item) => !item.readAt && item.status !== "READ" && item.isRead !== true).length;
+  }, [notifications]);
+
+  const pendingStocktakingApprovals = useMemo(() => {
+    return stocktakings.filter((item) => item.status === "SUBMITTED");
+  }, [stocktakings]);
+
+  const operationsProcurementRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+    return procurementRequests
+      .filter((item) => !["COMPLETED", "REJECTED", "CANCELLED"].includes(String(item.status || "")))
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  }, [isExecutiveWorkbench, procurementRequests]);
+
+  const operationsFaultyRows = useMemo(() => {
+    if (!isExecutiveWorkbench) return [];
+    return faultyProducts
+      .slice()
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  }, [faultyProducts, isExecutiveWorkbench]);
+
+  const markNotificationRead = useCallback(async (id) => {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await workbenchApi.markNotificationRead(id);
+      setNotifications((current) => current.map((item) => (
+        Number(item.id) === Number(id)
+          ? { ...item, readAt: new Date().toISOString(), status: "READ", isRead: true }
+          : item
+      )));
+      setMessage("Đã đánh dấu thông báo là đã đọc.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [setError, setLoading, setMessage, setNotifications]);
+
+  const approveStocktakingReport = useCallback(async (id) => {
+    if (!can("workflow.approve")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateStocktakingStatus(id, { status: "CONFIRMED" });
+      setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(`Đã duyệt báo cáo kiểm kê #${id}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [can, setError, setLoading, setMessage, setStocktakings]);
+
+  const submitBranchReport = useCallback(async () => {
+    if (!canUseSupervisorViews) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const report = await workbenchApi.sendBranchReport({ note: branchReportNote.trim() });
+      setBranchReportNote("");
+      setMessage(`Đã gửi báo cáo chi nhánh ${report?.branch?.name || branches[0]?.name || ""} lên Operations Manager.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [branchReportNote, branches, canUseSupervisorViews, setBranchReportNote, setError, setLoading, setMessage]);
+
+  const updateProcurementStatusAction = useCallback(async (id, status, successMessage) => {
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateProcurementRequestStatus(id, { status });
+      setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(successMessage);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [setError, setLoading, setMessage, setProcurementRequests]);
+
+  const updateFaultyStatus = useCallback(async (id, status) => {
+    if (!can("repair.update")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const updated = await workbenchApi.updateFaultyStatus(id, { status });
+      setFaultyProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setMessage("Đã cập nhật trạng thái phiếu lỗi.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [can, setError, setFaultyProducts, setLoading, setMessage]);
+
+  const submitOpsFaultyEscalation = useCallback(async () => {
+    if (!isExecutiveWorkbench) return;
+    if (!opsFaultyEscalation.faultyProductId) {
+      setError("Vui lòng chọn case hàng lỗi cần gửi lên BOD.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await workbenchApi.escalateFaultyProduct({
+        faultyProductId: Number(opsFaultyEscalation.faultyProductId),
+        note: opsFaultyEscalation.note.trim(),
+      });
+      setOpsFaultyEscalation({ faultyProductId: "", note: "" });
+      setMessage(`Đã gửi yêu cầu xử lý hàng lỗi #${opsFaultyEscalation.faultyProductId} lên BOD.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [isExecutiveWorkbench, opsFaultyEscalation, setError, setLoading, setMessage, setOpsFaultyEscalation]);
+
+  return {
+    unreadNotificationsCount,
+    pendingStocktakingApprovals,
+    operationsProcurementRows,
+    operationsFaultyRows,
+    markNotificationRead,
+    approveStocktakingReport,
+    submitBranchReport,
+    updateProcurementStatusAction,
+    updateFaultyStatus,
+    submitOpsFaultyEscalation,
+  };
+}

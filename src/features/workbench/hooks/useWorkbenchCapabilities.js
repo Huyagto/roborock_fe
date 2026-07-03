@@ -1,0 +1,121 @@
+import { useMemo } from "react";
+import { getAdminRoleKey, getStaffRoleKey, getUserRoleValue } from "@/components/dashboard/roleAccess";
+import { ADMIN_MODULES, POS_MODULES, STAFF_MODULES, SUPERVISOR_MODULES } from "@/shared/config/moduleRegistry";
+
+function mergeModuleRegistries(...registries) {
+  const merged = new Map();
+
+  registries.flat().forEach((module) => {
+    if (!module?.id) return;
+    const current = merged.get(module.id);
+    if (!current) {
+      merged.set(module.id, { ...module, permissions: [...(module.permissions || [])] });
+      return;
+    }
+
+    merged.set(module.id, {
+      ...current,
+      permissions: [...new Set([...(current.permissions || []), ...(module.permissions || [])])],
+    });
+  });
+
+  return [...merged.values()];
+}
+
+function inferWorkbenchRoleScope(user) {
+  const rawRole = getUserRoleValue(user);
+  const adminRoleKey = getAdminRoleKey(rawRole);
+  if (adminRoleKey) return adminRoleKey;
+
+  const staffRoleKey = getStaffRoleKey(rawRole);
+  if (staffRoleKey) return staffRoleKey;
+
+  return "admin";
+}
+
+export default function useWorkbenchCapabilities({ user, roleScope, pathname, can }) {
+  const resolvedRoleScope = roleScope || inferWorkbenchRoleScope(user);
+  const isUnifiedWorkbench = pathname.startsWith("/workbench");
+
+  const canReadInventory = can("inventory.read");
+  const canReadAnalytics = can("analytics.read");
+  const canManageBranches = can("branch.read");
+  const canReadUsers = can("user.read");
+  const canCreatePosSale = can("pos.sale.create");
+  const canReadRepairs = can("repair.read");
+  const canUpdateRepairs = can("repair.update");
+  const canReadRepairParts = can("repair.part.read");
+  const canReadStocktake = can("stocktake.read");
+  const canCreateInbound = can("inventory.inbound.create");
+  const canCreateOutbound = can("inventory.outbound.create");
+  const canApproveWorkflow = can("workflow.approve");
+  const canReadAuditLogs = can("audit_log.read");
+  const canReadHrAttendance = can("hr.attendance.read");
+  const canReadHrPayroll = can("hr.payroll.read");
+  const canReadHrRecruitment = can("hr.recruitment.read");
+  const canReadPartners = can("partner.read");
+  const canReadCampaigns = can("marketing.campaign.read");
+  const canReadLeads = can("marketing.lead.read");
+  const canReadContracts = can("contract.read");
+
+  const isBranchWorkbench = pathname.startsWith("/staff/") || canManageBranches || canCreatePosSale || canReadRepairs || canCreateInbound || canCreateOutbound || canReadStocktake;
+  const canUseSupervisorViews = canManageBranches && canReadUsers;
+  const canUseHrViews = canReadHrAttendance || canReadHrPayroll || canReadHrRecruitment;
+  const canUseServiceViews = canReadRepairs && can("customer.read");
+  const canUseTechViews = canUpdateRepairs || canReadRepairParts;
+  const canUseWarehouseViews = canCreateInbound || canCreateOutbound || canReadStocktake;
+  const canUseOperationsViews = canReadInventory && (canReadAnalytics || canApproveWorkflow || canCreateInbound || canCreateOutbound);
+  const canUseExecutiveViews = canReadInventory && canReadAnalytics;
+  const canUseBodViews = canReadPartners || canReadCampaigns || canReadLeads || canReadContracts || canReadAuditLogs;
+
+  const unifiedRegistry = useMemo(
+    () => mergeModuleRegistries(ADMIN_MODULES, STAFF_MODULES, SUPERVISOR_MODULES, POS_MODULES),
+    [],
+  );
+
+  const registry = isUnifiedWorkbench
+    ? unifiedRegistry
+    : canUseSupervisorViews
+      ? SUPERVISOR_MODULES
+      : canCreatePosSale && !canUseSupervisorViews
+        ? POS_MODULES
+        : isBranchWorkbench
+          ? STAFF_MODULES
+          : ADMIN_MODULES;
+
+  return {
+    roleScope: resolvedRoleScope,
+    registry,
+    isUnifiedWorkbench,
+    isBranchWorkbench,
+    isExecutiveWorkbench: canUseExecutiveViews,
+    canReadInventory,
+    canReadAnalytics,
+    canManageBranches,
+    canReadUsers,
+    canCreatePosSale,
+    canReadRepairs,
+    canUpdateRepairs,
+    canReadRepairParts,
+    canReadStocktake,
+    canCreateInbound,
+    canCreateOutbound,
+    canApproveWorkflow,
+    canReadAuditLogs,
+    canReadHrAttendance,
+    canReadHrPayroll,
+    canReadHrRecruitment,
+    canReadPartners,
+    canReadCampaigns,
+    canReadLeads,
+    canReadContracts,
+    canUseSupervisorViews,
+    canUseHrViews,
+    canUseServiceViews,
+    canUseTechViews,
+    canUseWarehouseViews,
+    canUseOperationsViews,
+    canUseExecutiveViews,
+    canUseBodViews,
+  };
+}

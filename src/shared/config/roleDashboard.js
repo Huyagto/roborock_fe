@@ -14,8 +14,15 @@ export const ROLE_DASHBOARD_PATHS = {
   CUSTOMER: "/",
 };
 
+function normalizeRoleValue(role) {
+  if (!role) return "";
+  if (typeof role === "string") return role.trim().toUpperCase();
+  if (typeof role === "object") return String(role.name || role.code || role.key || "").trim().toUpperCase();
+  return String(role).trim().toUpperCase();
+}
+
 export function getDashboardPathForRole(role) {
-  return ROLE_DASHBOARD_PATHS[String(role || "").trim().toUpperCase()] || null;
+  return ROLE_DASHBOARD_PATHS[normalizeRoleValue(role)] || null;
 }
 
 export function getDashboardPathForUser(user, fallback = "/") {

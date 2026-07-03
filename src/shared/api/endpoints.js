@@ -58,12 +58,11 @@ export const API_ENDPOINTS = {
     permissionTree: "/access-management/permissions/tree",
     auditLogs: "/access-management/audit-logs",
     activityLogs: "/access-management/activity-logs",
+    staffChangeHistory: "/access-management/staff-change-history",
     branches: "/access-management/branches",
     branchDetail: (id) => `/access-management/branches/${id}`,
     loginLogs: "/access-management/login-logs",
     errorLogs: "/access-management/error-logs",
-    systemBackups: "/access-management/system-backups",
-    systemBackupRestore: "/access-management/system-backups/restore",
   },
   workbench: {
     overview: "/workbench/overview",

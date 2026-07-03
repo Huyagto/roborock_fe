@@ -17,7 +17,7 @@ export async function generateMetadata({ params }) {
     .join(" ");
 
   return {
-    title: title ? `${title} | Roborock Vietnam` : "San pham | Roborock Vietnam",
+    title: title ? `${title} | Roborock Vietnam` : "Sản phẩm | Roborock Vietnam",
   };
 }
 
