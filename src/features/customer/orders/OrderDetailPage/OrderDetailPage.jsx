@@ -1,53 +1,106 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
 import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
-import OrderItemsCard from "../components/OrderItemsCard/OrderItemsCard";
-import OrderLocationCards from "../components/OrderLocationCards/OrderLocationCards";
-import OrderPaymentSidebar from "../components/OrderPaymentSidebar/OrderPaymentSidebar";
-import OrderTrackingMap from "../components/OrderTrackingMap/OrderTrackingMap";
-import OrderTrackingSidebar from "../components/OrderTrackingSidebar/OrderTrackingSidebar";
-import { formatOrderDate, getStatusBadgeColor, getStatusMeta, getTrackingSubtitle } from "../utils/orderStatus";
+import {
+  formatOrderDate,
+  formatVnd,
+  getStatusBadgeColor,
+  getStatusMeta,
+  PRODUCT_IMAGE_FALLBACK,
+} from "../utils/orderStatus";
 import styles from "./OrderDetailPage.module.css";
+
+const ORDER_STEPS = [
+  { key: "PENDING_CONFIRMATION", label: "Chờ xác nhận" },
+  { key: "CONFIRMED", label: "Đã xác nhận" },
+  { key: "PREPARING", label: "Đang chuẩn bị hàng" },
+  { key: "READY_TO_SHIP", label: "Sẵn sàng giao" },
+  { key: "SHIPPING", label: "Đang giao" },
+  { key: "DELIVERED", label: "Đã giao" },
+  { key: "CANCELLED", label: "Đã hủy" },
+];
 
 function mapOrderItems(order) {
   if (!Array.isArray(order?.items)) return [];
 
   return order.items.map((item, index) => ({
-    id: item.id || `${order.id}-${index}`,
-    name: item.product?.name || item.name || "-",
-    variant: item.variant || item.product?.variant || "",
-    qty: item.quantity || item.qty || 0,
-    price: item.price,
-    image: item.product?.image || item.product?.thumbnailUrl || item.image || "",
-    serial: item.serial || item.serialNumber || "",
-    warranty: item.warranty || item.warrantyLabel || "",
+    id: item?.id || `${order?.id || "order"}-${index}`,
+    name: item?.product?.name || item?.name || "Sản phẩm",
+    sku: item?.product?.sku || item?.sku || "",
+    quantity: Number(item?.quantity ?? item?.qty ?? 0),
+    price: Number(item?.price || 0),
+    image:
+      item?.product?.thumbnail ||
+      item?.product?.images?.[0]?.imageUrl ||
+      item?.product?.image ||
+      item?.product?.thumbnailUrl ||
+      item?.image ||
+      PRODUCT_IMAGE_FALLBACK,
   }));
 }
 
-function getShippingInfo(order) {
+function parseShippingAddress(order) {
   const shipping = order?.shipping || order?.shippingInfo || {};
+  const parts = String(order?.shippingAddress || "")
+    .split("|")
+    .map((part) => part.trim());
 
   return {
-    name: shipping.name || order?.customerName || order?.recipientName || "",
-    address: shipping.address || order?.address || "",
-    phone: shipping.phone || order?.customerPhone || "",
+    name: shipping?.name || order?.customerName || order?.recipientName || parts[0] || "Chưa cập nhật",
+    phone: shipping?.phone || order?.customerPhone || parts[1] || "Chưa cập nhật",
+    address: shipping?.address || order?.address || parts[3] || order?.shippingAddress || "Chưa cập nhật",
   };
 }
 
-function getShippingUnit(order) {
-  const provider = order?.shippingProvider || order?.shippingUnit || {};
+function InfoRow({ label, children }) {
+  return (
+    <div className={styles.infoRow}>
+      <span>{label}</span>
+      <strong>{children || "Chưa cập nhật"}</strong>
+    </div>
+  );
+}
 
-  return {
-    name: provider.name || "",
-    status: provider.status || "",
-    weight: provider.weight || order?.weight || "",
-  };
+function OrderTimeline({ status }) {
+  const currentIndex = ORDER_STEPS.findIndex((step) => step.key === status);
+  const isCancelled = status === "CANCELLED";
+
+  return (
+    <section className={styles.timelineCard} aria-label="Tiến trình đơn hàng">
+      <div className={styles.sectionHeading}>
+        <div>
+          <span className={styles.eyebrow}>TIẾN TRÌNH</span>
+          <h2>Trạng thái đơn hàng</h2>
+        </div>
+        <p>{isCancelled ? "Đơn hàng đã dừng xử lý." : "Theo dõi hành trình đơn hàng của bạn."}</p>
+      </div>
+
+      <ol className={styles.timeline}>
+        {ORDER_STEPS.map((step, index) => {
+          const isActive = step.key === status;
+          const isComplete = !isCancelled && index < currentIndex;
+          const isMutedCancelled = step.key === "CANCELLED" && !isCancelled;
+          return (
+            <li
+              key={step.key}
+              className={`${styles.timelineStep} ${isActive ? styles.activeStep : ""} ${
+                isComplete ? styles.completeStep : ""
+              } ${isMutedCancelled ? styles.cancelStep : ""}`}
+            >
+              <span className={styles.stepDot}>{isComplete ? "✓" : index + 1}</span>
+              <span className={styles.stepLabel}>{step.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
 }
 
 export default function OrderDetailPage({ orderId }) {
@@ -59,124 +112,152 @@ export default function OrderDetailPage({ orderId }) {
     if (!orderId) return undefined;
 
     let cancelled = false;
-
     async function loadOrder() {
       setStatus("loading");
       try {
         const data = await customerApi.getOnlineOrder(orderId);
         if (!cancelled) {
-          setOrder(data);
-          setStatus("ready");
+          setOrder(data || null);
+          setStatus(data ? "ready" : "error");
         }
       } catch {
         if (!cancelled) setStatus("error");
       }
     }
-
     loadOrder();
     return () => {
       cancelled = true;
     };
   }, [orderId]);
 
+  const items = useMemo(() => mapOrderItems(order), [order]);
+  const shipping = useMemo(() => parseShippingAddress(order), [order]);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const shippingFee = Number(order?.shippingFee || 0);
+  const vat = Number(order?.vat ?? order?.taxAmount ?? 0);
+  const total = Number(order?.totalAmount ?? subtotal + shippingFee + vat);
+  const payment = Array.isArray(order?.payments) ? order.payments[0] : order?.payment;
+  const viewStatus = orderId ? status : "error";
   const meta = getStatusMeta(order?.status);
   const badgeColor = getStatusBadgeColor(order?.status);
-  const orderCode = order?.code || orderId;
-  const items = mapOrderItems(order);
+  const orderCode = order?.code || order?.id || orderId || "-";
 
   return (
     <>
       <CustomerNavbar />
-
       <main className={styles.page}>
         <div className={styles.container}>
-          <nav className={styles.breadcrumbs} aria-label="breadcrumb">
-            <button type="button" className={styles.breadcrumbLink} onClick={() => router.push("/orders")}>
-              Lịch sử đơn hàng
-            </button>
-            <span className={styles.breadcrumbSeparator}>›</span>
-            <span className={styles.breadcrumbCurrent}>#{orderCode}</span>
-          </nav>
-
-          <div className={styles.header}>
-            <div className={styles.headerInfo}>
-              <h1 className={styles.title}>Đơn hàng #{orderCode}</h1>
-              <div className={styles.headerMeta}>
-                <span
-                  className={styles.badge}
-                  style={{ background: badgeColor.background, color: badgeColor.color }}
-                >
-                  {meta.label}
-                </span>
-                <span className={styles.placedAt}>Đặt lúc {formatOrderDate(order?.createdAt)}</span>
+          {viewStatus === "loading" ? (
+            <div className={styles.loadingState} aria-label="Đang tải chi tiết đơn hàng">
+              <div className={`${styles.skeleton} ${styles.skeletonHero}`} />
+              <div className={`${styles.skeleton} ${styles.skeletonTimeline}`} />
+              <div className={styles.skeletonGrid}>
+                <div className={`${styles.skeleton} ${styles.skeletonBody}`} />
+                <div className={`${styles.skeleton} ${styles.skeletonSide}`} />
               </div>
             </div>
+          ) : viewStatus === "error" ? (
+            <section className={styles.errorState}>
+              <div className={styles.errorIcon}>!</div>
+              <h1>Không thể tải đơn hàng</h1>
+              <p>Đơn hàng không tồn tại hoặc đã có lỗi xảy ra. Vui lòng thử lại sau.</p>
+              <button type="button" onClick={() => router.push("/orders")}>Quay lại đơn hàng</button>
+            </section>
+          ) : (
+            <>
+              <nav className={styles.breadcrumbs} aria-label="breadcrumb">
+                <button type="button" onClick={() => router.push("/orders")}>Đơn hàng của tôi</button>
+                <span>/</span>
+                <span>#{orderCode}</span>
+              </nav>
 
-            <div className={styles.headerActions}>
-              <button
-                type="button"
-                className={styles.trackBtn}
-                onClick={() => document.getElementById("order-progress")?.scrollIntoView({ behavior: "smooth" })}
-              >
-                Theo dõi vận đơn
-              </button>
-              <button
-                type="button"
-                className={styles.supportBtn}
-                onClick={() => document.getElementById("order-support")?.scrollIntoView({ behavior: "smooth" })}
-              >
-                Liên hệ hỗ trợ
-              </button>
-            </div>
-          </div>
+              <header className={styles.hero}>
+                <div>
+                  <span className={styles.eyebrow}>CHI TIẾT ĐƠN HÀNG</span>
+                  <h1>Đơn hàng #{orderCode}</h1>
+                  <div className={styles.heroMeta}>
+                    <span className={styles.badge} style={{ background: badgeColor.background, color: badgeColor.color }}>
+                      {meta.label}
+                    </span>
+                    <span>Đặt ngày {formatOrderDate(order?.createdAt)}</span>
+                  </div>
+                </div>
+                <div className={styles.heroTotal}>
+                  <span>Tổng thanh toán</span>
+                  <strong>{formatVnd(total)}</strong>
+                </div>
+              </header>
 
-          {status === "error" ? (
-            <p className={styles.errorText}>
-              Không thể tải chi tiết đơn hàng. Vui lòng thử lại hoặc liên hệ hỗ trợ.
-            </p>
-          ) : null}
+              <OrderTimeline status={order?.status} />
 
-          <div id="order-progress" className={styles.trackingSection}>
-            <div className={styles.trackingHeaderText}>
-              <h2 className={styles.trackingTitle}>Theo dõi kiện hàng</h2>
-              <p className={styles.trackingSubtitle}>{getTrackingSubtitle(order?.status)}</p>
-            </div>
+              <div className={styles.contentGrid}>
+                <div className={styles.mainColumn}>
+                  <section className={styles.card}>
+                    <div className={styles.cardHeader}>
+                      <div><span className={styles.eyebrow}>SẢN PHẨM</span><h2>{items.length} sản phẩm</h2></div>
+                    </div>
+                    <div className={styles.productList}>
+                      {items.length ? items.map((item) => (
+                        <article className={styles.productRow} key={item.id}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={item.image} alt={item.name} onError={(event) => { event.currentTarget.src = PRODUCT_IMAGE_FALLBACK; }} />
+                          <div className={styles.productInfo}>
+                            <h3>{item.name}</h3>
+                            <p>{item.sku ? `SKU: ${item.sku}` : "SKU chưa cập nhật"}</p>
+                          </div>
+                          <div className={styles.productMetric}><span>Số lượng</span><strong>{item.quantity}</strong></div>
+                          <div className={styles.productMetric}><span>Đơn giá</span><strong>{formatVnd(item.price)}</strong></div>
+                          <div className={`${styles.productMetric} ${styles.lineTotal}`}><span>Thành tiền</span><strong>{formatVnd(item.price * item.quantity)}</strong></div>
+                        </article>
+                      )) : <p className={styles.emptyText}>Đơn hàng chưa có thông tin sản phẩm.</p>}
+                    </div>
+                  </section>
 
-            <div className={styles.trackingGrid}>
-              <OrderTrackingMap status={order?.status} eta={order?.eta} driver={order?.driver} />
+                  <div className={styles.infoGrid}>
+                    <section className={styles.card}>
+                      <div className={styles.cardHeader}><div><span className={styles.eyebrow}>GIAO HÀNG</span><h2>Thông tin nhận hàng</h2></div></div>
+                      <div className={styles.infoList}>
+                        <InfoRow label="Người nhận">{shipping.name}</InfoRow>
+                        <InfoRow label="Số điện thoại">{shipping.phone}</InfoRow>
+                        <InfoRow label="Địa chỉ">{shipping.address}</InfoRow>
+                        <InfoRow label="Chi nhánh xử lý">{order?.branch?.name}</InfoRow>
+                      </div>
+                    </section>
 
-              <div id="order-support">
-                <OrderTrackingSidebar
-                  order={order}
-                  status={order?.status}
-                  createdAt={order?.createdAt}
-                  onContactSupport={() =>
-                    document.getElementById("order-support")?.scrollIntoView({ behavior: "smooth" })
-                  }
-                />
+                    <section className={styles.card}>
+                      <div className={styles.cardHeader}><div><span className={styles.eyebrow}>VẬN CHUYỂN</span><h2>Thông tin vận đơn</h2></div></div>
+                      <div className={styles.infoList}>
+                        <InfoRow label="Đơn vị vận chuyển">{order?.shippingProvider}</InfoRow>
+                        <InfoRow label="Mã vận đơn">{order?.shippingOrderCode}</InfoRow>
+                        <InfoRow label="Phí vận chuyển">{formatVnd(shippingFee)}</InfoRow>
+                        <div className={styles.infoRow}>
+                          <span>Theo dõi</span>
+                          {order?.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noreferrer">Mở trang theo dõi ↗</a> : <strong>Chưa có liên kết</strong>}
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+
+                <aside className={`${styles.card} ${styles.paymentCard}`}>
+                  <div className={styles.cardHeader}><div><span className={styles.eyebrow}>THANH TOÁN</span><h2>Tóm tắt đơn hàng</h2></div></div>
+                  <div className={styles.summaryRows}>
+                    <InfoRow label="Tạm tính">{formatVnd(subtotal)}</InfoRow>
+                    {vat > 0 ? <InfoRow label="VAT">{formatVnd(vat)}</InfoRow> : null}
+                    <InfoRow label="Phí vận chuyển">{formatVnd(shippingFee)}</InfoRow>
+                  </div>
+                  <div className={styles.grandTotal}><span>Tổng thanh toán</span><strong>{formatVnd(total)}</strong></div>
+                  <div className={styles.paymentDetails}>
+                    <InfoRow label="Phương thức">{payment?.method || order?.paymentMethod}</InfoRow>
+                    <InfoRow label="Trạng thái">{payment?.status || order?.paymentStatus}</InfoRow>
+                  </div>
+                  <button className={styles.backButton} type="button" onClick={() => router.push("/orders")}>← Quay lại danh sách</button>
+                </aside>
               </div>
-            </div>
-          </div>
-
-          <div className={styles.contentGrid}>
-            <div className={styles.mainColumn}>
-              <OrderItemsCard items={items} />
-              <OrderLocationCards
-                shipping={getShippingInfo(order)}
-                branch={order?.branch}
-                shippingUnit={getShippingUnit(order)}
-              />
-            </div>
-
-            <OrderPaymentSidebar
-              items={items}
-              paymentMethod={order?.paymentMethod}
-              totalAmount={order?.totalAmount}
-            />
-          </div>
+            </>
+          )}
         </div>
       </main>
-
       <CustomerFooter />
     </>
   );

@@ -8,6 +8,8 @@ export const STATUS_META = {
   CANCELLED: { label: "Đã hủy", tab: "cancelled", tone: "cancelled" },
 };
 
+export const PRODUCT_IMAGE_FALLBACK = "/icon.png";
+
 export const STATUS_TABS = [
   { key: "all", label: "All" },
   { key: "processing", label: "Processing" },
@@ -97,7 +99,13 @@ export function mapOrderToCard(order) {
     code: order?.code || order?.id,
     status: order?.status,
     title,
-    image: firstItem?.product?.image || firstItem?.product?.thumbnailUrl || firstItem?.image || "",
+    image:
+      firstItem?.product?.thumbnail ||
+      firstItem?.product?.images?.[0]?.imageUrl ||
+      firstItem?.product?.image ||
+      firstItem?.product?.thumbnailUrl ||
+      firstItem?.image ||
+      PRODUCT_IMAGE_FALLBACK,
     createdAt: order?.createdAt,
     branchName: order?.branch?.name || "-",
     totalAmount: order?.totalAmount,

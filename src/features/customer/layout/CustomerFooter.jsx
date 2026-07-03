@@ -4,27 +4,27 @@ import Link from "next/link";
 import { useSection } from "@/features/customer/api/customerData";
 
 const INFO_LINKS = [
-  { label: "Robot Hút Bụi", href: "#robot-hut-bui" },
-  { label: "Máy Hút Bụi", href: "#may-hut-bui" },
-  { label: "Roborock App", href: "#roborock-app" },
-  { label: "Cửa Hàng", href: "#cua-hang" },
-  { label: "Liên Hệ", href: "#lien-he" },
+  { label: "Robot Hút Bụi", href: "/products/robot-hut-bui" },
+  { label: "Máy Hút Bụi", href: "/products/may-hut-bui-lau-nha" },
+  { label: "Roborock App", href: "#app" },
+  { label: "Cửa Hàng", href: "/store" },
+  { label: "Liên Hệ", href: "#contact" },
 ];
 
 const SUPPORT_LINKS = [
-  { label: "Mua Ở Đâu", href: "#mua-o-dau" },
-  { label: "So Sánh Robot Hút Bụi", href: "#so-sanh-robot" },
-  { label: "So Sánh Máy Hút Bụi", href: "#so-sanh-may" },
-  { label: "Tra Cứu Bảo Hành", href: "#bao-hanh" },
+  { label: "Mua Ở Đâu", href: "/store" },
+  { label: "So Sánh Robot Hút Bụi", href: "#compare/robot-hut-bui" },
+  { label: "So Sánh Máy Hút Bụi", href: "#compare/may-hut-bui" },
+  { label: "Tra Cứu Bảo Hành", href: "#warranty-check" },
   { label: "FAQs", href: "#faqs" },
 ];
 
 const POLICY_LINKS = [
-  { label: "Chính sách quyền riêng tư", href: "#quyen-rieng-tu" },
-  { label: "Chính sách hoàn tiền", href: "#hoan-tien" },
-  { label: "Điều khoản dịch vụ", href: "#dieu-khoan" },
-  { label: "Chính sách vận chuyển", href: "#van-chuyen" },
-  { label: "Thông tin liên hệ", href: "#lien-he" },
+  { label: "Chính sách quyền riêng tư", href: "#privacy-policy" },
+  { label: "Chính sách hoàn tiền", href: "#refund-policy" },
+  { label: "Điều khoản dịch vụ", href: "#terms" },
+  { label: "Chính sách vận chuyển", href: "#shipping-policy" },
+  { label: "Thông tin liên hệ", href: "#contact" },
 ];
 
 export default function CustomerFooter() {
@@ -51,7 +51,7 @@ export default function CustomerFooter() {
               <ul className="footer-col-list">
                 {INFO_LINKS.map((link) => (
                   <li key={link.label}>
-                    <a href={link.href} className="footer-col-link">{link.label}</a>
+                    <Link href={link.href} className="footer-col-link">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -62,7 +62,7 @@ export default function CustomerFooter() {
               <ul className="footer-col-list">
                 {SUPPORT_LINKS.map((link) => (
                   <li key={link.label}>
-                    <a href={link.href} className="footer-col-link">{link.label}</a>
+                    <Link href={link.href} className="footer-col-link">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -118,7 +118,7 @@ export default function CustomerFooter() {
           <ul className="footer-policy-list">
             {POLICY_LINKS.map((link) => (
               <li key={link.label}>
-                <a href={link.href} className="footer-policy-link">{link.label}</a>
+                <Link href={link.href} className="footer-policy-link">{link.label}</Link>
               </li>
             ))}
           </ul>
