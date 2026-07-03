@@ -13,7 +13,9 @@ export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
 function persistSession({ accessToken, user }) {
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
   if (user) localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
-  localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+  if (typeof sessionStorage !== "undefined") {
+    sessionStorage.setItem("auth:last_login_at", String(Date.now()));
+  }
 }
 
 function clearStoredSession() {
@@ -147,7 +149,6 @@ export function AuthProvider({ children }) {
     setUser(userData);
     persistSession(sessionOrEmail);
     window.dispatchEvent(new Event("auth:login"));
-    refreshUser();
   }
 
   function register({ email, fullName, phone }) {

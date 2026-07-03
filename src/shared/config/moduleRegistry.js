@@ -25,6 +25,11 @@ import {
   Wrench,
 } from "lucide-react";
 
+function pickModules(modules, ids) {
+  const idSet = new Set(ids);
+  return modules.filter((module) => idSet.has(module.id));
+}
+
 export const ADMIN_MODULES = [
   { id: "overview", label: "Tổng quan hệ thống", icon: LayoutDashboard, permissions: ["analytics.read"] },
   { id: "users", label: "Người dùng", icon: UsersRound, permissions: ["user.read"] },
@@ -115,3 +120,72 @@ export const POS_MODULES = [
   { id: "warranty", label: "Đổi trả / bảo hành", icon: ShieldCheck, permissions: ["pos.sale.create", "repair.read"] },
   { id: "notifications", label: "Thông báo nội bộ", icon: LayoutDashboard, permissions: ["pos.sale.create"] },
 ];
+
+export const PRODUCT_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
+  "products",
+  "catalog",
+  "hiddenProducts",
+  "media",
+  "sections",
+]);
+
+export const HR_MODULES = pickModules(ADMIN_MODULES, [
+  "employees",
+  "staffHistory",
+  "attendance",
+  "payroll",
+  "recruitment",
+]);
+
+export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
+  "overview",
+  "reports",
+  "operations",
+  "inventory",
+  "branchInventory",
+  "stockAlerts",
+  "transferHub",
+  "procurementOps",
+  "faultyOps",
+  "approvals",
+]);
+
+export const BOD_MODULES = pickModules(ADMIN_MODULES, [
+  "overview",
+  "reports",
+  "operations",
+  "approvals",
+  "partners",
+  "campaigns",
+  "leads",
+  "contracts",
+  "performance",
+  "logs",
+]);
+
+export const SERVICE_STAFF_MODULES = pickModules(STAFF_MODULES, [
+  "customers",
+  "onlineOrders",
+  "tickets",
+  "warranty",
+  "notifications",
+]);
+
+export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
+  "warranty",
+  "appointments",
+  "handover",
+  "repairs",
+  "diagnostics",
+  "parts",
+  "quality",
+  "notifications",
+]);
+
+export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
+  "inventory",
+  "inbound",
+  "outbound",
+  "stocktake",
+  "notifications",
+]);
