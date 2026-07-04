@@ -8,6 +8,25 @@ import { formatPrice, useProduct, useProducts } from "@/features/customer/api/cu
 import styles from "./ProductDetailPage.module.css";
 
 const THUMB_COLLAPSED_COUNT = 4;
+const COLOR_LABEL_MAP = new Map([
+  ["black", "Đen"],
+  ["jet black", "Đen"],
+  ["white", "Trắng"],
+  ["off white", "Trắng kem"],
+  ["gray", "Xám"],
+  ["grey", "Xám"],
+  ["silver", "Bạc"],
+  ["gold", "Vàng"],
+  ["rose gold", "Vàng hồng"],
+  ["blue", "Xanh dương"],
+  ["navy", "Xanh navy"],
+  ["green", "Xanh lá"],
+  ["red", "Đỏ"],
+  ["pink", "Hồng"],
+  ["purple", "Tím"],
+  ["brown", "Nâu"],
+  ["beige", "Be"],
+]);
 
 function ChevronDownIcon({ className }) {
   return (
@@ -113,6 +132,31 @@ function normalizeSpecItem(item) {
   return null;
 }
 
+function normalizeDisplayText(value) {
+  return String(value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function normalizeColorLabel(value) {
+  const normalizedValue = String(value || "").trim();
+  if (!normalizedValue || normalizedValue === "Default Title") {
+    return "Tiêu chuẩn";
+  }
+
+  const lookupKey = normalizedValue
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+  return COLOR_LABEL_MAP.get(lookupKey) || normalizedValue;
+}
+
 function getVariantLabel(variant) {
   if (!variant?.colorName || variant.colorName === "Default Title") {
     return "Tiêu chuẩn";
@@ -145,7 +189,7 @@ function buildFeatureStory(image, feature, productName) {
   };
 }
 
-export default function ProductDetailPage({ productSlug } = {}) {
+export default function ProductDetailPage({ productSlug, initialProduct = null, initialRelatedProducts = null } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const detailsRef = useRef(null);
@@ -158,7 +202,7 @@ export default function ProductDetailPage({ productSlug } = {}) {
     isThumbExpanded: false,
   });
 
-  const { data: product, status } = useProduct(productSlug);
+  const { data: product, status } = useProduct(productSlug, initialProduct);
   const relatedQuery = useMemo(
     () => ({
       categorySlug: product?.categorySlug || undefined,
@@ -167,7 +211,7 @@ export default function ProductDetailPage({ productSlug } = {}) {
     }),
     [product?.categorySlug],
   );
-  const { data: relatedProducts = [], status: relatedStatus } = useProducts(relatedQuery);
+  const { data: relatedProducts = [], status: relatedStatus } = useProducts(relatedQuery, initialRelatedProducts);
 
   const galleryImages = product?.images || [];
   const relatedItems = useMemo(
@@ -176,7 +220,12 @@ export default function ProductDetailPage({ productSlug } = {}) {
   );
 
   if (status === "loading") {
-    return <AppRouteLoading variant="customer" fullscreen />;
+    return (
+      <section className={styles.emptyState}>
+        <h1 className={styles.emptyTitle}>Dang tai san pham</h1>
+        <p className={styles.emptyText}>Thong tin chi tiet dang duoc tai tu he thong.</p>
+      </section>
+    );
   }
 
   if (!product) {
@@ -205,6 +254,14 @@ export default function ProductDetailPage({ productSlug } = {}) {
           isThumbExpanded: false,
         };
   const selectedVariant = variantOptions[resolvedState.selectedVariantIndex] || null;
+  const shortDescription = normalizeDisplayText(
+    product.shortDescription ||
+      product.fullDescription ||
+      "Thông tin sản phẩm đang được cập nhật.",
+  );
+  const fullDescription = normalizeDisplayText(
+    product.fullDescription || product.shortDescription || "",
+  );
 
   const currentImage =
     (resolvedState.activeImage >= 0 ? galleryImages[resolvedState.activeImage]?.url : null) ||
@@ -388,7 +445,9 @@ export default function ProductDetailPage({ productSlug } = {}) {
                 <>
                   <div className={styles.variantHeader}>
                     <span className={styles.variantLabel}>Màu sắc:</span>
-                    <strong className={styles.variantValue}>{getVariantLabel(selectedVariant)}</strong>
+                    <strong className={styles.variantValue}>
+                      {normalizeColorLabel(selectedVariant?.colorName || selectedVariant?.name || "")}
+                    </strong>
                   </div>
                   <div className={styles.variantSwatchList} role="list" aria-label="Màu sắc sản phẩm">
                     {variantOptions.map((variant, index) => {
@@ -399,8 +458,8 @@ export default function ProductDetailPage({ productSlug } = {}) {
                           type="button"
                           className={`${styles.variantSwatchButton}${isActive ? ` ${styles.variantSwatchButtonActive}` : ""}`}
                           onClick={() => handleVariantChange(index)}
-                          aria-label={getVariantLabel(variant)}
-                          title={getVariantLabel(variant)}
+                          aria-label={normalizeColorLabel(variant?.colorName || variant?.name || "")}
+                          title={normalizeColorLabel(variant?.colorName || variant?.name || "")}
                         >
                           <span
                             className={styles.variantSwatch}

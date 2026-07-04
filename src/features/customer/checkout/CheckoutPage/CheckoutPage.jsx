@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import { getProfiles } from "@/features/customer/profile/api/profileApi";
 
 import CheckoutBranchInfo from "../components/CheckoutBranchInfo";
@@ -332,77 +330,67 @@ export default function CheckoutPage() {
 
   if (authLoading || !isAuthenticated) {
     return (
-      <>
-        <CustomerNavbar />
-        <main className={styles.authRequiredState}>
-          <h1>Đăng nhập để tiếp tục thanh toán</h1>
-          <p>Giỏ hàng của bạn vẫn được lưu trên thiết bị này.</p>
-        </main>
-        <CustomerFooter />
-      </>
+      <main className={styles.authRequiredState}>
+        <h1>Đăng nhập để tiếp tục thanh toán</h1>
+        <p>Giỏ hàng của bạn vẫn được lưu trên thiết bị này.</p>
+      </main>
     );
   }
 
   return (
-    <>
-      <CustomerNavbar />
+    <main className={styles.checkoutPage}>
+      <div className={styles.checkoutLayout}>
+        <section className={styles.checkoutFlow} aria-labelledby="checkout-title">
+          <h2 id="checkout-title" className={styles.pageTitle}>
+            Thanh toán
+          </h2>
 
-      <main className={styles.checkoutPage}>
-        <div className={styles.checkoutLayout}>
-          <section className={styles.checkoutFlow} aria-labelledby="checkout-title">
-            <h2 id="checkout-title" className={styles.pageTitle}>
-              Thanh toán
-            </h2>
+          <div className={styles.stepperWrap}>
+            <CheckoutStepper currentStep={2} />
+          </div>
 
-            <div className={styles.stepperWrap}>
-              <CheckoutStepper currentStep={2} />
-            </div>
-
-            <div className={styles.cardsStack}>
-              <CheckoutShippingInfo
-                shipping={shipping}
-                onChange={handleShippingChange}
-                profiles={profiles}
-                selectedProfileId={selectedProfileId}
-                profileLoading={profileLoading}
-                profileError={profileError}
-                useCustomShipping={useCustomShipping}
-                onSelectProfile={handleSelectProfile}
-                onUseCustomShipping={handleUseCustomShipping}
-              />
-              <CheckoutBranchInfo
-                branch={branch}
-                loading={branchLoading}
-                error={branchError}
-              />
-            </div>
-
-            <CheckoutPaymentMethods
-              selected={selectedPayment}
-              onSelect={setSelectedPayment}
+          <div className={styles.cardsStack}>
+            <CheckoutShippingInfo
+              shipping={shipping}
+              onChange={handleShippingChange}
+              profiles={profiles}
+              selectedProfileId={selectedProfileId}
+              profileLoading={profileLoading}
+              profileError={profileError}
+              useCustomShipping={useCustomShipping}
+              onSelectProfile={handleSelectProfile}
+              onUseCustomShipping={handleUseCustomShipping}
             />
-
-            <div className={styles.trustBadgesWrap}>
-              <CheckoutTrustBadges />
-            </div>
-          </section>
-
-          <aside className={styles.checkoutSidebar}>
-            <CheckoutOrderSummary
-              items={items}
-              totals={totals}
-              onConfirm={handleConfirm}
-              disabled={!canConfirm}
-              isSubmitting={submitStatus === "submitting"}
-              error={submitError}
-              blockReason={!canConfirm && submitStatus !== "submitting" ? blockReason : ""}
+            <CheckoutBranchInfo
+              branch={branch}
+              loading={branchLoading}
+              error={branchError}
             />
-            <CheckoutWarrantyBanner />
-          </aside>
-        </div>
-      </main>
+          </div>
 
-      <CustomerFooter />
-    </>
+          <CheckoutPaymentMethods
+            selected={selectedPayment}
+            onSelect={setSelectedPayment}
+          />
+
+          <div className={styles.trustBadgesWrap}>
+            <CheckoutTrustBadges />
+          </div>
+        </section>
+
+        <aside className={styles.checkoutSidebar}>
+          <CheckoutOrderSummary
+            items={items}
+            totals={totals}
+            onConfirm={handleConfirm}
+            disabled={!canConfirm}
+            isSubmitting={submitStatus === "submitting"}
+            error={submitError}
+            blockReason={!canConfirm && submitStatus !== "submitting" ? blockReason : ""}
+          />
+          <CheckoutWarrantyBanner />
+        </aside>
+      </div>
+    </main>
   );
 }

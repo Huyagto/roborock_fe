@@ -1,9 +1,7 @@
 .errorCard {
+  composes: contentFrame from "../../../shared/CustomerSurface.module.css";
   display: flex;
   align-items: center;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   overflow: hidden;
 }
 
@@ -66,7 +64,7 @@
   align-items: center;
   width: 40px;
   height: 40px;
-  background: #fef2f2;
+  background: var(--state-error-bg, #fbefef);
   flex-shrink: 0;
 }
 
@@ -109,7 +107,7 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  color: #dc2626;
+  color: var(--state-error, #b44949);
   margin: 0;
 }
 
@@ -136,8 +134,8 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border-left: 2px solid #ef4444;
-  background: rgba(254, 242, 242, 0.5);
+  border-left: 2px solid var(--state-error, #b44949);
+  background: color-mix(in srgb, var(--state-error-bg, #fbefef) 72%, white);
 }
 
 .holdCalloutText {
@@ -145,7 +143,7 @@
   font-size: 11px;
   font-weight: 400;
   line-height: 16px;
-  color: rgba(127, 29, 29, 0.8);
+  color: var(--state-error, #b44949);
   margin: 0;
 }
 
@@ -156,37 +154,20 @@
 }
 
 .retryBtn {
+  composes: primaryButton from "../../../shared/CustomerSurface.module.css";
   width: 100%;
-  height: 48px;
-  background: #000;
-  color: #fff;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 500;
-  border: none;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.retryBtn:hover {
-  background: #1a1a1a;
+  font-weight: 700;
 }
 
 .cancelBtn {
+  composes: secondaryButton from "../../../shared/CustomerSurface.module.css";
   width: 100%;
-  height: 48px;
-  background: #fff;
   color: #374151;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 400;
-  border: 1px solid #d1d5db;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.cancelBtn:hover {
-  background: #f9fafb;
+  font-weight: 700;
 }
 
 .helpRow {

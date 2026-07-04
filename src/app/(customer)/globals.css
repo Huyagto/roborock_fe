@@ -10,6 +10,14 @@
   --brand-mid: #6b6c6f;
   --brand-light: #f5f5f5;
   --brand-white: #ffffff;
+  --state-success: #2f6f57;
+  --state-success-bg: #eef4f1;
+  --state-warning: #8a6a2f;
+  --state-warning-bg: #f7f3ea;
+  --state-error: #b44949;
+  --state-error-bg: #fbefef;
+  --state-info: #343538;
+  --state-info-bg: #f3f4f6;
 
   --nav-height: 96px;
   --radius-sm: 6px;

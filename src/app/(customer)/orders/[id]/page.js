@@ -1,11 +1,19 @@
+import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 import OrderDetailPage from "@/features/customer/orders/OrderDetailPage";
 
 export const metadata = {
-  title: "Chi tiết đơn hàng | RoboPremium",
-  description: "Xem chi tiết và trạng thái giao hàng của đơn hàng.",
+  title: "Chi tiáº¿t Ä‘Æ¡n hÃ ng | RoboPremium",
+  description: "Xem chi tiáº¿t vÃ  tráº¡ng thÃ¡i giao hÃ ng cá»§a Ä‘Æ¡n hÃ ng.",
 };
 
 export default async function Page({ params }) {
   const { id } = await params;
-  return <OrderDetailPage orderId={id} />;
+  const layoutData = await getCustomerPublicLayoutData();
+
+  return (
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <OrderDetailPage orderId={id} />
+    </CustomerPublicPageShell>
+  );
 }

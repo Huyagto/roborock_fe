@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-
 import OrderSummaryBar from "../components/OrderSummaryBar/OrderSummaryBar";
 import PaymentErrorCard from "../components/PaymentErrorCard/PaymentErrorCard";
 import styles from "./PaymentErrorPage.module.css";
@@ -16,7 +13,7 @@ export default function PaymentErrorPage() {
         reference: "-",
         totalAmount: "-",
         product: "-",
-        status: "Pending",
+        status: "Chờ xác nhận",
       };
     }
 
@@ -25,7 +22,7 @@ export default function PaymentErrorPage() {
       reference: searchParams.get("orderRef") || searchParams.get("reference") || "-",
       totalAmount: searchParams.get("total") || "-",
       product: searchParams.get("product") || "-",
-      status: searchParams.get("status") || "Pending",
+      status: searchParams.get("status") || "Chờ xác nhận",
     };
   });
 
@@ -38,22 +35,16 @@ export default function PaymentErrorPage() {
   }
 
   return (
-    <>
-      <CustomerNavbar />
-
-      <main className={styles.errorPage}>
-        <div className={styles.errorLayout}>
-          <PaymentErrorCard onRetry={handleRetry} onCancel={handleCancel} />
-          <OrderSummaryBar
-            reference={failedOrder.reference}
-            totalAmount={failedOrder.totalAmount}
-            product={failedOrder.product}
-            status={failedOrder.status}
-          />
-        </div>
-      </main>
-
-      <CustomerFooter />
-    </>
+    <main className={styles.errorPage}>
+      <div className={styles.errorLayout}>
+        <PaymentErrorCard onRetry={handleRetry} onCancel={handleCancel} />
+        <OrderSummaryBar
+          reference={failedOrder.reference}
+          totalAmount={failedOrder.totalAmount}
+          product={failedOrder.product}
+          status={failedOrder.status}
+        />
+      </div>
+    </main>
   );
 }

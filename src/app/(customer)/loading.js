@@ -1,5 +1,5 @@
 import AppRouteLoading from "@/components/loading/AppRouteLoading";
 
 export default function Loading() {
-  return <AppRouteLoading variant="customer" fullscreen />;
+  return <AppRouteLoading variant="customer" />;
 }

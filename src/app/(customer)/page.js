@@ -5,21 +5,32 @@ import ShopTheLookSection from "@/features/customer/home/ShopTheLookSection";
 import RoborockAppSection from "@/features/customer/home/RoborockAppSection";
 import CTASection from "@/features/customer/home/CTASection";
 import KetNoiSection from "@/features/customer/home/KetNoiSection";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
+import {
+  getCustomerPublicLayoutData,
+  getServerSections,
+  getServerVideos,
+  getServerProducts,
+} from "@/features/customer/api/customerServerData";
 
-export default function CustomerPage() {
+export default async function CustomerPage() {
+  const [layoutData, homeSections, heroVideos, homeProducts] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerSections({ pageKey: "home" }),
+    getServerVideos({ sectionKey: "home.hero", limit: 1 }),
+    getServerProducts({ limit: 12 }),
+  ]);
+  const homeSectionMap = new Map(homeSections.map((section) => [String(section.key || `${section.pageKey}.${section.sectionKey}`), section]));
+
   return (
-    <>
-      <CustomerNavbar />
-      <HomeSection />
-      <KhamPhaSection />
-      <FeatureSection />
-      <ShopTheLookSection />
-      <RoborockAppSection />
-      <CTASection />
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <HomeSection initialSection={homeSectionMap.get("home.hero")} initialVideo={heroVideos[0] || null} />
+      <KhamPhaSection initialSection={homeSectionMap.get("home.cta")} />
+      <FeatureSection initialProducts={homeProducts} />
+      <ShopTheLookSection initialProducts={homeProducts} initialSection={homeSectionMap.get("home.shop-the-look")} />
+      <RoborockAppSection initialSection={homeSectionMap.get("home.roborock-app")} />
+      <CTASection initialProduct={homeProducts[0] || null} />
       <KetNoiSection />
-      <CustomerFooter />
-    </>
+    </CustomerPublicPageShell>
   );
 }

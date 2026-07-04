@@ -40,7 +40,7 @@ export default function OrderCard({ order, onViewDetail }) {
         <div className={styles.info}>
           <div className={styles.headRow}>
             <span className={`${styles.badge} ${styles[`badge_${meta.tone}`]}`}>{meta.label}</span>
-            <span className={styles.orderCode}>Order #{order.code}</span>
+            <span className={styles.orderCode}>Đơn hàng #{order.code}</span>
           </div>
 
           <h3 className={styles.title}>{order.title}</h3>
@@ -52,14 +52,14 @@ export default function OrderCard({ order, onViewDetail }) {
             </span>
             <span className={styles.metaItem}>
               <BranchIcon />
-              Branch: {order.branchName}
+              Chi nhánh: {order.branchName}
             </span>
           </div>
         </div>
 
         <div className={styles.side}>
           <div className={styles.amountBlock}>
-            <p className={styles.amountLabel}>Total Amount</p>
+            <p className={styles.amountLabel}>Tổng thanh toán</p>
             <p className={styles.amountValue}>{formatVnd(order.totalAmount)}</p>
           </div>
 

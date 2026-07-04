@@ -1,14 +1,14 @@
-﻿"use client";
+"use client";
 
 import styles from "./PaymentStatusCard.module.css";
 
 const STATUS_LABELS = {
   PENDING_CONFIRMATION: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
-  PREPARING: "Đang chuẩn bị",
-  READY_TO_SHIP: "Sẵn sàng giao",
-  SHIPPING: "Đang giao",
-  DELIVERED: "Đã giao",
+  PREPARING: "Đang chuẩn bị hàng",
+  READY_TO_SHIP: "Sẵn sàng giao hàng",
+  SHIPPING: "Đang giao hàng",
+  DELIVERED: "Đã giao hàng",
   CANCELLED: "Đã hủy",
 };
 
@@ -57,7 +57,7 @@ export default function PaymentStatusCard({
       <div className={styles.statusDetails}>
         <h1 className={styles.detailsTitle}>Đơn hàng đã được ghi nhận</h1>
         <p className={styles.detailsDescription}>
-          Cảm ơn bạn đã đặt hàng. Nhân viên chăm sóc khách hàng sẽ tiếp nhận đơn online,
+          Cảm ơn bạn đã đặt hàng. Nhân viên chăm sóc khách hàng sẽ tiếp nhận đơn,
           xác nhận thông tin và liên hệ với bạn trước khi giao hàng.
         </p>
         {error && <p className={styles.errorText}>{error}</p>}
@@ -83,7 +83,7 @@ export default function PaymentStatusCard({
                 fill="white"
               />
             </svg>
-            Xem thông báo
+            Xem đơn hàng
           </button>
           <button className={styles.secondaryBtn} onClick={onRefresh}>
             Tải lại

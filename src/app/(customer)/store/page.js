@@ -1,5 +1,8 @@
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import {
+  getCustomerPublicLayoutData,
+  getServerBranches,
+} from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 import StoreIntroSection from "@/features/customer/store/StoreIntroSection";
 import ShowroomGallerySection from "@/features/customer/store/ShowroomGallerySection";
 import StoreLocatorSection from "@/features/customer/store/StoreLocatorSection";
@@ -8,22 +11,25 @@ import StoreSupportSection from "@/features/customer/store/StoreSupportSection";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Cửa Hàng Trải Nghiệm Roborock | RoboPremium",
+  title: "Cá»­a HÃ ng Tráº£i Nghiá»‡m Roborock | RoboPremium",
   description:
-    "Khám phá hệ thống 10+ cửa hàng trải nghiệm Roborock uy tín tại Việt Nam. Bảo hành chính hãng, tư vấn tận tâm, giao hàng miễn phí.",
+    "KhÃ¡m phÃ¡ há»‡ thá»‘ng 10+ cá»­a hÃ ng tráº£i nghiá»‡m Roborock uy tÃ­n táº¡i Viá»‡t Nam. Báº£o hÃ nh chÃ­nh hÃ£ng, tÆ° váº¥n táº­n tÃ¢m, giao hÃ ng miá»…n phÃ­.",
 };
 
-export default function StorePage() {
+export default async function StorePage() {
+  const [layoutData, branches] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerBranches(),
+  ]);
+
   return (
-    <>
-      <CustomerNavbar />
+    <CustomerPublicPageShell layoutData={layoutData}>
       <main className={styles.storePage}>
         <StoreIntroSection />
-        <ShowroomGallerySection />
-        <StoreLocatorSection />
+        <ShowroomGallerySection initialBranches={branches} />
+        <StoreLocatorSection initialBranches={branches} />
         <StoreSupportSection />
       </main>
-      <CustomerFooter />
-    </>
+    </CustomerPublicPageShell>
   );
 }

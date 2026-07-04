@@ -39,14 +39,14 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 18.5px;
-  color: #dc2626;
+  color: var(--state-error, #b44949);
 }
 
 .statusDot {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #dc2626;
+  background: var(--state-error, #b44949);
   flex-shrink: 0;
 }
 

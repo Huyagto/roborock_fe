@@ -2,6 +2,9 @@ import { API_ENDPOINTS } from "./endpoints";
 import { toApiError } from "./errors";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+const GET_RESPONSE_CACHE_TTL = 30_000;
+const pendingGetRequests = new Map();
+const getResponseCache = new Map();
 
 const TOKEN_KEY = "auth_access_token";
 const REFRESH_TOKEN_KEY = "auth_refresh_token";
@@ -45,6 +48,35 @@ function withQuery(path, query) {
   return query ? `${path}${queryString(query)}` : path;
 }
 
+function getRequestMethod(options) {
+  return String(options.method || "GET").toUpperCase();
+}
+
+function buildGetCacheKey(requestPath, options) {
+  const headers = new Headers(options.headers);
+  const locale = headers.get("Accept-Language") || "";
+  return `${requestPath}::${options.credentials || "include"}::${locale}`;
+}
+
+function readCachedGetResponse(cacheKey) {
+  const cached = getResponseCache.get(cacheKey);
+  if (!cached) return null;
+
+  if (Date.now() - cached.timestamp > GET_RESPONSE_CACHE_TTL) {
+    getResponseCache.delete(cacheKey);
+    return null;
+  }
+
+  return cached.data;
+}
+
+function writeCachedGetResponse(cacheKey, data) {
+  getResponseCache.set(cacheKey, {
+    data,
+    timestamp: Date.now(),
+  });
+}
+
 async function refreshAccessToken() {
   const refreshToken = getRefreshToken();
 
@@ -74,6 +106,7 @@ async function refreshAccessToken() {
 export async function apiRequest(path, options = {}) {
   const requestPath = withQuery(path, options.query);
   const headers = new Headers(options.headers);
+  const method = getRequestMethod(options);
   const hasBody = options.body !== undefined;
   const isFormData = options.body instanceof FormData;
 
@@ -87,28 +120,66 @@ export async function apiRequest(path, options = {}) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${requestPath}`, {
-    ...options,
-    credentials: options.credentials || "include",
-    headers,
-    query: undefined,
-    body: hasBody && !isFormData ? JSON.stringify(options.body) : options.body,
-  });
+  const hasAuthorization = headers.has("Authorization");
+  const isGetRequest = method === "GET" && !hasBody;
+  const shouldCacheGetResponse =
+    isGetRequest && !hasAuthorization && options.cache !== "no-store" && !options.disableCache;
+  const shouldDedupeGetRequest = isGetRequest && !options.disableDedupe;
+  const cacheKey = isGetRequest ? buildGetCacheKey(requestPath, options) : "";
 
-  const payload = await response.json().catch(() => ({}));
-
-  if (response.status === 401 && !options.__retried) {
-    const nextToken = await refreshAccessToken();
-    if (nextToken) {
-      return apiRequest(path, { ...options, __retried: true });
+  if (shouldCacheGetResponse) {
+    const cachedData = readCachedGetResponse(cacheKey);
+    if (cachedData !== null) {
+      return cachedData;
     }
   }
 
-  if (!response.ok || payload.success === false) {
-    throw toApiError(response, payload);
+  if (shouldDedupeGetRequest) {
+    const pendingRequest = pendingGetRequests.get(cacheKey);
+    if (pendingRequest) {
+      return pendingRequest;
+    }
   }
 
-  return payload.data;
+  const executeRequest = async () => {
+    const response = await fetch(`${API_BASE}${requestPath}`, {
+      ...options,
+      method,
+      credentials: options.credentials || "include",
+      headers,
+      query: undefined,
+      body: hasBody && !isFormData ? JSON.stringify(options.body) : options.body,
+    });
+
+    const payload = await response.json().catch(() => ({}));
+
+    if (response.status === 401 && !options.__retried) {
+      const nextToken = await refreshAccessToken();
+      if (nextToken) {
+        return apiRequest(path, { ...options, __retried: true });
+      }
+    }
+
+    if (!response.ok || payload.success === false) {
+      throw toApiError(response, payload);
+    }
+
+    if (shouldCacheGetResponse) {
+      writeCachedGetResponse(cacheKey, payload.data);
+    }
+
+    return payload.data;
+  };
+
+  if (!shouldDedupeGetRequest) {
+    return executeRequest();
+  }
+
+  const requestPromise = executeRequest().finally(() => {
+    pendingGetRequests.delete(cacheKey);
+  });
+  pendingGetRequests.set(cacheKey, requestPromise);
+  return requestPromise;
 }
 
 export { clearAuthStorage };

@@ -1,4 +1,6 @@
-﻿import PaymentSuccessPage from "@/features/customer/payment-success/PaymentSuccessPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
+import PaymentSuccessPage from "@/features/customer/payment-success/PaymentSuccessPage";
 
 export const metadata = {
   title: "Thanh toán thành công | RoboPremium",
@@ -7,5 +9,11 @@ export const metadata = {
 
 export default async function Page({ searchParams }) {
   const params = await searchParams;
-  return <PaymentSuccessPage initialOrderId={params?.orderId || params?.id || ""} />;
+  const layoutData = await getCustomerPublicLayoutData();
+
+  return (
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <PaymentSuccessPage initialOrderId={params?.orderId || params?.id || ""} />
+    </CustomerPublicPageShell>
+  );
 }

@@ -32,8 +32,9 @@ function NextArrowIcon() {
   );
 }
 
-export default function BrandSlideshow({ slug } = {}) {
-  const { data: sections = [], status } = useSections({ pageKey: "product" });
+export default function BrandSlideshow({ slug, initialSections = null } = {}) {
+  const { data: fetchedSections = [], status } = useSections(initialSections ? {} : { pageKey: "product" }, initialSections);
+  const sections = initialSections || fetchedSections;
   const slides = sections
     .filter((section) => ["brand-slideshow", "page"].includes(String(section.sectionKey || "")))
     .map((section) => ({

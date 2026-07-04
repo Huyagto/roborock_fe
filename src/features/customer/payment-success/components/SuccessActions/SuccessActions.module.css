@@ -17,38 +17,19 @@
 .trackBtn,
 .continueBtn {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 17px 32px;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 21.5px;
   text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.15s;
 }
 
 .trackBtn {
-  background: #0a0a0a;
-  color: #fff;
-  border: none;
-}
-
-.trackBtn:hover {
-  background: #262626;
+  composes: primaryButton from "../../../shared/CustomerSurface.module.css";
 }
 
 .continueBtn {
-  background: #fff;
-  color: #0a0a0a;
-  border: 1px solid #d1d5db;
-}
-
-.continueBtn:hover {
-  background: #f9fafb;
+  composes: secondaryButton from "../../../shared/CustomerSurface.module.css";
 }
 
 .supportText {
@@ -62,7 +43,7 @@
 
 .supportPhone {
   font-weight: 700;
-  color: #006d77;
+  color: #343538;
   text-decoration: none;
 }
 

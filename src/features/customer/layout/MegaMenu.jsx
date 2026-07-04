@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -98,6 +98,41 @@ function normalizeText(value) {
     .trim();
 }
 
+function normalizeColorLabel(value) {
+  const normalizedValue = String(value || "").trim();
+
+  if (!normalizedValue || normalizedValue === "Default Title") {
+    return "Tiêu chuẩn";
+  }
+
+  const lookupKey = normalizedValue
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+  const colorMap = {
+    black: "Đen",
+    "jet black": "Đen",
+    white: "Trắng",
+    "off white": "Trắng kem",
+    gray: "Xám",
+    grey: "Xám",
+    silver: "Bạc",
+    gold: "Vàng",
+    "rose gold": "Vàng hồng",
+    blue: "Xanh dương",
+    navy: "Xanh navy",
+    green: "Xanh lá",
+    red: "Đỏ",
+    pink: "Hồng",
+    purple: "Tím",
+    brown: "Nâu",
+    beige: "Be",
+  };
+
+  return colorMap[lookupKey] || normalizedValue;
+}
 function slugify(value) {
   return normalizeText(value)
     .replace(/[^a-z0-9]+/g, "-")
@@ -148,12 +183,12 @@ function getVariantSwatches(product) {
     .slice(0, 4)
     .map((variant) => ({
       color: variant.colorHex,
-      label: variant.colorName && variant.colorName !== "Default Title" ? variant.colorName : "Tiêu chuẩn",
+      label: normalizeColorLabel(variant.colorName),
     }));
 
   const labels = variants
     .map((variant) =>
-      variant?.colorName && variant.colorName !== "Default Title" ? variant.colorName : null,
+      variant?.colorName && variant.colorName !== "Default Title" ? normalizeColorLabel(variant.colorName) : null,
     )
     .filter(Boolean);
 
@@ -269,7 +304,7 @@ function buildMenuData(type, allProducts) {
   };
 }
 
-export default function MegaMenu({ open, type = "robot", onClose }) {
+export default function MegaMenu({ open, type = "robot", onClose, initialProducts = null }) {
   const shouldReduceMotion = useReducedMotion();
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
   const [groups, setGroups] = useState([]);
@@ -301,10 +336,12 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
       setLoading(true);
 
       try {
-        const allProducts = await customerApi.listProducts({
-          limit: 100,
-          status: "ACTIVE",
-        });
+        const allProducts =
+          initialProducts ||
+          (await customerApi.listProducts({
+            limit: 100,
+            status: "ACTIVE",
+          }));
 
         if (cancelled) return;
 
@@ -327,7 +364,7 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [open, type]);
+  }, [initialProducts, open, type]);
 
   const visibleGroups = groups.length
     ? groups
@@ -435,3 +472,4 @@ export default function MegaMenu({ open, type = "robot", onClose }) {
     </AnimatePresence>
   );
 }
+

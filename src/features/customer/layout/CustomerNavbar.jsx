@@ -18,7 +18,7 @@ const NAV_ITEMS = [
   { label: "Giới Thiệu", href: "/introduce" },
 ];
 
-export default function CustomerNavbar() {
+export default function CustomerNavbar({ initialSection = null, initialMenuProducts = null }) {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const { items: cartItems } = useCart();
@@ -28,7 +28,8 @@ export default function CustomerNavbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
-  const { data: logoSection } = useSection("layout.customer-navbar");
+  const { data: fetchedSection } = useSection(initialSection ? "" : "layout.customer-navbar", initialSection);
+  const logoSection = initialSection || fetchedSection;
   const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
@@ -289,7 +290,12 @@ export default function CustomerNavbar() {
         )}
       </nav>
 
-      <MegaMenu open={Boolean(activeMenu)} type={activeMenu ?? "robot"} onClose={closeMenus} />
+      <MegaMenu
+        open={Boolean(activeMenu)}
+        type={activeMenu ?? "robot"}
+        onClose={closeMenus}
+        initialProducts={initialMenuProducts}
+      />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );

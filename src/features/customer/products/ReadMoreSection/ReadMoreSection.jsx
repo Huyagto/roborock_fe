@@ -4,8 +4,9 @@ import styles from "./ReadMoreSection.module.css";
 import { useSection } from "@/features/customer/api/customerData";
 
 
-export default function ReadMoreSection({ slug } = {}) {
-  const { data: section, status } = useSection("products.read-more");
+export default function ReadMoreSection({ slug, initialSection = null } = {}) {
+  const { data: fetchedSection, status } = useSection(initialSection ? "" : "products.read-more", initialSection);
+  const section = initialSection || fetchedSection;
 
   if (status === "ready" && !section) return null;
   if (!section) return null;

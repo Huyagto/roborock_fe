@@ -1,11 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
 import DeliveryInfoPanel from "../components/DeliveryInfoPanel/DeliveryInfoPanel";
 import OrderDetailsCard from "../components/OrderDetailsCard/OrderDetailsCard";
@@ -68,35 +66,29 @@ export default function PaymentSuccessPage({ initialOrderId = "" }) {
   const orderCode = order?.id ? `#${order.id}` : orderId ? `#${orderId}` : "-";
 
   return (
-    <>
-      <CustomerNavbar />
+    <main className={styles.successPage}>
+      <SuccessHero orderCode={orderCode} />
 
-      <main className={styles.successPage}>
-        <SuccessHero orderCode={orderCode} />
+      <div className={styles.contentGrid}>
+        <OrderDetailsCard
+          items={mapOrderItems(order)}
+          paymentMethod={order?.paymentMethod}
+          totalAmount={order?.totalAmount}
+        />
+        <DeliveryInfoPanel
+          createdAt={order?.createdAt}
+          status={order?.status}
+          branch={order?.branch}
+        />
+      </div>
 
-        <div className={styles.contentGrid}>
-          <OrderDetailsCard
-            items={mapOrderItems(order)}
-            paymentMethod={order?.paymentMethod}
-            totalAmount={order?.totalAmount}
-          />
-          <DeliveryInfoPanel
-            createdAt={order?.createdAt}
-            status={order?.status}
-            branch={order?.branch}
-          />
-        </div>
+      {status === "error" ? (
+        <p className={styles.errorText}>
+          Không thể tải chi tiết đơn hàng. Vui lòng kiểm tra lại trong mục thông báo của bạn.
+        </p>
+      ) : null}
 
-        {status === "error" ? (
-          <p className={styles.errorText}>
-            Không thể tải chi tiết đơn hàng. Vui lòng kiểm tra lại trong mục thông báo của bạn.
-          </p>
-        ) : null}
-
-        <SuccessActions onTrackOrder={handleTrackOrder} onContinueShopping={handleContinueShopping} />
-      </main>
-
-      <CustomerFooter />
-    </>
+      <SuccessActions onTrackOrder={handleTrackOrder} onContinueShopping={handleContinueShopping} />
+    </main>
   );
 }

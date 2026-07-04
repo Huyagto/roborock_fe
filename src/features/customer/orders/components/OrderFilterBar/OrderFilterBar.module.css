@@ -24,22 +24,23 @@
   width: 100%;
   height: 42px;
   padding: 11px 16px 11px 44px;
-  border-radius: 8px;
-  border: 1px solid #e4e4e7;
-  background: #fafafa;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  background: #fff;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #0a0a0a;
+  color: #343538;
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: #0a0a0a;
+  color: #6b7280;
 }
 
 .searchInput:focus {
-  border-color: #a1a1aa;
+  border-color: #343538;
+  box-shadow: 0 0 0 3px rgba(52, 53, 56, 0.08);
 }
 
 .dateWrapper {
@@ -53,19 +54,19 @@
   padding: 10px 16px;
   align-items: center;
   gap: 8px;
-  border-radius: 8px;
-  border: 1px solid #e4e4e7;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   background: #fff;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 500;
-  color: #3f3f46;
+  font-weight: 700;
+  color: #343538;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .filterDateBtn:hover {
-  border-color: #d4d4d8;
+  border-color: rgba(52, 53, 56, 0.2);
 }
 
 .filterDateBtnActive {
@@ -83,10 +84,10 @@
   gap: 12px;
   width: 240px;
   padding: 16px;
-  border-radius: 8px;
-  border: 1px solid #e4e4e7;
+  border-radius: 20px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   background: #fff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 48px rgba(17, 24, 39, 0.08);
 }
 
 .dateField {
@@ -102,11 +103,11 @@
 .dateField input {
   height: 36px;
   padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   font-family: Inter, -apple-system, sans-serif;
   font-size: 13px;
-  color: #0a0a0a;
+  color: #343538;
 }
 
 .clearDateBtn {
@@ -117,7 +118,7 @@
   font-family: Inter, -apple-system, sans-serif;
   font-size: 13px;
   font-weight: 500;
-  color: #0891b2;
+  color: #343538;
   cursor: pointer;
 }
 

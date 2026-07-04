@@ -37,7 +37,7 @@ function formatModuleLabel(moduleName = "") {
 
 export default function AccessManagementPage({ initialView = "roles", userGroup = "all", hideLogout = false }) {
   const { user, logout } = useAuth();
-  const { can, canAny } = usePermissions();
+  const { can, canAny, refreshPermissions } = usePermissions();
   const [activeView, setActiveView] = useState(initialView);
   const [roles, setRoles] = useState([]);
   const [permissionTree, setPermissionTree] = useState([]);
@@ -269,6 +269,9 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
       const role = await permissionsApi.replaceRolePermissions(selectedRoleId, selectedPermissions);
       setRoles((current) => current.map((item) => (item.id === role.id ? role : item)));
       setSelectedPermissions(role.permissions?.map((permission) => permission.key || permission.code) || []);
+      if (String(user?.role || "") === String(role?.name || "")) {
+        await refreshPermissions();
+      }
       setMessage("Đã cập nhật permission cho role.");
     } catch (err) {
       setError(err.message);
@@ -287,6 +290,9 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
     try {
       const updatedUser = await permissionsApi.updateUserRole(selectedUserId, Number(selectedUserRoleId));
       setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
+      if (Number(updatedUser?.id) === Number(user?.id)) {
+        await refreshPermissions();
+      }
       setMessage("Đã cập nhật role cho user.");
     } catch (err) {
       setError(err.message);

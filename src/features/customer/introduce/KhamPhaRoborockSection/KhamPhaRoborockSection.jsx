@@ -9,8 +9,9 @@ const LIVE_STORY_MEDIA = {
   secondary: "https://roborock.com.vn/cdn/shop/files/anh-minh-hoa-5.jpg?v=1724990373&width=900",
 };
 
-export default function KhamPhaRoborockSection() {
-  const { data: section, status } = useSection("introduce.story");
+export default function KhamPhaRoborockSection({ section: initialSection = null }) {
+  const { data: fetchedSection, status } = useSection(initialSection ? "" : "introduce.story");
+  const section = initialSection || fetchedSection;
   const media = Array.isArray(section?.media) ? section.media : [];
   const paragraphs = Array.isArray(section?.items) ? section.items.map((item) => item?.body).filter(Boolean) : [];
   const image =

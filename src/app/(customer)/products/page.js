@@ -1,9 +1,16 @@
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection";
 import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection";
 import BrandSlideshow from "@/features/customer/products/BrandSlideshow";
 import ReadMoreSection from "@/features/customer/products/ReadMoreSection";
+import {
+  getCustomerPublicLayoutData,
+  getServerCategories,
+  getServerMenuProducts,
+  getServerRawProducts,
+  getServerSection,
+  getServerSections,
+} from "@/features/customer/api/customerServerData";
 
 export const metadata = {
   title: "Robot hút bụi Roborock | RoboPremium",
@@ -14,15 +21,20 @@ export const metadata = {
 export default async function ProductPage({ searchParams }) {
   const { search = "" } = await searchParams;
   const searchQuery = Array.isArray(search) ? search[0] : search;
+  const [layoutData, categories, productSections, readMoreSection] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerCategories({}, {}, false),
+    getServerSections({ pageKey: "product" }),
+    getServerSection("products.read-more"),
+  ]);
+  const allProducts = await getServerRawProducts({ limit: 100, status: "ACTIVE" });
 
   return (
-    <>
-      <CustomerNavbar />
-      <RobotHutBuiSection />
-      <ProductCatalogSection searchQuery={searchQuery} />
-      <BrandSlideshow />
-      <ReadMoreSection slug="robot-hut-bui" />
-      <CustomerFooter />
-    </>
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <RobotHutBuiSection initialCategories={categories} />
+      <ProductCatalogSection searchQuery={searchQuery} initialProducts={allProducts} />
+      <BrandSlideshow initialSections={productSections} />
+      <ReadMoreSection slug="robot-hut-bui" initialSection={readMoreSection} />
+    </CustomerPublicPageShell>
   );
 }

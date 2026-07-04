@@ -1,9 +1,8 @@
-import { redirect } from "next/navigation";
+﻿import { redirect } from "next/navigation";
 
 export const metadata = {
-  title: "Checkout | RoboPremium",
-  description:
-    "Proceed to checkout with the nearest branch selected automatically.",
+  title: "Chọn chi nhánh | RoboPremium",
+  description: "Chuyển đến trang thanh toán với chi nhánh phù hợp được chọn tự động.",
 };
 
 export default function Page() {

@@ -96,37 +96,10 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     ),
     [],
   );
-  let registry = ADMIN_MODULES;
-
-  if (isUnifiedWorkbench) {
-    registry = unifiedRegistry;
-  } else if (resolvedRoleScope === "product-manager") {
-    registry = PRODUCT_MANAGER_MODULES;
-  } else if (resolvedRoleScope === "hr") {
-    registry = HR_MODULES;
-  } else if (resolvedRoleScope === "operations") {
-    registry = OPERATIONS_MANAGER_MODULES;
-  } else if (resolvedRoleScope === "bod") {
-    registry = BOD_MODULES;
-  } else if (resolvedRoleScope === "supervisor" || canUseSupervisorViews) {
-    registry = SUPERVISOR_MODULES;
-  } else if (resolvedRoleScope === "pos-staff") {
-    registry = POS_MODULES;
-  } else if (resolvedRoleScope === "service-staff") {
-    registry = SERVICE_STAFF_MODULES;
-  } else if (resolvedRoleScope === "tech-staff") {
-    registry = TECH_STAFF_MODULES;
-  } else if (resolvedRoleScope === "warehouse-staff") {
-    registry = WAREHOUSE_STAFF_MODULES;
-  } else if (resolvedRoleScope === "staff") {
-    registry = STAFF_MODULES;
-  } else if (isBranchWorkbench) {
-    registry = STAFF_MODULES;
-  }
 
   return {
     roleScope: resolvedRoleScope,
-    registry,
+    registry: unifiedRegistry,
     isUnifiedWorkbench,
     isBranchWorkbench,
     isExecutiveWorkbench: canUseExecutiveViews,

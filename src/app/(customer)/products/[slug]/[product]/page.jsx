@@ -1,6 +1,11 @@
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 import ProductDetailPage from "@/features/customer/products/ProductDetail";
+import {
+  getCustomerPublicLayoutData,
+  getServerProduct,
+  getServerProducts,
+} from "@/features/customer/api/customerServerData";
+import { mapProduct } from "@/features/customer/api/customerMappers";
 
 export const dynamicParams = true;
 
@@ -23,12 +28,21 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { slug, product } = await params;
+  const [layoutData, initialProduct, relatedProducts] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerProduct(product),
+    getServerProducts({ categorySlug: slug === "may-hut-bui-lau-nha" ? "may-hut-bui" : slug, limit: 12 }),
+  ]);
+  const initialRelatedProducts = (relatedProducts || []).filter((item) => item.slug !== initialProduct?.slug);
 
   return (
-    <>
-      <CustomerNavbar />
-      <ProductDetailPage categorySlug={slug} productSlug={product} />
-      <CustomerFooter />
-    </>
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <ProductDetailPage
+        categorySlug={slug}
+        productSlug={product}
+        initialProduct={initialProduct}
+        initialRelatedProducts={initialRelatedProducts}
+      />
+    </CustomerPublicPageShell>
   );
 }

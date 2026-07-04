@@ -1,11 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
 import PaymentInfoGrid from "../components/PaymentInfoGrid";
 import PaymentStatusCard from "../components/PaymentStatusCard";
@@ -77,25 +75,19 @@ export default function PaymentPendingPage({ initialOrderId = "" }) {
   const totalAmount = order?.totalAmount != null ? formatVnd(order.totalAmount) : "-";
 
   return (
-    <>
-      <CustomerNavbar />
-
-      <main className={styles.pendingPage}>
-        <div className={styles.pendingLayout}>
-          <PaymentStatusCard
-            orderRef={orderRef}
-            totalAmount={totalAmount}
-            status={order?.status || "PENDING_CONFIRMATION"}
-            isLoading={status === "loading"}
-            error={error}
-            onViewOrder={handleViewOrder}
-            onRefresh={handleRefresh}
-          />
-          <PaymentInfoGrid />
-        </div>
-      </main>
-
-      <CustomerFooter />
-    </>
+    <main className={styles.pendingPage}>
+      <div className={styles.pendingLayout}>
+        <PaymentStatusCard
+          orderRef={orderRef}
+          totalAmount={totalAmount}
+          status={order?.status || "PENDING_CONFIRMATION"}
+          isLoading={status === "loading"}
+          error={error}
+          onViewOrder={handleViewOrder}
+          onRefresh={handleRefresh}
+        />
+        <PaymentInfoGrid />
+      </div>
+    </main>
   );
 }

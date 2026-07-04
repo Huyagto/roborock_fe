@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./OrderFilterBar.module.css";
@@ -53,7 +53,7 @@ export default function OrderFilterBar({ search, onSearchChange, dateRange, onDa
         <input
           type="text"
           className={styles.searchInput}
-          placeholder="Search Order #"
+          placeholder="Tìm mã đơn hàng"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
         />
@@ -66,7 +66,7 @@ export default function OrderFilterBar({ search, onSearchChange, dateRange, onDa
           onClick={() => setDateOpen((open) => !open)}
         >
           <CalendarIcon />
-          <span>Filter Date</span>
+          <span>Lọc theo ngày</span>
         </button>
 
         {dateOpen ? (

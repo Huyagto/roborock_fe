@@ -1,13 +1,13 @@
 import styles from "./DeliveryInfoPanel.module.css";
 
 const STATUS_LABELS = {
-  PENDING_CONFIRMATION: "Đang xử lý tại kho",
-  CONFIRMED: "Đang xử lý tại kho",
+  PENDING_CONFIRMATION: "Chờ xác nhận",
+  CONFIRMED: "Đã xác nhận",
   PREPARING: "Đang chuẩn bị hàng",
   READY_TO_SHIP: "Sẵn sàng giao hàng",
   SHIPPING: "Đang giao hàng",
   DELIVERED: "Đã giao hàng",
-  CANCELLED: "Đã hủy đơn",
+  CANCELLED: "Đã hủy",
 };
 
 function TruckIcon() {
@@ -41,7 +41,7 @@ function formatDeliveryDate(createdAt) {
 }
 
 export default function DeliveryInfoPanel({ createdAt, status, branch }) {
-  const statusLabel = STATUS_LABELS[status] || status || "Đang xử lý";
+  const statusLabel = STATUS_LABELS[status] || status || "Chờ xác nhận";
   const hasBranch = branch?.name || branch?.address;
 
   return (

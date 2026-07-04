@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -48,6 +48,41 @@ const SORT_OPTIONS = [
   { value: "name-asc", label: "Tên A-Z" },
 ];
 
+function normalizeColorLabel(value) {
+  const normalizedValue = String(value || "").trim();
+
+  if (!normalizedValue || normalizedValue === "Default Title") {
+    return "Tiêu chuẩn";
+  }
+
+  const lookupKey = normalizedValue
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+  const colorMap = {
+    black: "Đen",
+    "jet black": "Đen",
+    white: "Trắng",
+    "off white": "Trắng kem",
+    gray: "Xám",
+    grey: "Xám",
+    silver: "Bạc",
+    gold: "Vàng",
+    "rose gold": "Vàng hồng",
+    blue: "Xanh dương",
+    navy: "Xanh navy",
+    green: "Xanh lá",
+    red: "Đỏ",
+    pink: "Hồng",
+    purple: "Tím",
+    brown: "Nâu",
+    beige: "Be",
+  };
+
+  return colorMap[lookupKey] || normalizedValue;
+}
 function getRouteCategorySlug(slug) {
   return CATEGORY_ROUTE_SLUGS[slug] || slug || "robot-hut-bui";
 }
@@ -60,7 +95,7 @@ function getProductSwatches(product) {
       .filter((variant) => variant.colorHex)
       .map((variant) => ({
         color: variant.colorHex,
-        label: variant.colorName || variant.name || variant.colorHex,
+        label: normalizeColorLabel(variant.colorName || variant.name || variant.colorHex),
       }));
 
     if (variantSwatches.length) return variantSwatches;
@@ -121,8 +156,8 @@ function getAvailableVariants(product) {
   const variants = Array.isArray(source.variants) ? source.variants : [];
 
   return variants
-    .map((variant) => variant.colorName)
-    .filter((variant) => variant && variant !== "Default Title");
+    .map((variant) => normalizeColorLabel(variant.colorName))
+    .filter((variant) => variant && variant !== "Tiêu chuẩn");
 }
 
 function normalizeKey(value) {
@@ -323,6 +358,7 @@ export default function ProductCatalogSection({
   productSlug,
   searchQuery = "",
   initialProduct = null,
+  initialProducts = null,
 } = {}) {
   const router = useRouter();
   const { addItem } = useCart();
@@ -333,9 +369,15 @@ export default function ProductCatalogSection({
   const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
   const [recentlyAddedId, setRecentlyAddedId] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [loading, setLoading] = useState(!initialProduct);
+  const [loading, setLoading] = useState(!initialProduct && !initialProducts?.length);
   const [error, setError] = useState(null);
-  const [allProducts, setAllProducts] = useState(() => (initialProduct ? [mapCatalogProduct(initialProduct, apiCategorySlug)] : []));
+  const [allProducts, setAllProducts] = useState(() => {
+    if (initialProducts?.length) {
+      return initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
+    }
+
+    return initialProduct ? [mapCatalogProduct(initialProduct, apiCategorySlug)] : [];
+  });
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState("all");
   const [selectedVariant, setSelectedVariant] = useState("all");
@@ -348,6 +390,21 @@ export default function ProductCatalogSection({
     let cancelled = false;
 
     async function loadProducts() {
+      if (initialProducts?.length) {
+        const mappedProducts = initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
+        const prices = mappedProducts.map((product) => product.numericPrice).filter((price) => price > 0);
+        const nextRange = {
+          min: prices.length ? Math.min(...prices) : 0,
+          max: prices.length ? Math.max(...prices) : 0,
+        };
+
+        setAllProducts(mappedProducts);
+        setPriceRange(nextRange);
+        setAppliedPrice(nextRange);
+        setLoading(false);
+        return;
+      }
+
       if (initialProduct) {
         setAllProducts([mapCatalogProduct(initialProduct, apiCategorySlug)]);
         setLoading(false);
@@ -395,7 +452,7 @@ export default function ProductCatalogSection({
     return () => {
       cancelled = true;
     };
-  }, [apiCategorySlug, initialProduct, trimmedQuery]);
+  }, [apiCategorySlug, initialProduct, initialProducts, trimmedQuery]);
 
   const subcollections = useMemo(
     () => getSubcollections(allProducts, apiCategorySlug, trimmedQuery),
@@ -467,10 +524,6 @@ export default function ProductCatalogSection({
     setPageSelection({ signature: querySignature, page: nextPage });
     document.getElementById("product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-
-  if (loading && !allProducts.length) {
-    return <AppRouteLoading variant="customer" fullscreen />;
-  }
 
   return (
     <>
@@ -646,7 +699,7 @@ export default function ProductCatalogSection({
                 <span className={styles.filterButtonLabel}>Hiện bộ lọc</span>
               </button>
 
-              <nav className={styles.subcollectionNav} aria-label="Dòng sản phẩm">
+              <nav className={styles.subcollectionNav} aria-label="DÃ²ng sáº£n pháº©m">
                 <ul className={styles.subcollectionList}>
                   {subcollections.map((sub, index) => (
                     <li key={sub.key} className={styles.subcollectionItem}>
@@ -681,7 +734,7 @@ export default function ProductCatalogSection({
             <div className={styles.searchSummary}>
               <p className={styles.searchEyebrow}>Kết quả tìm kiếm</p>
               <h2 className={styles.searchTitle}>
-                {`${totalProducts} sản phẩm phù hợp với "${displayQuery}"`}
+                {`${totalProducts} sáº£n pháº©m phÃ¹ há»£p vá»›i "${displayQuery}"`}
               </h2>
             </div>
           )}
@@ -808,3 +861,4 @@ export default function ProductCatalogSection({
     </>
   );
 }
+

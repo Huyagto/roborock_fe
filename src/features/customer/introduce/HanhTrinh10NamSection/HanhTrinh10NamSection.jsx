@@ -5,8 +5,9 @@ import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 import styles from "./HanhTrinh10NamSection.module.css";
 
-export default function HanhTrinh10NamSection() {
-  const { data: section, status } = useSection("introduce.timeline");
+export default function HanhTrinh10NamSection({ section: initialSection = null }) {
+  const { data: fetchedSection, status } = useSection(initialSection ? "" : "introduce.timeline");
+  const section = initialSection || fetchedSection;
   const milestones = useMemo(() => {
     if (!Array.isArray(section?.items)) return [];
 

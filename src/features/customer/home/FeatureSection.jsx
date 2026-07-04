@@ -22,12 +22,12 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-export default function FeatureSection() {
+export default function FeatureSection({ initialProducts = null }) {
   const sliderRef = useRef(null);
   const isPausedRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cardsPerView, setCardsPerView] = useState(2);
-  const { data: products = [] } = useProducts({ limit: 12 });
+  const { data: products = [] } = useProducts({ limit: 12 }, initialProducts);
   const shouldReduceMotion = useReducedMotion();
 
   const visibleCollections = useMemo(

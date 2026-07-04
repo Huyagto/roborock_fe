@@ -1,11 +1,11 @@
 .supportPage {
+  composes: pageShell from "../../shared/CustomerSurface.module.css";
+  composes: pageContainer from "../../shared/CustomerSurface.module.css";
   display: flex;
   flex-direction: column;
   gap: 64px;
   max-width: 1280px;
-  margin: 0 auto;
-  padding: 80px 24px 96px;
-  background: #f9fafb;
+  padding-bottom: 96px;
 }
 
 /* Hero */
@@ -67,15 +67,12 @@
 }
 
 .searchButton {
+  composes: primaryButton from "../../shared/CustomerSurface.module.css";
   flex-shrink: 0;
-  padding: 13px 31px;
-  border: none;
+  min-height: 48px;
+  padding-inline: 31px;
   border-radius: 12px;
-  background: #000;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
+  font-weight: 600;
 }
 
 .suggestions {
@@ -103,7 +100,7 @@
 }
 
 .suggestionLink {
-  color: #06c;
+  color: #343538;
   font-size: 12px;
   text-decoration: none;
 }
@@ -120,11 +117,9 @@
 }
 
 .categoryCard {
+  composes: sectionCard from "../../shared/CustomerSurface.module.css";
   padding: 33px;
-  border: 1px solid #f3f4f6;
   border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
 .categoryIcon {
@@ -143,8 +138,8 @@
 }
 
 .categoryIconcyan {
-  background: #4df3f3;
-  color: #1a1c2e;
+  background: #f3f4f6;
+  color: #343538;
 }
 
 .categoryIcongray {
@@ -194,7 +189,7 @@
 }
 
 .viewAllLink {
-  color: #06c;
+  color: #343538;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -214,14 +209,12 @@
 }
 
 .requestItem {
+  composes: sectionCard from "../../shared/CustomerSurface.module.css";
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 24px;
-  border: 1px solid #f3f4f6;
-  border-radius: 16px;
-  background: #fff;
 }
 
 .requestInfo {
@@ -282,8 +275,8 @@
 }
 
 .statusBadgeprocessing {
-  background: #e0f7f7;
-  color: #008080;
+  background: #f3f4f6;
+  color: #343538;
 }
 
 .statusBadgedone {
@@ -317,7 +310,7 @@
   width: 160px;
   height: 160px;
   border-radius: 9999px;
-  background: #4df3f3;
+  background: rgba(255, 255, 255, 0.45);
   opacity: 0.05;
   filter: blur(32px);
 }
@@ -344,29 +337,28 @@
 }
 
 .ctaButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 0;
-  border: none;
-  border-radius: 16px;
-  background: #4df3f3;
+  composes: primaryButton from "../../shared/CustomerSurface.module.css";
+  background: #ffffff;
+  border-color: #ffffff;
   color: #1a1c2e;
   font-size: 16px;
   font-weight: 700;
-  cursor: pointer;
+  min-height: 56px;
+  border-radius: 16px;
+}
+
+.ctaButton:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #f3f4f6;
 }
 
 .contactCard {
+  composes: sectionCard from "../../shared/CustomerSurface.module.css";
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 34px 33px;
-  border: 1px solid #f3f4f6;
   border-radius: 32px;
-  background: #fff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
 .contactLabel {
@@ -426,7 +418,7 @@
 
 @media (max-width: 640px) {
   .supportPage {
-    padding: 48px 16px 64px;
+    padding-bottom: 64px;
     gap: 48px;
   }
 

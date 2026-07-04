@@ -74,7 +74,7 @@
   bottom: -20px;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 11px;
-  color: #059669;
+  color: var(--state-success, #2f6f57);
 }
 
 .timelineCard {
@@ -135,11 +135,11 @@
 }
 
 .timelineDot_done {
-  border-color: #059669;
+  border-color: var(--state-success, #2f6f57);
 }
 
 .timelineDot_current {
-  border-color: #059669;
+  border-color: var(--state-success, #2f6f57);
 }
 
 .timelineLabel {
@@ -152,7 +152,7 @@
 }
 
 .timelineLabel_current {
-  color: #047857;
+  color: var(--state-success, #2f6f57);
 }
 
 .timelineLabel_pending {

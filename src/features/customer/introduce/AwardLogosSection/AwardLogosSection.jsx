@@ -3,12 +3,14 @@
 import { useSections } from "@/features/customer/api/customerData";
 import styles from "./AwardLogosSection.module.css";
 
-export default function AwardLogosSection() {
-  const { data: sections = [], status } = useSections({ pageKey: "introduce" });
-  const logoSection = sections.find(
-    (section) =>
-      String(section.key || "") === "introduce.award-logos" || String(section.sectionKey || "") === "award-logos",
-  );
+export default function AwardLogosSection({ section: initialSection = null }) {
+  const { data: sections = [], status } = useSections(initialSection ? {} : { pageKey: "introduce" });
+  const logoSection =
+    initialSection ||
+    sections.find(
+      (section) =>
+        String(section.key || "") === "introduce.award-logos" || String(section.sectionKey || "") === "award-logos",
+    );
   const logos = (Array.isArray(logoSection?.items) ? logoSection.items : [])
     .map((item) => ({
       src: item.imageUrl || item.thumbUrl || "",

@@ -5,11 +5,11 @@ import { useProducts } from '@/features/customer/api/customerData';
 
 const CTA_THUMB_COLLAPSED_COUNT = 5;
 
-export default function CTASection() {
+export default function CTASection({ initialProduct = null }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeColor, setActiveColor] = useState(0);
   const [isThumbExpanded, setIsThumbExpanded] = useState(false);
-  const { data: products = [] } = useProducts({ limit: 1 });
+  const { data: products = [] } = useProducts({ limit: 1 }, initialProduct ? [initialProduct] : null);
 
   const product = products[0];
   const gallery = product?.images?.length

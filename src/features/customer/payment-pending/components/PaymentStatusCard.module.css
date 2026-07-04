@@ -1,10 +1,7 @@
 .statusCard {
+  composes: contentFrame from "../../shared/CustomerSurface.module.css";
   display: flex;
   align-items: center;
-  border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   overflow: hidden;
 }
 
@@ -75,8 +72,8 @@
   display: inline-flex;
   padding: 5px 14px 4px;
   border-radius: 9999px;
-  background: #e6f6f4;
-  color: #008070;
+  background: #f3f4f6;
+  color: #343538;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 600;
@@ -114,7 +111,7 @@
 
 .errorText {
   margin: 14px 0 0;
-  color: #b91c1c;
+  color: var(--state-error, #b44949);
   font-size: 13px;
   line-height: 18px;
 }
@@ -164,48 +161,22 @@
 }
 
 .primaryBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 24px;
-  border-radius: 8px;
-  background: #000;
-  color: #fff;
+  composes: primaryButton from "../../shared/CustomerSurface.module.css";
   font-family: Inter, -apple-system, sans-serif;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 21.5px;
-  border: none;
-  cursor: pointer;
   flex: 1;
-  transition: background 0.15s;
-}
-
-.primaryBtn:hover {
-  background: #222;
 }
 
 .secondaryBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px 24px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #1f2937;
+  composes: secondaryButton from "../../shared/CustomerSurface.module.css";
   font-family: Inter, -apple-system, sans-serif;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 21.5px;
   cursor: pointer;
   flex: 1;
-  transition: background 0.15s;
-}
-
-.secondaryBtn:hover {
-  background: #f9fafb;
 }
 
 /* Responsive */

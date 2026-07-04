@@ -10,9 +10,10 @@ function normalizeList(data) {
 
 export const customerApi = {
   async listProducts(params = {}) {
+    const { view = "catalog", ...restParams } = params || {};
     return normalizeList(
       await apiResource.get(API_ENDPOINTS.client.products, {
-        query: { limit: 100, ...params },
+        query: { limit: 100, view, ...restParams },
       })
     );
   },

@@ -1,21 +1,20 @@
-.page { min-height: calc(100vh - var(--nav-height)); padding: 108px 24px 80px; background: #fafafa; color: #0A0A0A; }
-.container { width: 100%; max-width: 1232px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+.page { composes: pageShell from "../../shared/CustomerSurface.module.css"; color: #0A0A0A; }
+.container { composes: pageContainer from "../../shared/CustomerSurface.module.css"; width: 100%; max-width: 1232px; display: flex; flex-direction: column; gap: 40px; }
 
 .pageHeader { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .pageHeader h1 { margin: 0 0 8px; font-size: 30px; font-weight: 700; line-height: 1.2; color: #0A0A0A; }
-.pageHeader p { margin: 0; color: #6B7280; font-size: 16px; line-height: 1.34; }
+.pageHeader p { margin: 0; color: #6B7280; font-size: 16px; line-height: 1.6; max-width: 52ch; }
 .headerActions { display: flex; align-items: center; gap: 12px; }
-.outlineButton { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border: 1px solid #E5E7EB; border-radius: 6px; background: #FFF; color: #0A0A0A; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.outlineButton:hover { background: #F9FAFB; }
+.outlineButton { composes: secondaryButton from "../../shared/CustomerSurface.module.css"; font-weight: 600; }
 
 .grid { display: flex; align-items: flex-start; gap: 32px; }
 
 .sidebar { width: 389px; flex: 0 0 389px; display: flex; flex-direction: column; gap: 24px; }
 
-.profileCardSummary { position: relative; padding: 33px 33px 24px; border: 1px solid #F3F4F6; border-radius: 12px; background: #FFF; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .05); text-align: center; }
+.profileCardSummary { composes: sectionCard from "../../shared/CustomerSurface.module.css"; position: relative; padding: 33px 33px 24px; text-align: center; }
 .avatarWrap { position: relative; width: 128px; height: 128px; margin: 0 auto; }
 .avatar { width: 128px; height: 128px; display: grid; place-items: center; border-radius: 16px; color: #fff; background: linear-gradient(145deg, #0A0A0A, #374151); font-size: 44px; font-weight: 700; overflow: hidden; }
-.avatarEdit { position: absolute; right: -4px; bottom: -8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9999px; border: 2px solid #FFF; background: #000; color: #fff; cursor: pointer; }
+.avatarEdit { position: absolute; right: -4px; bottom: -8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9999px; border: 2px solid #FFF; background: #343538; color: #fff; cursor: pointer; box-shadow: 0 10px 24px rgba(17, 24, 39, 0.12); }
 .profileCardSummary h2 { margin: 16px 0 4px; font-size: 20px; font-weight: 700; color: #0A0A0A; }
 .membership { margin: 0 0 20px; color: #9CA3AF; font-size: 14px; }
 .statGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -23,10 +22,10 @@
 .statLabel { color: #6B7280; font-size: 10px; font-weight: 700; text-transform: uppercase; }
 .statValue { color: #0A0A0A; font-size: 24px; font-weight: 700; }
 
-.sideNav { display: flex; flex-direction: column; border: 1px solid #F3F4F6; border-radius: 12px; background: #FFF; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .05); overflow: hidden; }
-.sideNavItem { display: flex; align-items: center; justify-content: space-between; padding: 16px; border: 0; border-bottom: 1px solid #F9FAFB; background: #FFF; color: #374151; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.sideNav { composes: sectionCard from "../../shared/CustomerSurface.module.css"; display: flex; flex-direction: column; overflow: hidden; }
+.sideNavItem { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border: 0; border-bottom: 1px solid #F4F5F6; background: #FFF; color: #374151; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .18s ease, transform .18s ease, color .18s ease; }
 .sideNavItem:last-child { border-bottom: 0; }
-.sideNavItem:hover { background: #F9FAFB; }
+.sideNavItem:hover { background: #F7F8FA; color: #343538; transform: translateX(2px); }
 .sideNavLabel { display: flex; align-items: center; gap: 12px; }
 .sideNavItemActive, .sideNavItemActive:hover { background: #000; color: #fff; }
 .sideNavItemActive svg { color: #fff; }
@@ -35,27 +34,23 @@
 
 .mainContent { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
 
-.card { padding: 33px; border: 1px solid #F3F4F6; border-radius: 12px; background: #FFF; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .05); }
+.card { composes: sectionCard from "../../shared/CustomerSurface.module.css"; padding: 33px; }
 .card > h2 { margin: 0 0 24px; font-size: 20px; font-weight: 700; color: #0A0A0A; }
 
 .cardHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-.cardHeader h2 { margin: 0; font-size: 20px; font-weight: 700; color: #0A0A0A; }
-.editLink { border: 0; background: transparent; color: #0A0A0A; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.cardHeader h2 { margin: 0; font-size: 20px; font-weight: 700; color: #343538; }
+.editLink { border: 0; background: transparent; color: #343538; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .infoGrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 20px; }
 .infoField { display: flex; flex-direction: column; gap: 4px; padding-bottom: 9px; border-bottom: 1px solid #F3F4F6; }
 .infoLabel { color: #9CA3AF; font-size: 12px; }
 .infoValue { color: #0A0A0A; font-size: 16px; font-weight: 500; }
 
-.primaryButton, .secondaryButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border: 1px solid transparent; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
-.primaryButton { color: #fff; background: #000; }
-.primaryButton:hover:not(:disabled) { background: #1F2937; }
-.secondaryButton { color: #0A0A0A; border-color: #E5E7EB; background: #fff; }
-.secondaryButton:hover:not(:disabled) { background: #F9FAFB; }
-.primaryButton:disabled, .secondaryButton:disabled { cursor: not-allowed; opacity: .58; }
+.primaryButton { composes: primaryButton from "../../shared/CustomerSurface.module.css"; }
+.secondaryButton { composes: secondaryButton from "../../shared/CustomerSurface.module.css"; }
 
 .addressList { display: flex; flex-direction: column; gap: 16px; }
-.addressCard { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border: 1px solid #F3F4F6; border-radius: 8px; }
+.addressCard { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border: 1px solid #EDF1F4; border-radius: 18px; background: #FFF; }
 .editingAddress { width: 100%; }
 .addressIcon { display: grid; place-items: center; width: 20px; height: 20px; color: #9CA3AF; flex-shrink: 0; margin-top: 2px; }
 .addressInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -73,7 +68,7 @@
 .addressMenuList button:disabled { cursor: not-allowed; opacity: .58; }
 .addressMenuDanger { color: #EF4444 !important; }
 
-.formCard { padding: 22px; margin-bottom: 4px; border: 1px solid #E5E7EB; border-radius: 8px; background: #F9FAFB; }
+.formCard { padding: 22px; margin-bottom: 4px; border: 1px solid #E5E7EB; border-radius: 18px; background: #F9FAFB; }
 .formHeading { margin-bottom: 18px; }
 .formHeading h3 { margin: 0; font-size: 16px; font-weight: 700; color: #0A0A0A; }
 .formHeading p { margin: 4px 0 0; color: #6B7280; font-size: 13px; }
@@ -81,8 +76,8 @@
 .field { position: relative; display: flex; flex-direction: column; gap: 7px; }
 .field label { font-size: 13px; font-weight: 700; color: #0A0A0A; }
 .field label b { color: #EF4444; }
-.field input, .field textarea, .field select { width: 100%; padding: 11px 12px; color: #0A0A0A; border: 1px solid #E5E7EB; border-radius: 9px; outline: none; background: #fff; font: inherit; font-size: 14px; resize: vertical; transition: border-color .2s, box-shadow .2s; }
-.field input:focus, .field textarea:focus, .field select:focus { border-color: #000; box-shadow: 0 0 0 3px rgba(0, 0, 0, .08); }
+.field input, .field textarea, .field select { width: 100%; padding: 12px 14px; color: #0A0A0A; border: 1px solid rgba(17, 24, 39, 0.08); border-radius: 16px; outline: none; background: #fff; font: inherit; font-size: 14px; resize: vertical; transition: border-color .2s, box-shadow .2s; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: #343538; box-shadow: 0 0 0 3px rgba(52, 53, 56, .08); }
 .field select:disabled { color: #9CA3AF; cursor: not-allowed; background: #F3F4F6; }
 .field small { position: absolute; right: 8px; top: 2px; color: #9CA3AF; font-size: 10px; }
 .combobox { position: relative; }
@@ -91,7 +86,7 @@
 .comboboxOpen input { cursor: text; }
 .comboboxArrow { position: absolute; right: 12px; top: 50%; z-index: 1; color: #6B7280; pointer-events: none; transform: translateY(-50%); transition: transform .2s ease; }
 .comboboxOpen .comboboxArrow { transform: translateY(-50%) rotate(180deg); }
-.comboboxMenu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 100%; max-height: 230px; padding: 5px; overflow-y: auto; border: 1px solid #E5E7EB; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(24, 25, 27, .14); }
+.comboboxMenu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 100%; max-height: 230px; padding: 6px; overflow-y: auto; border: 1px solid rgba(17, 24, 39, 0.08); border-radius: 18px; background: #fff; box-shadow: 0 20px 48px rgba(17, 24, 39, .12); }
 .comboboxOption { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; color: #374151; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .comboboxOptionHighlighted { color: #0A0A0A; background: #F3F4F6; }
 .comboboxEmpty { padding: 14px 10px; color: #6B7280; font-size: 13px; text-align: center; }
@@ -100,14 +95,14 @@
 .checkbox input { width: 16px; height: 16px; accent-color: #000; }
 .formActions { display: flex; justify-content: flex-end; gap: 8px; }
 .formError { color: #EF4444; font-size: 13px; }
-.addressWarning { color: #9a6512; font-size: 12px; line-height: 1.45; }
+.addressWarning { color: var(--state-warning, #8a6a2f); font-size: 12px; line-height: 1.45; }
 
-.loadingState, .emptyState { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: #6B7280; border: 1px dashed #E5E7EB; border-radius: 8px; background: #FAFAFA; }
+.loadingState, .emptyState { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: #6B7280; border: 1px dashed rgba(52, 53, 56, 0.18); border-radius: 24px; background: #FAFAFA; }
 .emptyState span { width: 54px; height: 54px; display: grid; place-items: center; color: #0A0A0A; border-radius: 50%; background: #F3F4F6; }
 .emptyState h3 { color: #0A0A0A; font-size: 17px; margin: 0; }
 .emptyState p { max-width: 430px; padding: 0 16px; font-size: 13px; line-height: 1.55; margin: 0; }
-.errorState { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; margin-bottom: 4px; color: #EF4444; border: 1px solid #FCA5A5; border-radius: 10px; background: #FEF2F2; font-size: 13px; }
-.errorState button { display: inline-flex; align-items: center; gap: 7px; min-height: auto; padding: 6px 9px; border: 1px solid #FCA5A5; border-radius: 8px; color: #EF4444; background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.errorState { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; margin-bottom: 4px; color: var(--state-error, #b44949); border: 1px solid rgba(180, 73, 73, 0.28); border-radius: 10px; background: var(--state-error-bg, #fbefef); font-size: 13px; }
+.errorState button { display: inline-flex; align-items: center; gap: 7px; min-height: auto; padding: 6px 9px; border: 1px solid rgba(180, 73, 73, 0.28); border-radius: 8px; color: var(--state-error, #b44949); background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 
 .splitGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
 
@@ -120,7 +115,7 @@
 .settingsLink svg { color: #9CA3AF; }
 
 .toggle { width: 40px; height: 20px; flex-shrink: 0; display: flex; align-items: center; padding: 4px; border: 0; border-radius: 9999px; background: #E5E7EB; cursor: pointer; }
-.toggleOn { background: #008080; justify-content: flex-end; }
+.toggleOn { background: #343538; justify-content: flex-end; }
 .toggleThumb { width: 12px; height: 12px; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .05); }
 
 .spinner { animation: spin .8s linear infinite; }
@@ -133,7 +128,7 @@
 }
 
 @media (max-width: 800px) {
-  .page { padding: 96px 16px 56px; }
+  .page { padding-bottom: 56px; }
   .pageHeader { flex-direction: column; align-items: flex-start; }
   .card { padding: 22px; }
   .infoGrid { grid-template-columns: 1fr; }

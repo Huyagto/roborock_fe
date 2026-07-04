@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
 import OrderCard from "../components/OrderCard/OrderCard";
 import OrderFilterBar from "../components/OrderFilterBar/OrderFilterBar";
@@ -121,12 +119,9 @@ export default function OrdersPage() {
   );
 
   return (
-    <>
-      <CustomerNavbar />
-
-      <main className={styles.page}>
-        <div className={styles.container}>
-          <h1 className={styles.heading}>Your Orders</h1>
+    <main className={styles.page}>
+      <div className={styles.container}>
+        <h1 className={styles.heading}>Your Orders</h1>
 
           <div className={styles.controls}>
             <OrderStatusTabs active={activeTab} onChange={setActiveTab} />
@@ -192,10 +187,7 @@ export default function OrdersPage() {
               ) : null}
             </>
           )}
-        </div>
-      </main>
-
-      <CustomerFooter />
-    </>
+      </div>
+    </main>
   );
 }

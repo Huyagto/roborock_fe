@@ -1,4 +1,4 @@
-import styles from "./StoreSupportSection.module.css";
+﻿import styles from "./StoreSupportSection.module.css";
 
 export default function StoreSupportSection() {
   return (
@@ -60,10 +60,7 @@ export default function StoreSupportSection() {
                   </li>
                   <li>
                     Email:{" "}
-                    <a
-                      href="mailto:cskh@roborock.com.vn"
-                      className={styles.externalLink}
-                    >
+                    <a href="mailto:cskh@roborock.com.vn" className={styles.externalLink}>
                       cskh@roborock.com.vn
                     </a>
                   </li>
@@ -75,7 +72,7 @@ export default function StoreSupportSection() {
                   <li>
                     Sản phẩm:{" "}
                     <a href="#" className={styles.externalLink}>
-                      Roborock Products Catalog
+                      Danh mục sản phẩm Roborock
                     </a>
                   </li>
                 </ul>

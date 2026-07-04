@@ -1,35 +1,35 @@
 export const STATUS_META = {
-  PENDING_CONFIRMATION: { label: "Đang xử lý", tab: "processing", tone: "processing" },
-  CONFIRMED: { label: "Đang xử lý", tab: "processing", tone: "processing" },
+  PENDING_CONFIRMATION: { label: "Chờ xác nhận", tab: "processing", tone: "processing" },
+  CONFIRMED: { label: "Đã xác nhận", tab: "processing", tone: "processing" },
   PREPARING: { label: "Đang chuẩn bị hàng", tab: "processing", tone: "processing" },
   READY_TO_SHIP: { label: "Sẵn sàng giao hàng", tab: "shipping", tone: "processing" },
   SHIPPING: { label: "Đang giao hàng", tab: "shipping", tone: "processing" },
-  DELIVERED: { label: "Đã hoàn thành", tab: "completed", tone: "completed" },
+  DELIVERED: { label: "Đã giao hàng", tab: "completed", tone: "completed" },
   CANCELLED: { label: "Đã hủy", tab: "cancelled", tone: "cancelled" },
 };
 
 export const PRODUCT_IMAGE_FALLBACK = "/icon.png";
 
 export const STATUS_TABS = [
-  { key: "all", label: "All" },
-  { key: "processing", label: "Processing" },
-  { key: "shipping", label: "Shipping" },
-  { key: "completed", label: "Completed" },
-  { key: "cancelled", label: "Cancelled" },
+  { key: "all", label: "Tất cả" },
+  { key: "processing", label: "Đang xử lý" },
+  { key: "shipping", label: "Đang giao" },
+  { key: "completed", label: "Đã giao" },
+  { key: "cancelled", label: "Đã hủy" },
 ];
 
 export function getStatusMeta(status) {
-  return STATUS_META[status] || { label: status || "Đang xử lý", tab: "processing", tone: "processing" };
+  return STATUS_META[status] || { label: status || "Chờ xác nhận", tab: "processing", tone: "processing" };
 }
 
 export const STATUS_BADGE_COLORS = {
-  PENDING_CONFIRMATION: { background: "#E0F2FE", color: "#0369A1" },
-  CONFIRMED: { background: "#E0F2FE", color: "#0369A1" },
-  PREPARING: { background: "#4ADE80", color: "#FFFFFF" },
-  READY_TO_SHIP: { background: "#60A5FA", color: "#FFFFFF" },
-  SHIPPING: { background: "#60A5FA", color: "#FFFFFF" },
-  DELIVERED: { background: "#111827", color: "#FFFFFF" },
-  CANCELLED: { background: "#FEE2E2", color: "#DC2626" },
+  PENDING_CONFIRMATION: { background: "var(--state-info-bg, #f3f4f6)", color: "var(--state-info, #343538)" },
+  CONFIRMED: { background: "var(--state-info-bg, #f3f4f6)", color: "var(--state-info, #343538)" },
+  PREPARING: { background: "var(--state-warning-bg, #f7f3ea)", color: "var(--state-warning, #8a6a2f)" },
+  READY_TO_SHIP: { background: "var(--state-warning-bg, #f7f3ea)", color: "var(--state-warning, #8a6a2f)" },
+  SHIPPING: { background: "var(--state-warning-bg, #f7f3ea)", color: "var(--state-warning, #8a6a2f)" },
+  DELIVERED: { background: "var(--state-success-bg, #eef4f1)", color: "var(--state-success, #2f6f57)" },
+  CANCELLED: { background: "var(--state-error-bg, #fbefef)", color: "var(--state-error, #b44949)" },
 };
 
 export function getStatusBadgeColor(status) {
@@ -37,12 +37,12 @@ export function getStatusBadgeColor(status) {
 }
 
 export const TRACKING_STEPS = [
-  { key: "CONFIRMED", label: "Đơn hàng đã xác nhận", description: "Đơn hàng của bạn đã được kiểm tra và đóng gói." },
-  { key: "PICKED_UP", label: "Đã lấy hàng thành công", description: "Đơn vị vận chuyển đã nhận hàng từ kho." },
-  { key: "IN_TRANSIT", label: "Đang vận chuyển liên tỉnh", description: "Kiện hàng đang được chuyển đến khu vực của bạn." },
-  { key: "AT_HUB", label: "Đã đến bưu cục", description: "Kiện hàng đã được nhập kho tại bưu cục phân loại." },
-  { key: "SHIPPING", label: "Đang giao hàng", description: "Kiện hàng đã rời kho và đang trên đường đến địa chỉ của bạn." },
-  { key: "DELIVERED", label: "Đã giao hàng thành công", description: "Kiện hàng đã được giao đến bạn." },
+  { key: "CONFIRMED", label: "Đơn hàng đã xác nhận", description: "Đơn hàng của bạn đã được kiểm tra và xác nhận." },
+  { key: "PICKED_UP", label: "Đã lấy hàng", description: "Đơn vị vận chuyển đã nhận hàng từ kho." },
+  { key: "IN_TRANSIT", label: "Đang trung chuyển", description: "Kiện hàng đang được điều phối đến khu vực của bạn." },
+  { key: "AT_HUB", label: "Đã đến điểm trung chuyển", description: "Kiện hàng đã được nhập kho tại điểm phân loại." },
+  { key: "SHIPPING", label: "Đang giao hàng", description: "Kiện hàng đang trên đường đến địa chỉ của bạn." },
+  { key: "DELIVERED", label: "Đã giao hàng", description: "Kiện hàng đã được giao thành công." },
 ];
 
 export function getTrackingStepIndex(status) {
@@ -64,7 +64,7 @@ export function getTrackingStepIndex(status) {
 export function getTrackingSubtitle(status) {
   switch (status) {
     case "SHIPPING":
-      return "Đơn hàng của bạn đang trên đường vận chuyển.";
+      return "Đơn hàng của bạn đang trên đường giao đến.";
     case "DELIVERED":
       return "Đơn hàng của bạn đã được giao thành công.";
     case "CANCELLED":
@@ -82,7 +82,7 @@ export function formatOrderDate(value) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function mapOrderToCard(order) {

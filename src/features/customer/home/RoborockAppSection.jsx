@@ -11,8 +11,9 @@ const SLOT_CLASSES = [
   "app-photo-card--bottom-right",
 ];
 
-export default function RoborockAppSection() {
-  const { data: section } = useSection("home.roborock-app");
+export default function RoborockAppSection({ initialSection = null }) {
+  const { data: fetchedSection } = useSection(initialSection ? "" : "home.roborock-app", initialSection);
+  const section = initialSection || fetchedSection;
 
   const images = useMemo(
     () =>

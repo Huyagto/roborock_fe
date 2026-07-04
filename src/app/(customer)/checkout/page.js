@@ -1,5 +1,13 @@
+import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
 import CheckoutPage from "@/features/customer/checkout/CheckoutPage";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 
-export default function Page() {
-  return <CheckoutPage />;
+export default async function Page() {
+  const layoutData = await getCustomerPublicLayoutData();
+
+  return (
+    <CustomerPublicPageShell layoutData={layoutData}>
+      <CheckoutPage />
+    </CustomerPublicPageShell>
+  );
 }

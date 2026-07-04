@@ -248,11 +248,12 @@
 
 .productDescription {
   margin: 0;
-  max-width: 24ch;
+  max-width: 100%;
   color: #4b5563;
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.85;
   text-wrap: pretty;
+  white-space: pre-line;
 }
 
 .featurePreviewList {
@@ -456,6 +457,7 @@
   color: #374151;
   font-size: 15px;
   line-height: 1.8;
+  white-space: pre-line;
 }
 
 .featureList {

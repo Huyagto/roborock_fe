@@ -3,8 +3,9 @@
 import { useSection } from "@/features/customer/api/customerData";
 import styles from "./IntroBannerSection.module.css";
 
-export default function IntroBannerSection() {
-  const { data: section, status } = useSection("introduce.hero");
+export default function IntroBannerSection({ section: initialSection = null }) {
+  const { data: fetchedSection, status } = useSection(initialSection ? "" : "introduce.hero");
+  const section = initialSection || fetchedSection;
   const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
 
   if (status === "ready" && !section) return null;

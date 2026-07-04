@@ -2,10 +2,11 @@
   display: flex;
   align-items: stretch;
   width: 100%;
-  border-radius: 12px;
-  border: 1px solid #e4e4e7;
+  border-radius: 24px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   overflow: hidden;
   background: #fff;
+  box-shadow: 0 10px 28px rgba(17, 24, 39, 0.045);
 }
 
 .imageWrapper {
@@ -15,7 +16,7 @@
   flex-shrink: 0;
   justify-content: center;
   align-items: center;
-  background: #f4f4f5;
+  background: linear-gradient(180deg, rgba(244, 244, 245, 0.96) 0%, rgba(250, 250, 250, 0.96) 100%);
   overflow: hidden;
 }
 
@@ -53,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   padding: 5px 12px 4.5px;
-  border-radius: 4px;
+  border-radius: 999px;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 11px;
   font-weight: 700;
@@ -62,25 +63,25 @@
 }
 
 .badge_processing {
-  background: #ecfeff;
-  color: #0891b2;
+  background: #f3f4f6;
+  color: #343538;
 }
 
 .badge_completed {
-  background: #f4f4f5;
-  color: #52525b;
+  background: var(--state-success-bg, #eef4f1);
+  color: var(--state-success, #2f6f57);
 }
 
 .badge_cancelled {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--state-error-bg, #fbefef);
+  color: var(--state-error, #b44949);
 }
 
 .orderCode {
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #a1a1aa;
+  color: #6b7280;
   line-height: 18.5px;
 }
 
@@ -89,7 +90,7 @@
   font-family: Inter, -apple-system, sans-serif;
   font-size: 20px;
   font-weight: 700;
-  color: #0a0a0a;
+  color: #343538;
   line-height: 26.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -112,7 +113,7 @@
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  color: #71717a;
+  color: #6b7280;
   line-height: 18.5px;
   white-space: nowrap;
 }
@@ -138,7 +139,7 @@
   font-family: Inter, -apple-system, sans-serif;
   font-size: 12px;
   font-weight: 500;
-  color: #a1a1aa;
+  color: #6b7280;
   line-height: 16px;
 }
 
@@ -147,42 +148,46 @@
   font-family: Inter, -apple-system, sans-serif;
   font-size: 18px;
   font-weight: 700;
-  color: #0a0a0a;
+  color: #343538;
   line-height: 24px;
   white-space: nowrap;
 }
 
 .detailBtnSolid,
 .detailBtnOutline {
-  padding: 11px 30px 10px;
-  border-radius: 8px;
+  padding: 12px 28px;
+  border-radius: 999px;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 18.5px;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
 .detailBtnSolid {
-  border: none;
-  background: #0a0a0a;
+  border: 2px solid #343538;
+  background: #343538;
   color: #fff;
 }
 
 .detailBtnSolid:hover {
-  background: #27272a;
+  background: #232427;
+  border-color: #232427;
+  transform: translateY(-1px);
 }
 
 .detailBtnOutline {
-  border: 1px solid #d4d4d8;
+  border: 2px solid rgba(52, 53, 56, 0.18);
   background: #fff;
-  color: #27272a;
-  padding: 12px 31px 11px;
+  color: #343538;
 }
 
 .detailBtnOutline:hover {
-  border-color: #a1a1aa;
+  border-color: #343538;
+  background: rgba(52, 53, 56, 0.04);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 768px) {

@@ -25,8 +25,9 @@ const LIVE_CORE_VALUES = [
   },
 ];
 
-export default function GiaTriCotLoiSection() {
-  const { data: section, status } = useSection("introduce.core-values");
+export default function GiaTriCotLoiSection({ section: initialSection = null }) {
+  const { data: fetchedSection, status } = useSection(initialSection ? "" : "introduce.core-values");
+  const section = initialSection || fetchedSection;
   const values = Array.isArray(section?.items)
     ? section.items
         .map((item, index) => ({

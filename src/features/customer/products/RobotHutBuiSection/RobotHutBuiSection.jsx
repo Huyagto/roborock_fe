@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCategories } from "@/features/customer/api/customerData";
-import AppRouteLoading from "@/components/loading/AppRouteLoading";
 
 import styles from "./RobotHutBuiSection.module.css";
 
@@ -44,11 +43,12 @@ function BreadcrumbSeparator() {
   );
 }
 
-export default function RobotHutBuiSection({ collection } = {}) {
+export default function RobotHutBuiSection({ collection, initialCategories = null } = {}) {
   const routeSlug = collection?.slug || "robot-hut-bui";
   const slug = getCategoryApiSlug(routeSlug);
   const fallbackTitle = formatCategoryTitle(routeSlug);
-  const { data: categories = [], status } = useCategories();
+  const { data: fetchedCategories = [], status } = useCategories({}, { includeCounts: false }, initialCategories);
+  const categories = initialCategories || fetchedCategories;
   const category = categories.find((item) => item.slug === slug);
   const image =
     category?.source?.heroImageUrl ||
@@ -62,9 +62,7 @@ export default function RobotHutBuiSection({ collection } = {}) {
     heroAlt: category?.source?.heroAlt || category?.title || fallbackTitle,
   };
 
-  if (status !== "ready") {
-    return <AppRouteLoading variant="customer" fullscreen />;
-  }
+  if (status !== "ready") return null;
   if (!image) return null;
 
   return (

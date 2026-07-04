@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 
 import {
   formatOrderDate,
@@ -143,10 +141,8 @@ export default function OrderDetailPage({ orderId }) {
   const orderCode = order?.code || order?.id || orderId || "-";
 
   return (
-    <>
-      <CustomerNavbar />
-      <main className={styles.page}>
-        <div className={styles.container}>
+    <main className={styles.page}>
+      <div className={styles.container}>
           {viewStatus === "loading" ? (
             <div className={styles.loadingState} aria-label="Đang tải chi tiết đơn hàng">
               <div className={`${styles.skeleton} ${styles.skeletonHero}`} />
@@ -256,9 +252,7 @@ export default function OrderDetailPage({ orderId }) {
               </div>
             </>
           )}
-        </div>
-      </main>
-      <CustomerFooter />
-    </>
+      </div>
+    </main>
   );
 }

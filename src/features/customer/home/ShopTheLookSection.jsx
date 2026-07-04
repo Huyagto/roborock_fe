@@ -31,13 +31,14 @@ function wrapIndex(value, length) {
   return ((value % length) + length) % length;
 }
 
-export default function ShopTheLookSection() {
+export default function ShopTheLookSection({ initialProducts = null, initialSection = null }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState(null);
   const carouselRef = useRef(null);
   const pauseSliderRef = useRef(false);
-  const { data: products = [] } = useProducts({ limit: 12 });
-  const { data: section } = useSection("home.shop-the-look");
+  const { data: products = [] } = useProducts({ limit: 12 }, initialProducts);
+  const { data: fetchedSection } = useSection(initialSection ? "" : "home.shop-the-look", initialSection);
+  const section = initialSection || fetchedSection;
   const shouldReduceMotion = useReducedMotion();
 
   const sectionProducts = useMemo(() => {

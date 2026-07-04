@@ -2,9 +2,9 @@
 
 import { useSection } from "@/features/customer/api/customerData";
 
-export default function KhamPhaSection() {
-  const { data: section } = useSection("home.cta");
-  const content = section;
+export default function KhamPhaSection({ initialSection = null }) {
+  const { data: fetchedSection } = useSection(initialSection ? "" : "home.cta", initialSection);
+  const content = initialSection || fetchedSection;
   const hasContent = Boolean(content?.title || content?.subtitle || content?.description);
 
   if (!hasContent) return null;

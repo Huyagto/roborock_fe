@@ -16,8 +16,6 @@ import {
   Undo2,
 } from "lucide-react";
 
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import styles from "./SupportPage.module.css";
 
 const SUGGESTIONS = [
@@ -88,9 +86,7 @@ export default function SupportPage() {
   const [query, setQuery] = useState("");
 
   return (
-    <>
-      <CustomerNavbar />
-      <main className={styles.supportPage}>
+    <main className={styles.supportPage}>
         <section className={styles.hero}>
           <h1 className={styles.heroTitle}>Bạn cần hỗ trợ gì?</h1>
 
@@ -207,8 +203,6 @@ export default function SupportPage() {
             </div>
           </div>
         </section>
-      </main>
-      <CustomerFooter />
-    </>
+    </main>
   );
 }

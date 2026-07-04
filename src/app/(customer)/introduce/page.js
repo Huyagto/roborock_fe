@@ -1,6 +1,6 @@
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
 import IntroducePageView from "@/features/customer/introduce/IntroducePageView";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
+import { getCustomerPublicLayoutData, getServerSections } from "@/features/customer/api/customerServerData";
 
 export const metadata = {
   title: "Giới Thiệu | Roborock Vietnam",
@@ -8,14 +8,17 @@ export const metadata = {
     "Tìm hiểu về Roborock, thương hiệu robot hút bụi và máy hút bụi lau nhà với hành trình phát triển, tầm nhìn và những giá trị tạo nên sản phẩm khác biệt.",
 };
 
-export default function GioiThieuPage() {
+export default async function GioiThieuPage() {
+  const [layoutData, introduceSections] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerSections({ pageKey: "introduce" }),
+  ]);
+
   return (
-    <>
-      <CustomerNavbar />
+    <CustomerPublicPageShell layoutData={layoutData}>
       <main>
-        <IntroducePageView />
+        <IntroducePageView initialSections={introduceSections} />
       </main>
-      <CustomerFooter />
-    </>
+    </CustomerPublicPageShell>
   );
 }

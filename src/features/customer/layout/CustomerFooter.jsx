@@ -27,8 +27,9 @@ const POLICY_LINKS = [
   { label: "Thông tin liên hệ", href: "#contact" },
 ];
 
-export default function CustomerFooter() {
-  const { data: logoSection } = useSection("layout.customer-footer");
+export default function CustomerFooter({ initialSection = null }) {
+  const { data: fetchedSection } = useSection(initialSection ? "" : "layout.customer-footer", initialSection);
+  const logoSection = initialSection || fetchedSection;
   const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
 
   return (

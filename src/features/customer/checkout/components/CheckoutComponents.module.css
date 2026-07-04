@@ -164,8 +164,8 @@
 
 .shippingField input:focus,
 .shippingFieldFull input:focus {
-  border-color: #14b8a6;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+  border-color: #343538;
+  box-shadow: 0 0 0 3px rgba(52, 53, 56, 0.08);
 }
 
 /* Branch card body */
@@ -254,7 +254,7 @@
 }
 
 .paymentOptionSelected {
-  border: 2px solid #14b8a6;
+  border: 2px solid #343538;
 }
 
 .paymentRadioInput {
@@ -277,14 +277,14 @@
 }
 
 .paymentRadioActive {
-  border: 4px solid #14b8a6;
+  border: 4px solid #343538;
 }
 
 .paymentRadioDot {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: #14b8a6;
+  background: #343538;
 }
 
 .paymentOptionIcon {
@@ -366,8 +366,10 @@
    ======================== */
 .orderSummary {
   width: 100%;
-  border-radius: 8px;
-  background: #f1f4f9;
+  border: 1px solid #e7ebf0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.06);
   padding: 32px;
   display: flex;
   flex-direction: column;
@@ -511,30 +513,16 @@
 }
 
 .confirmBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  composes: primaryButton from "../../shared/CustomerSurface.module.css";
   width: 100%;
-  padding: 16px;
-  background: #0a0a0a;
-  color: #fff;
   font-size: 14px;
   font-weight: 700;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
   margin-bottom: 12px;
-  transition: background 0.15s;
-}
-
-.confirmBtn:hover {
-  background: #333;
+  border-radius: 16px;
 }
 
 .confirmBtn:disabled {
   background: #9ca3af;
-  cursor: not-allowed;
 }
 
 .summaryHint {
@@ -576,8 +564,8 @@
   gap: 16px;
   padding: 24px;
   border-radius: 8px;
-  border: 1px solid #c7f2f4;
-  background: #eefcfd;
+  border: 1px solid rgba(52, 53, 56, 0.12);
+  background: #f7f8fa;
   width: 100%;
 }
 
@@ -596,14 +584,14 @@
 .warrantyTitle {
   font-size: 14px;
   font-weight: 700;
-  color: #134e4a;
+  color: #343538;
   line-height: 1.32;
 }
 
 .warrantySubtitle {
   font-size: 12px;
   font-weight: 400;
-  color: #0f766e;
+  color: #6b7280;
   line-height: 16px;
 }
 

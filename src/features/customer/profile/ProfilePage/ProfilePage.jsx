@@ -23,8 +23,6 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/login/AuthContext";
-import CustomerFooter from "@/features/customer/layout/CustomerFooter";
-import CustomerNavbar from "@/features/customer/layout/CustomerNavbar";
 import { useProfiles } from "../hooks/useProfiles";
 import styles from "./ProfilePage.module.css";
 
@@ -442,8 +440,6 @@ export default function ProfilePage({ redirectTo = "" }) {
   const name = displayName(user);
 
   return (
-    <>
-      <CustomerNavbar />
       <main className={styles.page}>
         <div className={styles.container}>
           <header className={styles.pageHeader}>
@@ -655,7 +651,5 @@ export default function ProfilePage({ redirectTo = "" }) {
           </div>
         </div>
       </main>
-      <CustomerFooter />
-    </>
   );
 }

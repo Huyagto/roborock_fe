@@ -8,25 +8,29 @@
 .tab {
   font-family: Inter, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 18.5px;
-  color: #71717a;
-  background: transparent;
-  border: none;
+  color: #6b7280;
+  background: #fff;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   cursor: pointer;
-  padding: 9px 20px 8px;
+  padding: 10px 18px;
   border-radius: 9999px;
   white-space: nowrap;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
 }
 
 .tab:hover {
-  color: #27272a;
+  color: #343538;
+  border-color: rgba(52, 53, 56, 0.2);
+  transform: translateY(-1px);
 }
 
 .tabActive {
   color: #fff;
-  background: #0a0a0a;
-  padding: 9px 24px 8px;
+  background: #343538;
+  border-color: #343538;
+  padding: 10px 22px;
 }
 
 .tabActive:hover {

@@ -1,19 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import AppRouteLoading from "@/components/loading/AppRouteLoading";
 
-export default function HomeSection() {
+function buildHeroPayload(section, video) {
+  const videoUrl = video?.videoUrl || section?.videoUrl || "";
+  const posterUrl = video?.posterUrl || section?.posterUrl || section?.imageUrl || "";
+
+  return {
+    content: {
+      eyebrow: section?.subtitle || "",
+      title: section?.title || video?.title || "",
+      description: section?.description || video?.description || "",
+      ctaLabel: section?.ctaLabel || "",
+      ctaHref: section?.ctaHref || "",
+    },
+    media: videoUrl || posterUrl ? { videoUrl, posterUrl } : null,
+  };
+}
+
+export default function HomeSection({ initialSection = null, initialVideo = null }) {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
-  const [heroMedia, setHeroMedia] = useState(null);
-  const [heroContent, setHeroContent] = useState({});
-  const [heroLoading, setHeroLoading] = useState(true);
+  const initialPayload = useMemo(
+    () => buildHeroPayload(initialSection, initialVideo),
+    [initialSection, initialVideo],
+  );
+  const [heroMedia, setHeroMedia] = useState(initialPayload.media);
+  const [heroContent, setHeroContent] = useState(initialPayload.content);
+  const [heroLoading, setHeroLoading] = useState(!initialPayload.media);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
+    if (initialSection || initialVideo) {
+      setHeroMedia(initialPayload.media);
+      setHeroContent(initialPayload.content);
+      setHeroLoading(false);
+      return undefined;
+    }
+
     let cancelled = false;
 
     async function loadHeroMedia() {
@@ -26,22 +52,14 @@ export default function HomeSection() {
           customerApi.getSection("home.hero").catch(() => null),
         ]);
         const video = videos[0];
-        const videoUrl = video?.videoUrl || section?.videoUrl;
-        const posterUrl = video?.posterUrl || section?.posterUrl || section?.imageUrl;
-        const nextContent = {
-          eyebrow: section?.subtitle || "",
-          title: section?.title || video?.title || "",
-          description: section?.description || video?.description || "",
-          ctaLabel: section?.ctaLabel || "",
-          ctaHref: section?.ctaHref || "",
-        };
+        const payload = buildHeroPayload(section, video);
 
         if (!cancelled) {
-          setHeroContent(nextContent);
-          setHeroMedia(videoUrl || posterUrl ? { videoUrl: videoUrl || "", posterUrl: posterUrl || "" } : null);
-          if (!videoUrl) {
+          setHeroContent(payload.content);
+          setHeroMedia(payload.media);
+          if (!payload.media?.videoUrl) {
             setHeroLoading(false);
-            setVideoReady(Boolean(posterUrl));
+            setVideoReady(Boolean(payload.media?.posterUrl));
           }
         }
       } catch (error) {
@@ -56,7 +74,7 @@ export default function HomeSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialPayload.content, initialPayload.media, initialSection, initialVideo]);
 
   useEffect(() => {
     if (!heroMedia?.videoUrl) return;
@@ -144,9 +162,6 @@ export default function HomeSection() {
         >
           <source src={heroMedia.videoUrl} type="video/mp4" />
         </video>
-      ) : null}
-      {heroLoading ? (
-        <AppRouteLoading variant="customer" fullscreen />
       ) : null}
       <div className="hero-overlay" />
       <div className="hero-content">

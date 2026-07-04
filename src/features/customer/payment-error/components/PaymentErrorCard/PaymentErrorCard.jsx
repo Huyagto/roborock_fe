@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import styles from "./PaymentErrorCard.module.css";
 import { useSection } from "@/features/customer/api/customerData";
@@ -45,52 +45,54 @@ export default function PaymentErrorCard({ onRetry, onCancel }) {
       <div className={styles.visualPanel}>
         <div className={styles.visualGradientOverlay} />
         <div className={styles.cardImageWrapper}>
-          {image ? <img className={styles.cardImage} src={image} alt={section?.title || "Payment card"} /> : null}
+          {image ? <img className={styles.cardImage} src={image} alt={section?.title || "Thẻ thanh toán"} /> : null}
           <div className={styles.warningOverlay}>
             <div className={styles.warningIconBox}>
               <WarningTriangleIcon />
             </div>
             <div className={styles.warningTextBlock}>
-              <p className={styles.warningTitle}>Payment Declined</p>
-              <p className={styles.warningSubtext}>Unable to process card</p>
+              <p className={styles.warningTitle}>Thanh toán thất bại</p>
+              <p className={styles.warningSubtext}>Không thể xử lý giao dịch</p>
             </div>
           </div>
         </div>
       </div>
 
       <div className={styles.detailsPanel}>
-        <p className={styles.errorLabel}>Payment Unsuccessful</p>
+        <p className={styles.errorLabel}>Thanh toán không thành công</p>
 
-        <h1 className={styles.errorHeading}>We couldn&apos;t process your transaction.</h1>
+        <h1 className={styles.errorHeading}>Chúng tôi không thể xử lý giao dịch của bạn.</h1>
 
         <p className={styles.errorDescription}>
-          The transaction was declined by your card issuer. Please check your balance or try a
-          different payment method.
+          Giao dịch đã bị từ chối bởi đơn vị phát hành thanh toán. Vui lòng kiểm tra lại số dư
+          hoặc thử một phương thức thanh toán khác.
         </p>
 
         <div className={styles.holdCallout}>
           <InfoCircleIcon />
           <p className={styles.holdCalloutText}>
-            Your order is currently on hold. We will reserve your items for the next 30 minutes.
+            Đơn hàng của bạn đang được tạm giữ. Chúng tôi sẽ giữ sản phẩm cho bạn trong 30 phút
+            tiếp theo.
           </p>
         </div>
 
         <div className={styles.actionButtons}>
           <button className={styles.retryBtn} onClick={onRetry}>
-            Try Another Payment Method
+            Thử phương thức thanh toán khác
           </button>
           <button className={styles.cancelBtn} onClick={onCancel}>
-            Cancel Order
+            Hủy đơn hàng
           </button>
         </div>
 
         <div className={styles.helpRow}>
           <HelpCircleIcon />
           <a href="#" className={styles.helpLink}>
-            Need help? Contact support
+            Cần hỗ trợ? Liên hệ chăm sóc khách hàng
           </a>
         </div>
       </div>
     </div>
   );
 }
+
