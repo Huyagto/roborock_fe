@@ -114,6 +114,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    function syncLogout() {
+      setUser(null);
+    }
+
+    window.addEventListener("auth:logout", syncLogout);
+    return () => window.removeEventListener("auth:logout", syncLogout);
+  }, []);
+
+  useEffect(() => {
     const accessToken = readStoredToken();
     if (!accessToken || !user) return undefined;
 

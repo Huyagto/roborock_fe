@@ -1,31 +1,47 @@
+"use client";
+
 import Image from "next/image";
+import { useSection } from "@/features/customer/api/customerData";
 import styles from "./GiaTriCotLoiSection.module.css";
 
-const VALUES = [
+const LIVE_CORE_VALUES = [
   {
-    id: 1,
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/4376de1916154f8cf314d68a3658c478c6266ee6?width=876",
-    alt: "Sáng tạo và đổi mới",
-    label: "Sáng tạo và đổi mới",
+    image: "https://roborock.com.vn/cdn/shop/files/anh-minh-hoa-6.jpg?v=1724990372&width=900",
+    label: "Sang tao va doi moi",
+    description:
+      "Tai Roborock, doi moi la hanh trinh khong bao gio dung lai. Chung toi khong ngung no luc de bien y tuong sang tao thanh cac san pham thuc su tuyet voi cho khach hang.",
   },
   {
-    id: 2,
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/613b2942e85f3cdc28e9bf4d4cef0ca176b438e6?width=876",
-    alt: "Vượt trội hơn mỗi ngày",
-    label: "Vượt trội hơn mỗi ngày",
+    image: "https://roborock.com.vn/cdn/shop/files/anh_minh_hoa_8.jpg?v=1724993137&width=900",
+    label: "Vuot troi hon moi ngay",
+    description:
+      "Chung toi tin rang san pham khong chi can hoat dong - ma phai hoat dong vuot troi. Ngay tu lan dau tien tiep xuc voi san pham cua chung toi, khach hang se nhan ra rang Roborock luon duoc che tao de hoat dong ben bi va co hieu suat cao.",
   },
   {
-    id: 3,
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/d41f7d9e66c83554492dd4920b5a7d5c0c2ba6e2?width=876",
-    alt: "Thân thiện và chu đáo",
-    label: "Thân thiện và chu đáo",
+    image: "https://roborock.com.vn/cdn/shop/files/anh-minh-hoa-1.jpg?v=1724990260&width=900",
+    label: "Than thien va chu dao",
+    description:
+      "Chung toi tao ra san pham de giai quyet nhung van de thuc te. Chung toi khong phat trien tinh nang chi vi co the lam duoc ma luon suy nghi can than de tao ra su khac biet thuc su cho cuoc song cua moi nguoi. Cong nghe co the kho tiep can voi nhieu nguoi. Du chung toi lam gi, tu phat trien san pham den noi dung tren mang xa hoi, chung toi luon dat khach hang len hang dau de moi nguoi de dang ket noi va hieu cach chung toi co the tro giup.",
   },
 ];
 
 export default function GiaTriCotLoiSection() {
+  const { data: section, status } = useSection("introduce.core-values");
+  const values = Array.isArray(section?.items)
+    ? section.items
+        .map((item, index) => ({
+          id: item.itemKey || item.id || index,
+          image: LIVE_CORE_VALUES[index]?.image || item.imageUrl || item.thumbUrl || "",
+          alt: item.alt || LIVE_CORE_VALUES[index]?.label || item.title || "Gia tri cot loi Roborock",
+          label: LIVE_CORE_VALUES[index]?.label || item.title || "",
+          description: LIVE_CORE_VALUES[index]?.description || item.body || "",
+        }))
+        .filter((item) => item.image && item.label)
+    : [];
+
+  if (status === "ready" && !section) return null;
+  if (!section) return null;
+
   return (
     <section className={styles.section}>
       <div className={styles.inner}>
@@ -47,13 +63,13 @@ export default function GiaTriCotLoiSection() {
                   strokeWidth="6.98974"
                 />
               </svg>
-              Giá trị cốt lõi
+              {section.title || "Gia tri cot loi"}
             </span>
           </h2>
         </div>
 
         <div className={styles.cardsRow}>
-          {VALUES.map((item) => (
+          {values.map((item) => (
             <div key={item.id} className={styles.card}>
               <div className={styles.cardImageWrapper}>
                 <Image
@@ -66,7 +82,12 @@ export default function GiaTriCotLoiSection() {
               </div>
               <div className={styles.cardOverlay}>
                 <p className={styles.cardLabel}>{item.label}</p>
-                <button className={styles.plusButton} aria-label={`Xem thêm về ${item.label}`}>
+                <button
+                  type="button"
+                  className={styles.plusButton}
+                  aria-label={`Xem them ve ${item.label}`}
+                  title={item.description || item.label}
+                >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7 1V13M13 7H1" stroke="black" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>

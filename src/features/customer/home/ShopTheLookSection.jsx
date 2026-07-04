@@ -1,64 +1,166 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
 import { useProducts, useSection } from "@/features/customer/api/customerData";
+
+function getSectionProductSlug(item) {
+  if (item?.itemKey) return String(item.itemKey).trim();
+
+  const href = String(item?.href || "").trim();
+  if (!href) return "";
+
+  const cleanPath = href.replace(/^https?:\/\/[^/]+/i, "").split("?")[0];
+  const segments = cleanPath.split("/").filter(Boolean);
+  return segments.at(-1) || "";
+}
+
+function buildFallbackHotspots(products) {
+  return products.slice(0, 2).map((item, index) => ({
+    ...item,
+    sliderIndex: index,
+    x: index === 0 ? "48%" : "68%",
+    y: index === 0 ? "85%" : "90%",
+  }));
+}
+
+function wrapIndex(value, length) {
+  if (!length) return 0;
+  return ((value % length) + length) % length;
+}
 
 export default function ShopTheLookSection() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState(null);
-  const { data: products = [] } = useProducts({ limit: 4 });
+  const carouselRef = useRef(null);
+  const pauseSliderRef = useRef(false);
+  const { data: products = [] } = useProducts({ limit: 12 });
   const { data: section } = useSection("home.shop-the-look");
-  const visibleProducts = products;
-  const hotspots = visibleProducts.slice(0, 2).map((item, index) => ({
-    ...item,
-    x: index === 0 ? "45.3%" : "65.4%",
-    y: index === 0 ? "81.5%" : "86.5%",
-  }));
+  const shouldReduceMotion = useReducedMotion();
+
+  const sectionProducts = useMemo(() => {
+    const productMap = new Map(
+      products.map((product) => [String(product.slug || "").trim(), product]),
+    );
+
+    return (section?.items || [])
+      .map((item, index) => {
+        const slug = getSectionProductSlug(item);
+        const matchedProduct = productMap.get(slug);
+
+        if (!matchedProduct && !item?.imageUrl && !item?.title) return null;
+
+        return {
+          id: item.id || slug || index,
+          sliderIndex: index,
+          slug,
+          name: item?.title || matchedProduct?.name || "Sản phẩm Roborock",
+          vendor:
+            item?.subtitle ||
+            item?.metadata?.vendor ||
+            matchedProduct?.vendor ||
+            "Roborock Vietnam",
+          price: item?.metadata?.priceLabel || matchedProduct?.price || "",
+          badge: item?.badge || matchedProduct?.badge || "",
+          href: matchedProduct?.href || item?.href || "#",
+          image: item?.imageUrl || item?.thumbUrl || matchedProduct?.image || "",
+          thumb: item?.thumbUrl || item?.imageUrl || matchedProduct?.image || "",
+          colors:
+            Array.isArray(matchedProduct?.colors) && matchedProduct.colors.length
+              ? matchedProduct.colors
+              : ["#000"],
+          x: item?.xPosition || "50%",
+          y: item?.yPosition || "85%",
+        };
+      })
+      .filter(Boolean);
+  }, [products, section?.items]);
+
+  const visibleProducts = sectionProducts.length ? sectionProducts : products;
+  const hotspots = sectionProducts.length
+    ? sectionProducts.slice(0, 2)
+    : buildFallbackHotspots(visibleProducts);
   const lifestyleImage =
     section?.imageUrl ||
     section?.desktopImageUrl ||
     section?.heroImageUrl ||
     "";
 
-  const product = visibleProducts[activeSlide] || visibleProducts[0];
+  const safeActiveSlide = wrapIndex(activeSlide, visibleProducts.length);
 
-  if (!lifestyleImage || !product) return null;
+  useEffect(() => {
+    if (shouldReduceMotion || visibleProducts.length < 2) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      if (pauseSliderRef.current || document.hidden) return;
+      setActiveSlide((current) => wrapIndex(current + 1, visibleProducts.length));
+    }, 4200);
+
+    return () => window.clearInterval(intervalId);
+  }, [shouldReduceMotion, visibleProducts.length]);
+
+  if (!lifestyleImage || !visibleProducts.length) return null;
 
   return (
     <section className="shop-look-section">
       <div className="shop-look-grid">
         <div className="shop-look-image-wrap">
-          {lifestyleImage ? <img className="shop-look-image" src={lifestyleImage} alt={section?.title || "Roborock lifestyle"} /> : null}
+          <img
+            className="shop-look-image"
+            src={lifestyleImage}
+            alt={section?.title || "Roborock lifestyle"}
+          />
           {hotspots.map((spot) => (
-            <div
+            <motion.button
               key={spot.id}
-              className="shop-look-hotspot"
+              type="button"
+              className={`shop-look-hotspot${safeActiveSlide === spot.sliderIndex ? " shop-look-hotspot--active" : ""}`}
               style={{ left: spot.x, top: spot.y }}
               onMouseEnter={() => setActiveHotspot(spot.id)}
               onMouseLeave={() => setActiveHotspot(null)}
+              onFocus={() => setActiveHotspot(spot.id)}
+              onBlur={() => setActiveHotspot(null)}
+              onClick={() => setActiveSlide(spot.sliderIndex)}
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 320, damping: 22 }}
+              aria-label={spot.name}
             >
               <div className="hotspot-ring" />
               <div className="hotspot-dot" />
-              {activeHotspot === spot.id && (
-                <div className="hotspot-tooltip">
-                  <div className="hotspot-thumb-wrap">
-                    {spot.image ? <img className="hotspot-thumb" src={spot.image} alt={spot.name} /> : null}
-                  </div>
-                  <div className="hotspot-info">
-                    <p className="hotspot-name">{spot.name}</p>
-                    <p className="hotspot-price">{spot.price}</p>
-                  </div>
-                </div>
-              )}
-            </div>
+              <AnimatePresence>
+                {activeHotspot === spot.id ? (
+                  <motion.div
+                    className="hotspot-tooltip"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+                    animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                  >
+                    <div className="hotspot-thumb-wrap">
+                      {spot.thumb ? (
+                        <img className="hotspot-thumb" src={spot.thumb} alt={spot.name} />
+                      ) : null}
+                    </div>
+                    <div className="hotspot-info">
+                      <p className="hotspot-name">{spot.name}</p>
+                      <p className="hotspot-price">{spot.price}</p>
+                    </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </motion.button>
           ))}
         </div>
 
-        {/* Right: heading */}
         <div className="shop-look-heading-wrap">
           <div className="shop-look-heading-inner">
-            <p className="shop-look-eyebrow">Đồng Hành Cùng Bạn</p>
+            <p className="shop-look-eyebrow">
+              {section?.eyebrow || "Đồng Hành Cùng Bạn"}
+            </p>
             <h2 className="shop-look-title">
-              <span>Kiến Tạo Cuộc Sống&nbsp;</span>
+              <span>{section?.title || "Kiến Tạo Cuộc Sống"}&nbsp;</span>
               <span className="shop-look-title-highlight">
                 <svg
                   className="shop-look-underline"
@@ -74,50 +176,114 @@ export default function ShopTheLookSection() {
                     strokeLinecap="round"
                   />
                 </svg>
-                Trọn Vẹn
+                {section?.subtitle || "Trọn Vẹn"}
               </span>
             </h2>
           </div>
         </div>
 
-        {/* Right: product card */}
-        <div className="shop-look-carousel-wrap">
-          <a href={product.href} className="shop-look-card">
-            <div className="shop-look-card-media">
-              {product.image ? <img className="shop-look-card-img" src={product.image} alt={product.name} /> : null}
-              {product.badge && (
-                <span className="shop-look-badge">{product.badge}</span>
-              )}
-            </div>
-            <div className="shop-look-card-content">
-              <p className="shop-look-card-vendor">{product.vendor}</p>
-              <div className="shop-look-card-details">
-                <p className="shop-look-card-name">{product.name}</p>
-                <p className="shop-look-card-price">{product.price}</p>
-              </div>
-              <div className="shop-look-card-colors">
-                {product.colors.map((color, i) => (
-                  <span
-                    key={i}
-                    className="shop-look-color-swatch"
-                    style={{
-                      background: color,
-                      border: color === "#fff" ? "1px solid #EEE" : "none",
-                    }}
-                  />
+        <div
+          className="shop-look-carousel-wrap"
+          onMouseEnter={() => {
+            pauseSliderRef.current = true;
+          }}
+          onMouseLeave={() => {
+            pauseSliderRef.current = false;
+          }}
+        >
+          <div className="shop-look-carousel-shell">
+            <div className="shop-look-carousel-viewport" ref={carouselRef}>
+              <motion.div
+                className="shop-look-carousel-track"
+                animate={{ x: `${safeActiveSlide * -100}%` }}
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.46, ease: [0.22, 1, 0.36, 1] }
+                }
+                drag={visibleProducts.length > 1 ? "x" : false}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.08}
+                onDragStart={() => {
+                  pauseSliderRef.current = true;
+                }}
+                onDragEnd={(_, info) => {
+                  pauseSliderRef.current = false;
+                  if (Math.abs(info.offset.x) < 80) return;
+                  if (info.offset.x < 0) {
+                    setActiveSlide((current) => wrapIndex(current + 1, visibleProducts.length));
+                    return;
+                  }
+                  setActiveSlide((current) => wrapIndex(current - 1, visibleProducts.length));
+                }}
+              >
+                {visibleProducts.map((product) => (
+                  <div className="shop-look-slide" key={product.id}>
+                    <a href={product.href} className="shop-look-card">
+                      <div className="shop-look-card-media">
+                        {product.image ? (
+                          <img className="shop-look-card-img" src={product.image} alt={product.name} />
+                        ) : null}
+                        {product.badge ? (
+                          <span className="shop-look-badge">{product.badge}</span>
+                        ) : null}
+                      </div>
+                      <div className="shop-look-card-content">
+                        <p className="shop-look-card-vendor">{product.vendor}</p>
+                        <div className="shop-look-card-details">
+                          <p className="shop-look-card-name" title={product.name}>
+                            {product.name}
+                          </p>
+                          <p className="shop-look-card-price">{product.price}</p>
+                        </div>
+                        <div className="shop-look-card-colors">
+                          {(product.colors || []).map((color, index) => (
+                            <span
+                              key={`${product.id}-${color}-${index}`}
+                              className="shop-look-color-swatch"
+                              style={{
+                                background: color,
+                                border: color === "#fff" ? "1px solid #EEE" : "none",
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </a>
+                  </div>
                 ))}
-              </div>
+              </motion.div>
             </div>
-          </a>
 
-          {/* Carousel dots */}
+            {visibleProducts.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  className="shop-look-arrow shop-look-arrow--prev"
+                  onClick={() => setActiveSlide((current) => wrapIndex(current - 1, visibleProducts.length))}
+                  aria-label="Card trước"
+                >
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button
+                  type="button"
+                  className="shop-look-arrow shop-look-arrow--next"
+                  onClick={() => setActiveSlide((current) => wrapIndex(current + 1, visibleProducts.length))}
+                  aria-label="Card sau"
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </>
+            ) : null}
+          </div>
+
           <div className="shop-look-dots">
-            {visibleProducts.map((_, i) => (
+            {visibleProducts.map((item, index) => (
               <button
-                key={i}
-                className={`shop-look-dot${activeSlide === i ? " shop-look-dot--active" : ""}`}
-                onClick={() => setActiveSlide(i)}
-                aria-label={`Slide ${i + 1}`}
+                key={item.id || index}
+                className={`shop-look-dot${safeActiveSlide === index ? " shop-look-dot--active" : ""}`}
+                onClick={() => setActiveSlide(index)}
+                aria-label={`Slide ${index + 1}`}
               />
             ))}
           </div>

@@ -58,6 +58,9 @@ async function refreshAccessToken() {
 
   if (!response.ok || payload.success === false) {
     clearAuthStorage();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("auth:logout"));
+    }
     return null;
   }
 

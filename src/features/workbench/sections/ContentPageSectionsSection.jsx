@@ -53,6 +53,7 @@ export default function ContentPageSectionsSection({ user, onPreviewChange, refr
     try {
       const data = await contentApi.getSection(key);
       setForm({
+        eyebrow: data.eyebrow || "",
         title: data.title || "",
         subtitle: data.subtitle || "",
         description: data.description || "",
@@ -95,6 +96,7 @@ export default function ContentPageSectionsSection({ user, onPreviewChange, refr
 
     try {
       await contentApi.updateSection(selectedKey, {
+        eyebrow: form.eyebrow || undefined,
         title: form.title || undefined,
         subtitle: form.subtitle || undefined,
         description: form.description || undefined,
@@ -176,6 +178,7 @@ export default function ContentPageSectionsSection({ user, onPreviewChange, refr
             </div>
           </div>
           <div className={styles.formGrid}>
+            <Field label="Eyebrow / Kicker" value={form.eyebrow} onChange={(value) => setForm((current) => ({ ...current, eyebrow: value }))} />
             <Field label="Tiêu đề" value={form.title} onChange={(value) => setForm((current) => ({ ...current, title: value }))} />
             <Field label="Subtitle" value={form.subtitle} onChange={(value) => setForm((current) => ({ ...current, subtitle: value }))} />
             <TextAreaField label="Mô tả" rows={6} value={form.description} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />

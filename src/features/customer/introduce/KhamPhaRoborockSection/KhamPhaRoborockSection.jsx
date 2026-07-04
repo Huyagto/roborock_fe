@@ -4,13 +4,53 @@ import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 import styles from "./KhamPhaRoborockSection.module.css";
 
+const LIVE_STORY_MEDIA = {
+  primary: "https://roborock.com.vn/cdn/shop/files/anh-minh-hoa-4.jpg?v=1724990259&width=900",
+  secondary: "https://roborock.com.vn/cdn/shop/files/anh-minh-hoa-5.jpg?v=1724990373&width=900",
+};
+
 export default function KhamPhaRoborockSection() {
-  const { data: section, status } = useSection("introduce.kham-pha-roborock");
-  const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
-  const secondaryImage = section?.posterUrl || section?.mobileImageUrl || image;
+  const { data: section, status } = useSection("introduce.story");
+  const media = Array.isArray(section?.media) ? section.media : [];
+  const paragraphs = Array.isArray(section?.items) ? section.items.map((item) => item?.body).filter(Boolean) : [];
+  const image =
+    LIVE_STORY_MEDIA.primary ||
+    media.find((item) => item?.role === "primary")?.url ||
+    section?.imageUrl ||
+    section?.desktopImageUrl ||
+    section?.heroImageUrl ||
+    "";
+  const secondaryImage =
+    LIVE_STORY_MEDIA.secondary ||
+    media.find((item) => item?.role === "secondary")?.url ||
+    section?.posterUrl ||
+    section?.mobileImageUrl ||
+    image;
 
   if (status === "ready" && (!section || !image)) return null;
   if (!section || !image) return null;
+
+  function renderParagraph(paragraph, index) {
+    if (index !== 0 || !paragraph.includes("Roborock")) return paragraph;
+
+    const [before, ...rest] = paragraph.split("Roborock");
+    const after = rest.join("Roborock");
+
+    return (
+      <>
+        {before}
+        <a
+          href="https://roborock.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.brandLink}
+        >
+          Roborock
+        </a>
+        {after}
+      </>
+    );
+  }
 
   return (
     <section className={styles.section}>
@@ -20,8 +60,8 @@ export default function KhamPhaRoborockSection() {
             <Image
               src={image}
               alt={section.title || "Roborock"}
-              width={594}
-              height={594}
+              width={660}
+              height={660}
               className={styles.imgPrimary}
             />
           </div>
@@ -29,8 +69,8 @@ export default function KhamPhaRoborockSection() {
             <Image
               src={secondaryImage}
               alt={section.subtitle || section.title || "Roborock"}
-              width={365}
-              height={365}
+              width={400}
+              height={400}
               className={styles.imgSecondary}
             />
           </div>
@@ -68,28 +108,11 @@ export default function KhamPhaRoborockSection() {
           </h2>
 
           <div className={styles.body}>
-            <p className={styles.paragraph}>
-              Thành lập vào tháng 7 năm 2014,{" "}
-              <a
-                href="https://roborock.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.brandLink}
-              >
-                Roborock
-              </a>{" "}
-              tập trung vào nghiên cứu, phát triển, sản xuất các sản phẩm robot hút bụi và máy hút
-              bụi lau nhà, nhằm nâng cao chất lượng cuộc sống.
-            </p>
-            <p className={styles.paragraph}>
-              Đón đầu xu hướng làm sạch thông minh và hiệu quả, với hơn 15 triệu sản phẩm được bán
-              ra trên 170 quốc gia, Roborock hiện đã được Euromonitor chứng nhận là thương hiệu
-              robot hút bụi &ldquo;bán chạy nhất trên toàn cầu&rdquo;.
-            </p>
-            <p className={styles.paragraph}>
-              Tại Việt Nam, CÔNG TY TNHH THIẾT BỊ THÔNG MINH O-TECH VIỆT NAM là nhà phân phối độc
-              quyền của thương hiệu Roborock.
-            </p>
+            {paragraphs.map((paragraph, index) => (
+              <p key={`${section?.key || "introduce.story"}-${index}`} className={styles.paragraph}>
+                {renderParagraph(paragraph, index)}
+              </p>
+            ))}
           </div>
         </div>
       </div>

@@ -17,6 +17,10 @@ export const customerApi = {
     );
   },
 
+  getProduct(slug) {
+    return apiResource.get(API_ENDPOINTS.client.productDetail(slug));
+  },
+
   async listCategories(params = {}) {
     return normalizeList(
       await apiResource.get(API_ENDPOINTS.client.categories, {

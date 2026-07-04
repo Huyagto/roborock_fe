@@ -4,7 +4,7 @@ import { useSection } from "@/features/customer/api/customerData";
 import styles from "./IntroBannerSection.module.css";
 
 export default function IntroBannerSection() {
-  const { data: section, status } = useSection("introduce.intro-banner");
+  const { data: section, status } = useSection("introduce.hero");
   const image = section?.imageUrl || section?.desktopImageUrl || section?.heroImageUrl || "";
 
   if (status === "ready" && !section) return null;
@@ -12,11 +12,13 @@ export default function IntroBannerSection() {
 
   return (
     <section className={styles.bannerSection}>
-      {image ? <img
-        src={image}
-        alt="Giới Thiệu Roborock"
-        className={styles.bannerImage}
-      /> : null}
+      {image ? (
+        <img
+          src={image}
+          alt={section.title || "Gioi Thieu Roborock"}
+          className={styles.bannerImage}
+        />
+      ) : null}
       <div className={styles.pageWidth}>
         <div className={styles.bannerBox}>
           <h1 className={styles.bannerTitle}>{section.title || "Gioi thieu"}</h1>

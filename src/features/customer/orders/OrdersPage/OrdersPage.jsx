@@ -18,7 +18,7 @@ const PAGE_SIZE = 3;
 
 export default function OrdersPage() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTabState] = useState("all");
   const [search, setSearchState] = useState("");
@@ -49,14 +49,25 @@ export default function OrdersPage() {
     let cancelled = false;
 
     async function loadOrders() {
+      if (authLoading) {
+        return;
+      }
+
       if (!isAuthenticated) {
+        setOrders([]);
+        setTotal(0);
+        setError("");
         setLoading(false);
+        setLoadingMore(false);
         return;
       }
 
       const isFirstPage = page === 1;
-      if (isFirstPage) setLoading(true);
-      else setLoadingMore(true);
+      if (isFirstPage) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
       setError("");
 
       try {
@@ -70,10 +81,20 @@ export default function OrdersPage() {
         });
 
         if (cancelled) return;
+
         setOrders((current) => (isFirstPage ? items : [...current, ...items]));
         setTotal(totalCount);
       } catch (err) {
-        if (!cancelled) setError(err.message || "Không thể tải danh sách đơn hàng.");
+        if (cancelled) return;
+
+        if (err?.code === "UNAUTHENTICATED" || err?.status === 401) {
+          setOrders([]);
+          setTotal(0);
+          setError("");
+          return;
+        }
+
+        setError(err?.message || "Không thể tải danh sách đơn hàng.");
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -83,10 +104,11 @@ export default function OrdersPage() {
     }
 
     loadOrders();
+
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, activeTab, search, dateRange.from, dateRange.to, page]);
+  }, [authLoading, isAuthenticated, activeTab, search, dateRange.from, dateRange.to, page]);
 
   const cards = useMemo(() => orders.map(mapOrderToCard), [orders]);
   const hasMore = orders.length < total;
@@ -95,7 +117,7 @@ export default function OrdersPage() {
     (order) => {
       router.push(`/orders/${order.id}`);
     },
-    [router]
+    [router],
   );
 
   return (
@@ -116,10 +138,18 @@ export default function OrdersPage() {
             />
           </div>
 
-          {!isAuthenticated ? (
+          {authLoading ? (
+            <div className={styles.emptyState}>
+              <p>Đang kiểm tra phiên đăng nhập của bạn...</p>
+            </div>
+          ) : !isAuthenticated ? (
             <div className={styles.emptyState}>
               <p>Đăng nhập để xem lịch sử đơn hàng của bạn.</p>
-              <button type="button" className={styles.loginBtn} onClick={() => router.push("/login")}>
+              <button
+                type="button"
+                className={styles.loginBtn}
+                onClick={() => router.push("/login")}
+              >
                 Đăng nhập
               </button>
             </div>
@@ -138,7 +168,9 @@ export default function OrdersPage() {
                   </div>
                 ) : null}
 
-                {loading ? <div className={styles.emptyState}>Đang tải đơn hàng...</div> : null}
+                {loading ? (
+                  <div className={styles.emptyState}>Đang tải đơn hàng...</div>
+                ) : null}
               </div>
 
               {cards.length ? (
@@ -153,7 +185,7 @@ export default function OrdersPage() {
                       onClick={() => setPage((current) => current + 1)}
                       disabled={loadingMore}
                     >
-                      {loadingMore ? "Đang tải..." : "Load More History"}
+                      {loadingMore ? "Đang tải..." : "Tải thêm lịch sử"}
                     </button>
                   ) : null}
                 </div>

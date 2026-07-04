@@ -113,6 +113,7 @@ export const VIDEO_EMPTY = {
 };
 
 export const SECTION_EMPTY = {
+  eyebrow: "",
   title: "",
   subtitle: "",
   description: "",

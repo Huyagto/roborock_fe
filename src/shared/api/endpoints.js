@@ -35,6 +35,7 @@ export const API_ENDPOINTS = {
   },
   client: {
     products: "/client/products",
+    productDetail: (slug) => `/client/products/${encodeURIComponent(slug)}`,
     categories: "/client/categories",
     banners: "/client/banners",
     videos: "/client/videos",
@@ -109,3 +110,4 @@ export const API_ENDPOINTS = {
     candidates: "/hr/candidates",
   },
 };
+1

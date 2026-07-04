@@ -1,5 +1,9 @@
 "use client";
-import { useEffect, useRef } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { motion, useReducedMotion } from "motion/react";
+
 import { useProducts } from "@/features/customer/api/customerData";
 
 const ArrowIcon = ({ color = "#343538" }) => (
@@ -14,52 +18,95 @@ const ArrowIcon = ({ color = "#343538" }) => (
   </svg>
 );
 
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+
 export default function FeatureSection() {
   const sliderRef = useRef(null);
   const isPausedRef = useRef(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [cardsPerView, setCardsPerView] = useState(2);
   const { data: products = [] } = useProducts({ limit: 12 });
-  const collections = products
-    .filter((item) => item.image)
-    .map((item, index) => ({
-      ...item,
-      type: index === 0 ? "collection" : "series",
-      title: item.name,
-      subtitle: [item.categoryName || item.vendor || "Roborock", item.price].filter(Boolean).join(" · "),
-    }));
-  const visibleCollections = collections;
+  const shouldReduceMotion = useReducedMotion();
 
-  const scroll = (dir) => {
-    const el = sliderRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * getScrollStep(el), behavior: "smooth" });
-  };
+  const visibleCollections = useMemo(
+    () =>
+      products
+        .filter((item) => item.image)
+        .map((item) => ({
+          ...item,
+          title: item.name,
+          subtitle: [item.categoryName || item.vendor || "Roborock", item.price]
+            .filter(Boolean)
+            .join(" · "),
+        })),
+    [products],
+  );
+
+  const maxIndex = Math.max(0, visibleCollections.length - cardsPerView);
+  const safeActiveIndex = clamp(activeIndex, 0, maxIndex);
 
   useEffect(() => {
-    const el = sliderRef.current;
-    if (!el) return undefined;
+    const element = sliderRef.current;
+    if (!element) return undefined;
 
-    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduceMotionQuery.matches) return undefined;
+    const updateCardsPerView = () => {
+      const width = element.clientWidth;
+      if (width < 768) {
+        setCardsPerView(1);
+        return;
+      }
+      setCardsPerView(2);
+    };
+
+    updateCardsPerView();
+
+    const observer = new ResizeObserver(() => {
+      updateCardsPerView();
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const element = sliderRef.current;
+    if (!element) return;
+
+    const cards = element.querySelectorAll(".collection-card");
+    const target = cards[safeActiveIndex];
+    if (!target) return;
+
+    element.scrollTo({
+      left: target.offsetLeft,
+      behavior: shouldReduceMotion ? "auto" : "smooth",
+    });
+  }, [safeActiveIndex, shouldReduceMotion]);
+
+  useEffect(() => {
+    if (shouldReduceMotion || maxIndex <= 0) return undefined;
 
     const intervalId = window.setInterval(() => {
       if (isPausedRef.current || document.hidden) return;
 
-      const maxScrollLeft = el.scrollWidth - el.clientWidth;
-      const isAtEnd = el.scrollLeft >= maxScrollLeft - 8;
-
-      if (isAtEnd) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-        return;
-      }
-
-      el.scrollBy({ left: getScrollStep(el), behavior: "smooth" });
+      setActiveIndex((current) => (current >= maxIndex ? 0 : current + 1));
     }, 3200);
 
     return () => window.clearInterval(intervalId);
-  }, []);
+  }, [maxIndex, shouldReduceMotion]);
 
   const setPaused = (paused) => {
     isPausedRef.current = paused;
+  };
+
+  const navigate = (direction) => {
+    setActiveIndex((current) => {
+      const next = current + direction;
+      if (next < 0) return maxIndex;
+      if (next > maxIndex) return 0;
+      return next;
+    });
   };
 
   if (!visibleCollections.length) return null;
@@ -75,90 +122,85 @@ export default function FeatureSection() {
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          {visibleCollections.map((item) =>
-            item.type === "collection" ? (
-              <a key={item.id} href={item.href} className="collection-card collection-card--hero">
+          {visibleCollections.map((item) => (
+            <motion.a
+              key={item.id}
+              href={item.href}
+              className="collection-card"
+              whileHover={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      y: -6,
+                      transition: { type: "spring", stiffness: 280, damping: 24 },
+                    }
+              }
+            >
+              <div className="collection-card__media">
                 <img
-                  className="collection-card__image collection-card__image--hero"
+                  className="collection-card__image"
                   src={item.image}
                   alt={item.title}
                   width={438}
-                  height={559}
+                  height={438}
                 />
-                <div className="collection-card__content collection-card__content--overlay">
-                  <div className="collection-card__text">
-                    <p className="collection-card__title-row">
-                      <span className="collection-card__title collection-card__title--white">
-                        {item.title}
-                      </span>
-                    </p>
-                    <p className="collection-card__subtitle collection-card__subtitle--white">
-                      {item.subtitle}
-                    </p>
-                  </div>
-                  <ArrowIcon color="#fff" />
+              </div>
+              <div className="collection-card__content">
+                <div className="collection-card__text">
+                  <p className="collection-card__title-row">
+                    <span className="collection-card__title" title={item.title}>
+                      {item.title}
+                    </span>
+                  </p>
+                  <p className="collection-card__subtitle">{item.subtitle}</p>
                 </div>
-              </a>
-            ) : (
-              <a key={item.id} href={item.href} className="collection-card">
-                <div className="collection-card__media">
-                  <img
-                    className="collection-card__image"
-                    src={item.image}
-                    alt={item.title}
-                    width={438}
-                    height={438}
-                  />
-                </div>
-                <div className="collection-card__content">
-                  <div className="collection-card__text">
-                    <p className="collection-card__title-row">
-                      <span className="collection-card__title">{item.title}</span>
-                    </p>
-                    <p className="collection-card__subtitle">{item.subtitle}</p>
-                  </div>
-                  <ArrowIcon />
-                </div>
-              </a>
-            )
-          )}
+                <ArrowIcon />
+              </div>
+            </motion.a>
+          ))}
         </div>
 
-        <div className="collection-nav">
-          <button
-            className="collection-nav__btn"
-            onClick={() => scroll(-1)}
-            aria-label="Trang trước"
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="M17.143 10H2.857M8.413 4.444L2.857 10l5.556 5.556"
-                stroke="#fff"
-                strokeWidth="1.42857"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <button
-            className="collection-nav__btn collection-nav__btn--next"
-            onClick={() => scroll(1)}
-            aria-label="Trang sau"
-          >
-            <ArrowIcon color="#fff" />
-          </button>
-        </div>
+        {visibleCollections.length > cardsPerView ? (
+          <>
+            <div className="collection-nav">
+              <button
+                className="collection-nav__btn"
+                onClick={() => navigate(-1)}
+                aria-label="Trang trước"
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M17.143 10H2.857M8.413 4.444L2.857 10l5.556 5.556"
+                    stroke="#fff"
+                    strokeWidth="1.42857"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <button
+                className="collection-nav__btn collection-nav__btn--next"
+                onClick={() => navigate(1)}
+                aria-label="Trang sau"
+              >
+                <ArrowIcon color="#fff" />
+              </button>
+            </div>
+
+            <div className="collection-dots" aria-label="Điều hướng bộ sưu tập">
+              {Array.from({ length: maxIndex + 1 }).map((_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={`collection-dot${safeActiveIndex === index ? " collection-dot--active" : ""}`}
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`Slide ${index + 1}`}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
     </section>
   );
-}
-
-function getScrollStep(el) {
-  const firstCard = el.querySelector(".collection-card");
-  if (!firstCard) return el.clientWidth * 0.8;
-
-  const styles = window.getComputedStyle(el);
-  const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
-
-  return firstCard.getBoundingClientRect().width + gap;
 }

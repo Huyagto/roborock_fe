@@ -107,6 +107,28 @@ export function mapProduct(product) {
   };
 }
 
+export function mapProductDetail(product) {
+  const mapped = mapProduct(product);
+  const source = product || {};
+  const detailImages = mapped.images.filter((image, index) => {
+    const role = String(image.role || "").toUpperCase();
+    return role === "DETAIL" || (role !== "THUMBNAIL" && index > 0);
+  });
+
+  return {
+    ...mapped,
+    shortDescription: source.shortDescription || mapped.description || "",
+    fullDescription: source.description || "",
+    brand: source.brand || mapped.vendor || "Roborock",
+    badge: source.badge || mapped.badge || "",
+    features: Array.isArray(source.features) ? source.features.filter(Boolean) : [],
+    specifications: Array.isArray(source.specifications) ? source.specifications.filter(Boolean) : [],
+    variants: Array.isArray(source.variants) ? source.variants : [],
+    heroImage: mapped.images[0]?.url || mapped.image || "",
+    detailImages,
+  };
+}
+
 export function mapCategory(category, products = []) {
   const slug = slugify(category.slug || category.name || category.title || category.id);
   return {
@@ -146,6 +168,17 @@ export function useCustomerResource(loader, deps = [], initialData = null) {
 
 export function useProducts(params) {
   return useCustomerResource(async () => (await customerApi.listProducts(params)).map(mapProduct), [JSON.stringify(params || {})], []);
+}
+
+export function useProduct(slug) {
+  return useCustomerResource(
+    async () => {
+      if (!slug) return null;
+      return mapProductDetail(await customerApi.getProduct(slug));
+    },
+    [slug],
+    null,
+  );
 }
 
 export function useCategories(params) {

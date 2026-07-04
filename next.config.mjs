@@ -21,6 +21,12 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "roborock.com.vn",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "res.cloudinary.com",
         port: "",
         pathname: "/**",

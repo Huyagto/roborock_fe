@@ -452,10 +452,18 @@ export default function ProfilePage({ redirectTo = "" }) {
               <p>Quản lý thông tin cá nhân và thiết lập tài khoản Precision Robotics của bạn.</p>
             </div>
             <div className={styles.headerActions}>
-              <button type="button" className={styles.outlineButton}>
+              <button
+                type="button"
+                className={styles.outlineButton}
+                onClick={() => router.push("/orders")}
+              >
                 <ShoppingBag size={14} /> Đơn hàng của tôi
               </button>
-              <button type="button" className={styles.outlineButton}>
+              <button
+                type="button"
+                className={styles.outlineButton}
+                onClick={() => router.push("/support")}
+              >
                 <Bell size={14} /> Yêu cầu hỗ trợ
               </button>
             </div>
@@ -510,7 +518,13 @@ export default function ProfilePage({ redirectTo = "" }) {
               <section ref={sectionRefs.personal} className={styles.card} aria-labelledby="personal-title">
                 <div className={styles.cardHeader}>
                   <h2 id="personal-title">Thông tin cá nhân</h2>
-                  <button type="button" className={styles.editLink}>Chỉnh sửa</button>
+                  <button
+                    type="button"
+                    className={styles.editLink}
+                    onClick={() => goToSection("address")}
+                  >
+                    Chỉnh sửa
+                  </button>
                 </div>
                 <div className={styles.infoGrid}>
                   <div className={styles.infoField}>

@@ -1,99 +1,121 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { useSection } from "@/features/customer/api/customerData";
 import styles from "./HanhTrinh10NamSection.module.css";
 
-const MILESTONES = [
-  {
-    year: "2014",
-    title: "Tháng 7 năm 2014",
-    description:
-      "Beijing Roborock Technology Co., Ltd. (Roborock) được thành lập vào năm 2014. Vào tháng 9 năm 2014, chúng tôi nhận được sự rót vốn từ Xiaomi và trở thành một thành phần của đại gia đình Xiaomi ecological chain.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/5e8012903c0ac17c26cdc43ceafbcde1bc369b63?width=1144",
-    titleBold: false,
-  },
-  {
-    year: "2016",
-    title: "Tháng 9 năm 2016",
-    description:
-      "Sản phẩm Mi Home robotic thế hệ đầu tiên được mở bán và trở thành sản phẩm máy hút bụi robot bán chạy nhất Trung Quốc.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/5e8012903c0ac17c26cdc43ceafbcde1bc369b63?width=1144",
-    titleBold: true,
-  },
-  {
-    year: "2017",
-    title: "Ngày 19 tháng 9 năm 2017",
-    description:
-      "Vào ngày 19 tháng 9 năm 2017, chúng tôi cho ra đời sản phẩm thứ 2, Máy hút bụi Robot Roborock và mang lại doanh thu 1,6 triệu sau 4 tiếng đồng hồ mở bán.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/5e8012903c0ac17c26cdc43ceafbcde1bc369b63?width=1144",
-    titleBold: true,
-  },
-  {
-    year: "2018",
-    title: "Năm 2018",
-    description:
-      "Roborock có mặt tại thị trường nhiều nước lớn châu Âu như Vương Quốc Anh, Đức,...",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/1a5b30783a09f779d752285455729c45a8dc0f1a?width=1144",
-    titleBold: true,
-  },
-  {
-    year: "2019",
-    title: "Năm 2019",
-    description:
-      "Roborock được bán tại Mỹ. Bên cạnh đó, công nghệ điều hướng laser khi quét và lau trên sản phẩm S6 của Roborock đoạt giải thiết kế kiệt xuất tại giải IF Design Award 2019 được tổ chức tại Đức.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/1a5b30783a09f779d752285455729c45a8dc0f1a?width=1144",
-    titleBold: true,
-  },
-  {
-    year: "2020",
-    title: "Ngày 21 tháng 2 năm 2020",
-    description: "Roborock phát hành cổ phiếu, mã số trái phiếu 688169.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/1a5b30783a09f779d752285455729c45a8dc0f1a?width=1144",
-    titleBold: true,
-  },
-  {
-    year: "2024",
-    title: "Năm 2024",
-    description:
-      "Roborock tiếp tục mở rộng và phát triển mạnh mẽ trên toàn thế giới với hàng loạt sản phẩm đột phá, khẳng định vị thế dẫn đầu trong ngành robot làm sạch thông minh.",
-    image:
-      "https://api.builder.io/api/v1/image/assets/TEMP/1a5b30783a09f779d752285455729c45a8dc0f1a?width=1144",
-    titleBold: true,
-  },
-];
-
 export default function HanhTrinh10NamSection() {
+  const { data: section, status } = useSection("introduce.timeline");
+  const milestones = useMemo(() => {
+    if (!Array.isArray(section?.items)) return [];
+
+    return section.items
+      .map((item, index) => ({
+        id: item.itemKey || item.badge || item.title || index,
+        year: item.badge || item.itemKey || "",
+        title: item.title || "",
+        description: item.body || "",
+        image: item.imageUrl || item.thumbUrl || "",
+        alt: item.alt || item.title || "Roborock timeline milestone",
+        titleBold: index > 0,
+      }))
+      .filter((item) => item.year && item.title && item.description);
+  }, [section?.items]);
   const [current, setCurrent] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef({
+    pointerId: null,
+    startX: 0,
+    offset: 0,
+  });
+
+  useEffect(() => {
+    if (!milestones.length) return;
+    setCurrent((value) => Math.min(value, milestones.length - 1));
+  }, [milestones]);
+
+  if (status === "ready" && !section) return null;
+  if (!section || !milestones.length) return null;
 
   const prev = () => setCurrent((i) => Math.max(0, i - 1));
-  const next = () => setCurrent((i) => Math.min(MILESTONES.length - 1, i + 1));
+  const next = () => setCurrent((i) => Math.min(milestones.length - 1, i + 1));
+  const dragThreshold = 90;
+
+  function handlePointerDown(event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      offset: 0,
+    };
+    setIsDragging(true);
+    setDragOffset(0);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event) {
+    if (!isDragging || dragStateRef.current.pointerId !== event.pointerId) return;
+
+    const offset = event.clientX - dragStateRef.current.startX;
+    dragStateRef.current.offset = offset;
+    setDragOffset(offset);
+  }
+
+  function finishDrag(event) {
+    if (dragStateRef.current.pointerId !== event.pointerId) return;
+
+    const offset = dragStateRef.current.offset;
+    if (offset <= -dragThreshold && current < milestones.length - 1) {
+      setCurrent((value) => Math.min(value + 1, milestones.length - 1));
+    } else if (offset >= dragThreshold && current > 0) {
+      setCurrent((value) => Math.max(value - 1, 0));
+    }
+
+    dragStateRef.current = {
+      pointerId: null,
+      startX: 0,
+      offset: 0,
+    };
+    setIsDragging(false);
+    setDragOffset(0);
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+  }
+
+  function handlePointerCancel(event) {
+    if (dragStateRef.current.pointerId !== event.pointerId) return;
+    dragStateRef.current = {
+      pointerId: null,
+      startX: 0,
+      offset: 0,
+    };
+    setIsDragging(false);
+    setDragOffset(0);
+  }
 
   return (
     <section className={styles.section}>
       <div className={styles.topBar}>
-        <h2 className={styles.sectionTitle}>Hành trình 10 năm phát triển</h2>
+        <h2 className={styles.sectionTitle}>{section.title || "Hanh trinh 10 nam phat trien"}</h2>
         <div className={styles.navButtons}>
           <button
+            type="button"
             className={styles.navBtn}
             onClick={prev}
             disabled={current === 0}
-            aria-label="Trang trước"
+            aria-label="Trang truoc"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M12.8333 5.5L7.33331 11L12.8333 16.5" stroke="white" strokeWidth="1.375" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <button
+            type="button"
             className={styles.navBtn}
             onClick={next}
-            disabled={current === MILESTONES.length - 1}
+            disabled={current === milestones.length - 1}
             aria-label="Trang sau"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -103,21 +125,29 @@ export default function HanhTrinh10NamSection() {
         </div>
       </div>
 
-      <div className={styles.sliderOuter}>
+      <div
+        className={`${styles.sliderOuter} ${isDragging ? styles.sliderOuterDragging : ""}`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={handlePointerCancel}
+      >
         <div
-          className={styles.sliderTrack}
-          style={{ transform: `translateX(calc(-${current} * 100%))` }}
+          className={`${styles.sliderTrack} ${isDragging ? styles.sliderTrackDragging : ""}`}
+          style={{ transform: `translateX(calc(-${current} * 100% + ${dragOffset}px))` }}
         >
-          {MILESTONES.map((item) => (
-            <div key={item.year} className={styles.milestoneCard}>
+          {milestones.map((item) => (
+            <div key={item.id} className={styles.milestoneCard}>
               <div className={styles.cardImageWrapper}>
-                <Image
-                  src={item.image}
-                  alt={item.title}
-                  fill
-                  className={styles.cardImage}
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                />
+                {item.image ? (
+                  <Image
+                    src={item.image}
+                    alt={item.alt}
+                    fill
+                    className={styles.cardImage}
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
+                ) : null}
               </div>
               <div className={styles.cardContent}>
                 <span className={styles.cardYear}>{item.year}</span>
@@ -132,11 +162,12 @@ export default function HanhTrinh10NamSection() {
       </div>
 
       <div className={styles.timeline}>
-        {MILESTONES.map((item, i) => (
+        {milestones.map((item, index) => (
           <button
-            key={item.year}
-            className={`${styles.timelineYear} ${i === current ? styles.timelineYearActive : ""}`}
-            onClick={() => setCurrent(i)}
+            key={item.id}
+            type="button"
+            className={`${styles.timelineYear} ${index === current ? styles.timelineYearActive : ""}`}
+            onClick={() => setCurrent(index)}
           >
             {item.year}
           </button>

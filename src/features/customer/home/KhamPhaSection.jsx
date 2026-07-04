@@ -2,7 +2,6 @@
 
 import { useSection } from "@/features/customer/api/customerData";
 
-
 export default function KhamPhaSection() {
   const { data: section } = useSection("home.cta");
   const content = section;
@@ -40,14 +39,19 @@ export default function KhamPhaSection() {
 
         <div className="khampha-content-col">
           <div className="khampha-body">
-            <p className="khampha-paragraph">
-              {content.description || content.subtitle || ""}
-            </p>
+            <p className="khampha-paragraph">{content.description || content.subtitle || ""}</p>
           </div>
 
           <a href={content.ctaHref || "/introduce"} className="khampha-btn">
-            <span>{content.ctaLabel || "Xem them"}</span>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <span>{content.ctaLabel || "Xem thêm"}</span>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
               <path
                 d="M2.85715 10.0001H17.1429M11.5873 15.5557L17.1429 10.0001L11.5873 4.44458"
                 stroke="white"
