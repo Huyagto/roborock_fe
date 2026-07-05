@@ -1994,7 +1994,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         const nextInventory = await workbenchApi.listInventory();
         setInventory(nextInventory || []);
       }
-      setMessage("Đã hoàn tất lấy hàng và cập nhật tồn kho.");
+      setMessage(
+        type === "online"
+          ? "Đã xuất hàng và bàn giao cho shipper mock."
+          : "Đã hoàn tất lấy hàng và cập nhật tồn kho.",
+      );
     } catch (nextError) {
       setError(nextError.message);
     } finally {

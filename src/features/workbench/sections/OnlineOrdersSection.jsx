@@ -22,8 +22,6 @@ export default function OnlineOrdersSection({
   submitOnlineOrderUpdate,
   loading,
   updateOnlineOrderStatus,
-  createShippingOrder,
-  simulateShippingDelivered,
   requestWarehouseForOnlineOrder,
   Table,
   getTicketTypeLabel,
@@ -101,7 +99,7 @@ export default function OnlineOrdersSection({
                       <span>Vận đơn</span>
                       <strong>{selectedOnlineOrder.shippingOrderCode || "Chưa tạo (chỉ tạo sau khi kho hoàn tất)"}</strong>
                       <p>{selectedOnlineOrder.shippingProvider || "-"}</p>
-                      {selectedOnlineOrder.trackingUrl ? (
+                      {selectedOnlineOrder.status === "SHIPPING" && selectedOnlineOrder.trackingUrl ? (
                         <a href={selectedOnlineOrder.trackingUrl} target="_blank" rel="noreferrer">Theo dõi vận đơn</a>
                       ) : null}
                     </div>
@@ -142,8 +140,6 @@ export default function OnlineOrdersSection({
                   <div className={styles.inlineActions}>
                     {selectedOnlineOrder.status === "PENDING_CONFIRMATION" ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CONFIRMED")} disabled={loading}>Xác nhận đơn</button> : null}
                     {selectedOnlineOrder.status === "CONFIRMED" ? <button type="button" onClick={() => requestWarehouseForOnlineOrder(selectedOnlineOrder.id)} disabled={loading}>Chuyển sang kho</button> : null}
-                    {selectedOnlineOrder.status === "READY_TO_SHIP" ? <button type="button" onClick={() => createShippingOrder(selectedOnlineOrder.id)} disabled={loading}>Tạo vận đơn GHN</button> : null}
-                    {selectedOnlineOrder.status === "SHIPPING" ? <button type="button" onClick={() => simulateShippingDelivered(selectedOnlineOrder)} disabled={loading}>Giả lập đã giao</button> : null}
                     {["PENDING_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING"].includes(selectedOnlineOrder.status) ? <button type="button" onClick={() => updateOnlineOrderStatus(selectedOnlineOrder.id, "CANCELLED")} disabled={loading}>Hủy đơn</button> : null}
                   </div>
                   <div className={styles.orderItemsList}>

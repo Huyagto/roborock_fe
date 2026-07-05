@@ -29,6 +29,8 @@ export const API_ENDPOINTS = {
     ghnDistricts: "/shipping/ghn/districts",
     ghnWards: "/shipping/ghn/wards",
     createOrder: (orderId) => `/shipping/orders/${orderId}/create`,
+    mockOrders: "/shipping/mock/orders",
+    completeMockOrder: (id) => `/shipping/mock/orders/${id}/complete`,
     mockWebhook: "/shipping/mock/webhook",
   },
   contentManagement: {

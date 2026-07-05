@@ -228,7 +228,7 @@ export default function OrderDetailPage({ orderId }) {
                         <InfoRow label="Phí vận chuyển">{formatVnd(shippingFee)}</InfoRow>
                         <div className={styles.infoRow}>
                           <span>Theo dõi</span>
-                          {order?.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noreferrer">Mở trang theo dõi ↗</a> : <strong>Chưa có liên kết</strong>}
+                          {order?.status === "SHIPPING" && order?.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noreferrer">Mở trang theo dõi ↗</a> : <strong>Chưa có liên kết</strong>}
                         </div>
                       </div>
                     </section>
