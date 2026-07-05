@@ -226,6 +226,8 @@ export default function CheckoutPage() {
           address,
           districtId: shipping.districtId,
           wardCode: shipping.wardCode,
+          districtName: shipping.districtName,
+          wardName: shipping.wardName,
         });
         const nextBranch = Array.isArray(branches) ? branches[0] || null : null;
 
@@ -251,7 +253,7 @@ export default function CheckoutPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [authLoading, cartLoading, isAuthenticated, items.length, branchItemsQuery, shipping.address, shipping.districtId, shipping.wardCode, branchLookupRevision]);
+  }, [authLoading, cartLoading, isAuthenticated, items.length, branchItemsQuery, shipping.address, shipping.districtId, shipping.wardCode, shipping.districtName, shipping.wardName, branchLookupRevision]);
 
   function invalidateBranchLookup({ loading = true } = {}) {
     setBranch(null);
