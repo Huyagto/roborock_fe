@@ -5,12 +5,22 @@ import { useEffect } from "react";
 import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/components/dashboard/roleAccess";
 import { canAccessPath } from "@/shared/lib/access";
 import { AuthProvider, useAuth } from "./AuthContext";
-import LoginPage from "./LoginPage";
 
 function GuardInner({ children, loginTitle }) {
   const { isAuthenticated, loading, user } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    if (loading || isAuthenticated || !pathname) return;
+
+    const currentPath =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search || ""}`
+        : pathname;
+    const loginUrl = `/login?redirect=${encodeURIComponent(currentPath)}`;
+    router.replace(loginUrl);
+  }, [isAuthenticated, loading, pathname, router]);
 
   useEffect(() => {
     if (loading || !isAuthenticated || !user || !pathname) return;
@@ -54,7 +64,7 @@ function GuardInner({ children, loginTitle }) {
   }, [isAuthenticated, loading, pathname, router, user]);
 
   if (loading) return null;
-  if (!isAuthenticated) return <LoginPage title={loginTitle} />;
+  if (!isAuthenticated) return null;
   return children;
 }
 
