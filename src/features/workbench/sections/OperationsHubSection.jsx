@@ -7,6 +7,7 @@ export default function OperationsHubSection({
   operationsFaultyRows,
   inventorySummaryRows,
   operationsTransferAvailabilityRows,
+  importReceipts = [],
   setActiveId,
   formatCountBadge,
 }) {
@@ -35,6 +36,10 @@ export default function OperationsHubSection({
           <article className={styles.metricCard}>
             <span>Case hàng lỗi</span>
             <strong>{operationsFaultyRows.length}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Phiếu nhập đã ghi nhận</span>
+            <strong>{importReceipts.length}</strong>
           </article>
         </div>
         <div className={styles.hubActionGrid}>

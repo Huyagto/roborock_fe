@@ -364,6 +364,124 @@
   padding: 16px;
 }
 
+.auditLogList {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.auditLogRow {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auditLogRow:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.auditLogRowActive {
+  border-color: #111827;
+  box-shadow: 0 0 0 1px #111827 inset;
+}
+
+.auditLogRowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.auditLogRowTop strong {
+  font-size: 14px;
+}
+
+.auditLogRowTop span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auditLogRow p {
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auditLogDetail {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.auditLogDetailBlock {
+  display: grid;
+  gap: 8px;
+}
+
+.auditLogDetailBlock span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.auditLogDetailBlock p {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auditLogCode {
+  margin: 0;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lineItemList {
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.lineItemCard {
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.lineItemGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(110px, 0.8fr) minmax(120px, 0.9fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.lineItemCard .formActions {
+  align-self: end;
+}
+
 .posWorkbench {
   display: grid;
   gap: 16px;
@@ -1259,9 +1377,10 @@
 
 .posCustomerLayout {
   display: grid;
-  grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+  grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
   gap: 16px;
   padding: 16px;
+  align-items: start;
 }
 
 .posCustomerList,
@@ -1269,12 +1388,26 @@
   display: grid;
   align-content: start;
   gap: 12px;
+  min-width: 0;
 }
 
 .customerCardList,
 .notificationListPanel {
   display: grid;
   gap: 10px;
+}
+
+.customerCardList {
+  max-height: 720px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.customerFormPanel {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
 }
 
 .customerCard {
@@ -2071,6 +2204,16 @@
   .heroStats,
   .segmented {
     grid-template-columns: 1fr;
+  }
+
+  .lineItemGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .lineItemList {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
   }
 
   .panelHeader,

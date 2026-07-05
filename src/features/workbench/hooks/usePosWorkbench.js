@@ -332,7 +332,9 @@ export default function usePosWorkbench({
       setError("Vui lòng chọn sản phẩm vào giỏ POS.");
       return;
     }
-    if (posSaleForm.paymentMethod === "CASH" && mode === "paid" && cashShortage > 0) {
+    const effectiveMode = posSaleForm.paymentMethod === "CASH" ? "paid" : mode;
+
+    if (posSaleForm.paymentMethod === "CASH" && effectiveMode === "paid" && cashShortage > 0) {
       setError("Số tiền khách đưa chưa đủ để xác nhận thanh toán.");
       return;
     }
@@ -347,8 +349,8 @@ export default function usePosWorkbench({
         branchId: Number(shift.branch?.id || shift.branchId || posSaleForm.branchId),
         shiftId: Number(shift.id),
         paymentMethod: posSaleForm.paymentMethod,
-        markAsPaid: mode !== "pending",
-        note: buildPosNote(mode),
+        markAsPaid: effectiveMode !== "pending",
+        note: buildPosNote(effectiveMode),
         items: posCart.map((item) => ({
           productId: Number(item.productId),
           quantity: Number(item.quantity),
@@ -356,7 +358,7 @@ export default function usePosWorkbench({
         })),
       });
 
-      const decoratedOrder = mergeLocalOrderMeta(created, mode);
+      const decoratedOrder = mergeLocalOrderMeta(created, effectiveMode);
       setPosOrders((current) => [decoratedOrder, ...current]);
       setSelectedOrderId(String(decoratedOrder.id));
       setLastInvoiceOrderId(String(decoratedOrder.id));
@@ -366,7 +368,7 @@ export default function usePosWorkbench({
       setPromoInput("");
       setPosSaleForm((current) => ({ ...current, note: "" }));
       setTicketForm((current) => ({ ...current, orderId: String(decoratedOrder.id) }));
-      setMessage(mode === "pending"
+      setMessage(effectiveMode === "pending"
         ? "Đã lưu đơn chờ thanh toán để xử lý sau."
         : "Đã xác nhận thanh toán POS và tạo hóa đơn tại quầy.");
     } catch (nextError) {

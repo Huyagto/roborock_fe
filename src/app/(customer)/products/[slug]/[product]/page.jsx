@@ -5,7 +5,6 @@ import {
   getServerProduct,
   getServerProducts,
 } from "@/features/customer/api/customerServerData";
-import { mapProduct } from "@/features/customer/api/customerMappers";
 
 export const dynamicParams = true;
 

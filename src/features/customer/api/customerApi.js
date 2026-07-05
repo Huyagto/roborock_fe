@@ -99,6 +99,14 @@ export const customerApi = {
     );
   },
 
+  async listTickets(params = {}) {
+    return normalizeList(
+      await apiResource.get(API_ENDPOINTS.client.tickets, {
+        query: params,
+      })
+    );
+  },
+
   markNotificationRead(id) {
     return apiResource.patch(API_ENDPOINTS.client.notificationRead(id), {});
   },

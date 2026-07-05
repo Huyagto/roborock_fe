@@ -1,208 +1,244 @@
 "use client";
 
-import { useState } from "react";
-import {
-  ChevronRight,
-  FileText,
-  HelpCircle,
-  Mail,
-  MessageSquare,
-  Package,
-  Phone,
-  Plus,
-  Search,
-  ShieldCheck,
-  Truck,
-  Undo2,
-} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ChevronRight, Headset, MessageSquareWarning, Package, ShieldCheck, Truck, Wrench } from "lucide-react";
+
+import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./SupportPage.module.css";
 
-const SUGGESTIONS = [
-  { label: "Kết nối Wi-Fi", href: "#ket-noi-wifi" },
-  { label: "Vệ sinh robot", href: "#ve-sinh-robot" },
-  { label: "Thay túi rác", href: "#thay-tui-rac" },
-];
-
-const CATEGORIES = [
+const SUPPORT_CATEGORIES = [
+  {
+    key: "general",
+    icon: Headset,
+    title: "Hỗ trợ chung",
+    description: "Các câu hỏi, khiếu nại hoặc góp ý chung sẽ được đội service tiếp nhận.",
+  },
   {
     key: "orders",
     icon: Package,
-    tone: "dark",
     title: "Đơn hàng",
-    description: "Kiểm tra tiến độ và lịch sử mua sắm của bạn.",
+    description: "Các yêu cầu liên quan đến tiến độ giao hàng, thanh toán hoặc xử lý đơn.",
   },
   {
-    key: "shipping",
-    icon: Truck,
-    tone: "cyan",
-    title: "Giao hàng",
-    description: "Theo dõi thời gian dự kiến và đơn vị vận chuyển.",
+    key: "technical",
+    icon: Wrench,
+    title: "Lỗi máy đã mua",
+    description: "Chọn đúng đơn hàng và sản phẩm đã mua để case được chuyển thẳng cho kỹ thuật.",
   },
   {
     key: "warranty",
     icon: ShieldCheck,
-    tone: "dark",
     title: "Bảo hành",
-    description: "Đăng ký thiết bị và kiểm tra thời hạn bảo hành.",
-  },
-  {
-    key: "returns",
-    icon: Undo2,
-    tone: "gray",
-    title: "Trả hàng",
-    description: "Quy trình hoàn tiền và đổi trả hàng minh bạch.",
+    description: "Các yêu cầu bảo hành có gắn sản phẩm đã mua sẽ được kỹ thuật kiểm tra riêng.",
   },
 ];
 
-const RECENT_REQUESTS = [
-  {
-    key: "SUP-88219",
-    icon: MessageSquare,
-    title: "Robot Vacuum S9 không sạc điện",
-    meta: "Mã yêu cầu: #SUP-88219 • Cập nhật 2 giờ trước",
-    status: "Đang xử lý",
-    tone: "processing",
-  },
-  {
-    key: "SUP-87102",
-    icon: FileText,
-    title: "Yêu cầu xuất hóa đơn điện tử",
-    meta: "Mã yêu cầu: #SUP-87102 • Đã giải quyết hôm qua",
-    status: "Hoàn thành",
-    tone: "done",
-  },
-  {
-    key: "SUP-86994",
-    icon: HelpCircle,
-    title: "Hỏi về chính sách trả hàng",
-    meta: "Mã yêu cầu: #SUP-86994 • Ngày 12/10/2023",
-    status: "Hoàn thành",
-    tone: "done",
-  },
-];
+function formatRelativeTime(value) {
+  if (!value) return "Vừa tạo";
+
+  const date = new Date(value);
+  const diff = Date.now() - date.getTime();
+  const minutes = Math.max(1, Math.round(diff / 60000));
+
+  if (minutes < 60) return `${minutes} phút trước`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} ngày trước`;
+  return date.toLocaleDateString("vi-VN");
+}
+
+function getTicketTypeLabel(type) {
+  switch (String(type || "").toUpperCase()) {
+    case "ORDER_SUPPORT":
+      return "Hỗ trợ đơn hàng";
+    case "PRODUCT_FAULT":
+      return "Báo lỗi sản phẩm";
+    case "WARRANTY":
+      return "Yêu cầu bảo hành";
+    case "FEEDBACK":
+      return "Góp ý dịch vụ";
+    default:
+      return "Hỗ trợ chung";
+  }
+}
+
+function getTicketStatusLabel(status) {
+  switch (String(status || "").toUpperCase()) {
+    case "ESCALATED_TO_TECH":
+      return "Đã chuyển kỹ thuật";
+    case "TECH_REVIEWING":
+      return "Kỹ thuật đang xử lý";
+    case "SERVICE_REVIEWING":
+      return "Service đang xử lý";
+    case "WAITING_CUSTOMER":
+      return "Đang chờ phản hồi";
+    case "RESOLVED":
+      return "Đã xử lý";
+    case "CLOSED":
+      return "Đã đóng";
+    case "CANCELLED":
+      return "Đã hủy";
+    default:
+      return "Mới tiếp nhận";
+  }
+}
+
+function getStatusTone(status) {
+  switch (String(status || "").toUpperCase()) {
+    case "ESCALATED_TO_TECH":
+    case "TECH_REVIEWING":
+      return "tech";
+    case "RESOLVED":
+    case "CLOSED":
+      return "done";
+    default:
+      return "processing";
+  }
+}
 
 export default function SupportPage() {
-  const [query, setQuery] = useState("");
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTickets() {
+      setLoading(true);
+      try {
+        const data = await customerApi.listTickets({ limit: 5 });
+        if (!cancelled) setTickets(Array.isArray(data) ? data : []);
+      } catch {
+        if (!cancelled) setTickets([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadTickets();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className={styles.supportPage}>
-        <section className={styles.hero}>
-          <h1 className={styles.heroTitle}>Bạn cần hỗ trợ gì?</h1>
+      <section className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}>TRUNG TÂM HỖ TRỢ</span>
+          <h1 className={styles.heroTitle}>Gửi yêu cầu đúng bộ phận, xử lý nhanh hơn.</h1>
+          <p className={styles.heroDescription}>
+            Khiếu nại và hỗ trợ chung sẽ do service tiếp nhận. Riêng các case lỗi máy có chọn đúng đơn hàng và sản phẩm đã mua sẽ được chuyển thẳng cho kỹ thuật.
+          </p>
+        </div>
 
-          <form className={styles.searchForm} onSubmit={(event) => event.preventDefault()}>
-            <div className={styles.searchBar}>
-              <Search className={styles.searchIcon} size={20} aria-hidden="true" />
-              <input
-                type="text"
-                className={styles.searchInput}
-                placeholder="Tìm kiếm hướng dẫn, trạng thái đơn hàng hoặc chính sách"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <button type="submit" className={styles.searchButton}>
-                Tìm kiếm
-              </button>
+        <div className={styles.heroActions}>
+          <Link href="/support/new" className={styles.primaryButton}>
+            Tạo yêu cầu mới
+          </Link>
+          <a href="tel:1900633253" className={styles.secondaryButton}>
+            Gọi hotline 1900 633 253
+          </a>
+        </div>
+      </section>
+
+      <section className={styles.categories}>
+        {SUPPORT_CATEGORIES.map((category) => (
+          <article key={category.key} className={styles.categoryCard}>
+            <div className={styles.categoryIcon}>
+              <category.icon size={22} aria-hidden="true" />
             </div>
+            <h2 className={styles.categoryTitle}>{category.title}</h2>
+            <p className={styles.categoryDescription}>{category.description}</p>
+          </article>
+        ))}
+      </section>
 
-            <div className={styles.suggestions}>
-              <span className={styles.suggestionsLabel}>Gợi ý:</span>
-              {SUGGESTIONS.map((suggestion, index) => (
-                <span key={suggestion.href} className={styles.suggestionItem}>
-                  {index > 0 && <span className={styles.suggestionDivider}>|</span>}
-                  <a href={suggestion.href} className={styles.suggestionLink}>
-                    {suggestion.label}
-                  </a>
-                </span>
-              ))}
+      <section className={styles.contentGrid}>
+        <div className={styles.recentColumn}>
+          <div className={styles.sectionHeader}>
+            <div>
+              <span className={styles.eyebrow}>YÊU CẦU GẦN ĐÂY</span>
+              <h2 className={styles.sectionTitle}>Lịch sử hỗ trợ của bạn</h2>
             </div>
-          </form>
-        </section>
+            <Link href="/support/new" className={styles.inlineLink}>
+              Tạo thêm yêu cầu
+            </Link>
+          </div>
 
-        <section className={styles.categories}>
-          {CATEGORIES.map((category) => (
-            <article key={category.key} className={styles.categoryCard}>
-              <div className={`${styles.categoryIcon} ${styles[`categoryIcon${category.tone}`]}`}>
-                <category.icon size={24} aria-hidden="true" />
-              </div>
-              <h3 className={styles.categoryTitle}>{category.title}</h3>
-              <p className={styles.categoryDescription}>{category.description}</p>
-            </article>
-          ))}
-        </section>
-
-        <section className={styles.contentGrid}>
-          <div className={styles.recentColumn}>
-            <div className={styles.recentHeader}>
-              <h2 className={styles.recentTitle}>Yêu cầu gần đây</h2>
-              <a href="#tat-ca-yeu-cau" className={styles.viewAllLink}>
-                Xem tất cả
-              </a>
-            </div>
-
-            <ul className={styles.requestList}>
-              {RECENT_REQUESTS.map((request) => (
-                <li key={request.key} className={styles.requestItem}>
-                  <div className={styles.requestInfo}>
+          <div className={styles.requestList}>
+            {loading ? (
+              [0, 1, 2].map((index) => <div key={index} className={styles.loadingCard} />)
+            ) : tickets.length ? (
+              tickets.map((ticket) => (
+                <article key={ticket.id} className={styles.requestCard}>
+                  <div className={styles.requestMain}>
                     <div className={styles.requestIcon}>
-                      <request.icon size={20} aria-hidden="true" />
+                      {["PRODUCT_FAULT", "WARRANTY"].includes(String(ticket.type || "").toUpperCase()) ? (
+                        <Wrench size={18} aria-hidden="true" />
+                      ) : (
+                        <MessageSquareWarning size={18} aria-hidden="true" />
+                      )}
                     </div>
-                    <div className={styles.requestText}>
-                      <h4 className={styles.requestTitle}>{request.title}</h4>
-                      <p className={styles.requestMeta}>{request.meta}</p>
+                    <div className={styles.requestBody}>
+                      <div className={styles.requestTop}>
+                        <h3 className={styles.requestTitle}>{ticket.subject}</h3>
+                        <span className={`${styles.statusBadge} ${styles[`statusBadge_${getStatusTone(ticket.status)}`]}`}>
+                          {getTicketStatusLabel(ticket.status)}
+                        </span>
+                      </div>
+                      <p className={styles.requestMeta}>
+                        #{ticket.id} • {getTicketTypeLabel(ticket.type)} • {formatRelativeTime(ticket.updatedAt || ticket.createdAt)}
+                      </p>
+                      <p className={styles.requestDescription}>
+                        {ticket.product?.name
+                          ? `${ticket.product.name}${ticket.order?.code ? ` • Đơn ${ticket.order.code}` : ""}`
+                          : ticket.branch?.name || "Đang chờ nhân sự tiếp nhận"}
+                      </p>
                     </div>
                   </div>
-                  <div className={styles.requestStatusWrap}>
-                    <span className={`${styles.statusBadge} ${styles[`statusBadge${request.tone}`]}`}>
-                      {request.status}
-                    </span>
-                    <ChevronRight className={styles.requestChevron} size={16} aria-hidden="true" />
-                  </div>
-                </li>
-              ))}
+                  <ChevronRight size={18} className={styles.requestChevron} aria-hidden="true" />
+                </article>
+              ))
+            ) : (
+              <div className={styles.emptyState}>
+                <h3>Chưa có yêu cầu nào được gửi</h3>
+                <p>Bạn có thể tạo yêu cầu hỗ trợ mới để service hoặc kỹ thuật tiếp nhận ngay.</p>
+                <Link href="/support/new" className={styles.primaryButton}>
+                  Gửi yêu cầu đầu tiên
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <aside className={styles.sideColumn}>
+          <div className={styles.sideCardDark}>
+            <div className={styles.sideCardHeader}>
+              <Truck size={18} aria-hidden="true" />
+              <span>Luồng xử lý tự động</span>
+            </div>
+            <ul className={styles.ruleList}>
+              <li>Hỗ trợ chung, khiếu nại và góp ý: chuyển cho service.</li>
+              <li>Báo lỗi máy hoặc bảo hành có chọn đơn hàng và sản phẩm đã mua: chuyển cho kỹ thuật.</li>
+              <li>Case thiếu thông tin mua hàng vẫn được service tiếp nhận để hướng dẫn thêm.</li>
             </ul>
           </div>
 
-          <div className={styles.sideColumn}>
-            <div className={styles.ctaCard}>
-              <div className={styles.ctaGlow} aria-hidden="true" />
-              <div className={styles.ctaContent}>
-                <h3 className={styles.ctaTitle}>Không tìm thấy câu trả lời?</h3>
-                <p className={styles.ctaDescription}>
-                  Đội ngũ chuyên gia của RoboPremium luôn sẵn sàng hỗ trợ bạn 24/7 cho mọi vấn đề kỹ thuật hoặc đơn hàng.
-                </p>
-                <button type="button" className={styles.ctaButton}>
-                  <Plus size={20} aria-hidden="true" />
-                  Gửi yêu cầu mới
-                </button>
-              </div>
-            </div>
-
-            <div className={styles.contactCard}>
-              <span className={styles.contactLabel}>Kênh liên hệ trực tiếp</span>
-
-              <div className={styles.contactRow}>
-                <div className={styles.contactIcon}>
-                  <Phone size={18} aria-hidden="true" />
-                </div>
-                <div className={styles.contactText}>
-                  <p className={styles.contactTitle}>1900 8888</p>
-                  <p className={styles.contactSubtitle}>Hotline miễn phí 24/7</p>
-                </div>
-              </div>
-
-              <div className={styles.contactRow}>
-                <div className={styles.contactIcon}>
-                  <Mail size={18} aria-hidden="true" />
-                </div>
-                <div className={styles.contactText}>
-                  <p className={styles.contactTitle}>support@robopremium.vn</p>
-                  <p className={styles.contactSubtitle}>Phản hồi trong 2 giờ</p>
-                </div>
-              </div>
-            </div>
+          <div className={styles.sideCardLight}>
+            <span className={styles.eyebrow}>LIÊN HỆ NHANH</span>
+            <h3>Cần hỗ trợ gấp?</h3>
+            <p>Hotline và email vẫn luôn sẵn sàng nếu bạn cần được xử lý nhanh hơn ngoài form.</p>
+            <a href="tel:1900633253" className={styles.contactLink}>1900 633 253</a>
+            <a href="mailto:support@precision-robotics.vn" className={styles.contactLink}>
+              support@precision-robotics.vn
+            </a>
           </div>
-        </section>
+        </aside>
+      </section>
     </main>
   );
 }

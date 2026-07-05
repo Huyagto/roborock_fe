@@ -10,6 +10,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: 32px;
+  margin-bottom: 40px;
 }
 
 .errorText {

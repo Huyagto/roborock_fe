@@ -8,15 +8,16 @@ import { useCart } from "../hooks/useCart";
 import styles from "./CartPage.module.css";
 
 export default function CartPage() {
-  const { items, itemCount, totals, decreaseQuantity, increaseQuantity, removeItem } = useCart();
+  const { items, itemCount, totals, isLoading, decreaseQuantity, increaseQuantity, removeItem } = useCart();
 
   return (
     <main className={styles.cartPage}>
       <div className={styles.cartLayout}>
         <section className={styles.leftColumn} aria-labelledby="cart-title">
-          <CartHeader itemCount={itemCount} />
+          <CartHeader itemCount={itemCount} isLoading={isLoading} />
           <CartItemsList
             items={items}
+            isLoading={isLoading}
             onDecrease={decreaseQuantity}
             onIncrease={increaseQuantity}
             onRemove={removeItem}
@@ -24,7 +25,7 @@ export default function CartPage() {
           {/* <CartPromoBanner /> */}
         </section>
 
-        <CartOrderSummary totals={totals} />
+        <CartOrderSummary totals={totals} isLoading={isLoading} />
       </div>
     </main>
   );

@@ -3,8 +3,8 @@ import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPa
 import OrderDetailPage from "@/features/customer/orders/OrderDetailPage";
 
 export const metadata = {
-  title: "Chi tiáº¿t Ä‘Æ¡n hÃ ng | RoboPremium",
-  description: "Xem chi tiáº¿t vÃ  tráº¡ng thÃ¡i giao hÃ ng cá»§a Ä‘Æ¡n hÃ ng.",
+  title: "Chi tiết đơn hàng | RoboPremium",
+  description: "Xem chi tiết và trạng thái giao hàng của đơn hàng.",
 };
 
 export default async function Page({ params }) {

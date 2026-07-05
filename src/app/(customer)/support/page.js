@@ -3,8 +3,8 @@ import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPa
 import SupportPage from "@/features/customer/support/SupportPage";
 
 export const metadata = {
-  title: "Há»— trá»£ khÃ¡ch hÃ ng | Roborock Vietnam",
-  description: "Trung tÃ¢m há»— trá»£ khÃ¡ch hÃ ng: Ä‘Æ¡n hÃ ng, giao hÃ ng, báº£o hÃ nh vÃ  tráº£ hÃ ng.",
+  title: "Hỗ trợ khách hàng | Roborock Vietnam",
+  description: "Trung tâm hỗ trợ khách hàng: gửi yêu cầu mới, theo dõi xử lý service và kỹ thuật.",
 };
 
 export default async function Page() {

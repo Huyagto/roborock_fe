@@ -23,6 +23,7 @@ export default function CheckoutOrderSummary({
   onConfirm,
   disabled = false,
   isSubmitting = false,
+  isLoading = false,
   error = "",
   blockReason = "",
 }) {
@@ -34,7 +35,9 @@ export default function CheckoutOrderSummary({
       <h3 className={styles.summaryTitle}>Tóm tắt đơn hàng</h3>
 
       <div className={styles.summaryItems}>
-        {hasItems ? (
+        {isLoading ? (
+          <p className={styles.summaryItemName}>Đang tải sản phẩm trong đơn hàng...</p>
+        ) : hasItems ? (
           items.map((item) => (
             <div key={item.id} className={styles.summaryItem}>
               <div className={styles.summaryItemImage}>
@@ -61,31 +64,31 @@ export default function CheckoutOrderSummary({
       <div className={styles.summaryPricing}>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Tạm tính</span>
-          <span className={styles.pricingValue}>{formatVnd(subtotal)} VNĐ</span>
+          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(subtotal)} VNĐ`}</span>
         </div>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Thuế VAT 10%</span>
-          <span className={styles.pricingValue}>{formatVnd(tax)} VNĐ</span>
+          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(tax)} VNĐ`}</span>
         </div>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Phí vận chuyển</span>
-          <span className={styles.pricingValue}>{formatVnd(shippingFee)} VNĐ (tạm tính)</span>
+          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(shippingFee)} VNĐ (tạm tính)`}</span>
         </div>
       </div>
 
       <div className={styles.summaryDivider} />
 
       <div className={styles.summaryTotal}>
-        <div className={styles.totalAmount}>{formatVnd(total)}</div>
+        <div className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatVnd(total)}</div>
         <div className={styles.totalMeta}>
           <span className={styles.totalCurrency}>VNĐ</span>
           <span className={styles.totalLabel}>Tổng cộng</span>
         </div>
       </div>
 
-      <button className={styles.confirmBtn} onClick={onConfirm} type="button" disabled={!hasItems || disabled}>
+      <button className={styles.confirmBtn} onClick={onConfirm} type="button" disabled={isLoading || isSubmitting || !hasItems || disabled}>
         <ArrowRightIcon />
-        {isSubmitting ? "Đang tạo đơn..." : "Xác nhận đơn hàng"}
+        {isSubmitting ? "Đang tạo đơn..." : isLoading ? "Đang tải đơn hàng..." : "Xác nhận đơn hàng"}
       </button>
       {blockReason && <p className={styles.summaryHint}>{blockReason}</p>}
       {error && <p className={styles.summaryError}>{error}</p>}

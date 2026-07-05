@@ -22,7 +22,6 @@ export default function CustomerWorkbenchSection({
   filteredOnlineOrders,
   updateOnlineOrderStatus,
   loading,
-  startCustomerEdit,
   customerForm,
   setCustomerForm,
   startCustomerCreate,
@@ -172,7 +171,7 @@ export default function CustomerWorkbenchSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Khách hàng tại quầy</h2>
-            <p>Chọn khách cho đơn, tạo mới nhanh và cập nhật hồ sơ cơ bản khi cần.</p>
+            <p>Chọn khách cho đơn và tạo nhanh khách hàng POS mới. Nhân viên POS không chỉnh sửa hồ sơ tại đây.</p>
           </div>
         </div>
         <div className={styles.posCustomerLayout}>
@@ -191,10 +190,7 @@ export default function CustomerWorkbenchSection({
                   key={customer.id}
                   type="button"
                   className={`${styles.customerCard} ${String(selectedCustomerId) === String(customer.id) ? styles.customerCardActive : ""}`}
-                  onClick={() => {
-                    setSelectedCustomerId(String(customer.id));
-                    startCustomerEdit(customer);
-                  }}
+                  onClick={() => setSelectedCustomerId(String(customer.id))}
                 >
                   <strong>{getCustomerLabel(customer)}</strong>
                   <span>{getCustomerContact(customer)}</span>
@@ -208,8 +204,8 @@ export default function CustomerWorkbenchSection({
           <section className={styles.customerFormPanel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>{customerForm.id ? "Cập nhật khách hàng" : "Tạo khách hàng mới"}</h2>
-                <p>Phần này phục vụ trực tiếp cho đơn POS đang thao tác.</p>
+                <h2>Tạo khách hàng POS mới</h2>
+                <p>Chỉ dùng để tạo nhanh khách hàng mới cho đơn POS đang thao tác.</p>
               </div>
               <div className={styles.inlineActions}>
                 <button type="button" onClick={startCustomerCreate}>
@@ -240,7 +236,7 @@ export default function CustomerWorkbenchSection({
               </label>
               <div className={styles.formActions}>
                 <button type="button" onClick={submitCustomerForm} disabled={loading}>
-                  {customerForm.id ? "Lưu cập nhật" : "Tạo khách hàng"}
+                  Tạo khách hàng
                 </button>
               </div>
             </div>

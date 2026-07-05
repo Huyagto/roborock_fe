@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
@@ -20,7 +20,14 @@ function mapOrderItems(order) {
     variant: item.variant || item.product?.variant || "",
     qty: item.quantity || 0,
     price: item.price,
-    image: item.product?.image || item.product?.thumbnailUrl || "",
+    image:
+      item?.product?.thumbnail ||
+      item?.product?.images?.[0]?.imageUrl ||
+      item?.product?.images?.[0]?.url ||
+      item?.product?.image ||
+      item?.product?.thumbnailUrl ||
+      item?.image ||
+      "",
   }));
 }
 
@@ -63,28 +70,32 @@ export default function PaymentSuccessPage({ initialOrderId = "" }) {
     router.push("/products");
   }
 
-  const orderCode = order?.id ? `#${order.id}` : orderId ? `#${orderId}` : "-";
+  const isLoading = status === "loading";
+  const items = useMemo(() => mapOrderItems(order), [order]);
+  const orderCode = isLoading ? "" : order?.code || "Đang cập nhật";
 
   return (
     <main className={styles.successPage}>
-      <SuccessHero orderCode={orderCode} />
+      <SuccessHero orderCode={orderCode} isLoading={isLoading} />
 
       <div className={styles.contentGrid}>
         <OrderDetailsCard
-          items={mapOrderItems(order)}
+          items={items}
           paymentMethod={order?.paymentMethod}
           totalAmount={order?.totalAmount}
+          isLoading={isLoading}
         />
         <DeliveryInfoPanel
           createdAt={order?.createdAt}
           status={order?.status}
           branch={order?.branch}
+          isLoading={isLoading}
         />
       </div>
 
       {status === "error" ? (
         <p className={styles.errorText}>
-          Không thể tải chi tiết đơn hàng. Vui lòng kiểm tra lại trong mục thông báo của bạn.
+          Không thể tải chi tiết đơn hàng ngay lúc này. Vui lòng kiểm tra lại trong mục đơn hàng của bạn.
         </p>
       ) : null}
 

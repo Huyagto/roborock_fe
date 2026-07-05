@@ -1,3 +1,4 @@
+import { useState } from "react";
 import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import ContentSection from "@/features/workbench/sections/ContentSection";
 import BodOperationsSection from "@/features/workbench/sections/BodOperationsSection";
@@ -33,6 +34,7 @@ import { MetricGrid, PaginationControls, Table } from "@/features/workbench/comp
 import styles from "./RoleWorkbenchPage.module.css";
 
 export default function WorkbenchSectionRenderer(props) {
+  const [selectedAuditId, setSelectedAuditId] = useState("");
   const {
     activeId,
     loading,
@@ -167,6 +169,7 @@ export default function WorkbenchSectionRenderer(props) {
     myPosOrders,
     lastInvoiceOrderId,
     importForm,
+    importReceipts,
     setImportForm,
     suppliers,
     procurementReceiveForm,
@@ -207,8 +210,12 @@ export default function WorkbenchSectionRenderer(props) {
     setSelectedInventoryId,
     safeInventoryPage,
     inventoryTotalPages,
+    pageSize,
     selectedInventoryRow,
     inventoryHistoryRows,
+    reportRevenueByDayRows,
+    reportRevenueByMonthRows,
+    reportRevenueByYearRows,
     submitBranchReport,
     setActiveId,
     submitTransfer,
@@ -228,6 +235,7 @@ export default function WorkbenchSectionRenderer(props) {
     updateStocktakingItem,
     submitFaultyProduct,
     createShift,
+    closeShift,
     supervisorShiftStaffOptions,
     assignStaffToShift,
     printInvoice,
@@ -289,6 +297,8 @@ export default function WorkbenchSectionRenderer(props) {
     user,
   } = props;
 
+  const selectedAuditLog = auditLogs.find((item) => String(item.id) === String(selectedAuditId)) || auditLogs[0] || null;
+
 if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
       return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen />;
     }
@@ -299,7 +309,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
       }
 
       if (canUseSupervisorViews) {
-        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} />;
+        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
       }
 
       if (canUseOperationsViews && !canUseBodViews) {
@@ -319,6 +329,9 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
             operationsProcurementRows={operationsProcurementRows}
             money={money}
             Table={Table}
+            reportRevenueByDayRows={reportRevenueByDayRows}
+            reportRevenueByMonthRows={reportRevenueByMonthRows}
+            reportRevenueByYearRows={reportRevenueByYearRows}
           />
         );
       }
@@ -334,6 +347,9 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
             auditLogs={auditLogs}
             money={money}
             Table={Table}
+            reportRevenueByDayRows={reportRevenueByDayRows}
+            reportRevenueByMonthRows={reportRevenueByMonthRows}
+            reportRevenueByYearRows={reportRevenueByYearRows}
           />
         );
       }
@@ -406,7 +422,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           PaginationControls={PaginationControls}
           safeInventoryPage={safeInventoryPage}
           inventoryTotalPages={inventoryTotalPages}
-          pageSize={WORKBENCH_TABLE_PAGE_SIZE}
+          pageSize={pageSize}
           selectedInventoryRow={selectedInventoryRow}
           inventoryHistoryRows={inventoryHistoryRows}
         />
@@ -414,7 +430,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "operations" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsHubSection operationsBranchInventoryRows={operationsBranchInventoryRows} lowStockRows={lowStockRows} operationsProcurementRows={operationsProcurementRows} operationsFaultyRows={operationsFaultyRows} inventorySummaryRows={inventorySummaryRows} operationsTransferAvailabilityRows={operationsTransferAvailabilityRows} setActiveId={setActiveId} formatCountBadge={formatCountBadge} />;
+      return <OperationsHubSection operationsBranchInventoryRows={operationsBranchInventoryRows} lowStockRows={lowStockRows} operationsProcurementRows={operationsProcurementRows} operationsFaultyRows={operationsFaultyRows} inventorySummaryRows={inventorySummaryRows} operationsTransferAvailabilityRows={operationsTransferAvailabilityRows} importReceipts={importReceipts} setActiveId={setActiveId} formatCountBadge={formatCountBadge} />;
     }
 
     if (activeId === "branchInventory" && canUseOperationsViews && !canUseBodViews) {
@@ -665,32 +681,36 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
         </section>
       );
     }
-
     if (activeId === "audit" || activeId === "logs") {
       return (
         <section className={styles.stack}>
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Audit mới nhất</h2>
-                <p>Theo dõi các thay đổi quan trọng toàn hệ thống.</p>
+                <h2>Nh?t k? h? th?ng</h2>
+                <p>Xem danh s?ch thay ??i g?n nh?t v? b?m v?o t?ng d?ng ?? m? chi ti?t.</p>
               </div>
             </div>
-            <div className={styles.listCards}>
+            <div className={styles.auditLogList}>
               {auditLogs.map((item) => (
-                <article key={item.id} className={styles.ticketCard}>
-                  <div className={styles.ticketTop}>
-                    <strong>{item.module}</strong>
-                    <span>{item.action}</span>
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`}
+                  onClick={() => setSelectedAuditId(String(item.id))}
+                >
+                  <div className={styles.auditLogRowTop}>
+                    <strong>{item.module || "-"}</strong>
+                    <span>{item.action || "-"}</span>
                   </div>
                   <p>{item.description || "Audit event"}</p>
                   <div className={styles.ticketMeta}>
                     <span>{item.user?.email || "-"}</span>
                     <span>{dateTime(item.createdAt)}</span>
                   </div>
-                </article>
+                </button>
               ))}
-              {!auditLogs.length && <div className={styles.emptyBox}>Chưa có audit log.</div>}
+              {!auditLogs.length && <div className={styles.emptyBox}>Ch?a c? nh?t k? h? th?ng.</div>}
             </div>
             <PaginationControls
               page={auditLogPagination.page}
@@ -700,6 +720,48 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
               onPageChange={setAuditLogPage}
             />
           </section>
+
+          {selectedAuditLog ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Chi ti?t nh?t k?</h2>
+                  <p>Th?ng tin ??y ?? c?a b?n ghi ?ang ???c ch?n.</p>
+                </div>
+              </div>
+              <div className={styles.auditLogDetail}>
+                <div className={styles.orderDetailGrid}>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Module</span>
+                    <strong>{selectedAuditLog.module || "-"}</strong>
+                    <p>{selectedAuditLog.action || "-"}</p>
+                  </div>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Ng??i thao t?c</span>
+                    <strong>{selectedAuditLog.user?.fullName || selectedAuditLog.user?.email || "-"}</strong>
+                    <p>{selectedAuditLog.user?.email || "-"}</p>
+                  </div>
+                  <div className={styles.orderDetailBlock}>
+                    <span>Th?i gian</span>
+                    <strong>{dateTime(selectedAuditLog.createdAt)}</strong>
+                    <p>ID: #{selectedAuditLog.id}</p>
+                  </div>
+                </div>
+                <div className={styles.auditLogDetailBlock}>
+                  <span>M? t?</span>
+                  <p>{selectedAuditLog.description || "Kh?ng c? m? t?."}</p>
+                </div>
+                <div className={styles.auditLogDetailBlock}>
+                  <span>Gi? tr? c?</span>
+                  <pre className={styles.auditLogCode}>{selectedAuditLog.oldValue ? JSON.stringify(selectedAuditLog.oldValue, null, 2) : "Kh?ng c?"}</pre>
+                </div>
+                <div className={styles.auditLogDetailBlock}>
+                  <span>Gi? tr? m?i</span>
+                  <pre className={styles.auditLogCode}>{selectedAuditLog.newValue ? JSON.stringify(selectedAuditLog.newValue, null, 2) : "Kh?ng c?"}</pre>
+                </div>
+              </div>
+            </section>
+          ) : null}
         </section>
       );
     }

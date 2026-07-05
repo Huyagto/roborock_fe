@@ -45,10 +45,10 @@ export default function StocktakingSection({
                 </div>
                 <button type="button" onClick={addStocktakingItem} disabled={loading}>Thêm sản phẩm</button>
               </div>
-              <div className={styles.listCards}>
+              <div className={styles.lineItemList}>
                 {(stocktakingForm.items || []).map((item, index) => (
-                  <article key={`stocktaking-item-${index}`} className={styles.ticketCard}>
-                    <div className={styles.formGrid}>
+                  <article key={`stocktaking-item-${index}`} className={styles.lineItemCard}>
+                    <div className={styles.lineItemGrid}>
                       <label>
                         Sản phẩm
                         <select value={item.productId} onChange={(event) => updateStocktakingItem(index, "productId", event.target.value)}>

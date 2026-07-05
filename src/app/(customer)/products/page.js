@@ -6,7 +6,6 @@ import ReadMoreSection from "@/features/customer/products/ReadMoreSection";
 import {
   getCustomerPublicLayoutData,
   getServerCategories,
-  getServerMenuProducts,
   getServerRawProducts,
   getServerSection,
   getServerSections,

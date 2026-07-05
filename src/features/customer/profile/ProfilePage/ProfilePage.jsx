@@ -12,7 +12,6 @@ import {
   LogOut,
   MapPin,
   MoreVertical,
-  Pencil,
   Plus,
   RotateCw,
   ShieldCheck,
@@ -409,7 +408,6 @@ export default function ProfilePage({ redirectTo = "" }) {
 
   function goToSection(key) {
     setActiveNav(key);
-    sectionRefs[key].current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function returnToCheckoutIfNeeded() {
@@ -467,27 +465,6 @@ export default function ProfilePage({ redirectTo = "" }) {
 
           <div className={styles.grid}>
             <aside className={styles.sidebar}>
-              <div className={styles.profileCardSummary}>
-                <div className={styles.avatarWrap}>
-                  <div className={styles.avatar}>{name.charAt(0).toUpperCase()}</div>
-                  <button type="button" className={styles.avatarEdit} aria-label="Đổi ảnh đại diện">
-                    <Pencil size={12} />
-                  </button>
-                </div>
-                <h2>{authLoading ? "Đang tải..." : name}</h2>
-                <p className={styles.membership}>Thành viên Platinum</p>
-                <div className={styles.statGrid}>
-                  <div className={styles.statBox}>
-                    <span className={styles.statLabel}>Thiết bị</span>
-                    <span className={styles.statValue}>04</span>
-                  </div>
-                  <div className={styles.statBox}>
-                    <span className={styles.statLabel}>Điểm thưởng</span>
-                    <span className={styles.statValue}>1.2k</span>
-                  </div>
-                </div>
-              </div>
-
               <nav className={styles.sideNav} aria-label="Điều hướng hồ sơ">
                 {NAV_ITEMS.map(({ key, label, icon: Icon }) => (
                   <button
@@ -511,7 +488,12 @@ export default function ProfilePage({ redirectTo = "" }) {
             </aside>
 
             <div className={styles.mainContent}>
-              <section ref={sectionRefs.personal} className={styles.card} aria-labelledby="personal-title">
+              <section
+                ref={sectionRefs.personal}
+                className={styles.card}
+                aria-labelledby="personal-title"
+                hidden={activeNav !== "personal"}
+              >
                 <div className={styles.cardHeader}>
                   <h2 id="personal-title">Thông tin cá nhân</h2>
                   <button
@@ -542,7 +524,12 @@ export default function ProfilePage({ redirectTo = "" }) {
                 </div>
               </section>
 
-              <section ref={sectionRefs.address} className={styles.card} aria-labelledby="address-title">
+              <section
+                ref={sectionRefs.address}
+                className={styles.card}
+                aria-labelledby="address-title"
+                hidden={activeNav !== "address"}
+              >
                 <div className={styles.cardHeader}>
                   <button className={styles.primaryButton} type="button" onClick={() => { setShowCreate(true); setEditingId(null); }} disabled={showCreate}>
                     <Plus size={16} /> Thêm địa chỉ
@@ -597,8 +584,18 @@ export default function ProfilePage({ redirectTo = "" }) {
                 )}
               </section>
 
-              <div className={styles.splitGrid}>
-                <section ref={sectionRefs.security} className={styles.card} aria-labelledby="security-title">
+              <div
+                className={`${styles.splitGrid} ${
+                  activeNav === "security" || activeNav === "notifications" ? styles.splitGridSingle : ""
+                }`}
+                hidden={activeNav !== "security" && activeNav !== "notifications"}
+              >
+                <section
+                  ref={sectionRefs.security}
+                  className={styles.card}
+                  aria-labelledby="security-title"
+                  hidden={activeNav !== "security"}
+                >
                   <h2 id="security-title">Bảo mật</h2>
                   <div className={styles.settingsList}>
                     <div className={styles.settingsRow}>
@@ -617,7 +614,12 @@ export default function ProfilePage({ redirectTo = "" }) {
                   </div>
                 </section>
 
-                <section ref={sectionRefs.notifications} className={styles.card} aria-labelledby="notifications-title">
+                <section
+                  ref={sectionRefs.notifications}
+                  className={styles.card}
+                  aria-labelledby="notifications-title"
+                  hidden={activeNav !== "notifications"}
+                >
                   <h2 id="notifications-title">Thông báo</h2>
                   <div className={styles.settingsList}>
                     <div className={styles.settingsRow}>

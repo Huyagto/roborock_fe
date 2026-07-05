@@ -40,7 +40,7 @@ export default function OrderCard({ order, onViewDetail }) {
         <div className={styles.info}>
           <div className={styles.headRow}>
             <span className={`${styles.badge} ${styles[`badge_${meta.tone}`]}`}>{meta.label}</span>
-            <span className={styles.orderCode}>Đơn hàng #{order.code}</span>
+            <span className={styles.orderCode}>Đơn hàng {order.code}</span>
           </div>
 
           <h3 className={styles.title}>{order.title}</h3>

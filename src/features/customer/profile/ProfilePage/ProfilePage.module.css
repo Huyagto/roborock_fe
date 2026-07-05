@@ -9,18 +9,7 @@
 
 .grid { display: flex; align-items: flex-start; gap: 32px; }
 
-.sidebar { width: 389px; flex: 0 0 389px; display: flex; flex-direction: column; gap: 24px; }
-
-.profileCardSummary { composes: sectionCard from "../../shared/CustomerSurface.module.css"; position: relative; padding: 33px 33px 24px; text-align: center; }
-.avatarWrap { position: relative; width: 128px; height: 128px; margin: 0 auto; }
-.avatar { width: 128px; height: 128px; display: grid; place-items: center; border-radius: 16px; color: #fff; background: linear-gradient(145deg, #0A0A0A, #374151); font-size: 44px; font-weight: 700; overflow: hidden; }
-.avatarEdit { position: absolute; right: -4px; bottom: -8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9999px; border: 2px solid #FFF; background: #343538; color: #fff; cursor: pointer; box-shadow: 0 10px 24px rgba(17, 24, 39, 0.12); }
-.profileCardSummary h2 { margin: 16px 0 4px; font-size: 20px; font-weight: 700; color: #0A0A0A; }
-.membership { margin: 0 0 20px; color: #9CA3AF; font-size: 14px; }
-.statGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-.statBox { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border-radius: 8px; background: #F1F3F5; }
-.statLabel { color: #6B7280; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-.statValue { color: #0A0A0A; font-size: 24px; font-weight: 700; }
+.sidebar { width: 320px; flex: 0 0 320px; display: flex; flex-direction: column; gap: 20px; }
 
 .sideNav { composes: sectionCard from "../../shared/CustomerSurface.module.css"; display: flex; flex-direction: column; overflow: hidden; }
 .sideNavItem { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border: 0; border-bottom: 1px solid #F4F5F6; background: #FFF; color: #374151; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .18s ease, transform .18s ease, color .18s ease; }
@@ -32,7 +21,7 @@
 
 .logoutButton { display: flex; align-items: center; gap: 12px; padding: 0 8px; height: 20px; border: 0; background: transparent; color: #EF4444; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; align-self: flex-start; }
 
-.mainContent { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
+.mainContent { flex: 1; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 24px; }
 
 .card { composes: sectionCard from "../../shared/CustomerSurface.module.css"; padding: 33px; }
 .card > h2 { margin: 0 0 24px; font-size: 20px; font-weight: 700; color: #0A0A0A; }
@@ -105,6 +94,7 @@
 .errorState button { display: inline-flex; align-items: center; gap: 7px; min-height: auto; padding: 6px 9px; border: 1px solid rgba(180, 73, 73, 0.28); border-radius: 8px; color: var(--state-error, #b44949); background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 
 .splitGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.splitGridSingle { grid-template-columns: 1fr; }
 
 .settingsList { display: flex; flex-direction: column; gap: 32px; }
 .settingsRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

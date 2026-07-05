@@ -38,16 +38,7 @@ export default function AppRouteLoading({ variant = "customer", fullscreen = fal
           <div className={styles.blockingLogoWrap} aria-hidden="true">
             <div className={styles.blockingLogoHalo} />
             <div className={styles.blockingLogoBadge}>
-              <svg className={styles.blockingLogoIcon} viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="48" cy="48" r="48" fill="#E60012" />
-                <path
-                  d="M29 27H67L38 69H66"
-                  stroke="white"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <img className={styles.blockingLogoIcon} src="/icon.png" alt="" />
             </div>
           </div>
 

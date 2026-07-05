@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
@@ -51,11 +52,13 @@ function getInitialShipping() {
   };
 }
 
-function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus, branchLoading }) {
+function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus, branchLoading, cartLoading, profileLoading }) {
   const name = String(shipping.name || "").trim();
   const phone = String(shipping.phone || "").trim();
   const address = String(shipping.address || "").trim();
 
+  if (cartLoading) return "Hệ thống đang tải giỏ hàng.";
+  if (profileLoading) return "Hệ thống đang tải địa chỉ giao hàng.";
   if (!items.length) return "Giỏ hàng đang trống.";
   if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
   if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
@@ -83,8 +86,8 @@ function getApiErrorMessage(error) {
 function getBranchAvailability(branch) {
   if (!branch?.stockStatus) return branch?.availability || branch?.status || "Đang hoạt động";
   if (branch.stockStatus === "IN_STOCK") return `Còn hàng (${branch.availableQuantity || 0})`;
-  if (branch.stockStatus === "LOW_STOCK") return `Thiếu hàng (${branch.availableQuantity || 0})`;
-  return "Hết hàng";
+  if (branch.stockStatus === "LOW_STOCK") return `Cần điều phối thêm hàng (${branch.availableQuantity || 0})`;
+  return "Tạm thiếu hàng, service sẽ xác nhận lại";
 }
 
 function mapPreviewBranch(branch) {
@@ -103,7 +106,7 @@ function mapPreviewBranch(branch) {
 export default function CheckoutPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const { items, clearCart } = useCart();
+  const { items, isLoading: cartLoading, clearCart } = useCart();
   const [selectedPayment, setSelectedPayment] = useState("COD");
   const [shipping, setShipping] = useState(getInitialShipping);
   const [submitStatus, setSubmitStatus] = useState("idle");
@@ -138,6 +141,8 @@ export default function CheckoutPage() {
     selectedPayment,
     submitStatus,
     branchLoading,
+    cartLoading,
+    profileLoading,
   });
   const canConfirm = !blockReason;
 
@@ -191,7 +196,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const address = shipping.address.trim();
-    if (authLoading || !isAuthenticated || !items.length || address.length < 5) return undefined;
+    if (authLoading || cartLoading || !isAuthenticated || !items.length || address.length < 5) return undefined;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -206,14 +211,14 @@ export default function CheckoutPage() {
             ? { latitude: String(locationLatitude), longitude: String(locationLongitude) }
             : {}),
         });
-        const nextBranch = Array.isArray(branches)
-          ? branches.find((item) => item.stockStatus === "IN_STOCK") || null
-          : null;
+        const nextBranch = Array.isArray(branches) ? branches[0] || null : null;
 
         if (!cancelled) {
           setBranch(mapPreviewBranch(nextBranch));
           if (!nextBranch) {
             setBranchError("Không tìm được chi nhánh phù hợp.");
+          } else if (nextBranch.stockStatus !== "IN_STOCK") {
+            setBranchError("Chi nhánh gần nhất đang thiếu một phần hàng. Đơn vẫn có thể tạo, service sẽ liên hệ xác nhận.");
           }
         }
       } catch {
@@ -328,7 +333,11 @@ export default function CheckoutPage() {
     }
   }
 
-  if (authLoading || !isAuthenticated) {
+  if (authLoading || cartLoading) {
+    return <AppRouteLoading variant="customer" fullscreen />;
+  }
+
+  if (!isAuthenticated) {
     return (
       <main className={styles.authRequiredState}>
         <h1>Đăng nhập để tiếp tục thanh toán</h1>
@@ -361,11 +370,6 @@ export default function CheckoutPage() {
               onSelectProfile={handleSelectProfile}
               onUseCustomShipping={handleUseCustomShipping}
             />
-            <CheckoutBranchInfo
-              branch={branch}
-              loading={branchLoading}
-              error={branchError}
-            />
           </div>
 
           <CheckoutPaymentMethods
@@ -385,8 +389,14 @@ export default function CheckoutPage() {
             onConfirm={handleConfirm}
             disabled={!canConfirm}
             isSubmitting={submitStatus === "submitting"}
+            isLoading={cartLoading}
             error={submitError}
             blockReason={!canConfirm && submitStatus !== "submitting" ? blockReason : ""}
+          />
+          <CheckoutBranchInfo
+            branch={branch}
+            loading={branchLoading}
+            error={branchError}
           />
           <CheckoutWarrantyBanner />
         </aside>

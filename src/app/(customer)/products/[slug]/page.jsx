@@ -13,17 +13,17 @@ import {
 } from "@/features/customer/api/customerServerData";
 
 const COLLECTION_SLUGS = new Set(["robot-hut-bui", "may-hut-bui-lau-nha"]);
+const COLLECTION_TITLES = {
+  "robot-hut-bui": "Robot hút bụi",
+  "may-hut-bui-lau-nha": "Máy hút bụi lau nhà",
+};
 
 export function generateStaticParams() {
   return Array.from(COLLECTION_SLUGS).map((slug) => ({ slug }));
 }
 
 function formatCollectionTitle(slug) {
-  return String(slug || "")
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+  return COLLECTION_TITLES[slug] || "Sản phẩm";
 }
 
 export async function generateMetadata({ params }) {

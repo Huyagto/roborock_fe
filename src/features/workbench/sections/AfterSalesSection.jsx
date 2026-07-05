@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import styles from "../views/RoleWorkbenchPage.module.css";
 
 export default function AfterSalesSection({
@@ -22,6 +23,25 @@ export default function AfterSalesSection({
   updateCustomerTicketStatusAction,
   faultyProducts,
 }) {
+  const [orderLookup, setOrderLookup] = useState("");
+  const normalizedOrderLookup = orderLookup.trim().toLowerCase();
+
+  const filteredOnlineOrderOptions = useMemo(() => {
+    if (!normalizedOrderLookup) return onlineOrders;
+    return onlineOrders.filter((order) => (
+      String(order.id).toLowerCase().includes(normalizedOrderLookup)
+      || getCustomerLabel(order.customer).toLowerCase().includes(normalizedOrderLookup)
+    ));
+  }, [getCustomerLabel, normalizedOrderLookup, onlineOrders]);
+
+  const filteredPosOrderOptions = useMemo(() => {
+    if (!normalizedOrderLookup) return myPosOrders;
+    return myPosOrders.filter((order) => (
+      String(order.id).toLowerCase().includes(normalizedOrderLookup)
+      || getCustomerLabel(order.customer).toLowerCase().includes(normalizedOrderLookup)
+    ));
+  }, [getCustomerLabel, myPosOrders, normalizedOrderLookup]);
+
   if (activeId === "warranty") {
     if (canUseServiceViews && !canUseSupervisorViews) {
       return (
@@ -34,6 +54,14 @@ export default function AfterSalesSection({
               </div>
             </div>
             <div className={styles.formGrid}>
+              <label className={styles.fullSpan}>
+                Tìm đơn theo mã
+                <input
+                  value={orderLookup}
+                  onChange={(event) => setOrderLookup(event.target.value)}
+                  placeholder="Nhập mã đơn hoặc tên khách hàng"
+                />
+              </label>
               <label>
                 Chọn đơn online
                 <select value={ticketForm.orderId} onChange={(event) => {
@@ -42,7 +70,7 @@ export default function AfterSalesSection({
                   if (nextOrder) syncServiceOrderForm(nextOrder);
                 }}>
                   <option value="">Chọn đơn online</option>
-                  {onlineOrders.map((order) => (
+                  {filteredOnlineOrderOptions.map((order) => (
                     <option key={order.id} value={order.id}>
                       #{order.id} - {getCustomerLabel(order.customer)}
                     </option>
@@ -68,6 +96,7 @@ export default function AfterSalesSection({
                 <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
               </div>
             </div>
+            {normalizedOrderLookup && !filteredOnlineOrderOptions.length ? <div className={styles.emptyBox}>Không tìm thấy đơn online phù hợp.</div> : null}
           </section>
 
           <section className={styles.panel}>
@@ -105,11 +134,19 @@ export default function AfterSalesSection({
             </div>
           </div>
           <div className={styles.formGrid}>
+            <label className={styles.fullSpan}>
+              Tìm đơn theo mã
+              <input
+                value={orderLookup}
+                onChange={(event) => setOrderLookup(event.target.value)}
+                placeholder="Nhập mã đơn POS hoặc tên khách hàng"
+              />
+            </label>
             <label>
               Chọn đơn
               <select value={ticketForm.orderId} onChange={(event) => setTicketForm((current) => ({ ...current, orderId: event.target.value }))}>
                 <option value="">Chọn đơn bán tại quầy</option>
-                {myPosOrders.map((order) => (
+                {filteredPosOrderOptions.map((order) => (
                   <option key={order.id} value={order.id}>
                     #{order.id} - {getCustomerLabel(order.customer)}
                   </option>
@@ -135,6 +172,7 @@ export default function AfterSalesSection({
               <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
             </div>
           </div>
+          {normalizedOrderLookup && !filteredPosOrderOptions.length ? <div className={styles.emptyBox}>Không tìm thấy đơn POS phù hợp.</div> : null}
         </section>
 
         <section className={styles.panel}>
@@ -149,10 +187,10 @@ export default function AfterSalesSection({
             columns={[
               { key: "id", label: "Mã", render: (row) => `#${row.id}` },
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-              { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
+              { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.posOrder?.id || row.orderId || row.posOrderId || "-"}` },
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
               { key: "status", label: "Trạng thái" },
-              { key: "reason", label: "Nội dung", render: (row) => row.reason || row.note || "-" },
+              { key: "reason", label: "Nội dung", render: (row) => row.reason || row.note || row.message || "-" },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
             ]}
             emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành."

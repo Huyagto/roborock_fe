@@ -164,13 +164,13 @@ export default function OrderDetailPage({ orderId }) {
               <nav className={styles.breadcrumbs} aria-label="breadcrumb">
                 <button type="button" onClick={() => router.push("/orders")}>Đơn hàng của tôi</button>
                 <span>/</span>
-                <span>#{orderCode}</span>
+                <span>{orderCode}</span>
               </nav>
 
               <header className={styles.hero}>
                 <div>
                   <span className={styles.eyebrow}>CHI TIẾT ĐƠN HÀNG</span>
-                  <h1>Đơn hàng #{orderCode}</h1>
+                  <h1>Đơn hàng {orderCode}</h1>
                   <div className={styles.heroMeta}>
                     <span className={styles.badge} style={{ background: badgeColor.background, color: badgeColor.color }}>
                       {meta.label}

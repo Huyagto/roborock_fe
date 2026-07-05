@@ -17,7 +17,7 @@ export default function CheckoutBranchInfo({ branch, loading = false, error = ""
   return (
     <div className={styles.infoCard}>
       <div className={styles.infoCardHeader}>
-        <span className={styles.infoCardLabel}>Chi nhánh xử lý tự động</span>
+        <span className={styles.infoCardLabel}>Chi nhánh phụ trách</span>
       </div>
       <div className={styles.branchCardBody}>
         <div className={styles.branchIconWrap}>
@@ -25,23 +25,15 @@ export default function CheckoutBranchInfo({ branch, loading = false, error = ""
         </div>
         <div className={styles.branchDetails}>
           <p className={styles.branchName}>
-            {loading ? "Đang xác định chi nhánh gần nhất" : hasBranch ? branch.name : "Chưa xác định được chi nhánh"}
+            {loading ? "Đang xác định chi nhánh phù hợp" : hasBranch ? branch.name : "Chưa xác định được chi nhánh"}
           </p>
           <p className={styles.branchAddress}>
             {loading
               ? "Hệ thống đang chọn chi nhánh phù hợp nhất cho địa chỉ giao hàng của bạn."
               : hasBranch
                 ? branch.address
-                : error || "Hệ thống sẽ tự động gán chi nhánh gần nhất khi đủ thông tin giao hàng."}{" "}
-            {branch?.availability && (
-              <span className={styles.branchAvailability}>({branch.availability})</span>
-            )}
+                : error || "Chi nhánh sẽ được gán sau khi bạn hoàn tất đầy đủ thông tin giao hàng."}
           </p>
-          {!loading && hasBranch ? (
-            <p className={styles.branchAddress}>
-              Nhân viên service của chi nhánh này sẽ nhận được thông báo ngay sau khi đơn được tạo.
-            </p>
-          ) : null}
         </div>
       </div>
     </div>

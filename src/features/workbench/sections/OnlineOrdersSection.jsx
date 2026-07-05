@@ -27,7 +27,7 @@ export default function OnlineOrdersSection({
   getTicketTypeLabel,
   onlineOrders,
 }) {
-  if (canUseServiceViews && !canUseSupervisorViews) {
+  if (canUseServiceViews || canUseSupervisorViews) {
     return (
       <section className={styles.stack}>
         <section className={styles.panel}>

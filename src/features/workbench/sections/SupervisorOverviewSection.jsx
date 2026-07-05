@@ -12,7 +12,104 @@ export default function SupervisorOverviewSection({
   setBranchReportNote,
   submitBranchReport,
   loading,
+  reportRevenueByDayRows,
+  reportRevenueByMonthRows,
+  reportRevenueByYearRows,
 }) {
+  if (activeId === "reports") {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Báo cáo chi nhánh</h2>
+              <p>Tập trung vào doanh thu theo ngày, tháng và năm để supervisor nhìn nhanh hơn.</p>
+            </div>
+          </div>
+          {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan chi nhánh.</div>}
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Doanh thu theo ngày</h2>
+              <p>14 mốc gần nhất trong phạm vi chi nhánh đang quản lý.</p>
+            </div>
+          </div>
+          <Table
+            rows={reportRevenueByDayRows}
+            columns={[
+              { key: "periodLabel", label: "Ngày" },
+              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+              { key: "totalOrders", label: "Tổng đơn" },
+            ]}
+            emptyText="Chưa có doanh thu theo ngày."
+          />
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Doanh thu theo tháng</h2>
+              <p>12 tháng gần nhất để theo dõi xu hướng doanh thu.</p>
+            </div>
+          </div>
+          <Table
+            rows={reportRevenueByMonthRows}
+            columns={[
+              { key: "periodLabel", label: "Tháng" },
+              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+              { key: "totalOrders", label: "Tổng đơn" },
+            ]}
+            emptyText="Chưa có doanh thu theo tháng."
+          />
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Doanh thu theo năm</h2>
+              <p>Tóm tắt doanh thu dài hạn theo năm.</p>
+            </div>
+          </div>
+          <Table
+            rows={reportRevenueByYearRows}
+            columns={[
+              { key: "periodLabel", label: "Năm" },
+              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+              { key: "totalOrders", label: "Tổng đơn" },
+            ]}
+            emptyText="Chưa có doanh thu theo năm."
+          />
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Gửi báo cáo chi nhánh lên manager</h2>
+              <p>Giữ lại đúng một khối hành động để supervisor báo cáo nhanh khi cần.</p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <label className={styles.fullSpan}>
+              Ghi chú báo cáo
+              <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ Q7..." />
+            </label>
+            <div className={styles.formActions}>
+              <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>

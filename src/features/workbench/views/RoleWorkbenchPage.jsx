@@ -58,6 +58,66 @@ import styles from "./RoleWorkbenchPage.module.css";
 
 import { hasAnyPermission } from "@/shared/lib/access";
 
+function formatRevenuePeriodLabel(key, period) {
+  if (period === "day") {
+    const [year, month, day] = String(key).split("-");
+    return `${day}/${month}/${year}`;
+  }
+
+  if (period === "month") {
+    const [year, month] = String(key).split("-");
+    return `Tháng ${month}/${year}`;
+  }
+
+  return `Năm ${key}`;
+}
+
+function buildRevenuePeriodRows(orders, period) {
+  const grouped = new Map();
+
+  orders.forEach((order) => {
+    const rawDate = order?.createdAt || order?.updatedAt;
+    if (!rawDate) return;
+
+    const date = new Date(rawDate);
+    if (Number.isNaN(date.getTime())) return;
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const key = period === "day" ? `${year}-${month}-${day}` : period === "month" ? `${year}-${month}` : String(year);
+    const current = grouped.get(key) || {
+      id: `${period}-${key}`,
+      periodKey: key,
+      periodLabel: formatRevenuePeriodLabel(key, period),
+      totalRevenue: 0,
+      posRevenue: 0,
+      onlineRevenue: 0,
+      totalOrders: 0,
+      posOrders: 0,
+      onlineOrders: 0,
+    };
+
+    const amount = Number(order.totalAmount || 0);
+    const channel = order.__channel === "ONLINE" ? "ONLINE" : "POS";
+
+    current.totalRevenue += amount;
+    current.totalOrders += 1;
+
+    if (channel === "ONLINE") {
+      current.onlineRevenue += amount;
+      current.onlineOrders += 1;
+    } else {
+      current.posRevenue += amount;
+      current.posOrders += 1;
+    }
+
+    grouped.set(key, current);
+  });
+
+  return [...grouped.values()].sort((left, right) => right.periodKey.localeCompare(left.periodKey));
+}
+
 export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   const { user, logout } = useAuth();
   const { can } = usePermissions();
@@ -1169,6 +1229,25 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       .sort((left, right) => right.totalRevenue - left.totalRevenue);
   }, [branches, isExecutiveWorkbench, onlineOrders, posOrders]);
 
+  const reportRevenueSourceOrders = useMemo(() => (
+    [
+      ...posOrders.map((order) => ({ ...order, __channel: "POS" })),
+      ...onlineOrders.map((order) => ({ ...order, __channel: "ONLINE" })),
+    ]
+  ), [onlineOrders, posOrders]);
+
+  const reportRevenueByDayRows = useMemo(() => {
+    return buildRevenuePeriodRows(reportRevenueSourceOrders, "day").slice(0, 14);
+  }, [reportRevenueSourceOrders]);
+
+  const reportRevenueByMonthRows = useMemo(() => {
+    return buildRevenuePeriodRows(reportRevenueSourceOrders, "month").slice(0, 12);
+  }, [reportRevenueSourceOrders]);
+
+  const reportRevenueByYearRows = useMemo(() => {
+    return buildRevenuePeriodRows(reportRevenueSourceOrders, "year");
+  }, [reportRevenueSourceOrders]);
+
   const operationsBranchInventoryRows = useMemo(() => {
     if (!isExecutiveWorkbench) return [];
 
@@ -1442,6 +1521,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       setError("Vui lòng nhập tên khách hàng.");
       return;
     }
+    if (!customerForm.email.trim()) {
+      setError("Vui lòng nhập email khách hàng để tạo hồ sơ POS.");
+      return;
+    }
 
     setLoading(true);
     setMessage("");
@@ -1465,6 +1548,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         const created = await workbenchApi.createCustomer(payload);
         setCustomers((current) => [created, ...current]);
         setSelectedCustomerId(String(created.id));
+        setCustomerForm({
+          id: "",
+          fullName: "",
+          phone: "",
+          email: "",
+          loyaltyTier: "",
+          note: "",
+        });
         setMessage("Đã tạo khách hàng mới cho đơn POS.");
       }
     } catch (nextError) {
@@ -1527,6 +1618,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   async function submitImportReceipt() {
     if (!can("inventory.inbound.create")) return;
+    if (!importForm.warehouseId) {
+      setError("Vui lòng chọn kho nhập.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
     setError("");
@@ -1546,6 +1642,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
             importPrice: Number(importForm.importPrice || importForm.items?.[0]?.importPrice || 0),
           }];
 
+      if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
+        setError("Vui lòng chọn sản phẩm và nhập số lượng hợp lệ cho phiếu nhập.");
+        return;
+      }
+
       const created = await workbenchApi.createImportReceipt({
         warehouseId: Number(importForm.warehouseId),
         supplierId: Number(importForm.supplierId),
@@ -1553,6 +1654,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         items,
       });
       setImportReceipts((current) => [created, ...current]);
+      setImportForm((current) => ({
+        ...current,
+        productId: String(inventory[0]?.product?.id || ""),
+        quantity: "1",
+        importPrice: "0",
+        note: "",
+        items: [createImportLine(String(inventory[0]?.product?.id || ""))],
+      }));
       setMessage("Đã tạo phiếu nhập kho.");
     } catch (nextError) {
       setError(nextError.message);
@@ -1563,6 +1672,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   async function submitStocktaking() {
     if (!can("stocktake.create")) return;
+    if (!stocktakingForm.warehouseId) {
+      setError("Vui lòng chọn kho để tạo kiểm kê.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
     setError("");
@@ -1580,12 +1694,25 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
             actualQuantity: Number(stocktakingForm.actualQuantity || stocktakingForm.items?.[0]?.actualQuantity || 0),
           }];
 
+      if (!items.length || items.some((item) => !item.productId)) {
+        setError("Vui lòng chọn ít nhất một sản phẩm để kiểm kê.");
+        return;
+      }
+
       const created = await workbenchApi.createStocktaking({
         warehouseId: Number(stocktakingForm.warehouseId),
         note: stocktakingForm.note,
         items,
       });
       setStocktakings((current) => [created, ...current]);
+      setStocktakingForm((current) => ({
+        ...current,
+        productId: String(inventory[0]?.product?.id || ""),
+        systemQuantity: String(inventory[0]?.availableQuantity || 0),
+        actualQuantity: "0",
+        note: "",
+        items: [createStocktakingLine(String(inventory[0]?.product?.id || ""), String(inventory[0]?.availableQuantity || 0))],
+      }));
       setMessage("Đã tạo đợt kiểm kê.");
     } catch (nextError) {
       setError(nextError.message);
@@ -1712,7 +1839,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
       const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
       const payload = {
-        orderId: Number(ticketForm.orderId),
+        ...(canUseServiceViews && !canUseSupervisorViews
+          ? { orderId: Number(ticketForm.orderId) }
+          : { posOrderId: Number(ticketForm.orderId) }),
+        branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
         customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
         type: ticketForm.type,
         subject,
@@ -1759,14 +1889,38 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setError("");
 
     try {
-      const updated = await workbenchApi.updateOnlineOrderDetails(selectedOnlineOrder.id, {
-        customerName: serviceOrderForm.customerName.trim(),
-        customerPhone: serviceOrderForm.customerPhone.trim(),
-        customerEmail: serviceOrderForm.customerEmail.trim() || undefined,
-        shippingAddressLine: serviceOrderForm.shippingAddressLine.trim(),
-        note: serviceOrderForm.note.trim(),
-        branchId: serviceOrderForm.branchId ? Number(serviceOrderForm.branchId) : undefined,
-      });
+      const currentShipping = parseShippingAddress(selectedOnlineOrder.shippingAddress);
+      const nextCustomerName = serviceOrderForm.customerName.trim();
+      const nextCustomerPhone = serviceOrderForm.customerPhone.trim();
+      const nextCustomerEmail = serviceOrderForm.customerEmail.trim();
+      const nextShippingAddress = serviceOrderForm.shippingAddressLine.trim();
+      const nextNote = serviceOrderForm.note.trim();
+      const nextBranchId = serviceOrderForm.branchId ? Number(serviceOrderForm.branchId) : undefined;
+
+      const payload = {
+        ...(nextCustomerName && nextCustomerName !== String(currentShipping.name || selectedOnlineOrder.customer?.fullName || "").trim()
+          ? { customerName: nextCustomerName }
+          : {}),
+        ...(nextCustomerPhone && nextCustomerPhone !== String(currentShipping.phone || selectedOnlineOrder.customer?.phone || "").trim()
+          ? { customerPhone: nextCustomerPhone }
+          : {}),
+        ...(nextCustomerEmail && nextCustomerEmail !== String(currentShipping.email || selectedOnlineOrder.customer?.email || "").trim()
+          ? { customerEmail: nextCustomerEmail }
+          : {}),
+        ...(nextShippingAddress && nextShippingAddress !== String(currentShipping.address || "").trim()
+          ? { shippingAddressLine: nextShippingAddress }
+          : {}),
+        ...(nextNote !== String(selectedOnlineOrder.note || "").trim() ? { note: nextNote } : {}),
+        ...(nextBranchId && nextBranchId !== Number(selectedOnlineOrder.branch?.id || 0) ? { branchId: nextBranchId } : {}),
+      };
+
+      if (!Object.keys(payload).length) {
+        setMessage(`Không có thay đổi nào để lưu cho đơn #${selectedOnlineOrder.id}.`);
+        setLoading(false);
+        return;
+      }
+
+      const updated = await workbenchApi.updateOnlineOrderDetails(selectedOnlineOrder.id, payload);
       setOnlineOrders((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       syncServiceOrderForm(updated);
       setMessage(`Đã cập nhật thông tin đơn online #${selectedOnlineOrder.id}.`);
@@ -1928,6 +2082,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }
 
   async function submitProcurementRequest(successMessage) {
+    if (!importForm.warehouseId) {
+      setError("Vui lòng chọn kho cần nhập.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
     setError("");
@@ -1947,6 +2106,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
             estimatedImportPrice: importForm.importPrice === "" ? undefined : Number(importForm.importPrice || importForm.items?.[0]?.importPrice || 0),
           }];
 
+      if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
+        setError("Vui lòng thêm ít nhất một sản phẩm hợp lệ cho yêu cầu nhập hàng.");
+        return;
+      }
+
       const created = await workbenchApi.createProcurementRequest({
         warehouseId: Number(importForm.warehouseId),
         supplierId: importForm.supplierId ? Number(importForm.supplierId) : undefined,
@@ -1954,6 +2118,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         items,
       });
       setProcurementRequests((current) => [created, ...current]);
+      setImportForm((current) => ({
+        ...current,
+        productId: String(inventory[0]?.product?.id || ""),
+        quantity: "1",
+        importPrice: "0",
+        note: "",
+        items: [createImportLine(String(inventory[0]?.product?.id || ""))],
+      }));
       setMessage(successMessage || "Đã tạo yêu cầu nhập hàng.");
     } catch (nextError) {
       setError(nextError.message);
@@ -2242,6 +2414,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     myPosOrders,
     lastInvoiceOrderId,
     importForm,
+    importReceipts,
     setImportForm,
     suppliers,
     procurementReceiveForm,
@@ -2282,8 +2455,12 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setSelectedInventoryId,
     safeInventoryPage,
     inventoryTotalPages,
+    pageSize: WORKBENCH_TABLE_PAGE_SIZE,
     selectedInventoryRow,
     inventoryHistoryRows,
+    reportRevenueByDayRows,
+    reportRevenueByMonthRows,
+    reportRevenueByYearRows,
     submitBranchReport,
     setActiveId,
     submitTransfer,
@@ -2303,6 +2480,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     updateStocktakingItem,
     submitFaultyProduct,
     createShift,
+    closeShift,
     supervisorShiftStaffOptions,
     assignStaffToShift,
     printInvoice,
@@ -2321,6 +2499,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     saveEmployeeEdit,
     toggleEmployeeStatus,
     saveShiftConfig,
+    startShiftEdit,
     shiftEditId,
     setShiftEditId,
     submitCandidate,

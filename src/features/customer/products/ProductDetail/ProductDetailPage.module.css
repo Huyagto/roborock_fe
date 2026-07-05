@@ -340,6 +340,55 @@
   border-radius: 999px;
 }
 
+.purchaseActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.addToCartButton,
+.buyNowButton {
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.addToCartButton {
+  border: 1px solid #111827;
+  background: #fff;
+  color: #111827;
+}
+
+.buyNowButton {
+  border: 1px solid #ea0029;
+  background: linear-gradient(135deg, #ea0029 0%, #c70024 100%);
+  color: #fff;
+  box-shadow: 0 18px 30px rgba(199, 0, 36, 0.18);
+}
+
+.addToCartButton:hover:not(:disabled),
+.buyNowButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.addToCartButton:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.buyNowButton:hover:not(:disabled) {
+  box-shadow: 0 22px 36px rgba(199, 0, 36, 0.24);
+}
+
+.addToCartButton:disabled,
+.buyNowButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .inlineDetailButton {
   width: 100%;
   display: flex;
@@ -734,6 +783,10 @@
 
   .productPrice {
     font-size: 24px;
+  }
+
+  .purchaseActions {
+    grid-template-columns: 1fr;
   }
 
   .infoGrid,

@@ -11,9 +11,9 @@ import StoreSupportSection from "@/features/customer/store/StoreSupportSection";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Cá»­a HÃ ng Tráº£i Nghiá»‡m Roborock | RoboPremium",
+  title: "Cửa hàng trải nghiệm Roborock | RoboPremium",
   description:
-    "KhÃ¡m phÃ¡ há»‡ thá»‘ng 10+ cá»­a hÃ ng tráº£i nghiá»‡m Roborock uy tÃ­n táº¡i Viá»‡t Nam. Báº£o hÃ nh chÃ­nh hÃ£ng, tÆ° váº¥n táº­n tÃ¢m, giao hÃ ng miá»…n phÃ­.",
+    "Khám phá hệ thống 10+ cửa hàng trải nghiệm Roborock uy tín tại Việt Nam. Bảo hành chính hãng, tư vấn tận tâm, giao hàng miễn phí.",
 };
 
 export default async function StorePage() {

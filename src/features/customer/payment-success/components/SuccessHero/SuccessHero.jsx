@@ -11,7 +11,7 @@ function CheckIcon() {
   );
 }
 
-export default function SuccessHero({ orderCode }) {
+export default function SuccessHero({ orderCode, isLoading = false }) {
   return (
     <div className={styles.hero}>
       <div className={styles.checkBadge}>
@@ -21,13 +21,14 @@ export default function SuccessHero({ orderCode }) {
       <h1 className={styles.heading}>Cảm ơn bạn đã mua hàng!</h1>
 
       <p className={styles.description}>
-        Đơn hàng của bạn đã được xác nhận thành công. Chúng tôi đang chuẩn bị những công nghệ tối
-        tân nhất cho ngôi nhà của bạn.
+        {isLoading
+          ? "Đơn hàng của bạn đang được đồng bộ với hệ thống. Thông tin chi tiết sẽ xuất hiện trong giây lát."
+          : "Đơn hàng của bạn đã được xác nhận thành công. Chúng tôi đang chuẩn bị những công nghệ tối tân nhất cho ngôi nhà của bạn."}
       </p>
 
       <div className={styles.orderCodePill}>
         <span className={styles.orderCodeLabel}>Mã đơn hàng:</span>
-        <span className={styles.orderCodeValue}>{orderCode}</span>
+        <span className={styles.orderCodeValue}>{isLoading ? "Đang tạo mã đơn..." : orderCode}</span>
       </div>
     </div>
   );

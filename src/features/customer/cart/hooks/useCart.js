@@ -101,18 +101,38 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const userIdentity = user?.id || user?.email || "";
   const [items, setItems] = useState([]);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading) {
+      setIsReady(false);
+      return;
+    }
     let cancelled = false;
 
     if (isAuthenticated) {
+      setIsReady(false);
       syncAuthenticatedCart({ mergeGuest: true })
-        .then((nextItems) => { if (!cancelled) setItems(nextItems); })
-        .catch(() => { if (!cancelled) setItems([]); });
+        .then((nextItems) => {
+          if (!cancelled) {
+            setItems(nextItems);
+            setIsReady(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setItems([]);
+            setIsReady(true);
+          }
+        });
     } else {
       const guestItems = readGuestCart(initialItems);
-      queueMicrotask(() => { if (!cancelled) setItems(guestItems); });
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setItems(guestItems);
+          setIsReady(true);
+        }
+      });
     }
 
     return () => { cancelled = true; };
@@ -130,12 +150,22 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
 
     function handleLogin() {
       setItems([]);
-      syncAuthenticatedCart({ mergeGuest: true }).catch(() => setItems([]));
+      setIsReady(false);
+      syncAuthenticatedCart({ mergeGuest: true })
+        .then((nextItems) => {
+          setItems(nextItems);
+          setIsReady(true);
+        })
+        .catch(() => {
+          setItems([]);
+          setIsReady(true);
+        });
     }
 
     function handleLogout() {
       window.localStorage.removeItem(CART_STORAGE_KEY);
       setItems([]);
+      setIsReady(true);
       broadcastCart([]);
     }
 
@@ -218,5 +248,16 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
 
   const totals = useMemo(() => getCartTotals(items), [items]);
 
-  return { items, itemCount: items.length, totals, addItem, increaseQuantity, decreaseQuantity, removeItem, clearCart };
+  return {
+    items,
+    itemCount: items.length,
+    totals,
+    isReady,
+    isLoading: authLoading || !isReady,
+    addItem,
+    increaseQuantity,
+    decreaseQuantity,
+    removeItem,
+    clearCart,
+  };
 }

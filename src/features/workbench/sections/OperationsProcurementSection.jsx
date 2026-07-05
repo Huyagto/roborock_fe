@@ -89,10 +89,10 @@ export default function OperationsProcurementSection({
               </div>
               <button type="button" onClick={addImportItem} disabled={loading}>Thêm sản phẩm</button>
             </div>
-            <div className={styles.listCards}>
+            <div className={styles.lineItemList}>
               {(importForm.items || []).map((item, index) => (
-                <article key={`procurement-item-${index}`} className={styles.ticketCard}>
-                  <div className={styles.formGrid}>
+                <article key={`procurement-item-${index}`} className={styles.lineItemCard}>
+                  <div className={styles.lineItemGrid}>
                     <label>
                       Sản phẩm
                       <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>

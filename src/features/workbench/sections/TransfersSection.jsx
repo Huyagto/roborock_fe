@@ -100,10 +100,10 @@ export default function TransfersSection({
                 </div>
                 <button type="button" onClick={addTransferItem} disabled={loading}>Thêm sản phẩm</button>
               </div>
-              <div className={styles.listCards}>
+              <div className={styles.lineItemList}>
                 {(transferForm.items || []).map((item, index) => (
-                  <article key={`transfer-item-${index}`} className={styles.ticketCard}>
-                    <div className={styles.formGrid}>
+                  <article key={`transfer-item-${index}`} className={styles.lineItemCard}>
+                    <div className={styles.lineItemGrid}>
                       <label>
                         Sản phẩm
                         <select value={item.productId} onChange={(event) => updateTransferItem(index, "productId", event.target.value)}>

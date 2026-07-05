@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import { formatPrice, useProduct, useProducts } from "@/features/customer/api/customerData";
+import { useCart } from "@/features/customer/cart/hooks/useCart";
 import styles from "./ProductDetailPage.module.css";
 
 const THUMB_COLLAPSED_COUNT = 4;
@@ -192,8 +193,10 @@ function buildFeatureStory(image, feature, productName) {
 export default function ProductDetailPage({ productSlug, initialProduct = null, initialRelatedProducts = null } = {}) {
   const router = useRouter();
   const pathname = usePathname();
+  const { addItem } = useCart();
   const detailsRef = useRef(null);
   const [isNavigating, setIsNavigating] = useState(false);
+  const [isSubmittingCart, setIsSubmittingCart] = useState(false);
   const [detailState, setDetailState] = useState({
     productSlug: null,
     activeImage: 0,
@@ -222,8 +225,8 @@ export default function ProductDetailPage({ productSlug, initialProduct = null, 
   if (status === "loading") {
     return (
       <section className={styles.emptyState}>
-        <h1 className={styles.emptyTitle}>Dang tai san pham</h1>
-        <p className={styles.emptyText}>Thong tin chi tiet dang duoc tai tu he thong.</p>
+        <h1 className={styles.emptyTitle}>Đang tải sản phẩm</h1>
+        <p className={styles.emptyText}>Thông tin chi tiết đang được tải từ hệ thống.</p>
       </section>
     );
   }
@@ -341,6 +344,33 @@ export default function ProductDetailPage({ productSlug, initialProduct = null, 
 
   function scrollToDetails() {
     detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function handleAddToCart({ redirectToCart = false } = {}) {
+    const cartId = String(product.id || product.slug || product.name);
+    const cartSku = selectedVariant?.sku || product.sku || "ROBOROCK";
+    const cartPrice = Number(selectedVariant?.priceOnline ?? product.rawPrice ?? product.source?.priceOnline ?? 0);
+
+    setIsSubmittingCart(true);
+
+    try {
+      await addItem({
+        id: cartId,
+        image: currentImage || product.heroImage || "",
+        name: product.name || "San pham Roborock",
+        sku: cartSku,
+        price: cartPrice,
+        qty: 1,
+        active: true,
+      });
+
+      if (redirectToCart) {
+        setIsNavigating(true);
+        router.push("/cart");
+      }
+    } finally {
+      setIsSubmittingCart(false);
+    }
   }
 
   return (
@@ -488,6 +518,25 @@ export default function ProductDetailPage({ productSlug, initialProduct = null, 
                   ))}
                 </div>
               ) : null}
+            </div>
+
+            <div className={styles.purchaseActions}>
+              <button
+                type="button"
+                className={styles.addToCartButton}
+                onClick={() => handleAddToCart()}
+                disabled={isSubmittingCart}
+              >
+                {isSubmittingCart ? "Đang thêm..." : "Thêm vào giỏ hàng"}
+              </button>
+              <button
+                type="button"
+                className={styles.buyNowButton}
+                onClick={() => handleAddToCart({ redirectToCart: true })}
+                disabled={isSubmittingCart}
+              >
+                {isSubmittingCart ? "Đang xử lý..." : "Mua ngay"}
+              </button>
             </div>
 
             <button type="button" className={styles.inlineDetailButton} onClick={scrollToDetails}>
