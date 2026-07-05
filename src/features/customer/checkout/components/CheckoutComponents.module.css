@@ -151,6 +151,7 @@
 }
 
 .shippingField input,
+.shippingField select,
 .shippingFieldFull input {
   width: 100%;
   min-height: 42px;
@@ -163,6 +164,7 @@
 }
 
 .shippingField input:focus,
+.shippingField select:focus,
 .shippingFieldFull input:focus {
   border-color: #343538;
   box-shadow: 0 0 0 3px rgba(52, 53, 56, 0.08);

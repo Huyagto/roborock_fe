@@ -244,6 +244,8 @@ export default function WorkbenchSectionRenderer(props) {
     syncServiceOrderForm,
     submitOnlineOrderUpdate,
     updateOnlineOrderStatus,
+    createShippingOrder,
+    simulateShippingDelivered,
     requestWarehouseForOnlineOrder,
     submitCustomerTicket,
     updateCustomerTicketStatusAction,
@@ -527,6 +529,8 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           submitOnlineOrderUpdate={submitOnlineOrderUpdate}
           loading={loading}
           updateOnlineOrderStatus={updateOnlineOrderStatus}
+          createShippingOrder={createShippingOrder}
+          simulateShippingDelivered={simulateShippingDelivered}
           requestWarehouseForOnlineOrder={requestWarehouseForOnlineOrder}
           Table={Table}
           getTicketTypeLabel={getTicketTypeLabel}

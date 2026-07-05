@@ -48,7 +48,25 @@ function getInitialShipping() {
     name: String(user?.fullName || user?.name || ""),
     phone: String(user?.phone || ""),
     email: String(user?.email || ""),
+    addressLine: "",
+    provinceId: "",
+    provinceName: "",
+    districtId: "",
+    districtName: "",
+    wardCode: "",
+    wardName: "",
     address: String(user?.address || ""),
+  };
+}
+
+function parseSavedAddress(address = "") {
+  const parts = String(address).split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 4) return { addressLine: parts[0] || address, wardName: parts[1] || "", districtName: "", provinceName: parts.at(-1) || "" };
+  return {
+    addressLine: parts.slice(0, -3).join(", "),
+    wardName: parts.at(-3),
+    districtName: parts.at(-2),
+    provinceName: parts.at(-1),
   };
 }
 
@@ -56,12 +74,15 @@ function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, subm
   const name = String(shipping.name || "").trim();
   const phone = String(shipping.phone || "").trim();
   const address = String(shipping.address || "").trim();
+  const addressLine = String(shipping.addressLine || "").trim();
 
   if (cartLoading) return "Hệ thống đang tải giỏ hàng.";
   if (profileLoading) return "Hệ thống đang tải địa chỉ giao hàng.";
   if (!items.length) return "Giỏ hàng đang trống.";
   if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
   if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
+  if (!addressLine) return "Vui lòng nhập số nhà, tên đường.";
+  if (!shipping.provinceId || !shipping.districtId || !shipping.wardCode) return "Vui lòng chọn đầy đủ tỉnh/thành, quận/huyện và phường/xã.";
   if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
   if (branchLoading) return "Hệ thống đang xác định chi nhánh gần nhất.";
   if (!branch?.id) return "Chưa thể xác định chi nhánh phù hợp cho đơn hàng này.";
@@ -116,7 +137,6 @@ export default function CheckoutPage() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [useCustomShipping, setUseCustomShipping] = useState(true);
-  const [customerLocation, setCustomerLocation] = useState(null);
   const [branch, setBranch] = useState(null);
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchError, setBranchError] = useState("");
@@ -126,14 +146,6 @@ export default function CheckoutPage() {
   const branchItemsQuery = useMemo(() => JSON.stringify(
     items.map((item) => ({ productId: item.id, quantity: item.qty || 1 })),
   ), [items]);
-  const locationMatchesAddress = customerLocation?.address === shipping.address
-    && ["gps", "google-places"].includes(customerLocation?.source);
-  const locationLatitude = locationMatchesAddress && Number.isFinite(customerLocation?.latitude)
-    ? customerLocation.latitude
-    : null;
-  const locationLongitude = locationMatchesAddress && Number.isFinite(customerLocation?.longitude)
-    ? customerLocation.longitude
-    : null;
   const blockReason = getCheckoutBlockReason({
     items,
     branch,
@@ -170,12 +182,17 @@ export default function CheckoutPage() {
 
         if (initialProfile) {
           const initialAddress = String(initialProfile.address || "");
+          const parsedAddress = parseSavedAddress(initialAddress);
           invalidateBranchLookup({ loading: initialAddress.trim().length >= 5 });
           setSelectedProfileId(initialProfile.id);
           setUseCustomShipping(false);
           setShipping((current) => ({
             ...current,
             phone: initialProfile.phone || current.phone,
+            ...parsedAddress,
+            provinceId: "",
+            districtId: "",
+            wardCode: "",
             address: initialAddress || current.address,
           }));
         } else {
@@ -196,7 +213,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const address = shipping.address.trim();
-    if (authLoading || cartLoading || !isAuthenticated || !items.length || address.length < 5) return undefined;
+    if (authLoading || cartLoading || !isAuthenticated || !items.length || address.length < 5 || !shipping.districtId || !shipping.wardCode) return undefined;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -207,9 +224,8 @@ export default function CheckoutPage() {
         const branches = await customerApi.listBranches({
           items: branchItemsQuery,
           address,
-          ...(locationLatitude != null && locationLongitude != null
-            ? { latitude: String(locationLatitude), longitude: String(locationLongitude) }
-            : {}),
+          districtId: shipping.districtId,
+          wardCode: shipping.wardCode,
         });
         const nextBranch = Array.isArray(branches) ? branches[0] || null : null;
 
@@ -235,10 +251,9 @@ export default function CheckoutPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [authLoading, isAuthenticated, items.length, branchItemsQuery, shipping.address, locationLatitude, locationLongitude, branchLookupRevision]);
+  }, [authLoading, cartLoading, isAuthenticated, items.length, branchItemsQuery, shipping.address, shipping.districtId, shipping.wardCode, branchLookupRevision]);
 
   function invalidateBranchLookup({ loading = true } = {}) {
-    setCustomerLocation(null);
     setBranch(null);
     setBranchError(loading ? "" : "Không tìm được chi nhánh phù hợp.");
     setBranchLoading(loading);
@@ -247,12 +262,17 @@ export default function CheckoutPage() {
 
   function handleSelectProfile(profile) {
     const nextAddress = String(profile.address || "");
+    const parsedAddress = parseSavedAddress(nextAddress);
     invalidateBranchLookup({ loading: nextAddress.trim().length >= 5 });
     setSelectedProfileId(profile.id);
     setUseCustomShipping(false);
     setShipping((current) => ({
       ...current,
       phone: String(profile.phone || ""),
+      ...parsedAddress,
+      provinceId: "",
+      districtId: "",
+      wardCode: "",
       address: nextAddress,
     }));
   }
@@ -264,11 +284,11 @@ export default function CheckoutPage() {
   }
 
   function handleShippingChange(nextShipping, changedField) {
-    if (changedField === "address") {
+    if (["address", "addressLine", "provinceId", "districtId", "wardCode", "hydrateProvinceId", "hydrateDistrictId", "hydrateWardCode"].includes(changedField)) {
       invalidateBranchLookup({ loading: nextShipping.address.trim().length >= 5 });
     }
     setShipping(nextShipping);
-    if (changedField === "phone" || changedField === "address") {
+    if (["phone", "address", "addressLine", "provinceId", "districtId", "wardCode"].includes(changedField)) {
       setSelectedProfileId("");
       setUseCustomShipping(true);
     }
@@ -315,9 +335,8 @@ export default function CheckoutPage() {
         paymentMethod: "COD",
         shipping: {
           ...shipping,
-          ...(locationLatitude != null && locationLongitude != null
-            ? { latitude: String(locationLatitude), longitude: String(locationLongitude) }
-            : {}),
+          districtId: Number(shipping.districtId),
+          wardCode: String(shipping.wardCode),
         },
         items: items.map((item) => ({
           productId: item.id,

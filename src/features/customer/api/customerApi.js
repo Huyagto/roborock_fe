@@ -9,6 +9,18 @@ function normalizeList(data) {
 }
 
 export const customerApi = {
+  async listGhnProvinces() {
+    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnProvinces));
+  },
+
+  async listGhnDistricts(provinceId) {
+    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnDistricts, { query: { provinceId } }));
+  },
+
+  async listGhnWards(districtId) {
+    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnWards, { query: { districtId } }));
+  },
+
   async listProducts(params = {}) {
     const { view = "catalog", ...restParams } = params || {};
     return normalizeList(

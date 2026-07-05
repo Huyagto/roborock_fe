@@ -1878,6 +1878,47 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     }
   }
 
+  async function createShippingOrder(id) {
+    if (!can("customer.read") && !can("workflow.approve")) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      const created = await workbenchApi.createShippingOrder(id);
+      const refreshed = await workbenchApi.listOnlineOrders();
+      setOnlineOrders(refreshed || []);
+      setSelectedOnlineOrderId(String(created.id));
+      syncServiceOrderForm(created);
+      setMessage(created.warning || `Đã tạo vận đơn ${created.shippingOrderCode}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function simulateShippingDelivered(order) {
+    if (!order?.shippingOrderCode) return;
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      const updated = await workbenchApi.sendMockShippingWebhook({
+        shippingOrderCode: order.shippingOrderCode,
+        status: "DELIVERED",
+      });
+      const refreshed = await workbenchApi.listOnlineOrders();
+      setOnlineOrders(refreshed || []);
+      setSelectedOnlineOrderId(String(updated.id));
+      syncServiceOrderForm(updated);
+      setMessage(`Đã giả lập giao thành công vận đơn ${order.shippingOrderCode}.`);
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function submitOnlineOrderUpdate() {
     if (!selectedOnlineOrder) {
       setError("Vui lòng chọn đơn online cần cập nhật.");
@@ -2489,6 +2530,8 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     syncServiceOrderForm,
     submitOnlineOrderUpdate,
     updateOnlineOrderStatus,
+    createShippingOrder,
+    simulateShippingDelivered,
     requestWarehouseForOnlineOrder,
     submitCustomerTicket,
     updateCustomerTicketStatusAction,

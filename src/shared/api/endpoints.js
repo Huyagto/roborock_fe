@@ -23,6 +23,14 @@ export const API_ENDPOINTS = {
     createZaloPay: "/payment/zalopay/create",
     createVnpay: "/payment/vnpay/create",
   },
+  shipping: {
+    ghnFee: "/shipping/ghn/fee",
+    ghnProvinces: "/shipping/ghn/provinces",
+    ghnDistricts: "/shipping/ghn/districts",
+    ghnWards: "/shipping/ghn/wards",
+    createOrder: (orderId) => `/shipping/orders/${orderId}/create`,
+    mockWebhook: "/shipping/mock/webhook",
+  },
   contentManagement: {
     products: "/content-management/products",
     productRestore: (id) => `/content-management/products/${id}/restore`,
@@ -110,4 +118,3 @@ export const API_ENDPOINTS = {
     candidates: "/hr/candidates",
   },
 };
-1

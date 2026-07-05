@@ -10,6 +10,24 @@ function GuardInner({ children, loginTitle }) {
   const { isAuthenticated, loading, user } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const roleValue = user ? getUserRoleValue(user) : "";
+  const namespacePath = roleValue ? getLegacyDashboardPathForRole(roleValue) : null;
+  const isProtectedPath = Boolean(pathname && (
+    pathname.startsWith("/admin") || pathname.startsWith("/staff") || pathname.startsWith("/workbench")
+  ));
+  const isWrongRoleDashboard = Boolean(
+    isProtectedPath
+    && namespacePath
+    && namespacePath !== "/"
+    && pathname !== "/admin"
+    && pathname !== "/staff"
+    && pathname !== "/workbench"
+    && pathname !== namespacePath
+    && !pathname.startsWith(`${namespacePath}/`),
+  );
+  const isUnauthorizedPath = Boolean(user && isProtectedPath && (
+    isWrongRoleDashboard || !canAccessPath(user, pathname)
+  ));
 
   useEffect(() => {
     if (loading || isAuthenticated || !pathname) return;
@@ -24,8 +42,6 @@ function GuardInner({ children, loginTitle }) {
 
   useEffect(() => {
     if (loading || !isAuthenticated || !user || !pathname) return;
-    const roleValue = getUserRoleValue(user);
-    const namespacePath = getLegacyDashboardPathForRole(roleValue);
     const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
     const isStaffPath = pathname === "/staff" || pathname.startsWith("/staff/");
 
@@ -34,6 +50,11 @@ function GuardInner({ children, loginTitle }) {
       const shouldUseStaffNamespace = namespacePath.startsWith("/staff/");
 
       if ((isAdminPath && shouldUseStaffNamespace) || (isStaffPath && shouldUseAdminNamespace)) {
+        router.replace(namespacePath);
+        return;
+      }
+
+      if (isWrongRoleDashboard) {
         router.replace(namespacePath);
         return;
       }
@@ -61,10 +82,11 @@ function GuardInner({ children, loginTitle }) {
         router.replace(nextPath);
       }
     }
-  }, [isAuthenticated, loading, pathname, router, user]);
+  }, [isAuthenticated, isWrongRoleDashboard, loading, namespacePath, pathname, router, user]);
 
   if (loading) return null;
   if (!isAuthenticated) return null;
+  if (isUnauthorizedPath) return null;
   return children;
 }
 

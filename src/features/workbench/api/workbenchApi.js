@@ -130,6 +130,14 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.onlineOrderDetails(id), body);
   },
 
+  createShippingOrder(id) {
+    return apiResource.post(API_ENDPOINTS.shipping.createOrder(id), {});
+  },
+
+  sendMockShippingWebhook(body) {
+    return apiResource.post(API_ENDPOINTS.shipping.mockWebhook, body);
+  },
+
   listCustomers(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.customers, { query: params });
   },
