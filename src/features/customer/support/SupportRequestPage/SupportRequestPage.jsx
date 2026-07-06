@@ -272,6 +272,9 @@ export default function SupportRequestPage() {
                     ? "Chỉ hiển thị các đơn đã nhận hàng để tạo báo lỗi hoặc yêu cầu bảo hành."
                     : "Chọn đơn hàng giúp đội hỗ trợ tra cứu nhanh hơn."}
                 </small>
+                {isTechnicalType && !loadingOrders && selectableOrders.length === 0 ? (
+                  <small>Bạn chưa có đơn hàng đã giao để tạo báo lỗi/bảo hành.</small>
+                ) : null}
               </label>
             ) : null}
 
