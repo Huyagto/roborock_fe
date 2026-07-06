@@ -74,6 +74,17 @@ function getRegistryForRoleScope(roleScope) {
 
 export default function useWorkbenchCapabilities({ user, roleScope, pathname, can }) {
   const resolvedRoleScope = roleScope || inferWorkbenchRoleScope(user);
+  const isBodRoleScope = resolvedRoleScope === "bod";
+  const isSupervisorRoleScope = resolvedRoleScope === "supervisor";
+  const isTechRoleScope = resolvedRoleScope === "tech-staff";
+  const isWarehouseRoleScope = resolvedRoleScope === "warehouse-staff";
+  const isStaffRoute = pathname.startsWith("/staff/");
+  const isBranchRoleScope = isStaffRoute
+    || isSupervisorRoleScope
+    || resolvedRoleScope === "pos-staff"
+    || resolvedRoleScope === "service-staff"
+    || resolvedRoleScope === "tech-staff"
+    || isWarehouseRoleScope;
 
   const canReadInventory = can("inventory.read");
   const canReadAnalytics = can("analytics.read");
@@ -83,6 +94,9 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const canReadRepairs = can("repair.read");
   const canUpdateRepairs = can("repair.update");
   const canReadRepairParts = can("repair.part.read");
+  const canDiagnoseRepairs = can("repair.diagnose");
+  const canReadAppointments = can("appointment.read");
+  const canReadQuality = can("quality.read");
   const canReadStocktake = can("stocktake.read");
   const canCreateInbound = can("inventory.inbound.create");
   const canCreateOutbound = can("inventory.outbound.create");
@@ -96,15 +110,15 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const canReadLeads = can("marketing.lead.read");
   const canReadContracts = can("contract.read");
 
-  const isBranchWorkbench = pathname.startsWith("/staff/") || canManageBranches || canCreatePosSale || canReadRepairs || canCreateInbound || canCreateOutbound || canReadStocktake;
-  const canUseSupervisorViews = canManageBranches && canReadUsers;
+  const isBranchWorkbench = isBranchRoleScope;
+  const canUseSupervisorViews = isSupervisorRoleScope || (canManageBranches && canReadUsers);
   const canUseHrViews = canReadHrAttendance || canReadHrPayroll || canReadHrRecruitment;
   const canUseServiceViews = canReadRepairs && can("customer.read");
-  const canUseTechViews = canUpdateRepairs || canReadRepairParts;
-  const canUseWarehouseViews = canCreateInbound || canCreateOutbound || canReadStocktake;
+  const canUseTechViews = isTechRoleScope || canReadRepairs || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadAppointments || canReadQuality;
+  const canUseWarehouseViews = isWarehouseRoleScope;
   const canUseOperationsViews = canReadInventory && (canReadAnalytics || canApproveWorkflow || canCreateInbound || canCreateOutbound);
   const canUseExecutiveViews = canReadInventory && canReadAnalytics;
-  const canUseBodViews = canReadPartners || canReadCampaigns || canReadLeads || canReadContracts || canReadAuditLogs;
+  const canUseBodViews = isBodRoleScope;
 
   const unifiedRegistry = useMemo(
     () => mergeModuleRegistries(
@@ -137,6 +151,9 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     canReadRepairs,
     canUpdateRepairs,
     canReadRepairParts,
+    canDiagnoseRepairs,
+    canReadAppointments,
+    canReadQuality,
     canReadStocktake,
     canCreateInbound,
     canCreateOutbound,

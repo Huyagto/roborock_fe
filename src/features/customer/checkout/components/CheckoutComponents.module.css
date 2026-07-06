@@ -391,11 +391,14 @@
   flex-direction: column;
   gap: 16px;
   margin-bottom: 20px;
+  max-height: min(52vh, 480px);
+  overflow: auto;
+  padding-right: 4px;
 }
 
 .summaryItem {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
@@ -417,8 +420,9 @@
 .summaryItemInfo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   flex: 1;
+  min-width: 0;
 }
 
 .summaryItemName {
@@ -426,6 +430,7 @@
   font-weight: 700;
   color: #0a0a0a;
   line-height: 1.32;
+  overflow-wrap: anywhere;
 }
 
 .summaryItemQty {
@@ -622,6 +627,20 @@
 
   .orderSummary {
     padding: 20px;
+  }
+
+  .summaryItem {
+    gap: 10px;
+  }
+
+  .summaryItemImage,
+  .summaryItemImg {
+    width: 56px;
+    height: 56px;
+  }
+
+  .summaryItemName {
+    font-size: 13px;
   }
 
   .totalAmount {

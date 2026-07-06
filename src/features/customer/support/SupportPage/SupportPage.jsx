@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight, Headset, MessageSquareWarning, Package, ShieldCheck, Truck, Wrench } from "lucide-react";
 
+import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./SupportPage.module.css";
@@ -100,8 +101,10 @@ function getStatusTone(status) {
 }
 
 export default function SupportPage() {
+  const { isAuthenticated } = useAuth();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const createRequestHref = isAuthenticated ? "/support/new" : "/login?redirect=%2Fsupport%2Fnew";
 
   useEffect(() => {
     let cancelled = false;
@@ -136,7 +139,7 @@ export default function SupportPage() {
         </div>
 
         <div className={styles.heroActions}>
-          <Link href="/support/new" className={styles.primaryButton}>
+          <Link href={createRequestHref} className={styles.primaryButton}>
             Tạo yêu cầu mới
           </Link>
           <a href="tel:1900633253" className={styles.secondaryButton}>
@@ -164,7 +167,7 @@ export default function SupportPage() {
               <span className={styles.eyebrow}>YÊU CẦU GẦN ĐÂY</span>
               <h2 className={styles.sectionTitle}>Lịch sử hỗ trợ của bạn</h2>
             </div>
-            <Link href="/support/new" className={styles.inlineLink}>
+            <Link href={createRequestHref} className={styles.inlineLink}>
               Tạo thêm yêu cầu
             </Link>
           </div>
@@ -207,7 +210,7 @@ export default function SupportPage() {
               <div className={styles.emptyState}>
                 <h3>Chưa có yêu cầu nào được gửi</h3>
                 <p>Bạn có thể tạo yêu cầu hỗ trợ mới để service hoặc kỹ thuật tiếp nhận ngay.</p>
-                <Link href="/support/new" className={styles.primaryButton}>
+                <Link href={createRequestHref} className={styles.primaryButton}>
                   Gửi yêu cầu đầu tiên
                 </Link>
               </div>

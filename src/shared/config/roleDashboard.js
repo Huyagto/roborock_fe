@@ -17,7 +17,7 @@ export const ROLE_DASHBOARD_PATHS = {
 function normalizeRoleValue(role) {
   if (!role) return "";
   if (typeof role === "string") return role.trim().toUpperCase();
-  if (typeof role === "object") return String(role.name || role.code || role.key || "").trim().toUpperCase();
+  if (typeof role === "object") return String(role.code || role.key || role.name || "").trim().toUpperCase();
   return String(role).trim().toUpperCase();
 }
 

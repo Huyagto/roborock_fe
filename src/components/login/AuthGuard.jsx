@@ -91,7 +91,7 @@ function GuardInner({ children, loginTitle }) {
   }, [isAuthenticated, isNamespaceRoot, isWrongRoleDashboard, loading, namespacePath, pathname, router, user]);
 
   if (loading) return null;
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated) return isNamespaceRoot ? children : null;
   if (isUnauthorizedPath) return null;
   return children;
 }

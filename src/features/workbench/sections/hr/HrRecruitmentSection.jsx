@@ -1,14 +1,27 @@
+import { useMemo, useState } from "react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
 export default function HrRecruitmentSection({
   candidateForm,
   setCandidateForm,
+  candidateEditId = "",
   submitCandidate,
   loading,
   Table,
   candidates,
   roleOptions = [],
+  startCandidateEdit,
+  cancelCandidateEdit,
+  deleteCandidate,
+  canManageCandidates = false,
 }) {
+  const [selectedCandidateId, setSelectedCandidateId] = useState("");
+  const selectedCandidate = useMemo(
+    () => candidates.find((item) => String(item.id) === String(selectedCandidateId)) || null,
+    [candidates, selectedCandidateId],
+  );
+  const isEditing = Boolean(candidateEditId);
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>

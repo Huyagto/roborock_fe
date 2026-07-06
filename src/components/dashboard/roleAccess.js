@@ -20,12 +20,19 @@ export function normalizeRole(role) {
   return String(role || "").trim().toUpperCase();
 }
 
+function extractRoleValue(role) {
+  if (!role) return "";
+  if (typeof role === "string") return role;
+  if (typeof role === "object") return role.code || role.key || role.name || "";
+  return String(role);
+}
+
 export function getAdminRoleKey(role) {
-  return ADMIN_ROLE_KEYS[normalizeRole(role)] || null;
+  return ADMIN_ROLE_KEYS[normalizeRole(extractRoleValue(role))] || null;
 }
 
 export function getStaffRoleKey(role) {
-  return STAFF_ROLE_KEYS[normalizeRole(role)] || null;
+  return STAFF_ROLE_KEYS[normalizeRole(extractRoleValue(role))] || null;
 }
 
 export function getLegacyDashboardPathForRole(role) {
@@ -40,5 +47,5 @@ export function getLegacyDashboardPathForRole(role) {
 }
 
 export function getUserRoleValue(user) {
-  return user?.role?.name || user?.role || "";
+  return extractRoleValue(user?.role);
 }

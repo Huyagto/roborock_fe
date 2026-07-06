@@ -14,8 +14,20 @@ export const hrApi = {
     return apiResource.get(API_ENDPOINTS.hr.candidates, { query: params });
   },
 
+  getCandidate(id) {
+    return apiResource.get(`${API_ENDPOINTS.hr.candidates}/${id}`);
+  },
+
   createCandidate(body) {
     return apiResource.post(API_ENDPOINTS.hr.candidates, body);
+  },
+
+  updateCandidate(id, body) {
+    return apiResource.patch(`${API_ENDPOINTS.hr.candidates}/${id}`, body);
+  },
+
+  removeCandidate(id) {
+    return apiResource.delete(`${API_ENDPOINTS.hr.candidates}/${id}`);
   },
 };
 

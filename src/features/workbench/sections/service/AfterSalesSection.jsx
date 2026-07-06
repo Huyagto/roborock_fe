@@ -8,6 +8,7 @@ export default function AfterSalesSection({
   canUseSupervisorViews,
   ticketForm,
   setTicketForm,
+  setSelectedOrderId,
   onlineOrders,
   syncServiceOrderForm,
   getCustomerLabel,
@@ -139,7 +140,11 @@ export default function AfterSalesSection({
             </label>
             <label>
               Chọn đơn
-              <select value={ticketForm.orderId} onChange={(event) => setTicketForm((current) => ({ ...current, orderId: event.target.value }))}>
+              <select value={ticketForm.orderId} onChange={(event) => {
+                const nextOrderId = event.target.value;
+                setTicketForm((current) => ({ ...current, orderId: nextOrderId }));
+                if (setSelectedOrderId) setSelectedOrderId(String(nextOrderId || ""));
+              }}>
                 <option value="">Chọn đơn bán tại quầy</option>
                 {filteredPosOrderOptions.map((order) => (
                   <option key={order.id} value={order.id}>

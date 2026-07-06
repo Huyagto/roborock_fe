@@ -159,6 +159,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   );
   const [activeId, setActiveId] = useState(items[0].id);
   const previousVisibleItemIdsRef = useRef(items.map((item) => item.id));
+  const sectionQueryString = searchParams.toString();
   const requestedSection = searchParams.get("section") || "";
   const [overview, setOverview] = useState(null);
   const [branches, setBranches] = useState([]);
@@ -236,6 +237,8 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }, [activeId, items]);
 
   useEffect(() => {
+    const supportsSectionQuery = pathname.startsWith("/admin/product-manager");
+    if (!supportsSectionQuery) return;
     if (!items.length || !requestedSection) return;
     if (!items.some((item) => item.id === requestedSection)) return;
     if (requestedSection !== activeId) {
@@ -243,18 +246,33 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [activeId, items, requestedSection]);
+  }, [items, pathname, requestedSection]);
 
   useEffect(() => {
     const supportsSectionQuery = pathname.startsWith("/admin/product-manager");
     if (!supportsSectionQuery) return;
     if (!items.length || !items.some((item) => item.id === activeId)) return;
-    if (requestedSection === activeId) return;
+    const currentSectionQuery = searchParams.get("section") || "";
+    if (currentSectionQuery && items.some((item) => item.id === currentSectionQuery) && currentSectionQuery !== activeId) return;
+    if (currentSectionQuery === activeId) return;
 
-    const nextParams = new URLSearchParams(searchParams.toString());
+    const nextParams = new URLSearchParams(sectionQueryString);
     nextParams.set("section", activeId);
     router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
-  }, [activeId, items, pathname, requestedSection, router, searchParams]);
+  }, [activeId, items, pathname, router, searchParams, sectionQueryString]);
+
+  const handleActiveIdChange = useCallback((nextId) => {
+    if (!nextId || nextId === activeId) return;
+
+    setActiveId(nextId);
+
+    if (!pathname.startsWith("/admin/product-manager")) return;
+    if (!items.some((item) => item.id === nextId)) return;
+
+    const nextParams = new URLSearchParams(sectionQueryString);
+    nextParams.set("section", nextId);
+    router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
+  }, [activeId, items, pathname, router, sectionQueryString]);
 
   const [transferForm, setTransferForm] = useState({
     fromWarehouseId: "",
@@ -415,34 +433,47 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
       try {
         const tasks = [];
+        const failedLoads = [];
+        const queueTask = (label, taskFactory) => {
+          tasks.push(
+            Promise.resolve()
+              .then(taskFactory)
+              .catch((nextError) => {
+                failedLoads.push({
+                  label,
+                  message: nextError?.message || "Không thể tải dữ liệu.",
+                });
+              }),
+          );
+        };
 
         if (can("inventory.read") || can("analytics.read") || can("pos.sale.create") || can("repair.read") || can("user.read") || can("branch.read") || can("customer.read")) {
-          tasks.push(workbenchApi.getOverview().then((data) => mounted && setOverview(data)));
-          tasks.push(workbenchApi.listBranches().then((data) => mounted && setBranches(data || [])));
+          queueTask("tổng quan", () => workbenchApi.getOverview().then((data) => mounted && setOverview(data)));
+          queueTask("chi nhánh", () => workbenchApi.listBranches().then((data) => mounted && setBranches(data || [])));
         }
 
         if (can("inventory.read") || can("stocktake.read") || can("workflow.approve")) {
-          tasks.push(workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(data || [])));
+          queueTask("kho", () => workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(data || [])));
         }
 
         if (can("inventory.read") || can("pos.sale.create")) {
-          tasks.push(workbenchApi.listInventory().then((data) => mounted && setInventory(data || [])));
+          queueTask("tồn kho", () => workbenchApi.listInventory().then((data) => mounted && setInventory(data || [])));
         }
 
         if (can("inventory.read") || can("inventory.outbound.create") || can("inventory.inbound.create")) {
-          tasks.push(workbenchApi.listInventoryHistory().then((data) => mounted && setInventoryHistory(data || [])));
+          queueTask("lịch sử tồn kho", () => workbenchApi.listInventoryHistory().then((data) => mounted && setInventoryHistory(data || [])));
         }
 
         if (can("inventory.read")) {
-          tasks.push(workbenchApi.listTransfers().then((data) => mounted && setTransfers(data || [])));
+          queueTask("transfer", () => workbenchApi.listTransfers().then((data) => mounted && setTransfers(data || [])));
         }
 
         if (can("inventory.outbound.create")) {
-          tasks.push(workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(data || [])));
+          queueTask("yêu cầu lấy hàng", () => workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(data || [])));
         }
 
         if (can("inventory.inbound.create") || can("workflow.approve")) {
-          tasks.push(workbenchApi.listImportReceipts().then((data) => {
+          queueTask("phiếu nhập", () => workbenchApi.listImportReceipts().then((data) => {
             if (!mounted) return;
             const normalized = normalizeImportReceiptsResponse(data);
             setImportReceipts(normalized.items);
@@ -451,27 +482,27 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (can("stocktake.read") || can("workflow.approve")) {
-          tasks.push(workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(data || [])));
+          queueTask("kiểm kê", () => workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(data || [])));
         }
 
         if (can("inventory.inbound.create") || can("workflow.approve") || can("inventory.read")) {
-          tasks.push(workbenchApi.listProcurementRequests().then((data) => mounted && setProcurementRequests(data || [])));
+          queueTask("yêu cầu nhập hàng", () => workbenchApi.listProcurementRequests().then((data) => mounted && setProcurementRequests(data || [])));
         }
 
         if (can("repair.read") || can("workflow.approve")) {
-          tasks.push(workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(data || [])));
+          queueTask("hàng lỗi", () => workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(data || [])));
         }
 
         if (can("pos.sale.create") || can("pos.sale.read") || can("user.read")) {
-          tasks.push(workbenchApi.listShifts().then((data) => mounted && setShifts(data || [])));
+          queueTask("ca làm việc", () => workbenchApi.listShifts().then((data) => mounted && setShifts(data || [])));
         }
 
         if (can("pos.sale.create") || can("pos.sale.read")) {
-          tasks.push(workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(data || [])));
+          queueTask("đơn POS", () => workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(data || [])));
         }
 
         if (can("customer.read") || can("pos.sale.create")) {
-          tasks.push(
+          queueTask("khách hàng", () =>
             workbenchApi.listCustomers()
               .then((data) => mounted && setCustomers(data || []))
               .catch(() => mounted && setCustomers([])),
@@ -479,11 +510,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (can("customer.read") || can("user.read") || can("workflow.approve")) {
-          tasks.push(workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(data || [])));
+          queueTask("đơn online", () => workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(data || [])));
         }
 
         if (can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {
-          tasks.push(
+          queueTask("ticket khách hàng", () =>
             workbenchApi.listCustomerTickets()
               .then((data) => mounted && setCustomerTickets(data || []))
               .catch(() => mounted && setCustomerTickets([])),
@@ -491,7 +522,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read")) {
-          tasks.push(
+          queueTask("thông báo", () =>
             workbenchApi.listNotifications()
               .then((data) => mounted && setNotifications(data || []))
               .catch(() => mounted && setNotifications([])),
@@ -499,15 +530,15 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (can("user.read")) {
-          tasks.push(permissionsApi.listUsers({ scope: "backoffice" }).then((data) => mounted && setUsers(data || [])));
+          queueTask("người dùng", () => permissionsApi.listUsers({ scope: "backoffice" }).then((data) => mounted && setUsers(data || [])));
         }
 
         if (can("role.read") || can("user.update")) {
-          tasks.push(permissionsApi.listRoles().then((data) => mounted && setRoles(data || [])));
+          queueTask("role", () => permissionsApi.listRoles().then((data) => mounted && setRoles(data || [])));
         }
 
         if (can("audit_log.read")) {
-          tasks.push(
+          queueTask("audit log", () =>
             permissionsApi.listAuditLogs({ limit: canUseHrViews ? 20 : 12, page: auditLogPage }).then((data) => {
               if (!mounted) return;
               setAuditLogs(data.items || []);
@@ -517,7 +548,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (canUseHrViews && can("audit_log.read")) {
-          tasks.push(
+          queueTask("lịch sử nhân sự", () =>
             permissionsApi.listStaffChangeHistory({ limit: 20, page: staffChangePage }).then((data) => {
               if (!mounted) return;
               setStaffChangeHistory(data.items || []);
@@ -527,33 +558,38 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         }
 
         if (can("hr.attendance.read")) {
-          tasks.push(hrApi.getAttendance().then((data) => mounted && setAttendances(data || [])));
+          queueTask("chấm công", () => hrApi.getAttendance().then((data) => mounted && setAttendances(data || [])));
         }
         if (can("hr.payroll.read")) {
-          tasks.push(hrApi.getPayroll().then((data) => mounted && setPayrolls(data || [])));
+          queueTask("bảng lương", () => hrApi.getPayroll().then((data) => mounted && setPayrolls(data || [])));
         }
         if (can("hr.recruitment.read")) {
-          tasks.push(hrApi.getCandidates().then((data) => mounted && setCandidates(data || [])));
+          queueTask("ứng viên", () => hrApi.getCandidates().then((data) => mounted && setCandidates(data || [])));
         }
 
         if (canUseBodViews && (canReadPartners || canReadCampaigns || canReadLeads || canReadContracts || canReadAnalytics)) {
-          tasks.push(bodApi.getPartners().then((data) => mounted && setPartners(data || [])));
-          tasks.push(bodApi.getCampaigns().then((data) => mounted && setCampaigns(data || [])));
-          tasks.push(bodApi.getLeads().then((data) => mounted && setLeads(data || [])));
-          tasks.push(bodApi.getContracts().then((data) => mounted && setContracts(data || [])));
-          tasks.push(bodApi.getPerformanceSummary().then((data) => mounted && setBodSummary(data || null)));
+          queueTask("đối tác", () => bodApi.getPartners().then((data) => mounted && setPartners(data || [])));
+          queueTask("chiến dịch", () => bodApi.getCampaigns().then((data) => mounted && setCampaigns(data || [])));
+          queueTask("leads", () => bodApi.getLeads().then((data) => mounted && setLeads(data || [])));
+          queueTask("hợp đồng", () => bodApi.getContracts().then((data) => mounted && setContracts(data || [])));
+          queueTask("hiệu suất", () => bodApi.getPerformanceSummary().then((data) => mounted && setBodSummary(data || null)));
         }
 
         if (can("repair.read")) {
-          tasks.push(techApi.getAppointments().then((data) => mounted && setAppointments(data || [])));
-          tasks.push(techApi.getDiagnostics().then((data) => mounted && setDiagnostics(data || [])));
+          queueTask("lịch hẹn kỹ thuật", () => techApi.getAppointments().then((data) => mounted && setAppointments(data || [])));
+          queueTask("chẩn đoán kỹ thuật", () => techApi.getDiagnostics().then((data) => mounted && setDiagnostics(data || [])));
         }
 
         if (can("repair.part.read")) {
-          tasks.push(techApi.getParts().then((data) => mounted && setParts(data || [])));
+          queueTask("linh kiện", () => techApi.getParts().then((data) => mounted && setParts(data || [])));
         }
 
         await Promise.all(tasks);
+        if (mounted && failedLoads.length) {
+          const firstFailure = failedLoads[0];
+          const suffix = failedLoads.length > 1 ? ` và ${failedLoads.length - 1} nguồn khác` : "";
+          setError(`Không thể tải ${firstFailure.label}${suffix}. Các chức năng còn lại vẫn có thể tiếp tục dùng.`);
+        }
       } catch (nextError) {
         if (mounted) setError(nextError.message);
       } finally {
@@ -592,9 +628,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   useEffect(() => {
     if (!canUseWarehouseViews) return;
-    if (activeId === "outbound") return;
+    if (activeId === "outboundQueue") return;
     if (!pickRequests.length) return;
-    const timer = window.setTimeout(() => setActiveId("outbound"), 0);
+    const timer = window.setTimeout(() => setActiveId("outboundQueue"), 0);
     return () => window.clearTimeout(timer);
   }, [activeId, canUseWarehouseViews, pickRequests.length]);
 
@@ -760,6 +796,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   const {
     candidateForm,
     setCandidateForm,
+    candidateEditId,
     employeeEdit,
     setEmployeeEdit,
     hrUserForm,
@@ -776,6 +813,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     submitHrUserCreate,
     toggleEmployeeStatus,
     submitCandidate,
+    startCandidateEdit,
+    cancelCandidateEdit,
+    deleteCandidate,
   } = useHrManagement({
     can,
     canUseHrViews,
@@ -1537,11 +1577,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setError("");
 
     try {
-      const sourceOrder = canUseServiceViews && !canUseSupervisorViews ? selectedOnlineOrder : selectedOrder;
+      const isOnlineServiceTicket = canUseServiceViews && !canUseSupervisorViews;
+      const sourceOrder = isOnlineServiceTicket
+        ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
+        : myPosOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOrder;
       const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
       const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
       const payload = {
-        ...(canUseServiceViews && !canUseSupervisorViews
+        ...(isOnlineServiceTicket
           ? { orderId: Number(ticketForm.orderId) }
           : { posOrderId: Number(ticketForm.orderId) }),
         branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
@@ -1552,8 +1595,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         reason: ticketForm.reason.trim(),
         note: ticketForm.note.trim(),
       };
-      const created = await workbenchApi.createCustomerTicket(payload);
-      setCustomerTickets((current) => [created, ...current]);
+      await workbenchApi.createCustomerTicket(payload);
+      const refreshedTickets = await workbenchApi.listCustomerTickets();
+      setCustomerTickets(Array.isArray(refreshedTickets) ? refreshedTickets : []);
       setTicketForm((current) => ({ ...current, reason: "", note: "" }));
       setMessage(`Đã tạo yêu cầu ${getTicketTypeLabel(ticketForm.type).toLowerCase()}.`);
     } catch (nextError) {
@@ -2030,6 +2074,31 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     });
   }, [items, canUseBodViews, canUseOperationsViews, transfers, procurementRequests, lowStockRows.length, operationsFaultyRows.length, notifications]);
 
+  const navigationItems = useMemo(() => {
+    if (!canUseWarehouseViews) return itemsWithMeta;
+
+    const pendingPickCount = pickRequests.length;
+    const pendingTransferCount = transfers.filter((row) => ["PENDING", "APPROVED"].includes(String(row.status || ""))).length;
+
+    return itemsWithMeta.map((item) => {
+      if (item.id === "outboundQueue") {
+        return {
+          ...item,
+          badge: formatCountBadge(pendingPickCount),
+        };
+      }
+
+      if (item.id === "transferHistory") {
+        return {
+          ...item,
+          badge: formatCountBadge(pendingTransferCount),
+        };
+      }
+
+      return item;
+    });
+  }, [canUseWarehouseViews, formatCountBadge, itemsWithMeta, pickRequests.length, transfers]);
+
   const sectionRendererProps = {
     activeId,
     loading,
@@ -2105,6 +2174,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     payrolls,
     candidateForm,
     setCandidateForm,
+    candidateEditId,
     candidates,
     bodSummary,
     partners,
@@ -2209,7 +2279,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     reportRevenueByMonthRows,
     reportRevenueByYearRows,
     submitBranchReport,
-    setActiveId,
+    setActiveId: handleActiveIdChange,
     submitTransfer,
     addTransferItem,
     removeTransferItem,
@@ -2244,6 +2314,8 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     submitHrUserCreate,
     startEmployeeEdit,
     cancelEmployeeEdit,
+    startCandidateEdit,
+    cancelCandidateEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     toggleEmployeeStatus,
@@ -2252,6 +2324,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     shiftEditId,
     setShiftEditId,
     submitCandidate,
+    deleteCandidate,
     startCustomerEdit,
     startCustomerCreate,
     submitCustomerForm,
@@ -2299,12 +2372,12 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   return (
     <Shell
       user={user}
-      pageTitle={itemsWithMeta.find((item) => item.id === activeId)?.label || "Workbench"}
-      items={itemsWithMeta}
+      pageTitle={navigationItems.find((item) => item.id === activeId)?.label || "Workbench"}
+      items={navigationItems}
       activeId={activeId}
       assignedBranches={isBranchWorkbench ? branches : []}
       currentBranchId={currentWorkbenchBranchId}
-      onSelect={setActiveId}
+      onSelect={handleActiveIdChange}
       onLogout={logout}
       renderContent={() => (
         <section className={styles.page}>

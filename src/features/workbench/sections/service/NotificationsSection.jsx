@@ -1,5 +1,10 @@
+import { useMemo, useState } from "react";
 import { BellDot, RefreshCcw } from "lucide-react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
+
+function isNotificationRead(item) {
+  return Boolean(item?.readAt) || item?.isRead === true || item?.status === "READ";
+}
 
 export default function NotificationsSection({
   title,
@@ -12,6 +17,23 @@ export default function NotificationsSection({
   loading,
   onRefresh,
 }) {
+  const [readFilter, setReadFilter] = useState("all");
+
+  const unreadCount = useMemo(
+    () => notifications.filter((item) => !isNotificationRead(item)).length,
+    [notifications],
+  );
+  const readCount = notifications.length - unreadCount;
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((item) => {
+      const read = isNotificationRead(item);
+      if (readFilter === "read") return read;
+      if (readFilter === "unread") return !read;
+      return true;
+    });
+  }, [notifications, readFilter]);
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
@@ -28,31 +50,59 @@ export default function NotificationsSection({
             </div>
           ) : null}
         </div>
+
+        <div className={styles.segmented}>
+          <button
+            type="button"
+            className={readFilter === "all" ? styles.segmentedActive : styles.segmentedButton}
+            onClick={() => setReadFilter("all")}
+          >
+            Tất cả ({notifications.length})
+          </button>
+          <button
+            type="button"
+            className={readFilter === "unread" ? styles.segmentedActive : styles.segmentedButton}
+            onClick={() => setReadFilter("unread")}
+          >
+            Chưa đọc ({unreadCount})
+          </button>
+          <button
+            type="button"
+            className={readFilter === "read" ? styles.segmentedActive : styles.segmentedButton}
+            onClick={() => setReadFilter("read")}
+          >
+            Đã đọc ({readCount})
+          </button>
+        </div>
+
         <div className={styles.notificationListPanel}>
-          {notifications.map((item) => (
-            <article key={item.id} className={`${styles.notificationCard} ${!item.readAt && item.isRead !== true ? styles.notificationCardUnread : ""}`}>
-              <div className={styles.notificationCardHeader}>
-                <div>
-                  <strong>{getNotificationTitle(item)}</strong>
-                  <span>{item.actor?.fullName || item.sender?.fullName || "Hệ thống"}</span>
+          {filteredNotifications.map((item) => {
+            const read = isNotificationRead(item);
+
+            return (
+              <article key={item.id} className={`${styles.notificationCard} ${!read ? styles.notificationCardUnread : ""}`}>
+                <div className={styles.notificationCardHeader}>
+                  <div>
+                    <strong>{getNotificationTitle(item)}</strong>
+                    <span>{item.actor?.fullName || item.sender?.fullName || "Hệ thống"}</span>
+                  </div>
+                  {!read ? <BellDot size={16} strokeWidth={2} /> : null}
                 </div>
-                {!item.readAt && item.isRead !== true ? <BellDot size={16} strokeWidth={2} /> : null}
-              </div>
-              <p>{getNotificationBody(item) || "Thông báo này chưa có mô tả chi tiết."}</p>
-              <div className={styles.ticketMeta}>
-                <span>{dateTime(item.createdAt)}</span>
-                {!item.readAt && item.isRead !== true ? (
-                  <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
-                ) : (
-                  <span>Đã đọc</span>
-                )}
-              </div>
-            </article>
-          ))}
-          {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo nội bộ nào.</div> : null}
+                <p>{getNotificationBody(item) || "Thông báo này chưa có mô tả chi tiết."}</p>
+                <div className={styles.ticketMeta}>
+                  <span>{dateTime(item.createdAt)}</span>
+                  {!read ? (
+                    <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
+                  ) : (
+                    <span>Đã đọc</span>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          {!filteredNotifications.length ? <div className={styles.emptyBox}>Không có thông báo phù hợp với bộ lọc.</div> : null}
         </div>
       </section>
     </section>
   );
 }
-

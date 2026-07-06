@@ -6,12 +6,15 @@ import BodOverviewSection from "@/features/workbench/sections/bod/BodOverviewSec
 import ContentSection from "@/features/workbench/sections/content/ContentSection";
 import HrAttendanceSection from "@/features/workbench/sections/hr/HrAttendanceSection";
 import HrEmployeesSection from "@/features/workbench/sections/hr/HrEmployeesSection";
-import HrRecruitmentSection from "@/features/workbench/sections/hr/HrRecruitmentSection";
+import HrRecruitmentManagementSection from "@/features/workbench/sections/hr/HrRecruitmentManagementSection";
 import HrStaffHistorySection from "@/features/workbench/sections/hr/HrStaffHistorySection";
 import FaultyRepairsSection from "@/features/workbench/sections/inventory/FaultyRepairsSection";
 import InventorySection from "@/features/workbench/sections/inventory/InventorySection";
+import OutboundQueueSection from "@/features/workbench/sections/inventory/OutboundQueueSection";
 import ShiftsSection from "@/features/workbench/sections/inventory/ShiftsSection";
 import StocktakingSection from "@/features/workbench/sections/inventory/StocktakingSection";
+import TransferCreateSection from "@/features/workbench/sections/inventory/TransferCreateSection";
+import TransferHistorySection from "@/features/workbench/sections/inventory/TransferHistorySection";
 import TransfersSection from "@/features/workbench/sections/inventory/TransfersSection";
 import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
 import OperationsBranchInventorySection from "@/features/workbench/sections/operations/OperationsBranchInventorySection";
@@ -110,6 +113,7 @@ export default function WorkbenchSectionRenderer(props) {
     payrolls,
     candidateForm,
     setCandidateForm,
+    candidateEditId,
     candidates,
     bodSummary,
     partners,
@@ -235,7 +239,7 @@ export default function WorkbenchSectionRenderer(props) {
     updateStocktakingItem,
     submitFaultyProduct,
     createShift,
-    closeShift,
+    closeShift = () => {},
     supervisorShiftStaffOptions,
     assignStaffToShift,
     printInvoice,
@@ -252,6 +256,8 @@ export default function WorkbenchSectionRenderer(props) {
     submitHrUserCreate,
     startEmployeeEdit,
     cancelEmployeeEdit,
+    startCandidateEdit,
+    cancelCandidateEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     toggleEmployeeStatus,
@@ -260,6 +266,7 @@ export default function WorkbenchSectionRenderer(props) {
     shiftEditId,
     setShiftEditId,
     submitCandidate,
+    deleteCandidate,
     startCustomerEdit,
     startCustomerCreate,
     submitCustomerForm,
@@ -461,6 +468,18 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
       return <BodOperationsSection importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} suppliers={suppliers} currentInventoryProducts={currentInventoryProducts} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
     }
 
+    if (activeId === "outboundQueue") {
+      return <OutboundQueueSection pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} dateTime={dateTime} getWarehousePickRequestStatusLabel={getWarehousePickRequestStatusLabel} />;
+    }
+
+    if (activeId === "transferCreate") {
+      return <TransferCreateSection loading={loading} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
+    }
+
+    if (activeId === "transferHistory") {
+      return <TransferHistorySection transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} loading={loading} />;
+    }
+
     if (activeId === "transfers" || activeId === "outbound") {
       return <TransfersSection canPickOutbound={can("inventory.outbound.create")} pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} canCreateTransfer={canCreateOutbound} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} getWarehousePickRequestStatusLabel={getWarehousePickRequestStatusLabel} />;
     }
@@ -550,6 +569,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           canUseSupervisorViews={canUseSupervisorViews}
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
+          setSelectedOrderId={setSelectedOrderId}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}
@@ -577,6 +597,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           canUseSupervisorViews={canUseSupervisorViews}
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
+          setSelectedOrderId={setSelectedOrderId}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}
@@ -792,7 +813,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
       }
 
       if (canUseHrViews && activeId === "recruitment") {
-        return <HrRecruitmentSection candidateForm={candidateForm} setCandidateForm={setCandidateForm} submitCandidate={submitCandidate} loading={loading} Table={Table} candidates={candidates} roleOptions={hrAssignableRoleOptions} />;
+        return <HrRecruitmentManagementSection candidateForm={candidateForm} setCandidateForm={setCandidateForm} candidateEditId={candidateEditId} submitCandidate={submitCandidate} loading={loading} Table={Table} candidates={candidates} roleOptions={hrAssignableRoleOptions} startCandidateEdit={startCandidateEdit} cancelCandidateEdit={cancelCandidateEdit} deleteCandidate={deleteCandidate} canManageCandidates={can("hr.recruitment.update") || can("hr.recruitment.delete") || can("hr.recruitment.create")} />;
       }
 
       const hrTitles = {
@@ -942,7 +963,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
       );
     }
 
-    if (canUseTechViews && ["warranty", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
+    if (canUseTechViews && ["warranty", "repairs", "appointments", "handover", "diagnostics", "parts", "quality", "settings"].includes(activeId)) {
       return (
         <TechWorkbenchSection
           activeId={activeId}
@@ -1013,6 +1034,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           canUseSupervisorViews={canUseSupervisorViews}
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
+          setSelectedOrderId={setSelectedOrderId}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}

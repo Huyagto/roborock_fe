@@ -36,10 +36,10 @@ export function getProductImages(product) {
 
 export function mapProduct(product) {
   const images = getProductImages(product);
-  const productSlug = slugify(product.slug || product.name || product.title || product.id);
-  const categorySlug = slugify(
-    product.category?.slug || product.category?.name || product.categorySlug || "robot-hut-bui",
-  );
+  const productSlug = String(product.slug || "").trim() || slugify(product.name || product.title || product.id);
+  const categorySlug =
+    String(product.category?.slug || product.categorySlug || "").trim() ||
+    slugify(product.category?.name || "robot-hut-bui");
 
   return {
     id: product.id,

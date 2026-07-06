@@ -264,7 +264,7 @@ export default function LoginPage({
                   />
                 </div>
               )}
-              {!isRegisterMode && isPasswordStep && (
+              {!isRegisterMode && isPasswordStep && showCustomerOptions && (
                 <Link href="/forgot-password" className={styles.signUpLink}>Quên mật khẩu?</Link>
               )}
               {isRegisterMode && (

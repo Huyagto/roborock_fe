@@ -165,9 +165,11 @@ export default function CheckoutPage() {
   const [branch, setBranch] = useState(null);
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchError, setBranchError] = useState("");
+  const [ghnShippingFee, setGhnShippingFee] = useState(0);
   const [branchLookupRevision, setBranchLookupRevision] = useState(0);
 
-  const totals = getCheckoutTotals(items, branch?.estimatedShippingFee);
+  const effectiveShippingFee = ghnShippingFee > 0 ? ghnShippingFee : branch?.estimatedShippingFee;
+  const totals = getCheckoutTotals(items, effectiveShippingFee);
   const blockReason = getCheckoutBlockReason({
     items,
     branch,
@@ -281,8 +283,43 @@ export default function CheckoutPage() {
     };
   }, [authLoading, cartLoading, isAuthenticated, items, shipping.address, shipping.districtId, shipping.wardCode, shipping.districtName, shipping.wardName, branchLookupRevision]);
 
+  useEffect(() => {
+    if (authLoading || cartLoading || !isAuthenticated || !items.length || !shipping.districtId || !shipping.wardCode) return undefined;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const nextFee = await customerApi.getGhnShippingFee({
+          districtId: shipping.districtId,
+          wardCode: shipping.wardCode,
+          insuranceValue: items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0),
+          items: JSON.stringify(
+            items.map((item) => ({
+              productId: item.id,
+              quantity: item.qty || 1,
+            })),
+          ),
+        });
+
+        if (!cancelled) {
+          setGhnShippingFee(nextFee);
+        }
+      } catch {
+        if (!cancelled) {
+          setGhnShippingFee(0);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [authLoading, cartLoading, isAuthenticated, items, shipping.districtId, shipping.wardCode]);
+
   function invalidateBranchLookup({ loading = true } = {}) {
     setBranch(null);
+    setGhnShippingFee(0);
     setBranchError(loading ? "" : "Không tìm được chi nhánh phù hợp.");
     setBranchLoading(loading);
     setBranchLookupRevision((current) => current + 1);

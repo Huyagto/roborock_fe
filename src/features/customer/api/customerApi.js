@@ -2,6 +2,26 @@ import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
 import { normalizeListResponse } from "./responseUtils";
 
+function normalizeList(data) {
+  return normalizeListResponse(data);
+}
+
+function extractShippingFee(data) {
+  if (typeof data === "number") return Number(data);
+  if (!data || typeof data !== "object") return 0;
+
+  const candidates = [
+    data.total,
+    data.fee,
+    data.shippingFee,
+    data.totalFee,
+    data.service_fee,
+    data.total_fee,
+  ];
+  const firstValid = candidates.find((value) => Number.isFinite(Number(value)));
+  return firstValid != null ? Number(firstValid) : 0;
+}
+
 export const customerApi = {
   async listGhnProvinces() {
     return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnProvinces));
@@ -13,6 +33,13 @@ export const customerApi = {
 
   async listGhnWards(districtId) {
     return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnWards, { query: { districtId } }));
+  },
+
+  async getGhnShippingFee(params = {}) {
+    const data = await apiResource.get(API_ENDPOINTS.shipping.ghnFee, {
+      query: params,
+    });
+    return extractShippingFee(data);
   },
 
   async listProducts(params = {}) {

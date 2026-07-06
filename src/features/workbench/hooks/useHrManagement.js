@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { permissionsApi } from "@/features/permissions/api";
 import hrApi from "@/features/workbench/api/hrApi";
 import { HR_MANAGEABLE_ROLE_NAMES, isValidEmail, isValidVietnamPhone } from "@/features/workbench/utils/workbenchShared";
@@ -10,6 +10,16 @@ const EMPTY_CANDIDATE_FORM = {
   position: "",
   notes: "",
 };
+
+function buildCandidateForm(candidate) {
+  return {
+    fullName: candidate?.fullName || "",
+    email: candidate?.email || "",
+    phone: candidate?.phone || "",
+    position: candidate?.position || "",
+    notes: candidate?.notes || "",
+  };
+}
 
 const EMPTY_EMPLOYEE_EDIT = {
   userId: "",
@@ -44,6 +54,7 @@ export default function useHrManagement({
   setError,
 }) {
   const [candidateForm, setCandidateForm] = useState(EMPTY_CANDIDATE_FORM);
+  const [candidateEditId, setCandidateEditId] = useState("");
   const [employeeEdit, setEmployeeEdit] = useState(EMPTY_EMPLOYEE_EDIT);
   const [hrUserForm, setHrUserForm] = useState(EMPTY_HR_USER_FORM);
   const [hrEmployeeBranchFilter, setHrEmployeeBranchFilter] = useState("");
@@ -119,6 +130,19 @@ export default function useHrManagement({
     setEmployeeEdit(EMPTY_EMPLOYEE_EDIT);
   }
 
+  function startCandidateEdit(candidate) {
+    setCandidateEditId(candidate?.id ? String(candidate.id) : "");
+    setCandidateForm(buildCandidateForm(candidate));
+  }
+
+  function cancelCandidateEdit() {
+    setCandidateEditId("");
+    setCandidateForm({
+      ...EMPTY_CANDIDATE_FORM,
+      position: hrAssignableRoleOptions[0]?.name || "",
+    });
+  }
+
   function toggleEmployeeBranch(branchId) {
     setEmployeeEdit((current) => {
       const numericBranchId = Number(branchId);
@@ -154,7 +178,7 @@ export default function useHrManagement({
 
       updatedUser = await permissionsApi.replaceUserBranches(employeeEdit.userId, employeeEdit.branchIds);
       setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
-      setMessage("Đã cập nhật thông tin, vai trò và chi nhánh cho nhân viên.");
+      setMessage("ÄÃ£ cáº­p nháº­t thÃ´ng tin, vai trÃ² vÃ  chi nhÃ¡nh cho nhÃ¢n viÃªn.");
       cancelEmployeeEdit();
     } catch (nextError) {
       setError(nextError.message);
@@ -166,7 +190,7 @@ export default function useHrManagement({
   async function submitHrUserCreate() {
     if (!can("user.update")) return;
     if (!hrUserForm.fullName.trim() || !hrUserForm.email.trim() || !hrUserForm.password.trim() || !hrUserForm.roleId) {
-      setError("Vui lòng nhập đầy đủ họ tên, email, mật khẩu và role cho nhân viên.");
+      setError("Vui lÃ²ng nháº­p Ä‘áº§y Ä‘á»§ há» tÃªn, email, máº­t kháº©u vÃ  role cho nhÃ¢n viÃªn.");
       return;
     }
 
@@ -188,7 +212,7 @@ export default function useHrManagement({
         ...EMPTY_HR_USER_FORM,
         roleId: hrAssignableRoleOptions[0]?.id ? String(hrAssignableRoleOptions[0].id) : "",
       });
-      setMessage("Đã tạo tài khoản nhân viên.");
+      setMessage("ÄÃ£ táº¡o tÃ i khoáº£n nhÃ¢n viÃªn.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -206,7 +230,7 @@ export default function useHrManagement({
     try {
       const updated = await permissionsApi.updateUser(user.id, { status: nextStatus });
       setUsers((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-      setMessage(nextStatus === "ACTIVE" ? "Đã mở khóa tài khoản nhân viên." : "Đã khóa tài khoản nhân viên.");
+      setMessage(nextStatus === "ACTIVE" ? "ÄÃ£ má»Ÿ khÃ³a tÃ i khoáº£n nhÃ¢n viÃªn." : "ÄÃ£ khÃ³a tÃ i khoáº£n nhÃ¢n viÃªn.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -215,21 +239,24 @@ export default function useHrManagement({
   }
 
   async function submitCandidate() {
-    if (!can("hr.recruitment.create")) return;
+    const isEditing = Boolean(candidateEditId);
+    if (isEditing) {
+      if (!can("hr.recruitment.update") && !can("hr.recruitment.create")) return;
+    } else if (!can("hr.recruitment.create")) return;
     if (!candidateForm.fullName.trim()) {
-      setError("Vui lòng nhập họ tên ứng viên.");
+      setError("Vui lÃ²ng nháº­p há» tÃªn á»©ng viÃªn.");
       return;
     }
     if (!isValidEmail(candidateForm.email)) {
-      setError("Email ứng viên không hợp lệ.");
+      setError("Email á»©ng viÃªn khÃ´ng há»£p lá»‡.");
       return;
     }
     if (!isValidVietnamPhone(candidateForm.phone)) {
-      setError("Số điện thoại ứng viên không hợp lệ.");
+      setError("Sá»‘ Ä‘iá»‡n thoáº¡i á»©ng viÃªn khÃ´ng há»£p lá»‡.");
       return;
     }
     if (!candidateForm.position.trim()) {
-      setError("Vui lòng chọn vị trí ứng tuyển.");
+      setError("Vui lÃ²ng chá»n vá»‹ trÃ­ á»©ng tuyá»ƒn.");
       return;
     }
 
@@ -238,20 +265,47 @@ export default function useHrManagement({
     setError("");
 
     try {
-      const created = await hrApi.createCandidate({
+      const payload = {
         ...candidateForm,
         fullName: candidateForm.fullName.trim(),
         email: candidateForm.email.trim().toLowerCase(),
         phone: candidateForm.phone.trim(),
         position: candidateForm.position.trim(),
         notes: candidateForm.notes.trim(),
-      });
-      setCandidates((current) => [created, ...current]);
-      setCandidateForm({
-        ...EMPTY_CANDIDATE_FORM,
-        position: hrAssignableRoleOptions[0]?.name || "",
-      });
-      setMessage("Đã thêm ứng viên.");
+      };
+      if (isEditing) {
+        const updated = await hrApi.updateCandidate(candidateEditId, payload);
+        setCandidates((current) => current.map((item) => (String(item.id) === String(updated.id) ? updated : item)));
+        setMessage("Da cap nhat ho so ung vien.");
+      } else {
+        const created = await hrApi.createCandidate(payload);
+        setCandidates((current) => [created, ...current]);
+        setMessage("Da them ung vien.");
+      }
+      cancelCandidateEdit();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function deleteCandidate(candidate) {
+    const candidateId = candidate?.id;
+    if (!candidateId) return;
+    if (!can("hr.recruitment.delete") && !can("hr.recruitment.create")) return;
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await hrApi.removeCandidate(candidateId);
+      setCandidates((current) => current.filter((item) => String(item.id) !== String(candidateId)));
+      if (String(candidateEditId) === String(candidateId)) {
+        cancelCandidateEdit();
+      }
+      setMessage("Da xoa ho so ung vien.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -262,6 +316,7 @@ export default function useHrManagement({
   return {
     candidateForm,
     setCandidateForm,
+    candidateEditId,
     employeeEdit,
     setEmployeeEdit,
     hrUserForm,
@@ -273,10 +328,14 @@ export default function useHrManagement({
     hrShiftStaffOptions,
     startEmployeeEdit,
     cancelEmployeeEdit,
+    startCandidateEdit,
+    cancelCandidateEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     submitHrUserCreate,
     toggleEmployeeStatus,
     submitCandidate,
+    deleteCandidate,
   };
 }
+

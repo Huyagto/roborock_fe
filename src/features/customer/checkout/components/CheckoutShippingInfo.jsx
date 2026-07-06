@@ -17,6 +17,27 @@ function composeAddress(value) {
     .map((part) => String(part || "").trim()).filter(Boolean).join(", ");
 }
 
+function mapProvinceRow(row) {
+  return {
+    provinceId: String(row?.provinceId ?? row?.code ?? ""),
+    provinceName: row?.provinceName || row?.name || "",
+  };
+}
+
+function mapDistrictRow(row) {
+  return {
+    districtId: String(row?.districtId ?? row?.code ?? ""),
+    districtName: row?.districtName || row?.name || "",
+  };
+}
+
+function mapWardRow(row) {
+  return {
+    wardCode: String(row?.wardCode ?? row?.code ?? ""),
+    wardName: row?.wardName || row?.name || "",
+  };
+}
+
 export default function CheckoutShippingInfo({
   shipping,
   onChange,
@@ -42,10 +63,11 @@ export default function CheckoutShippingInfo({
     let cancelled = false;
     customerApi.listGhnProvinces().then((rows) => {
       if (cancelled) return;
-      setProvinces(rows);
+      const nextRows = rows.map(mapProvinceRow).filter((row) => row.provinceId);
+      setProvinces(nextRows);
       setLocationError("");
       if (!shipping.provinceId && shipping.provinceName) {
-        const matched = rows.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
+        const matched = nextRows.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
         if (matched) updateAddressSelection({ provinceId: String(matched.provinceId), provinceName: matched.provinceName }, "hydrateProvinceId");
       }
     }).catch(() => {
@@ -62,10 +84,11 @@ export default function CheckoutShippingInfo({
     let cancelled = false;
     customerApi.listGhnDistricts(shipping.provinceId).then((rows) => {
       if (cancelled) return;
-      setDistricts(rows);
+      const nextRows = rows.map(mapDistrictRow).filter((row) => row.districtId);
+      setDistricts(nextRows);
       setLocationError("");
       if (!shipping.districtId && shipping.districtName) {
-        const matched = rows.find((row) => locationNameMatches(row.districtName, shipping.districtName));
+        const matched = nextRows.find((row) => locationNameMatches(row.districtName, shipping.districtName));
         if (matched) updateAddressSelection({ districtId: String(matched.districtId), districtName: matched.districtName }, "hydrateDistrictId");
       }
     }).catch(() => {
@@ -82,10 +105,11 @@ export default function CheckoutShippingInfo({
     let cancelled = false;
     customerApi.listGhnWards(shipping.districtId).then((rows) => {
       if (cancelled) return;
-      setWards(rows);
+      const nextRows = rows.map(mapWardRow).filter((row) => row.wardCode);
+      setWards(nextRows);
       setLocationError("");
       if (!shipping.wardCode && shipping.wardName) {
-        const matched = rows.find((row) => locationNameMatches(row.wardName, shipping.wardName));
+        const matched = nextRows.find((row) => locationNameMatches(row.wardName, shipping.wardName));
         if (matched) updateAddressSelection({ wardCode: String(matched.wardCode), wardName: matched.wardName }, "hydrateWardCode");
       }
     }).catch(() => {

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./SupportRequestPage.module.css";
@@ -58,8 +59,18 @@ function formatOrderLabel(order) {
   return `${code}${date ? ` • ${date}` : ""}`;
 }
 
+function canCreateTechnicalTicket(order) {
+  return ["DELIVERED", "COMPLETED", "RECEIVED"].includes(String(order?.status || "").toUpperCase());
+}
+
+function getTicketReference(ticket) {
+  return ticket?.code || ticket?.ticketCode || ticket?.referenceCode || `#${ticket?.id || "-"}`;
+}
+
 export default function SupportRequestPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -74,6 +85,12 @@ export default function SupportRequestPage() {
   });
 
   useEffect(() => {
+    if (authLoading || isAuthenticated) return;
+    router.replace(`/login?redirect=${encodeURIComponent("/support/new")}`);
+  }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
     let cancelled = false;
 
     async function loadOrders() {
@@ -95,12 +112,16 @@ export default function SupportRequestPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authLoading, isAuthenticated]);
 
   const isTechnicalType = form.type === "PRODUCT_FAULT" || form.type === "WARRANTY";
+  const selectableOrders = useMemo(
+    () => (isTechnicalType ? orders.filter(canCreateTechnicalTicket) : orders),
+    [isTechnicalType, orders],
+  );
   const selectedOrder = useMemo(
-    () => orders.find((order) => String(order.id) === String(form.orderId)) || null,
-    [orders, form.orderId],
+    () => selectableOrders.find((order) => String(order.id) === String(form.orderId)) || null,
+    [selectableOrders, form.orderId],
   );
   const availableProducts = useMemo(() => {
     if (!selectedOrder?.items?.length) return [];
@@ -113,6 +134,12 @@ export default function SupportRequestPage() {
       image: getProductImage(item),
     }));
   }, [selectedOrder]);
+
+  useEffect(() => {
+    if (!form.orderId) return;
+    if (selectableOrders.some((order) => String(order.id) === String(form.orderId))) return;
+    setForm((current) => ({ ...current, orderId: "", productId: "" }));
+  }, [form.orderId, selectableOrders]);
 
   function updateField(key, value) {
     setError("");
@@ -234,13 +261,17 @@ export default function SupportRequestPage() {
                 <span>Đơn hàng liên quan</span>
                 <select value={form.orderId} onChange={(event) => updateField("orderId", event.target.value)} disabled={loadingOrders}>
                   <option value="">{loadingOrders ? "Đang tải đơn hàng..." : "Chọn đơn hàng"}</option>
-                  {orders.map((order) => (
+                  {selectableOrders.map((order) => (
                     <option key={order.id} value={order.id}>
                       {formatOrderLabel(order)}
                     </option>
                   ))}
                 </select>
-                <small>Chọn đơn hàng giúp đội hỗ trợ tra cứu nhanh hơn.</small>
+                <small>
+                  {isTechnicalType
+                    ? "Chỉ hiển thị các đơn đã nhận hàng để tạo báo lỗi hoặc yêu cầu bảo hành."
+                    : "Chọn đơn hàng giúp đội hỗ trợ tra cứu nhanh hơn."}
+                </small>
               </label>
             ) : null}
 
@@ -288,7 +319,7 @@ export default function SupportRequestPage() {
             <div className={styles.successBox}>
               <strong>Đã gửi yêu cầu thành công.</strong>
               <span>
-                Mã yêu cầu #{successTicket.id} đã được tạo
+                Mã báo lỗi / yêu cầu {getTicketReference(successTicket)} đã được tạo
                 {["PRODUCT_FAULT", "WARRANTY"].includes(String(successTicket.type || "").toUpperCase())
                   ? " và chuyển tới bộ phận kỹ thuật."
                   : " và chuyển tới bộ phận service."}

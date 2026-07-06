@@ -93,7 +93,9 @@ export const STAFF_MODULES = [
 
   { id: "inventory", label: "Tồn kho", icon: Package, permissions: ["inventory.read"] },
   { id: "inbound", label: "Nhập hàng", icon: Truck, permissions: ["inventory.inbound.create"] },
-  { id: "outbound", label: "Xuất hàng", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
+  { id: "outboundQueue", label: "Yêu cầu lấy hàng", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
+  { id: "transferCreate", label: "Tạo chuyển kho", icon: Truck, permissions: ["inventory.outbound.create"] },
+  { id: "transferHistory", label: "Lịch sử chuyển kho", icon: ReceiptText, permissions: ["inventory.outbound.create"] },
   { id: "stocktake", label: "Kiểm kê", icon: ClipboardList, permissions: ["stocktake.read"] },
 
   { id: "reports", label: "Báo cáo", icon: LayoutDashboard, permissions: ["analytics.read"] },
@@ -185,7 +187,9 @@ export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
 export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "inventory",
   "inbound",
-  "outbound",
+  "outboundQueue",
+  "transferCreate",
+  "transferHistory",
   "stocktake",
   "notifications",
 ]);
