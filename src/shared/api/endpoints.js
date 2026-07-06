@@ -38,6 +38,8 @@ export const API_ENDPOINTS = {
     productRestore: (id) => `/content-management/products/${id}/restore`,
     productVariants: (productId) => `/content-management/products/${productId}/variants`,
     productVariantDetail: (variantId) => `/content-management/product-variants/${variantId}`,
+    productImageDetail: (imageId) => `/content-management/product-images/${imageId}`,
+    productImageSetPrimary: (imageId) => `/content-management/product-images/${imageId}/set-primary`,
     categories: "/content-management/categories",
     banners: "/content-management/banners",
     videos: "/content-management/videos",

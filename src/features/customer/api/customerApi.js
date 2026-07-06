@@ -1,12 +1,6 @@
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
-
-function normalizeList(data) {
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.items)) return data.items;
-  if (Array.isArray(data?.data)) return data.data;
-  return [];
-}
+import { normalizeListResponse } from "./responseUtils";
 
 export const customerApi = {
   async listGhnProvinces() {
@@ -23,10 +17,10 @@ export const customerApi = {
 
   async listProducts(params = {}) {
     const { view = "catalog", ...restParams } = params || {};
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.products, {
         query: { limit: 100, view, ...restParams },
-      })
+      }),
     );
   },
 
@@ -35,26 +29,26 @@ export const customerApi = {
   },
 
   async listCategories(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.categories, {
         query: { limit: 100, ...params },
-      })
+      }),
     );
   },
 
   async listBanners(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.banners, {
         query: params,
-      })
+      }),
     );
   },
 
   async listVideos(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.videos, {
         query: params,
-      })
+      }),
     );
   },
 
@@ -63,18 +57,18 @@ export const customerApi = {
   },
 
   async listSections(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.pageSections, {
         query: params,
-      })
+      }),
     );
   },
 
   async listBranches(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.branches, {
         query: params,
-      })
+      }),
     );
   },
 
@@ -98,24 +92,24 @@ export const customerApi = {
     const data = await apiResource.get(API_ENDPOINTS.client.orders, {
       query: { limit: 3, page: 1, ...params },
     });
-    const items = normalizeList(data);
+    const items = normalizeListResponse(data);
     const total = Array.isArray(data) ? items.length : Number(data?.total ?? data?.meta?.total ?? items.length);
     return { items, total };
   },
 
   async listNotifications(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.notifications, {
         query: params,
-      })
+      }),
     );
   },
 
   async listTickets(params = {}) {
-    return normalizeList(
+    return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.tickets, {
         query: params,
-      })
+      }),
     );
   },
 

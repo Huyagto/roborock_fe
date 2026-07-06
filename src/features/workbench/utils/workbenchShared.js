@@ -1,3 +1,5 @@
+export { getOnlineOrderStatusLabel, getPosOrderStatusLabel, getWarehousePickRequestStatusLabel } from "@/features/workbench/domain/statusLabels";
+
 export const STAFF_BRANCH_ROLES = new Set(["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF", "STORE_SUPERVISOR"]);
 export const HR_MANAGEABLE_ROLE_NAMES = new Set(["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF", "STORE_SUPERVISOR"]);
 export const WORKBENCH_TABLE_PAGE_SIZE = 10;
@@ -158,7 +160,7 @@ export function dateTime(value) {
 
 export function normalizeVietnameseText(value) {
   if (!value || typeof value !== "string") return value;
-  if (!/[ÃÂÆÄÅ]/.test(value)) return value;
+  if (!/[ÃƒÃ‚Ã†Ã„Ã…]/.test(value)) return value;
 
   try {
     const bytes = Uint8Array.from(value, (char) => char.charCodeAt(0));
@@ -166,20 +168,5 @@ export function normalizeVietnameseText(value) {
     return decoded || value;
   } catch {
     return value;
-  }
-}
-
-export function getPosOrderStatusLabel(status) {
-  switch (status) {
-    case "PAID":
-      return "Đã thanh toán - chờ warehouse lấy hàng";
-    case "COMPLETED":
-      return "Warehouse đã lấy hàng";
-    case "CANCELLED":
-      return "Đã hủy";
-    case "PENDING_PAYMENT":
-      return "Chờ thanh toán";
-    default:
-      return status;
   }
 }

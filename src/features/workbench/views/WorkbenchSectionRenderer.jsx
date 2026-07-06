@@ -1,35 +1,35 @@
 import { useState } from "react";
 import AppRouteLoading from "@/components/loading/AppRouteLoading";
-import ContentSection from "@/features/workbench/sections/ContentSection";
-import BodOperationsSection from "@/features/workbench/sections/BodOperationsSection";
-import BodOverviewSection from "@/features/workbench/sections/BodOverviewSection";
-import AfterSalesSection from "@/features/workbench/sections/AfterSalesSection";
-import BackofficeUsersSection from "@/features/workbench/sections/BackofficeUsersSection";
-import CustomerWorkbenchSection from "@/features/workbench/sections/CustomerWorkbenchSection";
-import FaultyRepairsSection from "@/features/workbench/sections/FaultyRepairsSection";
-import HrAttendanceSection from "@/features/workbench/sections/HrAttendanceSection";
-import HrEmployeesSection from "@/features/workbench/sections/HrEmployeesSection";
-import HrRecruitmentSection from "@/features/workbench/sections/HrRecruitmentSection";
-import HrStaffHistorySection from "@/features/workbench/sections/HrStaffHistorySection";
-import InventorySection from "@/features/workbench/sections/InventorySection";
-import NotificationsSection from "@/features/workbench/sections/NotificationsSection";
-import OnlineOrdersSection from "@/features/workbench/sections/OnlineOrdersSection";
-import OperationsApprovalsSection from "@/features/workbench/sections/OperationsApprovalsSection";
-import OperationsBranchInventorySection from "@/features/workbench/sections/OperationsBranchInventorySection";
-import OperationsFaultySection from "@/features/workbench/sections/OperationsFaultySection";
-import OperationsHubSection from "@/features/workbench/sections/OperationsHubSection";
-import OperationsOverviewSection from "@/features/workbench/sections/OperationsOverviewSection";
-import OperationsProcurementSection from "@/features/workbench/sections/OperationsProcurementSection";
-import OperationsStockAlertsSection from "@/features/workbench/sections/OperationsStockAlertsSection";
-import OperationsTransferHubSection from "@/features/workbench/sections/OperationsTransferHubSection";
-import PosCheckoutSection from "@/features/workbench/sections/PosCheckoutSection";
-import PosOrdersSection from "@/features/workbench/sections/PosOrdersSection";
-import PosOverviewSection from "@/features/workbench/sections/PosOverviewSection";
-import ShiftsSection from "@/features/workbench/sections/ShiftsSection";
-import StocktakingSection from "@/features/workbench/sections/StocktakingSection";
-import SupervisorOverviewSection from "@/features/workbench/sections/SupervisorOverviewSection";
-import TechWorkbenchSection from "@/features/workbench/sections/TechWorkbenchSection";
-import TransfersSection from "@/features/workbench/sections/TransfersSection";
+import BackofficeUsersSection from "@/features/workbench/sections/admin/BackofficeUsersSection";
+import BodOperationsSection from "@/features/workbench/sections/bod/BodOperationsSection";
+import BodOverviewSection from "@/features/workbench/sections/bod/BodOverviewSection";
+import ContentSection from "@/features/workbench/sections/content/ContentSection";
+import HrAttendanceSection from "@/features/workbench/sections/hr/HrAttendanceSection";
+import HrEmployeesSection from "@/features/workbench/sections/hr/HrEmployeesSection";
+import HrRecruitmentSection from "@/features/workbench/sections/hr/HrRecruitmentSection";
+import HrStaffHistorySection from "@/features/workbench/sections/hr/HrStaffHistorySection";
+import FaultyRepairsSection from "@/features/workbench/sections/inventory/FaultyRepairsSection";
+import InventorySection from "@/features/workbench/sections/inventory/InventorySection";
+import ShiftsSection from "@/features/workbench/sections/inventory/ShiftsSection";
+import StocktakingSection from "@/features/workbench/sections/inventory/StocktakingSection";
+import TransfersSection from "@/features/workbench/sections/inventory/TransfersSection";
+import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
+import OperationsBranchInventorySection from "@/features/workbench/sections/operations/OperationsBranchInventorySection";
+import OperationsFaultySection from "@/features/workbench/sections/operations/OperationsFaultySection";
+import OperationsHubSection from "@/features/workbench/sections/operations/OperationsHubSection";
+import OperationsOverviewSection from "@/features/workbench/sections/operations/OperationsOverviewSection";
+import OperationsProcurementSection from "@/features/workbench/sections/operations/OperationsProcurementSection";
+import OperationsStockAlertsSection from "@/features/workbench/sections/operations/OperationsStockAlertsSection";
+import OperationsTransferHubSection from "@/features/workbench/sections/operations/OperationsTransferHubSection";
+import PosCheckoutSection from "@/features/workbench/sections/pos/PosCheckoutSection";
+import PosOrdersSection from "@/features/workbench/sections/pos/PosOrdersSection";
+import PosOverviewSection from "@/features/workbench/sections/pos/PosOverviewSection";
+import AfterSalesSection from "@/features/workbench/sections/service/AfterSalesSection";
+import CustomerWorkbenchSection from "@/features/workbench/sections/service/CustomerWorkbenchSection";
+import NotificationsSection from "@/features/workbench/sections/service/NotificationsSection";
+import OnlineOrdersSection from "@/features/workbench/sections/service/OnlineOrdersSection";
+import SupervisorOverviewSection from "@/features/workbench/sections/supervisor/SupervisorOverviewSection";
+import TechWorkbenchSection from "@/features/workbench/sections/tech/TechWorkbenchSection";
 import { MetricGrid, PaginationControls, Table } from "@/features/workbench/components/WorkbenchPrimitives";
 import styles from "./RoleWorkbenchPage.module.css";
 
@@ -295,7 +295,9 @@ export default function WorkbenchSectionRenderer(props) {
     getUserStatusLabel,
     dateTime,
     normalizeVietnameseText,
+    getOnlineOrderStatusLabel,
     getPosOrderStatusLabel,
+    getWarehousePickRequestStatusLabel,
     user,
   } = props;
 
@@ -460,7 +462,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "transfers" || activeId === "outbound") {
-      return <TransfersSection canPickOutbound={can("inventory.outbound.create")} pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} canCreateTransfer={canCreateOutbound} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
+      return <TransfersSection canPickOutbound={can("inventory.outbound.create")} pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} canCreateTransfer={canCreateOutbound} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} getWarehousePickRequestStatusLabel={getWarehousePickRequestStatusLabel} />;
     }
 
     if (activeId === "stocktakings" || activeId === "stocktake") {
@@ -535,6 +537,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           Table={Table}
           getTicketTypeLabel={getTicketTypeLabel}
           onlineOrders={onlineOrders}
+          getOnlineOrderStatusLabel={getOnlineOrderStatusLabel}
         />
       );
     }

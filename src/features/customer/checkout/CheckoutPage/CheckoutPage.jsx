@@ -104,6 +104,12 @@ function getApiErrorMessage(error) {
   return error?.message || "Không thể tạo đơn hàng. Vui lòng thử lại.";
 }
 
+function getContractMismatchError(message) {
+  const error = new Error(message);
+  error.code = "FE_BE_CONTRACT_MISMATCH";
+  return error;
+}
+
 function getBranchAvailability(branch) {
   if (!branch?.stockStatus) return branch?.availability || branch?.status || "Đang hoạt động";
   if (branch.stockStatus === "IN_STOCK") return `Còn hàng (${branch.availableQuantity || 0})`;
@@ -122,6 +128,25 @@ function mapPreviewBranch(branch) {
     distance: branch.distance || null,
     estimatedShippingFee: Number(branch.estimatedShippingFee || 0),
   };
+}
+
+function buildBranchLookupQuery({ items, address, latitude, longitude }) {
+  const query = {
+    items: JSON.stringify(
+      items.map((item) => ({
+        productId: item.id,
+        quantity: item.qty || 1,
+      })),
+    ),
+    address,
+  };
+
+  if (latitude != null && longitude != null) {
+    query.latitude = String(latitude);
+    query.longitude = String(longitude);
+  }
+
+  return query;
 }
 
 export default function CheckoutPage() {
@@ -143,9 +168,6 @@ export default function CheckoutPage() {
   const [branchLookupRevision, setBranchLookupRevision] = useState(0);
 
   const totals = getCheckoutTotals(items, branch?.estimatedShippingFee);
-  const branchItemsQuery = useMemo(() => JSON.stringify(
-    items.map((item) => ({ productId: item.id, quantity: item.qty || 1 })),
-  ), [items]);
   const blockReason = getCheckoutBlockReason({
     items,
     branch,
@@ -222,8 +244,12 @@ export default function CheckoutPage() {
 
       try {
         const branches = await customerApi.listBranches({
-          items: branchItemsQuery,
-          address,
+          ...buildBranchLookupQuery({
+            items,
+            address,
+            latitude: null,
+            longitude: null,
+          }),
           districtId: shipping.districtId,
           wardCode: shipping.wardCode,
           districtName: shipping.districtName,
@@ -253,7 +279,7 @@ export default function CheckoutPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [authLoading, cartLoading, isAuthenticated, items.length, branchItemsQuery, shipping.address, shipping.districtId, shipping.wardCode, shipping.districtName, shipping.wardName, branchLookupRevision]);
+  }, [authLoading, cartLoading, isAuthenticated, items, shipping.address, shipping.districtId, shipping.wardCode, shipping.districtName, shipping.wardName, branchLookupRevision]);
 
   function invalidateBranchLookup({ loading = true } = {}) {
     setBranch(null);
@@ -311,7 +337,7 @@ export default function CheckoutPage() {
         });
 
         if (!payment?.orderUrl) {
-          throw new Error("ZaloPay không trả về đường dẫn thanh toán.");
+          throw getContractMismatchError("Contract mismatch: ZaloPay phải trả về `data.orderUrl`.");
         }
 
         window.location.href = payment.orderUrl;
@@ -326,7 +352,7 @@ export default function CheckoutPage() {
         });
 
         if (!payment?.paymentUrl) {
-          throw new Error("VNPAY không trả về đường dẫn thanh toán.");
+          throw getContractMismatchError("Contract mismatch: VNPAY phải trả về `data.paymentUrl`.");
         }
 
         window.location.href = payment.paymentUrl;
@@ -345,6 +371,10 @@ export default function CheckoutPage() {
           quantity: item.qty,
         })),
       });
+
+      if (!order?.id) {
+        throw getContractMismatchError("Contract mismatch: `/client/orders` phải trả về order có `id`.");
+      }
 
       clearCart();
       router.push(`/payment-success?orderId=${order.id}`);

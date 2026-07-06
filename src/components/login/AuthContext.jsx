@@ -10,8 +10,9 @@ export const AUTH_USER_KEY = "auth_user";
 export const AUTH_ACCESS_TOKEN_KEY = "auth_access_token";
 export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
 
-function persistSession({ accessToken, user }) {
+function persistSession({ accessToken, refreshToken, user }) {
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
+  if (refreshToken) localStorage.setItem(AUTH_REFRESH_TOKEN_KEY, refreshToken);
   if (user) localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
   if (typeof sessionStorage !== "undefined") {
     sessionStorage.setItem("auth:last_login_at", String(Date.now()));
@@ -29,6 +30,8 @@ function readStoredToken() {
 }
 
 function extractUser(payload) {
+  // `/auth/me` is expected to return the canonical user DTO directly in `data`.
+  // Keep the older fallbacks temporarily until the backend contract is fully frozen.
   const data = payload?.data ?? payload;
   return data?.user ?? data?.account ?? data?.profile ?? data ?? null;
 }
@@ -131,6 +134,10 @@ export function AuthProvider({ children }) {
       onEvent(event) {
         window.dispatchEvent(new CustomEvent("robo:realtime", { detail: event }));
 
+        // Supported SSE contract on the FE side:
+        // - permission.changed -> refresh user
+        // - role.changed -> refresh user
+        // - session.revoked -> logout
         if (event.type === "permission.changed" || event.type === "role.changed") {
           refreshUser();
         }

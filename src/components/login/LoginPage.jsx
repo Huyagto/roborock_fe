@@ -12,7 +12,7 @@ import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
 
 function getRedirectPath(user) {
-  return getDashboardPathForUser(user, "/workbench");
+  return getDashboardPathForUser(user, "/");
 }
 
 function getPostLoginPath(user, pathname, redirectPath) {

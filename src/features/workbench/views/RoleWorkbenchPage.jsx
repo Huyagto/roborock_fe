@@ -51,71 +51,59 @@ import {
   parseShippingAddress,
   dateTime,
   normalizeVietnameseText,
+  getOnlineOrderStatusLabel,
   getPosOrderStatusLabel,
+  getWarehousePickRequestStatusLabel,
 } from "@/features/workbench/utils/workbenchShared";
+import {
+  buildRevenuePeriodRows,
+  getApprovedProcurementRows,
+  getFilteredCustomers,
+  getFilteredOnlineOrders,
+  getInventoryHistoryRows,
+  getInventoryScopeLabel,
+  getInventorySummaryRows,
+  getInventoryWarehouseOptions,
+  getLatestDiagnosticByFaultyId,
+  getLowStockRows,
+  getOperationsBranchInventoryRows,
+  getOperationsBranchRevenueRows,
+  getOperationsOrderStatusRows,
+  getOperationsSlowMovingRows,
+  getOperationsTransferAvailabilityRows,
+  getPagedRows,
+  getReportRevenueSourceOrders,
+  getReturnWarrantyRows,
+  getScopedUsers,
+  getSelectedInventoryRow,
+  getSelectedOnlineOrder,
+  getSelectedOnlineOrderHistory,
+  getSelectedTechTicket,
+  getSupervisorEmployeeSalesRows,
+  getSupervisorOrderStatusRows,
+  getTechFaultyReportRows,
+  getTechFaultyRows,
+  getTechHistoryRows,
+  getTechWarrantyTickets,
+  getUserRoleOptions,
+} from "@/features/workbench/view-models";
 import { getDashboardPathForUser } from "@/components/dashboard/roleAccess";
 import styles from "./RoleWorkbenchPage.module.css";
 
 import { hasAnyPermission } from "@/shared/lib/access";
 
-function formatRevenuePeriodLabel(key, period) {
-  if (period === "day") {
-    const [year, month, day] = String(key).split("-");
-    return `${day}/${month}/${year}`;
-  }
-
-  if (period === "month") {
-    const [year, month] = String(key).split("-");
-    return `Tháng ${month}/${year}`;
-  }
-
-  return `Năm ${key}`;
-}
-
-function buildRevenuePeriodRows(orders, period) {
-  const grouped = new Map();
-
-  orders.forEach((order) => {
-    const rawDate = order?.createdAt || order?.updatedAt;
-    if (!rawDate) return;
-
-    const date = new Date(rawDate);
-    if (Number.isNaN(date.getTime())) return;
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const key = period === "day" ? `${year}-${month}-${day}` : period === "month" ? `${year}-${month}` : String(year);
-    const current = grouped.get(key) || {
-      id: `${period}-${key}`,
-      periodKey: key,
-      periodLabel: formatRevenuePeriodLabel(key, period),
-      totalRevenue: 0,
-      posRevenue: 0,
-      onlineRevenue: 0,
-      totalOrders: 0,
-      posOrders: 0,
-      onlineOrders: 0,
+function normalizeImportReceiptsResponse(payload) {
+  if (Array.isArray(payload)) {
+    return {
+      items: payload,
+      suppliers: [],
     };
+  }
 
-    const amount = Number(order.totalAmount || 0);
-    const channel = order.__channel === "ONLINE" ? "ONLINE" : "POS";
-
-    current.totalRevenue += amount;
-    current.totalOrders += 1;
-
-    if (channel === "ONLINE") {
-      current.onlineRevenue += amount;
-      current.onlineOrders += 1;
-    } else {
-      current.posRevenue += amount;
-      current.posOrders += 1;
-    }
-
-    grouped.set(key, current);
-  });
-
-  return [...grouped.values()].sort((left, right) => right.periodKey.localeCompare(left.periodKey));
+  return {
+    items: Array.isArray(payload?.items) ? payload.items : [],
+    suppliers: Array.isArray(payload?.suppliers) ? payload.suppliers : [],
+  };
 }
 
 export default function RoleWorkbenchPage({ role: initialRoleScope }) {
@@ -165,7 +153,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return registry.filter((module) => hasAnyPermission(user, module.permissions));
   }, [user, registry]);
 
-  const items = availableItems.length > 0 ? availableItems : [{ id: "empty", label: "Không có chức năng", icon: null }];
+  const items = useMemo(
+    () => (availableItems.length > 0 ? availableItems : [{ id: "empty", label: "Không có chức năng", icon: null }]),
+    [availableItems],
+  );
   const [activeId, setActiveId] = useState(items[0].id);
   const previousVisibleItemIdsRef = useRef(items.map((item) => item.id));
   const requestedSection = searchParams.get("section") || "";
@@ -226,13 +217,17 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     if (previousVisibleItemIds.length && hadActiveSectionBefore && !hasActiveSectionNow) {
       const nextItem = items[0] || null;
       if (nextItem && nextItem.id !== activeId) {
-        setError("");
-        setMessage(
-          nextItem.id === "empty"
-            ? "Quyền truy cập vừa thay đổi. Hiện tại bạn không còn chức năng nào khả dụng trên workbench."
-            : `Quyền truy cập vừa thay đổi. Hệ thống đã chuyển bạn sang "${nextItem.label}".`,
-        );
-        setActiveId(nextItem.id);
+        const timer = window.setTimeout(() => {
+          setError("");
+          setMessage(
+            nextItem.id === "empty"
+              ? "Quyền truy cập vừa thay đổi. Hiện tại bạn không còn chức năng nào khả dụng trên workbench."
+              : `Quyền truy cập vừa thay đổi. Hệ thống đã chuyển bạn sang "${nextItem.label}".`,
+          );
+          setActiveId(nextItem.id);
+        }, 0);
+        previousVisibleItemIdsRef.current = currentVisibleItemIds;
+        return () => window.clearTimeout(timer);
       }
     }
 
@@ -244,12 +239,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     if (!items.length || !requestedSection) return;
     if (!items.some((item) => item.id === requestedSection)) return;
     if (requestedSection !== activeId) {
-      setActiveId(requestedSection);
+      const timer = window.setTimeout(() => setActiveId(requestedSection), 0);
+      return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [activeId, items, requestedSection]);
 
   useEffect(() => {
-    const supportsSectionQuery = pathname.startsWith("/workbench") || pathname.startsWith("/admin/product-manager");
+    const supportsSectionQuery = pathname.startsWith("/admin/product-manager");
     if (!supportsSectionQuery) return;
     if (!items.length || !items.some((item) => item.id === activeId)) return;
     if (requestedSection === activeId) return;
@@ -376,15 +373,19 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     if (typeof window === "undefined") return;
     if (!canCreatePosSale) return;
 
-    setPosCartHydrated(false);
-    try {
-      const stored = window.localStorage.getItem(posCartStorageKey);
-      setPosCart(stored ? JSON.parse(stored) : []);
-    } catch {
-      setPosCart([]);
-    } finally {
-      setPosCartHydrated(true);
-    }
+    const timer = window.setTimeout(() => {
+      setPosCartHydrated(false);
+      try {
+        const stored = window.localStorage.getItem(posCartStorageKey);
+        setPosCart(stored ? JSON.parse(stored) : []);
+      } catch {
+        setPosCart([]);
+      } finally {
+        setPosCartHydrated(true);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [canCreatePosSale, posCartStorageKey]);
 
   useEffect(() => {
@@ -443,8 +444,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         if (can("inventory.inbound.create") || can("workflow.approve")) {
           tasks.push(workbenchApi.listImportReceipts().then((data) => {
             if (!mounted) return;
-            setImportReceipts(data?.items || []);
-            setSuppliers(data?.suppliers || []);
+            const normalized = normalizeImportReceiptsResponse(data);
+            setImportReceipts(normalized.items);
+            setSuppliers(normalized.suppliers);
           }));
         }
 
@@ -665,18 +667,22 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }, [inventory]);
 
   useEffect(() => {
-    setStocktakingForm((current) => {
-      const nextItems = (current.items || []).map((item) => ({
-        ...item,
-        systemQuantity: String(getInventorySystemQuantity(current.warehouseId, item.productId)),
-      }));
-      const firstItem = nextItems[0] || createStocktakingLine();
-      return {
-        ...current,
-        systemQuantity: firstItem.systemQuantity,
-        items: nextItems,
-      };
-    });
+    const timer = window.setTimeout(() => {
+      setStocktakingForm((current) => {
+        const nextItems = (current.items || []).map((item) => ({
+          ...item,
+          systemQuantity: String(getInventorySystemQuantity(current.warehouseId, item.productId)),
+        }));
+        const firstItem = nextItems[0] || createStocktakingLine();
+        return {
+          ...current,
+          systemQuantity: firstItem.systemQuantity,
+          items: nextItems,
+        };
+      });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [getInventorySystemQuantity, stocktakingForm.warehouseId]);
 
   useEffect(() => {
@@ -696,119 +702,60 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return warehouses.filter((warehouse) => String(warehouse.id) !== String(transferForm.fromWarehouseId));
   }, [transferForm.fromWarehouseId, warehouses]);
 
-  const inventoryWarehouseOptions = useMemo(() => {
-    if (!inventoryBranchId) return [];
-    return warehouses.filter((warehouse) => String(warehouse.branch?.id || warehouse.branchId) === String(inventoryBranchId));
-  }, [inventoryBranchId, warehouses]);
+  const inventoryWarehouseOptions = useMemo(
+    () => getInventoryWarehouseOptions({ inventoryBranchId, warehouses }),
+    [inventoryBranchId, warehouses],
+  );
 
-  const inventoryScopeLabel = useMemo(() => {
-    if (inventoryWarehouseId) {
-      const warehouse = warehouses.find((item) => String(item.id) === String(inventoryWarehouseId));
-      return warehouse ? `${warehouse.branch?.name || "Chi nhánh"} / ${warehouse.name}` : "Kho đã chọn";
-    }
-    if (inventoryBranchId) {
-      return branches.find((branch) => String(branch.id) === String(inventoryBranchId))?.name || "Chi nhánh đã chọn";
-    }
-    return "Tổng kho toàn hệ thống";
-  }, [branches, inventoryBranchId, inventoryWarehouseId, warehouses]);
+  const inventoryScopeLabel = useMemo(
+    () => getInventoryScopeLabel({ branches, warehouses, inventoryBranchId, inventoryWarehouseId }),
+    [branches, inventoryBranchId, inventoryWarehouseId, warehouses],
+  );
 
-  const inventorySummaryRows = useMemo(() => {
-    const filteredRows = inventory.filter((row) => {
-      const rowBranchId = row.warehouse?.branch?.id;
-      const rowWarehouseId = row.warehouse?.id;
-      const matchesBranch = !inventoryBranchId || String(rowBranchId) === String(inventoryBranchId);
-      const matchesWarehouse = !inventoryWarehouseId || String(rowWarehouseId) === String(inventoryWarehouseId);
-      const query = inventorySearch.trim().toLowerCase();
-      const matchesSearch = !query
-        || row.product?.name?.toLowerCase().includes(query)
-        || row.product?.sku?.toLowerCase().includes(query);
-      return matchesBranch && matchesWarehouse && matchesSearch;
-    });
-
-    const map = new Map();
-    filteredRows.forEach((row) => {
-      const productId = row.product?.id || row.id;
-      const current = map.get(productId) || {
-        id: productId,
-        product: row.product,
-        availableQuantity: 0,
-        faultyQuantity: 0,
-        branchNames: new Set(),
-        updatedAt: row.updatedAt,
-      };
-
-      current.availableQuantity += Number(row.availableQuantity || 0);
-      current.faultyQuantity += Number(row.faultyQuantity || 0);
-      if (row.warehouse?.branch?.name) current.branchNames.add(row.warehouse.branch.name);
-      if (new Date(row.updatedAt) > new Date(current.updatedAt)) current.updatedAt = row.updatedAt;
-      map.set(productId, current);
-    });
-
-    return [...map.values()].map((row) => {
-      const branchNames = [...row.branchNames];
-      return {
-        ...row,
-        scope: inventoryWarehouseId || inventoryBranchId
-          ? inventoryScopeLabel
-          : branchNames.length > 1
-            ? `Toàn hệ thống (${branchNames.length} chi nhánh)`
-            : branchNames[0] || "Toàn hệ thống",
-      };
-    });
-  }, [inventory, inventoryBranchId, inventoryScopeLabel, inventorySearch, inventoryWarehouseId]);
+  const inventorySummaryRows = useMemo(
+    () => getInventorySummaryRows({
+      inventory,
+      inventoryBranchId,
+      inventoryWarehouseId,
+      inventorySearch,
+      inventoryScopeLabel,
+    }),
+    [inventory, inventoryBranchId, inventoryScopeLabel, inventorySearch, inventoryWarehouseId],
+  );
 
   const inventoryTotalPages = Math.max(1, Math.ceil(inventorySummaryRows.length / WORKBENCH_TABLE_PAGE_SIZE));
   const safeInventoryPage = Math.min(inventoryPage, inventoryTotalPages);
-  const pagedInventoryRows = useMemo(() => {
-    const start = (safeInventoryPage - 1) * WORKBENCH_TABLE_PAGE_SIZE;
-    return inventorySummaryRows.slice(start, start + WORKBENCH_TABLE_PAGE_SIZE);
-  }, [inventorySummaryRows, safeInventoryPage]);
+  const pagedInventoryRows = useMemo(
+    () => getPagedRows(inventorySummaryRows, safeInventoryPage, WORKBENCH_TABLE_PAGE_SIZE),
+    [inventorySummaryRows, safeInventoryPage],
+  );
 
-  const selectedInventoryRow = useMemo(() => {
-    return inventorySummaryRows.find((row) => String(row.id) === String(selectedInventoryId))
-      || pagedInventoryRows[0]
-      || null;
-  }, [inventorySummaryRows, pagedInventoryRows, selectedInventoryId]);
+  const selectedInventoryRow = useMemo(
+    () => getSelectedInventoryRow({ inventorySummaryRows, pagedInventoryRows, selectedInventoryId }),
+    [inventorySummaryRows, pagedInventoryRows, selectedInventoryId],
+  );
 
-  const lowStockRows = useMemo(() => {
-    return inventorySummaryRows
-      .filter((row) => Number(row.availableQuantity || 0) <= 5)
-      .sort((a, b) => Number(a.availableQuantity || 0) - Number(b.availableQuantity || 0));
-  }, [inventorySummaryRows]);
+  const lowStockRows = useMemo(() => getLowStockRows(inventorySummaryRows), [inventorySummaryRows]);
 
-  const inventoryHistoryRows = useMemo(() => {
-    return inventoryHistory.filter((row) => {
-      if (inventoryWarehouseId && String(row.warehouse?.id) !== String(inventoryWarehouseId)) return false;
-      if (selectedInventoryRow && String(row.product?.id) !== String(selectedInventoryRow.product?.id)) return false;
-      return true;
-    });
-  }, [inventoryHistory, inventoryWarehouseId, selectedInventoryRow]);
+  const inventoryHistoryRows = useMemo(
+    () => getInventoryHistoryRows({ inventoryHistory, inventoryWarehouseId, selectedInventoryRow }),
+    [inventoryHistory, inventoryWarehouseId, selectedInventoryRow],
+  );
 
-  const approvedProcurementRows = useMemo(() => {
-    return procurementRequests.filter((item) => item.status === "BOD_APPROVED");
-  }, [procurementRequests]);
+  const approvedProcurementRows = useMemo(
+    () => getApprovedProcurementRows(procurementRequests),
+    [procurementRequests],
+  );
 
-  const scopedUsers = useMemo(() => {
-    if (!canUseSupervisorViews) return users;
+  const scopedUsers = useMemo(
+    () => getScopedUsers({ canUseSupervisorViews, users, branches }),
+    [branches, canUseSupervisorViews, users],
+  );
 
-    const assignedBranchIds = new Set(branches.map((branch) => Number(branch.id)));
-    if (!assignedBranchIds.size) return [];
-
-    return users.filter((item) => {
-      const itemBranches = item.branches || item.assignedBranches || [];
-      return itemBranches.some((branch) => assignedBranchIds.has(Number(branch.id || branch.branchId)));
-    });
-  }, [branches, canUseSupervisorViews, users]);
-
-  const userRoleOptions = useMemo(() => {
-    if (roles.length) return roles;
-
-    const map = new Map();
-    users.forEach((item) => {
-      if (item.role?.id && item.role?.name) map.set(item.role.id, item.role);
-    });
-    return [...map.values()];
-  }, [roles, users]);
+  const userRoleOptions = useMemo(
+    () => getUserRoleOptions({ roles, users }),
+    [roles, users],
+  );
 
   const {
     candidateForm,
@@ -911,40 +858,20 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setError,
   });
 
-  const filteredCustomers = useMemo(() => {
-    const query = customerSearch.trim().toLowerCase();
-    if (!query) return customers;
-    return customers.filter((customer) => (
-      getCustomerLabel(customer).toLowerCase().includes(query)
-      || String(customer.phone || "").toLowerCase().includes(query)
-      || String(customer.email || "").toLowerCase().includes(query)
-    ));
-  }, [customerSearch, customers]);
+  const filteredCustomers = useMemo(
+    () => getFilteredCustomers({ customerSearch, customers }),
+    [customerSearch, customers],
+  );
 
-  const filteredOnlineOrders = useMemo(() => {
-    const query = onlineOrderSearch.trim().toLowerCase();
-    return onlineOrders.filter((order) => {
-      if (onlineOrderStatusFilter && order.status !== onlineOrderStatusFilter) return false;
-      if (!query) return true;
-      const customerName = getCustomerLabel(order.customer).toLowerCase();
-      const customerPhone = String(order.customer?.phone || "").toLowerCase();
-      const shippingAddress = String(order.shippingAddress || "").toLowerCase();
-      return (
-        String(order.id).includes(query)
-        || customerName.includes(query)
-        || customerPhone.includes(query)
-        || shippingAddress.includes(query)
-        || (order.items || []).some((item) => item.product?.name?.toLowerCase().includes(query) || item.product?.sku?.toLowerCase().includes(query))
-      );
-    });
-  }, [onlineOrderSearch, onlineOrderStatusFilter, onlineOrders]);
+  const filteredOnlineOrders = useMemo(
+    () => getFilteredOnlineOrders({ onlineOrderSearch, onlineOrderStatusFilter, onlineOrders }),
+    [onlineOrderSearch, onlineOrderStatusFilter, onlineOrders],
+  );
 
-  const selectedOnlineOrder = useMemo(() => {
-    return filteredOnlineOrders.find((item) => String(item.id) === String(selectedOnlineOrderId))
-      || onlineOrders.find((item) => String(item.id) === String(selectedOnlineOrderId))
-      || filteredOnlineOrders[0]
-      || null;
-  }, [filteredOnlineOrders, onlineOrders, selectedOnlineOrderId]);
+  const selectedOnlineOrder = useMemo(
+    () => getSelectedOnlineOrder({ filteredOnlineOrders, onlineOrders, selectedOnlineOrderId }),
+    [filteredOnlineOrders, onlineOrders, selectedOnlineOrderId],
+  );
 
   // Shared form sync helpers live above the effects that depend on them
   // so the component stays safe from use-before-initialization regressions.
@@ -1012,229 +939,65 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     }
   }, [filteredOnlineOrders, selectedOnlineOrderId, syncServiceOrderForm]);
 
-  const returnWarrantyRows = useMemo(() => {
-    return customerTickets.filter((ticket) => ["RETURN", "WARRANTY"].includes(String(ticket.type || "").toUpperCase()));
-  }, [customerTickets]);
+  const returnWarrantyRows = useMemo(() => getReturnWarrantyRows(customerTickets), [customerTickets]);
 
-  const latestDiagnosticByFaultyId = useMemo(() => {
-    return diagnostics.reduce((accumulator, diagnostic) => {
-      const key = String(diagnostic.faultyProductId || diagnostic.faultyProduct?.id || "");
-      if (!key || accumulator[key]) return accumulator;
-      accumulator[key] = diagnostic;
-      return accumulator;
-    }, {});
-  }, [diagnostics]);
+  const latestDiagnosticByFaultyId = useMemo(
+    () => getLatestDiagnosticByFaultyId(diagnostics),
+    [diagnostics],
+  );
 
-  const techFaultyRows = useMemo(() => {
-    return faultyProducts.map((item) => ({
-      ...item,
-      latestDiagnostic: latestDiagnosticByFaultyId[String(item.id)] || null,
-    }));
-  }, [faultyProducts, latestDiagnosticByFaultyId]);
+  const techFaultyRows = useMemo(
+    () => getTechFaultyRows({ faultyProducts, latestDiagnosticByFaultyId }),
+    [faultyProducts, latestDiagnosticByFaultyId],
+  );
 
-  const techWarrantyTickets = useMemo(() => {
-    return returnWarrantyRows.filter((ticket) => ["ESCALATED_TO_TECH", "TECH_REVIEWING", "WAITING_CUSTOMER", "RESOLVED", "CLOSED", "OPEN", "SERVICE_REVIEWING"].includes(ticket.status));
-  }, [returnWarrantyRows]);
+  const techWarrantyTickets = useMemo(
+    () => getTechWarrantyTickets(returnWarrantyRows),
+    [returnWarrantyRows],
+  );
 
-  const selectedTechTicket = useMemo(() => {
-    return techWarrantyTickets.find((ticket) => String(ticket.id) === String(selectedTechTicketId)) || techWarrantyTickets[0] || null;
-  }, [selectedTechTicketId, techWarrantyTickets]);
+  const selectedTechTicket = useMemo(
+    () => getSelectedTechTicket({ techWarrantyTickets, selectedTechTicketId }),
+    [selectedTechTicketId, techWarrantyTickets],
+  );
 
-  const techHistoryRows = useMemo(() => {
-    return techFaultyRows
-      .filter((item) => item.latestDiagnostic || item.status !== "PENDING")
-      .map((item) => ({
-        id: item.id,
-        productName: item.product?.name || "-",
-        sku: item.product?.sku || "-",
-        branchName: item.warehouse?.branch?.name || "-",
-        faultyStatus: item.status,
-        classification: item.latestDiagnostic?.classification || "",
-        recommendation: item.latestDiagnostic?.recommendation || "",
-        inspectedAt: item.latestDiagnostic?.createdAt || item.resolvedAt || item.createdAt,
-        inspectionFormCode: item.latestDiagnostic?.inspectionFormCode || "",
-      }));
-  }, [techFaultyRows]);
+  const techHistoryRows = useMemo(() => getTechHistoryRows(techFaultyRows), [techFaultyRows]);
 
-  const techFaultyReportRows = useMemo(() => {
-    const grouped = techFaultyRows.reduce((accumulator, item) => {
-      const key = String(item.product?.id || item.id);
-      if (!accumulator[key]) {
-        accumulator[key] = {
-          id: key,
-          productName: item.product?.name || "-",
-          sku: item.product?.sku || "-",
-          totalCases: 0,
-          pendingCases: 0,
-          resolvedCases: 0,
-          userErrorCount: 0,
-          technicalErrorCount: 0,
-          manufacturerErrorCount: 0,
-        };
-      }
-
-      accumulator[key].totalCases += Number(item.quantity || 1);
-      if (item.status === "RESOLVED") {
-        accumulator[key].resolvedCases += Number(item.quantity || 1);
-      } else {
-        accumulator[key].pendingCases += Number(item.quantity || 1);
-      }
-
-      switch (String(item.latestDiagnostic?.classification || "").toUpperCase()) {
-        case "USER_ERROR":
-          accumulator[key].userErrorCount += Number(item.quantity || 1);
-          break;
-        case "TECHNICAL_ERROR":
-          accumulator[key].technicalErrorCount += Number(item.quantity || 1);
-          break;
-        case "MANUFACTURER_ERROR":
-          accumulator[key].manufacturerErrorCount += Number(item.quantity || 1);
-          break;
-        default:
-          break;
-      }
-
-      return accumulator;
-    }, {});
-
-    return Object.values(grouped).sort((left, right) => right.totalCases - left.totalCases);
-  }, [techFaultyRows]);
+  const techFaultyReportRows = useMemo(() => getTechFaultyReportRows(techFaultyRows), [techFaultyRows]);
 
   const branchPosOrders = useMemo(() => {
     return canUseSupervisorViews ? posOrders : myPosOrders;
   }, [canUseSupervisorViews, myPosOrders, posOrders]);
 
-  const supervisorOrderStatusRows = useMemo(() => {
-    if (!canUseSupervisorViews) return [];
+  const supervisorOrderStatusRows = useMemo(
+    () => getSupervisorOrderStatusRows({ canUseSupervisorViews, posOrders, onlineOrders }),
+    [canUseSupervisorViews, onlineOrders, posOrders],
+  );
 
-    const counters = {};
-    [...posOrders, ...onlineOrders].forEach((item) => {
-      const key = String(item.status || "UNKNOWN");
-      counters[key] = (counters[key] || 0) + 1;
-    });
-
-    return Object.entries(counters).map(([status, count]) => ({
-      id: status,
-      status,
-      count,
-    }));
-  }, [canUseSupervisorViews, onlineOrders, posOrders]);
-
-  const supervisorEmployeeSalesRows = useMemo(() => {
-    if (!canUseSupervisorViews) return [];
-
-    const rows = {};
-    posOrders.forEach((order) => {
-      const staffId = String(order.staff?.id || "unknown");
-      if (!rows[staffId]) {
-        rows[staffId] = {
-          id: staffId,
-          staffName: order.staff?.fullName || "Chưa rõ",
-          totalOrders: 0,
-          totalRevenue: 0,
-          paidOrders: 0,
-          pendingOrders: 0,
-        };
-      }
-
-      rows[staffId].totalOrders += 1;
-      rows[staffId].totalRevenue += Number(order.totalAmount || 0);
-      if (order.status === "PENDING_PAYMENT") {
-        rows[staffId].pendingOrders += 1;
-      }
-      if (["PAID", "COMPLETED"].includes(order.status)) {
-        rows[staffId].paidOrders += 1;
-      }
-    });
-
-    return Object.values(rows).sort((left, right) => right.totalRevenue - left.totalRevenue);
-  }, [canUseSupervisorViews, posOrders]);
+  const supervisorEmployeeSalesRows = useMemo(
+    () => getSupervisorEmployeeSalesRows({ canUseSupervisorViews, posOrders }),
+    [canUseSupervisorViews, posOrders],
+  );
 
   const supervisorTransferRows = useMemo(() => {
     if (!canUseSupervisorViews) return transfers;
     return transfers;
   }, [canUseSupervisorViews, transfers]);
 
-  const operationsOrderStatusRows = useMemo(() => {
-    if (!isExecutiveWorkbench) return [];
+  const operationsOrderStatusRows = useMemo(
+    () => getOperationsOrderStatusRows({ isExecutiveWorkbench, posOrders, onlineOrders }),
+    [isExecutiveWorkbench, onlineOrders, posOrders],
+  );
 
-    const counters = {};
-    [...posOrders, ...onlineOrders].forEach((item) => {
-      const key = String(item.status || "UNKNOWN");
-      counters[key] = (counters[key] || 0) + 1;
-    });
+  const operationsBranchRevenueRows = useMemo(
+    () => getOperationsBranchRevenueRows({ isExecutiveWorkbench, branches, posOrders, onlineOrders }),
+    [branches, isExecutiveWorkbench, onlineOrders, posOrders],
+  );
 
-    return Object.entries(counters)
-      .map(([status, count]) => ({ id: status, status, count }))
-      .sort((left, right) => right.count - left.count);
-  }, [isExecutiveWorkbench, onlineOrders, posOrders]);
-
-  const operationsBranchRevenueRows = useMemo(() => {
-    if (!isExecutiveWorkbench) return [];
-
-    const rows = new Map();
-    branches.forEach((branch) => {
-      rows.set(String(branch.id), {
-        id: String(branch.id),
-        branchName: branch.name,
-        posRevenue: 0,
-        onlineRevenue: 0,
-        totalRevenue: 0,
-        posOrders: 0,
-        onlineOrders: 0,
-        totalOrders: 0,
-        avgOrderValue: 0,
-      });
-    });
-
-    const ensureRow = (branch) => {
-      const key = String(branch?.id || "unknown");
-      if (!rows.has(key)) {
-        rows.set(key, {
-          id: key,
-          branchName: branch?.name || "Chưa gắn chi nhánh",
-          posRevenue: 0,
-          onlineRevenue: 0,
-          totalRevenue: 0,
-          posOrders: 0,
-          onlineOrders: 0,
-          totalOrders: 0,
-          avgOrderValue: 0,
-        });
-      }
-      return rows.get(key);
-    };
-
-    posOrders.forEach((order) => {
-      const row = ensureRow(order.branch);
-      row.posOrders += 1;
-      row.totalOrders += 1;
-      row.posRevenue += Number(order.totalAmount || 0);
-      row.totalRevenue += Number(order.totalAmount || 0);
-    });
-
-    onlineOrders.forEach((order) => {
-      const row = ensureRow(order.branch);
-      row.onlineOrders += 1;
-      row.totalOrders += 1;
-      row.onlineRevenue += Number(order.totalAmount || 0);
-      row.totalRevenue += Number(order.totalAmount || 0);
-    });
-
-    return [...rows.values()]
-      .map((row) => ({
-        ...row,
-        avgOrderValue: row.totalOrders ? Math.round(row.totalRevenue / row.totalOrders) : 0,
-      }))
-      .sort((left, right) => right.totalRevenue - left.totalRevenue);
-  }, [branches, isExecutiveWorkbench, onlineOrders, posOrders]);
-
-  const reportRevenueSourceOrders = useMemo(() => (
-    [
-      ...posOrders.map((order) => ({ ...order, __channel: "POS" })),
-      ...onlineOrders.map((order) => ({ ...order, __channel: "ONLINE" })),
-    ]
-  ), [onlineOrders, posOrders]);
+  const reportRevenueSourceOrders = useMemo(
+    () => getReportRevenueSourceOrders({ posOrders, onlineOrders }),
+    [onlineOrders, posOrders],
+  );
 
   const reportRevenueByDayRows = useMemo(() => {
     return buildRevenuePeriodRows(reportRevenueSourceOrders, "day").slice(0, 14);
@@ -1248,84 +1011,24 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return buildRevenuePeriodRows(reportRevenueSourceOrders, "year");
   }, [reportRevenueSourceOrders]);
 
-  const operationsBranchInventoryRows = useMemo(() => {
-    if (!isExecutiveWorkbench) return [];
+  const operationsBranchInventoryRows = useMemo(
+    () => getOperationsBranchInventoryRows({ isExecutiveWorkbench, inventory }),
+    [inventory, isExecutiveWorkbench],
+  );
 
-    const rows = new Map();
-    inventory.forEach((item) => {
-      const branch = item.warehouse?.branch;
-      const key = String(branch?.id || "unknown");
-      const current = rows.get(key) || {
-        id: key,
-        branchName: branch?.name || "Chưa gắn chi nhánh",
-        skuCount: 0,
-        warehouseCount: 0,
-        availableQuantity: 0,
-        faultyQuantity: 0,
-        updatedAt: item.updatedAt,
-        warehouseIds: new Set(),
-        productIds: new Set(),
-      };
+  const operationsSlowMovingRows = useMemo(
+    () => getOperationsSlowMovingRows({ isExecutiveWorkbench, inventorySummaryRows }),
+    [inventorySummaryRows, isExecutiveWorkbench],
+  );
 
-      current.availableQuantity += Number(item.availableQuantity || 0);
-      current.faultyQuantity += Number(item.faultyQuantity || 0);
-      if (item.warehouse?.id) current.warehouseIds.add(item.warehouse.id);
-      if (item.product?.id) current.productIds.add(item.product.id);
-      if (new Date(item.updatedAt) > new Date(current.updatedAt)) current.updatedAt = item.updatedAt;
-      rows.set(key, current);
-    });
-
-    return [...rows.values()]
-      .map((row) => ({
-        ...row,
-        warehouseCount: row.warehouseIds.size,
-        skuCount: row.productIds.size,
-      }))
-      .sort((left, right) => right.availableQuantity - left.availableQuantity);
-  }, [inventory, isExecutiveWorkbench]);
-
-  const operationsSlowMovingRows = useMemo(() => {
-    if (!isExecutiveWorkbench) return [];
-
-    const now = Date.now();
-    return inventorySummaryRows
-      .filter((row) => {
-        const days = Math.floor((now - new Date(row.updatedAt).getTime()) / (1000 * 60 * 60 * 24));
-        return Number(row.availableQuantity || 0) > 0 && days >= 45;
-      })
-      .map((row) => ({
-        ...row,
-        agingDays: Math.floor((now - new Date(row.updatedAt).getTime()) / (1000 * 60 * 60 * 24)),
-      }))
-      .sort((left, right) => right.agingDays - left.agingDays);
-  }, [inventorySummaryRows, isExecutiveWorkbench]);
-
-  const operationsTransferAvailabilityRows = useMemo(() => {
-    if (!isExecutiveWorkbench || !transferForm.productId) return [];
-
-    const rows = new Map();
-    inventory
-      .filter((item) => String(item.product?.id) === String(transferForm.productId))
-      .forEach((item) => {
-        const branch = item.warehouse?.branch;
-        const key = String(branch?.id || "unknown");
-        const current = rows.get(key) || {
-          id: key,
-          branchName: branch?.name || "Chưa gắn chi nhánh",
-          availableQuantity: 0,
-          faultyQuantity: 0,
-          warehouses: new Set(),
-        };
-        current.availableQuantity += Number(item.availableQuantity || 0);
-        current.faultyQuantity += Number(item.faultyQuantity || 0);
-        if (item.warehouse?.name) current.warehouses.add(item.warehouse.name);
-        rows.set(key, current);
-      });
-
-    return [...rows.values()]
-      .map((row) => ({ ...row, warehouses: [...row.warehouses].join(", ") }))
-      .sort((left, right) => right.availableQuantity - left.availableQuantity);
-  }, [inventory, isExecutiveWorkbench, transferForm.productId]);
+  const operationsTransferAvailabilityRows = useMemo(
+    () => getOperationsTransferAvailabilityRows({
+      isExecutiveWorkbench,
+      inventory,
+      productId: transferForm.productId,
+    }),
+    [inventory, isExecutiveWorkbench, transferForm.productId],
+  );
 
   const {
     pendingStocktakingApprovals,
@@ -1366,13 +1069,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     });
   }, [customerTickets, ticketStatusFilter]);
 
-  const selectedOnlineOrderHistory = useMemo(() => {
-    if (!selectedOnlineOrder) return [];
-    return filteredServiceTickets.filter((ticket) => (
-      String(ticket.order?.id || ticket.orderId || "") === String(selectedOnlineOrder.id)
-      || String(ticket.customer?.id || ticket.customerId || "") === String(selectedOnlineOrder.customer?.id || "")
-    ));
-  }, [filteredServiceTickets, selectedOnlineOrder]);
+  const selectedOnlineOrderHistory = useMemo(
+    () => getSelectedOnlineOrderHistory({ filteredServiceTickets, selectedOnlineOrder }),
+    [filteredServiceTickets, selectedOnlineOrder],
+  );
   function updateTransferItem(index, field, value) {
     setTransferForm((current) => {
       const nextItems = (current.items || []).map((item, itemIndex) => (
@@ -1790,7 +1490,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       });
       setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       const receipts = await workbenchApi.listImportReceipts();
-      setImportReceipts(receipts?.items || []);
+      const normalizedReceipts = normalizeImportReceiptsResponse(receipts);
+      setImportReceipts(normalizedReceipts.items);
+      setSuppliers(normalizedReceipts.suppliers);
       setMessage(`Đã xác nhận nhập kho cho yêu cầu #${request.id}.`);
     } catch (nextError) {
       setError(nextError.message);
@@ -2584,7 +2286,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     getUserStatusLabel,
     dateTime,
     normalizeVietnameseText,
+    getOnlineOrderStatusLabel,
     getPosOrderStatusLabel,
+    getWarehousePickRequestStatusLabel,
     user,
     pendingPosPickOrders,
     safePosPage,

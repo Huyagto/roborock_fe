@@ -37,6 +37,11 @@ function setAccessToken(accessToken) {
   localStorage.setItem(TOKEN_KEY, accessToken);
 }
 
+function setRefreshToken(refreshToken) {
+  if (typeof window === "undefined" || !refreshToken) return;
+  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
 function clearAuthStorage() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
@@ -77,6 +82,11 @@ function writeCachedGetResponse(cacheKey, data) {
   });
 }
 
+function unwrapApiPayload(payload) {
+  if (!payload || typeof payload !== "object") return payload;
+  return Object.prototype.hasOwnProperty.call(payload, "data") ? payload.data : payload;
+}
+
 async function refreshAccessToken() {
   const refreshToken = getRefreshToken();
 
@@ -97,7 +107,7 @@ async function refreshAccessToken() {
   }
 
   if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
-  if (payload.data?.refreshToken) localStorage.removeItem(REFRESH_TOKEN_KEY);
+  if (payload.data?.refreshToken) setRefreshToken(payload.data.refreshToken);
   if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
 
   return payload.data?.accessToken || null;
@@ -164,11 +174,13 @@ export async function apiRequest(path, options = {}) {
       throw toApiError(response, payload);
     }
 
+    const responseData = unwrapApiPayload(payload);
+
     if (shouldCacheGetResponse) {
-      writeCachedGetResponse(cacheKey, payload.data);
+      writeCachedGetResponse(cacheKey, responseData);
     }
 
-    return payload.data;
+    return responseData;
   };
 
   if (!shouldDedupeGetRequest) {

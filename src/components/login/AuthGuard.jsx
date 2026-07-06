@@ -28,17 +28,23 @@ function GuardInner({ children, loginTitle }) {
   const isUnauthorizedPath = Boolean(user && isProtectedPath && (
     isWrongRoleDashboard || !canAccessPath(user, pathname)
   ));
+  const isNamespaceRoot = pathname === "/admin" || pathname === "/staff";
 
   useEffect(() => {
-    if (loading || isAuthenticated || !pathname) return;
+    if (loading || isAuthenticated || !pathname || isNamespaceRoot) return;
 
     const currentPath =
       typeof window !== "undefined"
         ? `${window.location.pathname}${window.location.search || ""}`
         : pathname;
-    const loginUrl = `/login?redirect=${encodeURIComponent(currentPath)}`;
+    const portal = pathname.startsWith("/admin")
+      ? "admin"
+      : pathname.startsWith("/staff")
+        ? "staff"
+        : "customer";
+    const loginUrl = `/login?redirect=${encodeURIComponent(currentPath)}&portal=${portal}`;
     router.replace(loginUrl);
-  }, [isAuthenticated, loading, pathname, router]);
+  }, [isAuthenticated, isNamespaceRoot, loading, pathname, router]);
 
   useEffect(() => {
     if (loading || !isAuthenticated || !user || !pathname) return;
@@ -76,13 +82,13 @@ function GuardInner({ children, loginTitle }) {
       return;
     }
 
-    if ((pathname.startsWith("/admin") || pathname.startsWith("/staff") || pathname.startsWith("/workbench")) && !canAccessPath(user, pathname)) {
+    if (!isNamespaceRoot && (pathname.startsWith("/admin") || pathname.startsWith("/staff")) && !canAccessPath(user, pathname)) {
       const nextPath = getDashboardPathForUser(user, "/");
       if (nextPath && nextPath !== pathname) {
         router.replace(nextPath);
       }
     }
-  }, [isAuthenticated, isWrongRoleDashboard, loading, namespacePath, pathname, router, user]);
+  }, [isAuthenticated, isNamespaceRoot, isWrongRoleDashboard, loading, namespacePath, pathname, router, user]);
 
   if (loading) return null;
   if (!isAuthenticated) return null;

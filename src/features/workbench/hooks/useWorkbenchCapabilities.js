@@ -45,9 +45,35 @@ function inferWorkbenchRoleScope(user) {
   return "admin";
 }
 
+function getRegistryForRoleScope(roleScope) {
+  switch (roleScope) {
+    case "system-admin":
+      return ADMIN_MODULES;
+    case "bod":
+      return BOD_MODULES;
+    case "hr":
+      return HR_MODULES;
+    case "product-manager":
+      return PRODUCT_MANAGER_MODULES;
+    case "operations":
+      return OPERATIONS_MANAGER_MODULES;
+    case "supervisor":
+      return SUPERVISOR_MODULES;
+    case "pos-staff":
+      return POS_MODULES;
+    case "service-staff":
+      return SERVICE_STAFF_MODULES;
+    case "tech-staff":
+      return TECH_STAFF_MODULES;
+    case "warehouse-staff":
+      return WAREHOUSE_STAFF_MODULES;
+    default:
+      return null;
+  }
+}
+
 export default function useWorkbenchCapabilities({ user, roleScope, pathname, can }) {
   const resolvedRoleScope = roleScope || inferWorkbenchRoleScope(user);
-  const isUnifiedWorkbench = pathname.startsWith("/workbench");
 
   const canReadInventory = can("inventory.read");
   const canReadAnalytics = can("analytics.read");
@@ -96,11 +122,11 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     ),
     [],
   );
+  const scopedRegistry = getRegistryForRoleScope(resolvedRoleScope);
 
   return {
     roleScope: resolvedRoleScope,
-    registry: unifiedRegistry,
-    isUnifiedWorkbench,
+    registry: scopedRegistry || unifiedRegistry,
     isBranchWorkbench,
     isExecutiveWorkbench: canUseExecutiveViews,
     canReadInventory,

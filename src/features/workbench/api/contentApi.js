@@ -46,92 +46,87 @@ export const contentApi = {
   },
 
   createWithMedia(resource, body) {
-    return getResource(resource).createWithMedia(body);
+    return apiRequest(getResource(resource).basePath, {
+      method: "POST",
+      body,
+    });
   },
 
   updateWithMedia(resource, id, body) {
-    return getResource(resource).updateWithMedia(id, body);
+    return apiRequest(`${getResource(resource).basePath}/${id}`, {
+      method: "PATCH",
+      body,
+    });
   },
 
   getSection(sectionKey) {
-    return apiRequest(`${API_ENDPOINTS.contentManagement.pageSections}/${sectionKey}`, {
-      token: getToken(),
-    });
+    return apiRequest(`${API_ENDPOINTS.contentManagement.pageSections}/${sectionKey}`);
   },
 
   updateSection(sectionKey, body) {
     return apiRequest(`${API_ENDPOINTS.contentManagement.pageSections}/${sectionKey}`, {
-      method: "PUT",
+      method: "PATCH",
       body,
-      token: getToken(),
     });
   },
 
   listProductVariants(productId) {
-    return apiRequest(API_ENDPOINTS.contentManagement.productVariants(productId), { token: getToken() });
+    return apiRequest(API_ENDPOINTS.contentManagement.productVariants(productId));
   },
 
   createProductVariant(productId, body) {
     return apiRequest(API_ENDPOINTS.contentManagement.productVariants(productId), {
       method: "POST",
       body,
-      token: getToken(),
     });
   },
 
   updateProductVariant(variantId, body) {
     return apiRequest(API_ENDPOINTS.contentManagement.productVariantDetail(variantId), {
-      method: "PUT",
+      method: "PATCH",
       body,
-      token: getToken(),
     });
   },
 
   removeProductVariant(variantId) {
     return apiRequest(API_ENDPOINTS.contentManagement.productVariantDetail(variantId), {
       method: "DELETE",
-      token: getToken(),
     });
   },
 
   restoreProduct(productId) {
     return apiRequest(API_ENDPOINTS.contentManagement.productRestore(productId), {
-      method: "POST",
-      token: getToken(),
+      method: "PATCH",
     });
   },
 
   listProductImages(productId) {
-    return apiRequest(`${API_ENDPOINTS.contentManagement.products}/${productId}/images`, { token: getToken() });
+    return apiRequest(`${API_ENDPOINTS.contentManagement.products}/${productId}/images`);
   },
 
   createProductImage(productId, body) {
     return apiRequest(`${API_ENDPOINTS.contentManagement.products}/${productId}/images`, {
       method: "POST",
       body,
-      token: getToken(),
     });
   },
 
   updateProductImage(imageId, body) {
-    return apiRequest(`${API_ENDPOINTS.contentManagement.products}/images/${imageId}`, {
-      method: "PUT",
+    return apiRequest(API_ENDPOINTS.contentManagement.productImageDetail(imageId), {
+      method: "PATCH",
       body,
-      token: getToken(),
     });
   },
 
   setPrimaryProductImage(imageId) {
-    return apiRequest(`${API_ENDPOINTS.contentManagement.products}/images/${imageId}/primary`, {
-      method: "POST",
-      token: getToken(),
+    return apiRequest(API_ENDPOINTS.contentManagement.productImageSetPrimary(imageId), {
+      method: "PATCH",
     });
   },
 
   removeProductImage(imageId) {
-    return apiRequest(`${API_ENDPOINTS.contentManagement.products}/images/${imageId}`, {
+    return apiRequest(API_ENDPOINTS.contentManagement.productImageDetail(imageId), {
       method: "DELETE",
-      token: getToken(),
     });
   },
 };
