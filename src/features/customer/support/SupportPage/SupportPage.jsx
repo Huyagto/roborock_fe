@@ -194,7 +194,7 @@ export default function SupportPage() {
                         </span>
                       </div>
                       <p className={styles.requestMeta}>
-                        #{ticket.id} • {getTicketTypeLabel(ticket.type)} • {formatRelativeTime(ticket.updatedAt || ticket.createdAt)}
+                        {getTicketTypeLabel(ticket.type)} • {formatRelativeTime(ticket.updatedAt || ticket.createdAt)}
                       </p>
                       <p className={styles.requestDescription}>
                         {ticket.product?.name

@@ -163,26 +163,29 @@ export default function OrdersPage() {
                   </div>
                 ) : null}
 
-                {loading ? (
+                {loading && page === 1 ? (
                   <div className={styles.emptyState}>Đang tải đơn hàng...</div>
                 ) : null}
               </div>
 
               {cards.length ? (
-                <div className={styles.pagination}>
-                  <p className={styles.paginationText}>
+                <div className={styles.loadMoreArea}>
+                  <div className={styles.pagination}>
+                    <p className={styles.paginationText}>
                     Showing {cards.length} of {total} orders
-                  </p>
-                  {hasMore ? (
-                    <button
+                    </p>
+                    {hasMore ? (
+                      <button
                       type="button"
                       className={styles.loadMoreBtn}
                       onClick={() => setPage((current) => current + 1)}
                       disabled={loadingMore}
+                      aria-busy={loadingMore}
                     >
                       {loadingMore ? "Đang tải..." : "Tải thêm lịch sử"}
-                    </button>
-                  ) : null}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
             </>

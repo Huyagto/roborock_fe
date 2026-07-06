@@ -6,11 +6,7 @@ import {
   getServerProducts,
 } from "@/features/customer/api/customerServerData";
 
-export const dynamicParams = true;
-
-export function generateStaticParams() {
-  return [];
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { product } = await params;
@@ -27,6 +23,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { slug, product } = await params;
+  console.log("[ProductPage] params", { slug, product });
   const [layoutData, initialProduct, relatedProducts] = await Promise.all([
     getCustomerPublicLayoutData(),
     getServerProduct(product),

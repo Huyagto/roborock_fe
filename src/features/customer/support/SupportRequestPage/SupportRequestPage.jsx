@@ -23,7 +23,8 @@ const REQUEST_TYPES = [
   {
     value: "PRODUCT_FAULT",
     label: "Máy gặp lỗi",
-    description: "Nếu chọn đúng đơn hàng và sản phẩm đã mua, kỹ thuật sẽ nhận case này.",
+    description:
+      "Nếu chọn đúng đơn hàng và sản phẩm đã mua, kỹ thuật sẽ nhận case này.",
   },
   {
     value: "WARRANTY",
@@ -55,16 +56,25 @@ function getProductImage(item) {
 
 function formatOrderLabel(order) {
   const code = order?.code || `#${order?.id}`;
-  const date = order?.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "";
+  const date = order?.createdAt
+    ? new Date(order.createdAt).toLocaleDateString("vi-VN")
+    : "";
   return `${code}${date ? ` • ${date}` : ""}`;
 }
 
 function canCreateTechnicalTicket(order) {
-  return ["DELIVERED", "COMPLETED", "RECEIVED"].includes(String(order?.status || "").toUpperCase());
+  return ["DELIVERED", "COMPLETED", "RECEIVED"].includes(
+    String(order?.status || "").toUpperCase(),
+  );
 }
 
 function getTicketReference(ticket) {
-  return ticket?.code || ticket?.ticketCode || ticket?.referenceCode || `#${ticket?.id || "-"}`;
+  return (
+    ticket?.code ||
+    ticket?.ticketCode ||
+    ticket?.referenceCode ||
+    `#${ticket?.id || "-"}`
+  );
 }
 
 export default function SupportRequestPage() {
@@ -101,7 +111,9 @@ export default function SupportRequestPage() {
       } catch {
         if (!cancelled) {
           setOrders([]);
-          setError("Không thể tải danh sách đơn hàng lúc này. Bạn vẫn có thể gửi yêu cầu chung.");
+          setError(
+            "Không thể tải danh sách đơn hàng lúc này. Bạn vẫn có thể gửi yêu cầu chung.",
+          );
         }
       } finally {
         if (!cancelled) setLoadingOrders(false);
@@ -114,13 +126,17 @@ export default function SupportRequestPage() {
     };
   }, [authLoading, isAuthenticated]);
 
-  const isTechnicalType = form.type === "PRODUCT_FAULT" || form.type === "WARRANTY";
+  const isTechnicalType =
+    form.type === "PRODUCT_FAULT" || form.type === "WARRANTY";
   const selectableOrders = useMemo(
     () => (isTechnicalType ? orders.filter(canCreateTechnicalTicket) : orders),
     [isTechnicalType, orders],
   );
   const selectedOrder = useMemo(
-    () => selectableOrders.find((order) => String(order.id) === String(form.orderId)) || null,
+    () =>
+      selectableOrders.find(
+        (order) => String(order.id) === String(form.orderId),
+      ) || null,
     [selectableOrders, form.orderId],
   );
   const availableProducts = useMemo(() => {
@@ -137,7 +153,12 @@ export default function SupportRequestPage() {
 
   useEffect(() => {
     if (!form.orderId) return;
-    if (selectableOrders.some((order) => String(order.id) === String(form.orderId))) return;
+    if (
+      selectableOrders.some(
+        (order) => String(order.id) === String(form.orderId),
+      )
+    )
+      return;
     setForm((current) => ({ ...current, orderId: "", productId: "" }));
   }, [form.orderId, selectableOrders]);
 
@@ -146,11 +167,14 @@ export default function SupportRequestPage() {
     setSuccessTicket(null);
     setForm((current) => {
       if (key === "type") {
-        const nextIsTechnicalType = value === "PRODUCT_FAULT" || value === "WARRANTY";
+        const nextIsTechnicalType =
+          value === "PRODUCT_FAULT" || value === "WARRANTY";
         return {
           ...current,
           type: value,
-          ...(value === "ORDER_SUPPORT" || nextIsTechnicalType ? {} : { orderId: "", productId: "" }),
+          ...(value === "ORDER_SUPPORT" || nextIsTechnicalType
+            ? {}
+            : { orderId: "", productId: "" }),
         };
       }
 
@@ -163,7 +187,9 @@ export default function SupportRequestPage() {
       }
 
       if (key === "productId") {
-        const stillExists = availableProducts.some((product) => String(product.id) === String(value));
+        const stillExists = availableProducts.some(
+          (product) => String(product.id) === String(value),
+        );
         return {
           ...current,
           productId: stillExists ? value : "",
@@ -190,7 +216,9 @@ export default function SupportRequestPage() {
     }
 
     if (isTechnicalType && !form.orderId) {
-      setError("Vui lòng chọn đơn hàng đã mua để kỹ thuật tiếp nhận đúng case.");
+      setError(
+        "Vui lòng chọn đơn hàng đã mua để kỹ thuật tiếp nhận đúng case.",
+      );
       return;
     }
 
@@ -215,12 +243,17 @@ export default function SupportRequestPage() {
         ...current,
         subject: "",
         message: "",
-        ...(current.type === "ORDER_SUPPORT" || current.type === "PRODUCT_FAULT" || current.type === "WARRANTY"
+        ...(current.type === "ORDER_SUPPORT" ||
+        current.type === "PRODUCT_FAULT" ||
+        current.type === "WARRANTY"
           ? {}
           : { orderId: "", productId: "" }),
       }));
     } catch (submitError) {
-      setError(submitError?.message || "Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.");
+      setError(
+        submitError?.message ||
+          "Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -231,9 +264,13 @@ export default function SupportRequestPage() {
       <section className={styles.header}>
         <div>
           <span className={styles.eyebrow}>YÊU CẦU HỖ TRỢ MỚI</span>
-          <h1 className={styles.title}>Gửi đúng thông tin để đúng bộ phận tiếp nhận.</h1>
+          <h1 className={styles.title}>
+            Gửi đúng thông tin để đúng bộ phận tiếp nhận.
+          </h1>
           <p className={styles.description}>
-            Các yêu cầu chung sẽ được service xử lý. Nếu bạn chọn đúng đơn hàng và sản phẩm đã mua cho case lỗi máy hoặc bảo hành, hệ thống sẽ chuyển trực tiếp cho kỹ thuật.
+            Các yêu cầu chung sẽ được service xử lý. Nếu bạn chọn đúng đơn hàng
+            và sản phẩm đã mua cho case lỗi máy hoặc bảo hành, hệ thống sẽ
+            chuyển trực tiếp cho kỹ thuật.
           </p>
         </div>
         <Link href="/support" className={styles.backLink}>
@@ -246,21 +283,37 @@ export default function SupportRequestPage() {
           <div className={styles.formSection}>
             <label className={styles.field}>
               <span>Loại yêu cầu</span>
-              <select value={form.type} onChange={(event) => updateField("type", event.target.value)}>
+              <select
+                value={form.type}
+                onChange={(event) => updateField("type", event.target.value)}
+              >
                 {REQUEST_TYPES.map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
                 ))}
               </select>
-              <small>{REQUEST_TYPES.find((item) => item.value === form.type)?.description}</small>
+              <small>
+                {
+                  REQUEST_TYPES.find((item) => item.value === form.type)
+                    ?.description
+                }
+              </small>
             </label>
 
             {form.type === "ORDER_SUPPORT" || isTechnicalType ? (
               <label className={styles.field}>
                 <span>Đơn hàng liên quan</span>
-                <select value={form.orderId} onChange={(event) => updateField("orderId", event.target.value)} disabled={loadingOrders}>
-                  <option value="">{loadingOrders ? "Đang tải đơn hàng..." : "Chọn đơn hàng"}</option>
+                <select
+                  value={form.orderId}
+                  onChange={(event) =>
+                    updateField("orderId", event.target.value)
+                  }
+                  disabled={loadingOrders}
+                >
+                  <option value="">
+                    {loadingOrders ? "Đang tải đơn hàng..." : "Chọn đơn hàng"}
+                  </option>
                   {selectableOrders.map((order) => (
                     <option key={order.id} value={order.id}>
                       {formatOrderLabel(order)}
@@ -272,8 +325,12 @@ export default function SupportRequestPage() {
                     ? "Chỉ hiển thị các đơn đã nhận hàng để tạo báo lỗi hoặc yêu cầu bảo hành."
                     : "Chọn đơn hàng giúp đội hỗ trợ tra cứu nhanh hơn."}
                 </small>
-                {isTechnicalType && !loadingOrders && selectableOrders.length === 0 ? (
-                  <small>Bạn chưa có đơn hàng đã giao để tạo báo lỗi/bảo hành.</small>
+                {isTechnicalType &&
+                !loadingOrders &&
+                selectableOrders.length === 0 ? (
+                  <small>
+                    Bạn chưa có đơn hàng đã giao để tạo báo lỗi/bảo hành.
+                  </small>
                 ) : null}
               </label>
             ) : null}
@@ -283,17 +340,27 @@ export default function SupportRequestPage() {
                 <span>Sản phẩm cần kiểm tra</span>
                 <select
                   value={form.productId}
-                  onChange={(event) => updateField("productId", event.target.value)}
+                  onChange={(event) =>
+                    updateField("productId", event.target.value)
+                  }
                   disabled={!selectedOrder}
                 >
-                  <option value="">{selectedOrder ? "Chọn sản phẩm trong đơn" : "Hãy chọn đơn hàng trước"}</option>
+                  <option value="">
+                    {selectedOrder
+                      ? "Chọn sản phẩm trong đơn"
+                      : "Hãy chọn đơn hàng trước"}
+                  </option>
                   {availableProducts.map((product) => (
                     <option key={product.id} value={product.id}>
-                      {product.name}{product.sku ? ` • ${product.sku}` : ""}
+                      {product.name}
+                      {product.sku ? ` • ${product.sku}` : ""}
                     </option>
                   ))}
                 </select>
-                <small>Kỹ thuật chỉ nhận trực tiếp khi case gắn với sản phẩm bạn đã mua.</small>
+                <small>
+                  Kỹ thuật chỉ nhận trực tiếp khi case gắn với sản phẩm bạn đã
+                  mua.
+                </small>
               </label>
             ) : null}
 
@@ -322,16 +389,18 @@ export default function SupportRequestPage() {
             <div className={styles.successBox}>
               <strong>Đã gửi yêu cầu thành công.</strong>
               <span>
-                Mã báo lỗi / yêu cầu {getTicketReference(successTicket)} đã được tạo
-                {["PRODUCT_FAULT", "WARRANTY"].includes(String(successTicket.type || "").toUpperCase())
-                  ? " và chuyển tới bộ phận kỹ thuật."
-                  : " và chuyển tới bộ phận service."}
+                Bộ phận phụ trách sẽ tiếp nhận và phản hồi trong thời gian sớm
+                nhất.
               </span>
             </div>
           ) : null}
 
           <div className={styles.formActions}>
-            <button type="submit" className={styles.submitButton} disabled={submitting}>
+            <button
+              type="submit"
+              className={styles.submitButton}
+              disabled={submitting}
+            >
               {submitting ? "Đang gửi yêu cầu..." : "Gửi yêu cầu"}
             </button>
           </div>
@@ -342,15 +411,23 @@ export default function SupportRequestPage() {
             <span className={styles.eyebrow}>QUY TẮC PHÂN LUỒNG</span>
             <ul className={styles.ruleList}>
               <li>Khiếu nại, góp ý, hỗ trợ đơn hàng: service tiếp nhận.</li>
-              <li>Lỗi máy hoặc bảo hành có gắn đúng đơn hàng và sản phẩm: kỹ thuật tiếp nhận.</li>
-              <li>Nếu thiếu thông tin mua hàng, service sẽ nhận trước để hướng dẫn bổ sung.</li>
+              <li>
+                Lỗi máy hoặc bảo hành có gắn đúng đơn hàng và sản phẩm: kỹ thuật
+                tiếp nhận.
+              </li>
+              <li>
+                Nếu thiếu thông tin mua hàng, service sẽ nhận trước để hướng dẫn
+                bổ sung.
+              </li>
             </ul>
           </div>
 
           {selectedOrder ? (
             <div className={styles.infoCard}>
               <span className={styles.eyebrow}>ĐƠN ĐANG CHỌN</span>
-              <h2 className={styles.infoTitle}>{formatOrderLabel(selectedOrder)}</h2>
+              <h2 className={styles.infoTitle}>
+                {formatOrderLabel(selectedOrder)}
+              </h2>
               <div className={styles.productPreviewList}>
                 {availableProducts.map((product) => (
                   <div key={product.id} className={styles.productPreview}>

@@ -18,10 +18,6 @@ const COLLECTION_TITLES = {
   "may-hut-bui-lau-nha": "Máy hút bụi lau nhà",
 };
 
-export function generateStaticParams() {
-  return Array.from(COLLECTION_SLUGS).map((slug) => ({ slug }));
-}
-
 function formatCollectionTitle(slug) {
   return COLLECTION_TITLES[slug] || "Sản phẩm";
 }

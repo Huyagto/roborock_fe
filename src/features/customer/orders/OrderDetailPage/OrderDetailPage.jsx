@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
 
+import OrderItemsCard from "../components/OrderItemsCard/OrderItemsCard";
 import {
   formatOrderDate,
   formatVnd,
@@ -23,6 +24,13 @@ const ORDER_STEPS = [
   { key: "DELIVERED", label: "Đã giao" },
   { key: "CANCELLED", label: "Đã hủy" },
 ];
+
+const PAYMENT_STATUS_LABELS = {
+  PENDING: "Chưa thanh toán",
+  PAID: "Đã thanh toán",
+  FAILED: "Thanh toán thất bại",
+  REFUNDED: "Đã hoàn tiền",
+};
 
 function mapOrderItems(order) {
   if (!Array.isArray(order?.items)) return [];
@@ -110,21 +118,31 @@ export default function OrderDetailPage({ orderId }) {
     if (!orderId) return undefined;
 
     let cancelled = false;
-    async function loadOrder() {
-      setStatus("loading");
+    async function loadOrder({ showLoading = false } = {}) {
+      if (showLoading) setStatus("loading");
       try {
         const data = await customerApi.getOnlineOrder(orderId);
+        const nextOrder = data?.order || data;
         if (!cancelled) {
-          setOrder(data || null);
-          setStatus(data ? "ready" : "error");
+          setOrder(nextOrder || null);
+          setStatus(nextOrder ? "ready" : "error");
         }
       } catch {
-        if (!cancelled) setStatus("error");
+        if (!cancelled && showLoading) setStatus("error");
       }
     }
-    loadOrder();
+
+    loadOrder({ showLoading: true });
+    const refreshInterval = window.setInterval(loadOrder, 15_000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadOrder();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
     return () => {
       cancelled = true;
+      window.clearInterval(refreshInterval);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [orderId]);
 
@@ -139,6 +157,10 @@ export default function OrderDetailPage({ orderId }) {
   const meta = getStatusMeta(order?.status);
   const badgeColor = getStatusBadgeColor(order?.status);
   const orderCode = order?.code || order?.id || orderId || "-";
+  const paymentStatus =
+    order?.paymentMethod === "COD"
+      ? "Thanh toán khi nhận hàng"
+      : PAYMENT_STATUS_LABELS[String(payment?.status || "").toUpperCase()] || "Chưa cập nhật";
 
   return (
     <main className={styles.page}>
@@ -188,26 +210,7 @@ export default function OrderDetailPage({ orderId }) {
 
               <div className={styles.contentGrid}>
                 <div className={styles.mainColumn}>
-                  <section className={styles.card}>
-                    <div className={styles.cardHeader}>
-                      <div><span className={styles.eyebrow}>SẢN PHẨM</span><h2>{items.length} sản phẩm</h2></div>
-                    </div>
-                    <div className={styles.productList}>
-                      {items.length ? items.map((item) => (
-                        <article className={styles.productRow} key={item.id}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={item.image} alt={item.name} onError={(event) => { event.currentTarget.src = PRODUCT_IMAGE_FALLBACK; }} />
-                          <div className={styles.productInfo}>
-                            <h3>{item.name}</h3>
-                            <p>{item.sku ? `SKU: ${item.sku}` : "SKU chưa cập nhật"}</p>
-                          </div>
-                          <div className={styles.productMetric}><span>Số lượng</span><strong>{item.quantity}</strong></div>
-                          <div className={styles.productMetric}><span>Đơn giá</span><strong>{formatVnd(item.price)}</strong></div>
-                          <div className={`${styles.productMetric} ${styles.lineTotal}`}><span>Thành tiền</span><strong>{formatVnd(item.price * item.quantity)}</strong></div>
-                        </article>
-                      )) : <p className={styles.emptyText}>Đơn hàng chưa có thông tin sản phẩm.</p>}
-                    </div>
-                  </section>
+                  <OrderItemsCard items={items} />
 
                   <div className={styles.infoGrid}>
                     <section className={styles.card}>
@@ -245,7 +248,8 @@ export default function OrderDetailPage({ orderId }) {
                   <div className={styles.grandTotal}><span>Tổng thanh toán</span><strong>{formatVnd(total)}</strong></div>
                   <div className={styles.paymentDetails}>
                     <InfoRow label="Phương thức">{payment?.method || order?.paymentMethod}</InfoRow>
-                    <InfoRow label="Trạng thái">{payment?.status || order?.paymentStatus}</InfoRow>
+                    <InfoRow label="Trạng thái thanh toán">{paymentStatus}</InfoRow>
+                    <InfoRow label="Trạng thái đơn hàng">{meta.label}</InfoRow>
                   </div>
                   <button className={styles.backButton} type="button" onClick={() => router.push("/orders")}>← Quay lại danh sách</button>
                 </aside>
