@@ -1,3 +1,60 @@
+function resolveOrderChannel(order, fallbackChannel = "POS") {
+  const rawChannel = String(
+    order?.channel
+    || order?.orderChannel
+    || order?.salesChannel
+    || order?.source
+    || order?.type
+    || "",
+  ).toUpperCase();
+
+  if (["ONLINE", "ECOM", "ECOMMERCE", "WEB"].includes(rawChannel)) return "ONLINE";
+  if (["POS", "OFFLINE", "STORE"].includes(rawChannel)) return "POS";
+  if (order?.trackingNumber || order?.shippingAddress || order?.shippingAddressLine) return "ONLINE";
+  if (order?.shift || order?.shiftId || order?.staff || order?.staffId) return "POS";
+  return fallbackChannel;
+}
+
+function buildRevenueOrderSignature(order) {
+  return [
+    String(order?.id || ""),
+    String(order?.createdAt || order?.updatedAt || ""),
+    String(order?.totalAmount || 0),
+    String(order?.branch?.id || order?.branchId || ""),
+  ].join("|");
+}
+
+function getNormalizedRevenueOrders({ posOrders, onlineOrders }) {
+  const rows = new Map();
+
+  [...(posOrders || []), ...(onlineOrders || [])].forEach((order, index) => {
+    const fallbackChannel = index < (posOrders || []).length ? "POS" : "ONLINE";
+    const channel = resolveOrderChannel(order, fallbackChannel);
+    const signature = buildRevenueOrderSignature(order);
+    const current = rows.get(signature);
+    const candidate = { ...order, __channel: channel };
+
+    if (!current) {
+      rows.set(signature, candidate);
+      return;
+    }
+
+    const currentFallbackPenalty = current.__channel === resolveOrderChannel(current, fallbackChannel) ? 0 : 1;
+    const candidateFallbackPenalty = candidate.__channel === resolveOrderChannel(candidate, fallbackChannel) ? 0 : 1;
+
+    if (candidateFallbackPenalty < currentFallbackPenalty) {
+      rows.set(signature, candidate);
+      return;
+    }
+
+    if (candidate.__channel === "POS" && current.__channel !== "POS") {
+      rows.set(signature, candidate);
+    }
+  });
+
+  return [...rows.values()];
+}
+
 export function getSupervisorOrderStatusRows({ canUseSupervisorViews, posOrders, onlineOrders }) {
   if (!canUseSupervisorViews) return [];
 
@@ -94,20 +151,21 @@ export function getOperationsBranchRevenueRows({ isExecutiveWorkbench, branches,
     return rows.get(key);
   };
 
-  posOrders.forEach((order) => {
+  getNormalizedRevenueOrders({ posOrders, onlineOrders }).forEach((order) => {
     const row = ensureRow(order.branch);
-    row.posOrders += 1;
-    row.totalOrders += 1;
-    row.posRevenue += Number(order.totalAmount || 0);
-    row.totalRevenue += Number(order.totalAmount || 0);
-  });
+    const amount = Number(order.totalAmount || 0);
 
-  onlineOrders.forEach((order) => {
-    const row = ensureRow(order.branch);
-    row.onlineOrders += 1;
     row.totalOrders += 1;
-    row.onlineRevenue += Number(order.totalAmount || 0);
-    row.totalRevenue += Number(order.totalAmount || 0);
+    row.totalRevenue += amount;
+
+    if (order.__channel === "ONLINE") {
+      row.onlineOrders += 1;
+      row.onlineRevenue += amount;
+      return;
+    }
+
+    row.posOrders += 1;
+    row.posRevenue += amount;
   });
 
   return [...rows.values()]
@@ -119,8 +177,5 @@ export function getOperationsBranchRevenueRows({ isExecutiveWorkbench, branches,
 }
 
 export function getReportRevenueSourceOrders({ posOrders, onlineOrders }) {
-  return [
-    ...posOrders.map((order) => ({ ...order, __channel: "POS" })),
-    ...onlineOrders.map((order) => ({ ...order, __channel: "ONLINE" })),
-  ];
+  return getNormalizedRevenueOrders({ posOrders, onlineOrders });
 }

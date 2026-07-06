@@ -23,6 +23,12 @@ export default function InventorySection({
   selectedInventoryRow,
   inventoryHistoryRows,
 }) {
+  const outOfStockRows = inventorySummaryRows.filter((row) => Number(row.availableQuantity || 0) <= 0).slice(0, 6);
+  const lowStockRows = inventorySummaryRows.filter((row) => {
+    const quantity = Number(row.availableQuantity || 0);
+    return quantity > 0 && quantity <= 5;
+  }).slice(0, 6);
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
@@ -85,6 +91,28 @@ export default function InventorySection({
             <strong>{inventorySummaryRows.reduce((sum, row) => sum + Number(row.availableQuantity || 0), 0)}</strong>
           </div>
         </div>
+        {outOfStockRows.length || lowStockRows.length ? (
+          <div className={styles.listCards}>
+            {outOfStockRows.length ? (
+              <article className={styles.ticketCard}>
+                <div className={styles.ticketTop}>
+                  <strong>Cảnh báo hết hàng</strong>
+                  <span>{outOfStockRows.length} SKU</span>
+                </div>
+                <p>{outOfStockRows.map((row) => row.product?.name || row.product?.sku || "SKU").join(", ")}</p>
+              </article>
+            ) : null}
+            {lowStockRows.length ? (
+              <article className={styles.ticketCard}>
+                <div className={styles.ticketTop}>
+                  <strong>Cảnh báo gần hết hàng</strong>
+                  <span>{lowStockRows.length} SKU</span>
+                </div>
+                <p>{lowStockRows.map((row) => `${row.product?.name || row.product?.sku || "SKU"} (${row.availableQuantity})`).join(", ")}</p>
+              </article>
+            ) : null}
+          </div>
+        ) : null}
         <Table
           rows={pagedInventoryRows}
           columns={[

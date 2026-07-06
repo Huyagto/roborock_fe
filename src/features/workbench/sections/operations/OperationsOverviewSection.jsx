@@ -1,5 +1,18 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
+function buildRevenueSummary(operationsBranchRevenueRows) {
+  return operationsBranchRevenueRows.reduce(
+    (accumulator, row) => {
+      accumulator.posRevenue += Number(row.posRevenue || 0);
+      accumulator.onlineRevenue += Number(row.onlineRevenue || 0);
+      accumulator.totalRevenue += Number(row.totalRevenue || 0);
+      accumulator.totalOrders += Number(row.totalOrders || 0);
+      return accumulator;
+    },
+    { posRevenue: 0, onlineRevenue: 0, totalRevenue: 0, totalOrders: 0 },
+  );
+}
+
 export default function OperationsOverviewSection({
   activeId,
   overview,
@@ -21,6 +34,12 @@ export default function OperationsOverviewSection({
 }) {
   const pendingTransferRows = transfers.filter((row) => String(row.status || "") === "APPROVED");
   const unreadNotifications = notifications.filter((item) => !item.readAt && item.isRead !== true);
+  const revenueSummary = buildRevenueSummary(operationsBranchRevenueRows);
+  const normalizedOverview = {
+    ...(overview || {}),
+    posRevenue: revenueSummary.posRevenue,
+    onlineRevenue: revenueSummary.onlineRevenue,
+  };
 
   if (activeId === "reports") {
     return (
@@ -32,7 +51,7 @@ export default function OperationsOverviewSection({
               <p>Giữ lại phần doanh thu quan trọng nhất theo ngày, tháng và năm để đọc nhanh.</p>
             </div>
           </div>
-          {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
+          {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
         </section>
 
         <section className={styles.panel}>
@@ -103,11 +122,38 @@ export default function OperationsOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>{activeId === "reports" ? "Báo cáo vận hành" : "Dashboard vận hành"}</h2>
+            <h2>Dashboard vận hành</h2>
             <p>Theo dõi doanh thu toàn hệ thống, hiệu suất chi nhánh, số đơn và tín hiệu điều phối tồn kho.</p>
           </div>
         </div>
-        {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
+        {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Tóm tắt cùng nguồn số liệu</h2>
+            <p>Các chỉ số dưới đây dùng cùng dữ liệu với bảng báo cáo doanh thu để tránh lệch số trong cùng trang.</p>
+          </div>
+        </div>
+        <div className={styles.metricGrid}>
+          <article className={styles.metricCard}>
+            <span>Tổng doanh thu</span>
+            <strong>{money(revenueSummary.totalRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Doanh thu POS</span>
+            <strong>{money(revenueSummary.posRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Doanh thu online</span>
+            <strong>{money(revenueSummary.onlineRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Tổng đơn hàng</span>
+            <strong>{revenueSummary.totalOrders}</strong>
+          </article>
+        </div>
       </section>
 
       <section className={styles.panel}>
@@ -180,7 +226,7 @@ export default function OperationsOverviewSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Xem nhanh số liệu</h2>
-            <p>Preview ngắn để nhìn nhanh top chi nhánh và nhịp trạng thái đơn trước khi vào màn chi tiết.</p>
+            <p>Preview ngắn để nhìn nhanh top chi nhánh trước khi vào màn chi tiết.</p>
           </div>
         </div>
         <Table
@@ -197,4 +243,3 @@ export default function OperationsOverviewSection({
     </section>
   );
 }
-

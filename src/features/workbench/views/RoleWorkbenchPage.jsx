@@ -106,6 +106,60 @@ function normalizeImportReceiptsResponse(payload) {
   };
 }
 
+function collectAssignedBranchIds(user, fallbackBranchId = "") {
+  const rawBranches = [
+    ...(Array.isArray(user?.branches) ? user.branches : []),
+    ...(Array.isArray(user?.assignedBranches) ? user.assignedBranches : []),
+    ...(Array.isArray(user?.userBranches) ? user.userBranches : []),
+    user?.branch,
+    user?.assignedBranch,
+    user?.staffProfile?.branch,
+  ].filter(Boolean);
+
+  const ids = rawBranches
+    .map((item) => item?.branch?.id || item?.id || item?.branchId || "")
+    .filter(Boolean)
+    .map((value) => String(value));
+
+  if (!ids.length && fallbackBranchId) return [String(fallbackBranchId)];
+  return [...new Set(ids)];
+}
+
+function getProductSupplierMeta(product, suppliers = []) {
+  if (!product) {
+    return { supplierId: "", supplierName: "Chưa gắn NCC" };
+  }
+
+  const directSupplier =
+    product.supplier
+    || product.defaultSupplier
+    || product.preferredSupplier
+    || product.vendor
+    || null;
+  const rawSupplierId =
+    product.supplierId
+    || product.defaultSupplierId
+    || product.preferredSupplierId
+    || directSupplier?.id
+    || "";
+  const normalizedSupplierId = rawSupplierId ? String(rawSupplierId) : "";
+  const matchedSupplier = normalizedSupplierId
+    ? suppliers.find((item) => String(item.id) === normalizedSupplierId)
+    : null;
+  const supplierName =
+    matchedSupplier?.name
+    || directSupplier?.name
+    || directSupplier?.fullName
+    || product.vendorName
+    || product.brand
+    || "Chưa gắn NCC";
+
+  return {
+    supplierId: matchedSupplier?.id ? String(matchedSupplier.id) : normalizedSupplierId,
+    supplierName,
+  };
+}
+
 export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   const { user, logout } = useAuth();
   const { can } = usePermissions();
@@ -686,12 +740,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     }
   }, [inventory, transferForm.fromWarehouseId, transferForm.productId, warehouses]);
 
-  useEffect(() => {
-    if (!importForm.supplierId && suppliers.length) {
-      window.setTimeout(() => setImportForm((current) => ({ ...current, supplierId: String(suppliers[0].id) })), 0);
-    }
-  }, [importForm.supplierId, suppliers]);
-
   const getInventorySystemQuantity = useCallback((warehouseId, productId) => {
     if (!warehouseId || !productId) return 0;
     return Number(
@@ -734,9 +782,132 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return [...map.values()];
   }, [inventory]);
 
+  const transferSourceInventoryRows = useMemo(() => {
+    if (!transferForm.fromWarehouseId) return [];
+
+    return inventory.filter(
+      (row) => String(row.warehouse?.id || row.warehouseId) === String(transferForm.fromWarehouseId),
+    );
+  }, [inventory, transferForm.fromWarehouseId]);
+
+  const transferSourceProductOptions = useMemo(() => {
+    const options = new Map();
+
+    transferSourceInventoryRows.forEach((row) => {
+      const productId = String(row.product?.id || row.productId || "");
+      if (!productId) return;
+
+      const current = options.get(productId) || {
+        id: productId,
+        product: row.product,
+        availableQuantity: 0,
+        faultyQuantity: 0,
+        warehouseName: row.warehouse?.name || "",
+      };
+
+      current.availableQuantity += Number(row.availableQuantity || 0);
+      current.faultyQuantity += Number(row.faultyQuantity || 0);
+      options.set(productId, current);
+    });
+
+    return [...options.values()]
+      .filter((item) => item.product && Number(item.availableQuantity || 0) > 0)
+      .map((item) => ({
+        ...item,
+        ...getProductSupplierMeta(item.product, suppliers),
+      }))
+      .sort((left, right) => {
+        const quantityDiff = Number(right.availableQuantity || 0) - Number(left.availableQuantity || 0);
+        if (quantityDiff !== 0) return quantityDiff;
+        return String(left.product?.name || "").localeCompare(String(right.product?.name || ""), "vi");
+      });
+  }, [suppliers, transferSourceInventoryRows]);
+
+  const transferSourceProductOptionMap = useMemo(() => {
+    return new Map(transferSourceProductOptions.map((item) => [String(item.id), item]));
+  }, [transferSourceProductOptions]);
+
+  const procurementProductOptions = useMemo(() => {
+    return currentInventoryProducts
+      .map((product) => ({
+        id: String(product.id),
+        product,
+        ...getProductSupplierMeta(product, suppliers),
+      }))
+      .sort((left, right) => String(left.product?.name || "").localeCompare(String(right.product?.name || ""), "vi"));
+  }, [currentInventoryProducts, suppliers]);
+
+  const procurementProductOptionMap = useMemo(() => {
+    return new Map(procurementProductOptions.map((item) => [String(item.id), item]));
+  }, [procurementProductOptions]);
+
   const transferDestinationWarehouses = useMemo(() => {
     return warehouses.filter((warehouse) => String(warehouse.id) !== String(transferForm.fromWarehouseId));
   }, [transferForm.fromWarehouseId, warehouses]);
+
+  useEffect(() => {
+    if (!transferSourceProductOptions.length) return;
+
+    const timer = window.setTimeout(() => {
+      setTransferForm((current) => {
+        const selectedIds = new Set();
+        const nextItems = (current.items || [createTransferLine()]).map((item, index) => {
+          const currentProductId = String(item.productId || "");
+          const isAvailable = transferSourceProductOptionMap.has(currentProductId);
+          const availableOptions = transferSourceProductOptions.filter(
+            (option) => option.id === currentProductId || !selectedIds.has(option.id),
+          );
+          const fallbackOption = availableOptions[0] || transferSourceProductOptions[0];
+          const nextProductId = isAvailable ? currentProductId : String(fallbackOption?.id || "");
+          if (nextProductId) selectedIds.add(nextProductId);
+          const maxQuantity = Number(transferSourceProductOptionMap.get(nextProductId)?.availableQuantity || 0);
+          const requestedQuantity = Math.max(1, Number(item.quantity || 1));
+
+          return {
+            ...item,
+            productId: nextProductId,
+            quantity: String(maxQuantity > 0 ? Math.min(requestedQuantity, maxQuantity) : requestedQuantity),
+          };
+        });
+
+        const firstProductId = String(nextItems[0]?.productId || transferSourceProductOptions[0]?.id || "");
+        return {
+          ...current,
+          productId: firstProductId,
+          items: nextItems,
+        };
+      });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [transferSourceProductOptionMap, transferSourceProductOptions]);
+
+  useEffect(() => {
+    if (!procurementProductOptions.length) return;
+
+    const timer = window.setTimeout(() => {
+      setImportForm((current) => {
+        const selectedProductId = String(current.productId || "");
+        const fallbackProductId = selectedProductId && procurementProductOptionMap.has(selectedProductId)
+          ? selectedProductId
+          : String(procurementProductOptions[0]?.id || "");
+        const supplierMeta = procurementProductOptionMap.get(fallbackProductId);
+
+        return {
+          ...current,
+          productId: fallbackProductId,
+          supplierId: supplierMeta?.supplierId || "",
+          items: (current.items || [createImportLine(fallbackProductId)]).map((item, index) => (
+            index === 0
+              ? { ...item, productId: fallbackProductId }
+              : item
+          )),
+        };
+      });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [procurementProductOptionMap, procurementProductOptions]);
 
   const inventoryWarehouseOptions = useMemo(
     () => getInventoryWarehouseOptions({ inventoryBranchId, warehouses }),
@@ -951,6 +1122,20 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }, [inventorySummaryRows, selectedInventoryId]);
 
   useEffect(() => {
+    if (!isBranchWorkbench) return;
+    if (!currentWorkbenchBranchId) return;
+    if (inventoryBranchId) return;
+
+    const timer = window.setTimeout(() => {
+      setInventoryBranchId(String(currentWorkbenchBranchId));
+      setInventoryWarehouseId("");
+      setInventoryPage(1);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [currentWorkbenchBranchId, inventoryBranchId, isBranchWorkbench]);
+
+  useEffect(() => {
     if (!selectedOrderId && myPosOrders.length) {
       window.setTimeout(() => {
         setSelectedOrderId(String(myPosOrders[0].id));
@@ -1005,6 +1190,18 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   const techFaultyReportRows = useMemo(() => getTechFaultyReportRows(techFaultyRows), [techFaultyRows]);
 
+  const currentWorkbenchBranchId = canCreatePosSale && !canUseSupervisorViews
+    ? posSaleForm.branchId || branches[0]?.id || ""
+    : canUseSupervisorViews
+      ? shiftForm.branchId || branches[0]?.id || ""
+      : isBranchWorkbench
+        ? branches[0]?.id || ""
+        : "";
+  const assignedBranchIds = useMemo(
+    () => collectAssignedBranchIds(user, currentWorkbenchBranchId),
+    [currentWorkbenchBranchId, user],
+  );
+
   const branchPosOrders = useMemo(() => {
     return canUseSupervisorViews ? posOrders : myPosOrders;
   }, [canUseSupervisorViews, myPosOrders, posOrders]);
@@ -1021,8 +1218,26 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   const supervisorTransferRows = useMemo(() => {
     if (!canUseSupervisorViews) return transfers;
-    return transfers;
-  }, [canUseSupervisorViews, transfers]);
+    if (!assignedBranchIds.length) return transfers;
+
+    return transfers.filter((item) => (
+      assignedBranchIds.includes(String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || ""))
+    ));
+  }, [assignedBranchIds, canUseSupervisorViews, transfers]);
+
+  const warehouseTransferHistoryRows = useMemo(() => {
+    if (!canUseWarehouseViews) return transfers;
+
+    const scopedTransfers = !assignedBranchIds.length
+      ? transfers
+      : transfers.filter((item) => {
+          const fromBranchId = String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || "");
+          const toBranchId = String(item.toWarehouse?.branch?.id || item.toWarehouse?.branchId || "");
+          return assignedBranchIds.includes(fromBranchId) || assignedBranchIds.includes(toBranchId);
+        });
+
+    return scopedTransfers.filter((item) => String(item.status || "") !== "PENDING");
+  }, [assignedBranchIds, canUseWarehouseViews, transfers]);
 
   const operationsOrderStatusRows = useMemo(
     () => getOperationsOrderStatusRows({ isExecutiveWorkbench, posOrders, onlineOrders }),
@@ -1307,6 +1522,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   async function submitTransfer() {
     if (!canCreateOutbound && !canUseSupervisorViews) return;
+    if (!transferForm.fromWarehouseId || !transferForm.toWarehouseId) {
+      setError("Vui lòng chọn kho đi và kho đến.");
+      return;
+    }
     setLoading(true);
     setMessage("");
     setError("");
@@ -1323,6 +1542,21 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
             productId: Number(transferForm.productId || transferForm.items?.[0]?.productId),
             quantity: Number(transferForm.quantity || transferForm.items?.[0]?.quantity || 1),
           }];
+
+      if (!items.length) {
+        setError("Vui lòng chọn ít nhất một sản phẩm để điều phối.");
+        return;
+      }
+
+      const invalidQuantityItem = items.find((item) => {
+        const option = transferSourceProductOptionMap.get(String(item.productId));
+        return !option || Number(item.quantity) > Number(option.availableQuantity || 0);
+      });
+      if (invalidQuantityItem) {
+        const option = transferSourceProductOptionMap.get(String(invalidQuantityItem.productId));
+        setError(`Số lượng yêu cầu vượt tồn khả dụng của ${option?.product?.name || "sản phẩm đã chọn"}.`);
+        return;
+      }
 
       const created = await workbenchApi.createTransfer({
         fromWarehouseId: Number(transferForm.fromWarehouseId),
@@ -1387,20 +1621,25 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         return;
       }
 
+      const selectedProductMeta = procurementProductOptionMap.get(String(items[0]?.productId || importForm.productId));
+
       const created = await workbenchApi.createImportReceipt({
         warehouseId: Number(importForm.warehouseId),
-        supplierId: Number(importForm.supplierId),
+        supplierId: selectedProductMeta?.supplierId
+          ? Number(selectedProductMeta.supplierId)
+          : (importForm.supplierId ? Number(importForm.supplierId) : undefined),
         note: importForm.note,
         items,
       });
       setImportReceipts((current) => [created, ...current]);
       setImportForm((current) => ({
         ...current,
-        productId: String(inventory[0]?.product?.id || ""),
+        supplierId: "",
+        productId: String(procurementProductOptions[0]?.id || ""),
         quantity: "1",
         importPrice: "0",
         note: "",
-        items: [createImportLine(String(inventory[0]?.product?.id || ""))],
+        items: [createImportLine(String(procurementProductOptions[0]?.id || ""))],
       }));
       setMessage("Đã tạo phiếu nhập kho.");
     } catch (nextError) {
@@ -1883,39 +2122,32 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setError("");
 
     try {
-      const items = (importForm.items || []).length > 1
-        ? (importForm.items || [])
-          .filter((item) => item.productId && Number(item.quantity) > 0)
-          .map((item) => ({
-            productId: Number(item.productId),
-            quantity: Number(item.quantity),
-            estimatedImportPrice: item.importPrice === "" ? undefined : Number(item.importPrice || 0),
-          }))
-        : [{
-            productId: Number(importForm.productId || importForm.items?.[0]?.productId),
-            quantity: Number(importForm.quantity || importForm.items?.[0]?.quantity || 1),
-            estimatedImportPrice: importForm.importPrice === "" ? undefined : Number(importForm.importPrice || importForm.items?.[0]?.importPrice || 0),
-          }];
+      const item = {
+        productId: Number(importForm.productId || importForm.items?.[0]?.productId),
+        quantity: Number(importForm.quantity || importForm.items?.[0]?.quantity || 1),
+      };
+      const selectedProductMeta = procurementProductOptionMap.get(String(item.productId));
 
-      if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
-        setError("Vui lòng thêm ít nhất một sản phẩm hợp lệ cho yêu cầu nhập hàng.");
+      if (!item.productId || item.quantity <= 0) {
+        setError("Vui lòng chọn một sản phẩm hợp lệ và nhập số lượng lớn hơn 0.");
         return;
       }
 
       const created = await workbenchApi.createProcurementRequest({
         warehouseId: Number(importForm.warehouseId),
-        supplierId: importForm.supplierId ? Number(importForm.supplierId) : undefined,
+        supplierId: selectedProductMeta?.supplierId ? Number(selectedProductMeta.supplierId) : undefined,
         note: importForm.note,
-        items,
+        items: [item],
       });
       setProcurementRequests((current) => [created, ...current]);
       setImportForm((current) => ({
         ...current,
-        productId: String(inventory[0]?.product?.id || ""),
+        supplierId: "",
+        productId: String(procurementProductOptions[0]?.id || ""),
         quantity: "1",
-        importPrice: "0",
+        importPrice: "",
         note: "",
-        items: [createImportLine(String(inventory[0]?.product?.id || ""))],
+        items: [createImportLine(String(procurementProductOptions[0]?.id || ""))],
       }));
       setMessage(successMessage || "Đã tạo yêu cầu nhập hàng.");
     } catch (nextError) {
@@ -2047,13 +2279,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     }
   }
 
-  const currentWorkbenchBranchId = canCreatePosSale && !canUseSupervisorViews
-    ? posSaleForm.branchId || branches[0]?.id || ""
-    : canUseSupervisorViews
-      ? shiftForm.branchId || branches[0]?.id || ""
-      : isBranchWorkbench
-        ? branches[0]?.id || ""
-        : "";
   const itemsWithMeta = useMemo(() => {
     if (!canUseOperationsViews || canUseBodViews) return items;
 
@@ -2130,6 +2355,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     operationsFaultyRows,
     warehouses,
     currentInventoryProducts,
+    transferSourceProductOptions,
+    transferSourceProductOptionMap,
+    procurementProductOptions,
+    procurementProductOptionMap,
     pickRequests,
     stocktakingForm,
     setStocktakingForm,
@@ -2253,6 +2482,8 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setBranchReportNote,
     supervisorOrderStatusRows,
     supervisorEmployeeSalesRows,
+    supervisorTransferRows,
+    warehouseTransferHistoryRows,
     opsFaultyEscalation,
     setOpsFaultyEscalation,
     transferForm,

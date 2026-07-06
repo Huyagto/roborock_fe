@@ -4,8 +4,8 @@ export default function BodOperationsSection({
   importForm,
   setImportForm,
   warehouses,
-  suppliers,
-  currentInventoryProducts,
+  procurementProductOptions,
+  procurementProductOptionMap,
   submitProcurementRequest,
   loading,
   procurementRequests,
@@ -14,13 +14,11 @@ export default function BodOperationsSection({
   importReceipts,
   operationsFaultyRows,
   updateFaultyStatus,
-  addImportItem,
-  removeImportItem,
-  updateImportItem,
 }) {
   const bodSupplierProcurementRows = procurementRequests
     .slice()
     .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  const selectedProductMeta = procurementProductOptionMap.get(String(importForm.productId || ""));
 
   return (
     <section className={styles.stack}>
@@ -28,7 +26,7 @@ export default function BodOperationsSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Tạo phiếu nhập hàng từ nhà cung cấp</h2>
-            <p>Điều hành có thể tạo trực tiếp procurement đã duyệt để chuyển sang luồng nhập kho từ nhà cung cấp.</p>
+            <p>Điều hành có thể tạo trực tiếp procurement đã duyệt để chuyển sang luồng nhập kho từ nhà cung cấp, mỗi yêu cầu một sản phẩm để dễ theo dõi.</p>
           </div>
         </div>
         <div className={styles.formGrid}>
@@ -41,49 +39,24 @@ export default function BodOperationsSection({
             </select>
           </label>
           <label>
-            Nhà cung cấp
-            <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
-              <option value="">Chưa chọn</option>
-              {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+            Sản phẩm
+            <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+              {procurementProductOptions.map((option) => (
+                <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
+              ))}
             </select>
           </label>
-
-          <div className={styles.fullSpan}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h3>Danh sách sản phẩm nhập</h3>
-              </div>
-              <button type="button" onClick={addImportItem} disabled={loading}>Thêm sản phẩm</button>
+          <label>
+            NCC của sản phẩm
+            <div className={styles.inventorySummary}>
+              <span>Nhà cung cấp</span>
+              <strong>{selectedProductMeta?.supplierName || "Chưa gắn NCC"}</strong>
             </div>
-            <div className={styles.lineItemList}>
-              {(importForm.items || []).map((item, index) => (
-                <article key={`bod-procurement-item-${index}`} className={styles.lineItemCard}>
-                  <div className={styles.lineItemGrid}>
-                    <label>
-                      Sản phẩm
-                      <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>
-                        {currentInventoryProducts.map((product) => (
-                          <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Số lượng
-                      <input type="number" min="1" value={item.quantity} onChange={(event) => updateImportItem(index, "quantity", event.target.value)} />
-                    </label>
-                    <label>
-                      Giá dự kiến
-                      <input type="number" min="0" value={item.importPrice} onChange={(event) => updateImportItem(index, "importPrice", event.target.value)} placeholder="Có thể để trống" />
-                    </label>
-                    <div className={styles.formActions}>
-                      <button type="button" onClick={() => removeImportItem(index)} disabled={loading || (importForm.items || []).length === 1}>Xóa dòng</button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-
+          </label>
+          <label>
+            Số lượng
+            <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+          </label>
           <label className={styles.fullSpan}>
             Ghi chú
             <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ghi rõ nhu cầu nhập cấp công ty và nhà cung cấp dự kiến." />
@@ -160,4 +133,3 @@ export default function BodOperationsSection({
     </section>
   );
 }
-

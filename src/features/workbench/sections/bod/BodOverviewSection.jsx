@@ -1,5 +1,18 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
+function buildRevenueSummary(operationsBranchRevenueRows) {
+  return operationsBranchRevenueRows.reduce(
+    (accumulator, row) => {
+      accumulator.posRevenue += Number(row.posRevenue || 0);
+      accumulator.onlineRevenue += Number(row.onlineRevenue || 0);
+      accumulator.totalRevenue += Number(row.totalRevenue || 0);
+      accumulator.totalOrders += Number(row.totalOrders || 0);
+      return accumulator;
+    },
+    { posRevenue: 0, onlineRevenue: 0, totalRevenue: 0, totalOrders: 0 },
+  );
+}
+
 export default function BodOverviewSection({
   activeId,
   overview,
@@ -17,6 +30,12 @@ export default function BodOverviewSection({
     .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
     .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
   const branchReportLogs = auditLogs.filter((item) => String(item.action || "").includes("branch-report"));
+  const revenueSummary = buildRevenueSummary(operationsBranchRevenueRows);
+  const normalizedOverview = {
+    ...(overview || {}),
+    posRevenue: revenueSummary.posRevenue,
+    onlineRevenue: revenueSummary.onlineRevenue,
+  };
 
   if (activeId === "reports") {
     return (
@@ -28,7 +47,7 @@ export default function BodOverviewSection({
               <p>Rút gọn để ban điều hành tập trung vào doanh thu ngày, tháng và năm.</p>
             </div>
           </div>
-          {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan điều hành.</div>}
+          {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>Chưa có tổng quan điều hành.</div>}
         </section>
 
         <section className={styles.panel}>
@@ -118,11 +137,38 @@ export default function BodOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>{activeId === "reports" ? "Báo cáo điều hành" : "Dashboard điều hành"}</h2>
+            <h2>Dashboard điều hành</h2>
             <p>Theo dõi doanh thu toàn hệ thống, tồn kho, hàng lỗi và các quyết định đang chờ phê duyệt ở cấp công ty.</p>
           </div>
         </div>
-        {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan điều hành.</div>}
+        {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>Chưa có tổng quan điều hành.</div>}
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Tóm tắt cùng nguồn số liệu</h2>
+            <p>Các KPI doanh thu ở đây dùng cùng dữ liệu với bảng doanh thu theo chi nhánh để tránh lệch thông tin trong trang tổng quan.</p>
+          </div>
+        </div>
+        <div className={styles.metricGrid}>
+          <article className={styles.metricCard}>
+            <span>Tổng doanh thu</span>
+            <strong>{money(revenueSummary.totalRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Doanh thu POS</span>
+            <strong>{money(revenueSummary.posRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Doanh thu online</span>
+            <strong>{money(revenueSummary.onlineRevenue)}</strong>
+          </article>
+          <article className={styles.metricCard}>
+            <span>Tổng đơn hàng</span>
+            <strong>{revenueSummary.totalOrders}</strong>
+          </article>
+        </div>
       </section>
 
       <section className={styles.panel}>
@@ -148,18 +194,11 @@ export default function BodOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Báo cáo KPI và lợi nhuận</h2>
-            <p>Lợi nhuận sẽ hiển thị khi hệ thống có dữ liệu chi phí; hiện tại vẫn theo dõi được KPI vận hành, báo cáo manager và yêu cầu chờ duyệt.</p>
+            <h2>KPI điều hành</h2>
+            <p>Giữ lại các chỉ số đang dùng được ngay cho quyết định điều hành, không hiển thị các module chưa triển khai xong.</p>
           </div>
         </div>
         <div className={styles.listCards}>
-          <article className={styles.ticketCard}>
-            <div className={styles.ticketTop}>
-              <strong>Lợi nhuận</strong>
-              <span>Chưa có dữ liệu chi phí</span>
-            </div>
-            <p>Checklist này đã được giữ đúng: nếu chưa có cost data thì dashboard sẽ hiển thị trạng thái chờ dữ liệu thay vì tính sai.</p>
-          </article>
           <article className={styles.ticketCard}>
             <div className={styles.ticketTop}>
               <strong>Yêu cầu nhập chờ duyệt</strong>
@@ -179,4 +218,3 @@ export default function BodOverviewSection({
     </section>
   );
 }
-

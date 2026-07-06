@@ -38,6 +38,7 @@ import styles from "./RoleWorkbenchPage.module.css";
 
 export default function WorkbenchSectionRenderer(props) {
   const [selectedAuditId, setSelectedAuditId] = useState("");
+  const [selectedBodProcurementId, setSelectedBodProcurementId] = useState("");
   const {
     activeId,
     loading,
@@ -69,6 +70,10 @@ export default function WorkbenchSectionRenderer(props) {
     operationsFaultyRows,
     warehouses,
     currentInventoryProducts,
+    transferSourceProductOptions,
+    transferSourceProductOptionMap,
+    procurementProductOptions,
+    procurementProductOptionMap,
     pickRequests,
     stocktakingForm,
     setStocktakingForm,
@@ -195,6 +200,8 @@ export default function WorkbenchSectionRenderer(props) {
     setBranchReportNote,
     supervisorOrderStatusRows,
     supervisorEmployeeSalesRows,
+    supervisorTransferRows,
+    warehouseTransferHistoryRows,
     opsFaultyEscalation,
     setOpsFaultyEscalation,
     transferForm,
@@ -309,6 +316,12 @@ export default function WorkbenchSectionRenderer(props) {
   } = props;
 
   const selectedAuditLog = auditLogs.find((item) => String(item.id) === String(selectedAuditId)) || auditLogs[0] || null;
+  const pendingBodProcurementRows = procurementRequests
+    .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
+    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+  const selectedBodProcurement = pendingBodProcurementRows.find((item) => String(item.id) === String(selectedBodProcurementId))
+    || pendingBodProcurementRows[0]
+    || null;
 
 if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
       return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen />;
@@ -453,11 +466,11 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "transferHub" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsTransferHubSection transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} loading={loading} operationsTransferAvailabilityRows={operationsTransferAvailabilityRows} Table={Table} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
+      return <OperationsTransferHubSection transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} transferSourceProductOptions={transferSourceProductOptions} transferSourceProductOptionMap={transferSourceProductOptionMap} submitTransfer={submitTransfer} loading={loading} operationsTransferAvailabilityRows={operationsTransferAvailabilityRows} Table={Table} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
     }
 
     if (activeId === "procurementOps" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsProcurementSection operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} suppliers={suppliers} currentInventoryProducts={currentInventoryProducts} submitProcurementRequest={submitProcurementRequest} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
+      return <OperationsProcurementSection operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} />;
     }
 
     if (activeId === "faultyOps" && canUseOperationsViews && !canUseBodViews) {
@@ -465,7 +478,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "operations" && canUseBodViews) {
-      return <BodOperationsSection importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} suppliers={suppliers} currentInventoryProducts={currentInventoryProducts} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
+      return <BodOperationsSection importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} />;
     }
 
     if (activeId === "outboundQueue") {
@@ -473,15 +486,15 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "transferCreate") {
-      return <TransferCreateSection loading={loading} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
+      return <TransferCreateSection loading={loading} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} transferSourceProductOptions={transferSourceProductOptions} transferSourceProductOptionMap={transferSourceProductOptionMap} submitTransfer={submitTransfer} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
     }
 
     if (activeId === "transferHistory") {
-      return <TransferHistorySection transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} loading={loading} />;
+      return <TransferHistorySection transfers={warehouseTransferHistoryRows} Table={Table} PaginationControls={PaginationControls} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} loading={loading} />;
     }
 
     if (activeId === "transfers" || activeId === "outbound") {
-      return <TransfersSection canPickOutbound={can("inventory.outbound.create")} pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} canCreateTransfer={canCreateOutbound} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} currentInventoryProducts={currentInventoryProducts} submitTransfer={submitTransfer} transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} getWarehousePickRequestStatusLabel={getWarehousePickRequestStatusLabel} />;
+      return <TransfersSection canPickOutbound={can("inventory.outbound.create")} pickRequests={pickRequests} normalizeVietnameseText={normalizeVietnameseText} money={money} completePickRequest={completePickRequest} loading={loading} canCreateTransfer={canCreateOutbound} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} transferSourceProductOptions={transferSourceProductOptions} transferSourceProductOptionMap={transferSourceProductOptionMap} submitTransfer={submitTransfer} transfers={transfers} Table={Table} dateTime={dateTime} exportTransferSlip={exportTransferSlip} canApproveTransfer={can("workflow.approve")} updateTransferStatus={updateTransferStatus} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} getWarehousePickRequestStatusLabel={getWarehousePickRequestStatusLabel} />;
     }
 
     if (activeId === "stocktakings" || activeId === "stocktake") {
@@ -715,8 +728,8 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Nh?t k? h? th?ng</h2>
-                <p>Xem danh s?ch thay ??i g?n nh?t v? b?m v?o t?ng d?ng ?? m? chi ti?t.</p>
+                <h2>Nhật ký hệ thống</h2>
+                <p>Xem danh sách thay đổi gần nhất và bấm vào từng dòng để mở chi tiết.</p>
               </div>
             </div>
             <div className={styles.auditLogList}>
@@ -738,7 +751,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   </div>
                 </button>
               ))}
-              {!auditLogs.length && <div className={styles.emptyBox}>Ch?a c? nh?t k? h? th?ng.</div>}
+              {!auditLogs.length && <div className={styles.emptyBox}>Chưa có nhật ký hệ thống.</div>}
             </div>
             <PaginationControls
               page={auditLogPagination.page}
@@ -753,8 +766,8 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>Chi ti?t nh?t k?</h2>
-                  <p>Th?ng tin ??y ?? c?a b?n ghi ?ang ???c ch?n.</p>
+                  <h2>Chi tiết nhật ký</h2>
+                  <p>Thông tin đầy đủ của bản ghi đang được chọn.</p>
                 </div>
               </div>
               <div className={styles.auditLogDetail}>
@@ -765,27 +778,27 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                     <p>{selectedAuditLog.action || "-"}</p>
                   </div>
                   <div className={styles.orderDetailBlock}>
-                    <span>Ng??i thao t?c</span>
+                    <span>Người thao tác</span>
                     <strong>{selectedAuditLog.user?.fullName || selectedAuditLog.user?.email || "-"}</strong>
                     <p>{selectedAuditLog.user?.email || "-"}</p>
                   </div>
                   <div className={styles.orderDetailBlock}>
-                    <span>Th?i gian</span>
+                    <span>Thời gian</span>
                     <strong>{dateTime(selectedAuditLog.createdAt)}</strong>
                     <p>ID: #{selectedAuditLog.id}</p>
                   </div>
                 </div>
                 <div className={styles.auditLogDetailBlock}>
-                  <span>M? t?</span>
-                  <p>{selectedAuditLog.description || "Kh?ng c? m? t?."}</p>
+                  <span>Mô tả</span>
+                  <p>{selectedAuditLog.description || "Không có mô tả."}</p>
                 </div>
                 <div className={styles.auditLogDetailBlock}>
-                  <span>Gi? tr? c?</span>
-                  <pre className={styles.auditLogCode}>{selectedAuditLog.oldValue ? JSON.stringify(selectedAuditLog.oldValue, null, 2) : "Kh?ng c?"}</pre>
+                  <span>Giá trị cũ</span>
+                  <pre className={styles.auditLogCode}>{selectedAuditLog.oldValue ? JSON.stringify(selectedAuditLog.oldValue, null, 2) : "Không có"}</pre>
                 </div>
                 <div className={styles.auditLogDetailBlock}>
-                  <span>Gi? tr? m?i</span>
-                  <pre className={styles.auditLogCode}>{selectedAuditLog.newValue ? JSON.stringify(selectedAuditLog.newValue, null, 2) : "Kh?ng c?"}</pre>
+                  <span>Giá trị mới</span>
+                  <pre className={styles.auditLogCode}>{selectedAuditLog.newValue ? JSON.stringify(selectedAuditLog.newValue, null, 2) : "Không có"}</pre>
                 </div>
               </div>
             </section>
@@ -1157,16 +1170,17 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   </select>
                 </label>
                 <label>
-                  Nhà cung cấp
-                  <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
-                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
-                  </select>
+                  NCC của sản phẩm
+                  <div className={styles.inventorySummary}>
+                    <span>Nhà cung cấp</span>
+                    <strong>{procurementProductOptionMap.get(String(importForm.productId || ""))?.supplierName || "Chưa gắn NCC"}</strong>
+                  </div>
                 </label>
                 <label>
                   Sản phẩm
                   <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
-                    {currentInventoryProducts.map((product) => (
-                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    {procurementProductOptions.map((option) => (
+                      <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
                     ))}
                   </select>
                 </label>
@@ -1270,6 +1284,132 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           return <OperationsApprovalsSection transfers={transfers} operationsProcurementRows={operationsProcurementRows} notifications={notifications} operationsFaultyRows={operationsFaultyRows} setActiveId={setActiveId} formatCountBadge={formatCountBadge} dateTime={dateTime} Table={Table} loading={loading} updateTransferStatus={updateTransferStatus} getNotificationTitle={getNotificationTitle} getNotificationBody={getNotificationBody} markNotificationRead={markNotificationRead} />;
         }
 
+        if (canUseBodViews && selectedBodProcurement !== undefined) {
+          const branchReportLogs = auditLogs
+            .filter((item) => String(item.action || "").includes("branch-report"))
+            .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+          return (
+            <section className={styles.stack}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Duyệt yêu cầu nhập từ Operations Manager</h2><p>Xem chi tiết yêu cầu, từ chối nếu chưa hợp lý hoặc chuyển tiếp sang bước tạo đơn NCC bằng chính dữ liệu đã duyệt.</p></div>
+                </div>
+                <div className={styles.listCards}>
+                  {pendingBodProcurementRows.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      className={`${styles.auditLogRow} ${String(selectedBodProcurement?.id) === String(row.id) ? styles.auditLogRowActive : ""}`}
+                      onClick={() => setSelectedBodProcurementId(String(row.id))}
+                    >
+                      <div className={styles.auditLogRowTop}>
+                        <strong>Yêu cầu #{row.id}</strong>
+                        <span>{row.status}</span>
+                      </div>
+                      <p>{row.warehouse?.branch?.name || "-"} / {row.warehouse?.name || "-"} • {row.requester?.fullName || "-"}</p>
+                      <div className={styles.ticketMeta}>
+                        <span>{row.supplier?.name || "Chưa gắn NCC"}</span>
+                        <span>{row.items?.length || 0} mặt hàng</span>
+                        <span>{dateTime(row.createdAt)}</span>
+                      </div>
+                    </button>
+                  ))}
+                  {!pendingBodProcurementRows.length ? <div className={styles.emptyBox}>Chưa có yêu cầu nhập hàng nào chờ điều hành phê duyệt.</div> : null}
+                </div>
+              </section>
+
+              {selectedBodProcurement ? (
+                <section className={styles.panel}>
+                  <div className={styles.panelHeader}>
+                    <div><h2>Chi tiết yêu cầu #{selectedBodProcurement.id}</h2><p>Sau khi kiểm tra xong, có thể từ chối hoặc chuyển sang bước tạo phiếu nhập NCC đã điền sẵn dữ liệu.</p></div>
+                  </div>
+                  <div className={styles.auditLogDetail}>
+                    <div className={styles.orderDetailGrid}>
+                      <div className={styles.orderDetailBlock}>
+                        <span>Kho yêu cầu</span>
+                        <strong>{selectedBodProcurement.warehouse?.branch?.name || "-"}</strong>
+                        <p>{selectedBodProcurement.warehouse?.name || "-"}</p>
+                      </div>
+                      <div className={styles.orderDetailBlock}>
+                        <span>Người tạo</span>
+                        <strong>{selectedBodProcurement.requester?.fullName || "-"}</strong>
+                        <p>{selectedBodProcurement.requester?.email || "-"}</p>
+                      </div>
+                      <div className={styles.orderDetailBlock}>
+                        <span>Nhà cung cấp</span>
+                        <strong>{selectedBodProcurement.supplier?.name || "Chưa gắn NCC"}</strong>
+                        <p>{dateTime(selectedBodProcurement.createdAt)}</p>
+                      </div>
+                    </div>
+                    <div className={styles.auditLogDetailBlock}>
+                      <span>Mặt hàng yêu cầu</span>
+                      <div className={styles.listCards}>
+                        {(selectedBodProcurement.items || []).map((item, index) => (
+                          <article key={`${selectedBodProcurement.id}-${item.product?.id || index}`} className={styles.ticketCard}>
+                            <div className={styles.ticketTop}>
+                              <strong>{item.product?.name || "Sản phẩm"}</strong>
+                              <span>SL {item.quantity || 0}</span>
+                            </div>
+                            <p>{item.product?.sku || "Chưa có SKU"}</p>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={styles.auditLogDetailBlock}>
+                      <span>Ghi chú yêu cầu</span>
+                      <p>{selectedBodProcurement.note || "Không có ghi chú."}</p>
+                    </div>
+                    <div className={styles.ticketActions}>
+                      <button type="button" onClick={() => updateProcurementStatusAction(selectedBodProcurement.id, "REJECTED", `Đã từ chối yêu cầu nhập #${selectedBodProcurement.id}.`)} disabled={loading}>Từ chối yêu cầu</button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateProcurementStatusAction(selectedBodProcurement.id, "BOD_APPROVED", `Đã duyệt yêu cầu nhập #${selectedBodProcurement.id}.`);
+                          const firstItem = selectedBodProcurement.items?.[0];
+                          setImportForm((current) => ({
+                            ...current,
+                            warehouseId: String(selectedBodProcurement.warehouse?.id || current.warehouseId || ""),
+                            supplierId: String(selectedBodProcurement.supplier?.id || current.supplierId || ""),
+                            productId: String(firstItem?.product?.id || current.productId || ""),
+                            quantity: String(firstItem?.quantity || current.quantity || "1"),
+                            note: selectedBodProcurement.note || current.note || "",
+                          }));
+                          setActiveId("operations");
+                        }}
+                        disabled={loading}
+                      >
+                        Duyệt và tạo đơn NCC
+                      </button>
+                    </div>
+                    <div className={styles.emptyBox}>Bước tiếp theo: sau khi bấm &quot;Duyệt và tạo đơn NCC&quot;, hệ thống chuyển sang màn tạo phiếu nhập NCC với dữ liệu đã điền sẵn để tiếp tục xử lý.</div>
+                  </div>
+                </section>
+              ) : null}
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div><h2>Báo cáo tổng hợp từ manager</h2><p>Các báo cáo và đề xuất gửi lên được tổng hợp trong lịch sử để điều hành rà soát lại quyết định.</p></div>
+                </div>
+                <div className={styles.listCards}>
+                  {branchReportLogs.map((item) => (
+                    <article key={item.id} className={styles.ticketCard}>
+                      <div className={styles.ticketTop}>
+                        <strong>{item.description || "Báo cáo manager"}</strong>
+                        <span>{item.user?.email || "-"}</span>
+                      </div>
+                      <p>{item.action}</p>
+                      <div className={styles.ticketMeta}>
+                        <span>{dateTime(item.createdAt)}</span>
+                      </div>
+                    </article>
+                  ))}
+                  {!branchReportLogs.length ? <div className={styles.emptyBox}>Chưa có báo cáo manager nào được ghi nhận.</div> : null}
+                </div>
+              </section>
+            </section>
+          );
+        }
+
         if (canUseBodViews) {
           const pendingBodProcurementRows = procurementRequests
             .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
@@ -1337,7 +1477,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                 <div><h2>{otherTitles[activeId]}</h2><p>Duyệt, từ chối hoặc hoàn tất transfer giữa các kho.</p></div>
               </div>
               <Table
-                rows={transfers}
+                rows={supervisorTransferRows}
                 columns={[
                   { key: "id", label: "Mã", render: (row) => `#${row.id}` },
                   { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
@@ -1400,26 +1540,23 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   </select>
                 </label>
                 <label>
-                  Nhà cung cấp
-                  <select value={importForm.supplierId} onChange={(event) => setImportForm((current) => ({ ...current, supplierId: event.target.value }))}>
-                    {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
-                  </select>
+                  NCC của sản phẩm
+                  <div className={styles.inventorySummary}>
+                    <span>Nhà cung cấp</span>
+                    <strong>{procurementProductOptionMap.get(String(importForm.productId || ""))?.supplierName || "Chưa gắn NCC"}</strong>
+                  </div>
                 </label>
                 <label>
                   Sản phẩm
                   <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
-                    {currentInventoryProducts.map((product) => (
-                      <option key={product.id} value={product.id}>{product.name} ({product.sku})</option>
+                    {procurementProductOptions.map((option) => (
+                      <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
                     ))}
                   </select>
                 </label>
                 <label>
                   Số lượng
                   <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
-                </label>
-                <label>
-                  Giá dự kiến
-                  <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
                 </label>
                 <label className={styles.fullSpan}>
                   Ghi chú

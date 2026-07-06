@@ -109,7 +109,6 @@ export const SUPERVISOR_MODULES = [
   { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["workflow.approve", "user.read"] },
   { id: "tickets", label: "Bảo hành / hỗ trợ", icon: Headphones, permissions: ["repair.read"] },
   { id: "approvals", label: "Phê duyệt chi nhánh", icon: ClipboardList, permissions: ["workflow.approve"] },
-  { id: "shift", label: "Ca làm việc", icon: ClipboardCheck, permissions: ["pos.sale.create", "user.read"] },
   { id: "notifications", label: "Thông báo điều phối", icon: LayoutDashboard, permissions: ["workflow.approve", "user.read"] },
   { id: "reports", label: "Báo cáo chi nhánh", icon: BarChart3, permissions: ["analytics.read"] },
 ];
@@ -157,11 +156,6 @@ export const BOD_MODULES = pickModules(ADMIN_MODULES, [
   "reports",
   "operations",
   "approvals",
-  "partners",
-  "campaigns",
-  "leads",
-  "contracts",
-  "performance",
   "logs",
 ]);
 

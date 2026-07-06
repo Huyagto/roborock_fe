@@ -1,5 +1,9 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
+function getSelectableOptions(options, selectedIds, currentProductId) {
+  return options.filter((option) => option.id === currentProductId || !selectedIds.has(option.id));
+}
+
 export default function TransferCreateSection({
   loading,
   canUseSupervisorViews,
@@ -7,13 +11,19 @@ export default function TransferCreateSection({
   setTransferForm,
   warehouses,
   transferDestinationWarehouses,
-  currentInventoryProducts,
+  transferSourceProductOptions,
+  transferSourceProductOptionMap,
   submitTransfer,
   addTransferItem,
   removeTransferItem,
   updateTransferItem,
 }) {
   const destinationOptions = transferDestinationWarehouses?.length ? transferDestinationWarehouses : warehouses;
+  const selectedIds = new Set(
+    (transferForm.items || [])
+      .map((item) => String(item.productId || ""))
+      .filter(Boolean),
+  );
 
   return (
     <section className={styles.panel}>
@@ -50,35 +60,51 @@ export default function TransferCreateSection({
             <div>
               <h3>Sản phẩm chuyển kho</h3>
             </div>
-            <button type="button" onClick={addTransferItem} disabled={loading}>Thêm sản phẩm</button>
+            <button type="button" onClick={addTransferItem} disabled={loading || transferSourceProductOptions.length <= (transferForm.items || []).length}>Thêm sản phẩm</button>
           </div>
           <div className={styles.lineItemList}>
-            {(transferForm.items || []).map((item, index) => (
-              <article key={`transfer-item-${index}`} className={styles.lineItemCard}>
-                <div className={styles.lineItemGrid}>
-                  <label>
-                    Sản phẩm
-                    <select value={item.productId} onChange={(event) => updateTransferItem(index, "productId", event.target.value)}>
-                      {currentInventoryProducts.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.name} ({product.sku})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Số lượng
-                    <input type="number" min="1" value={item.quantity} onChange={(event) => updateTransferItem(index, "quantity", event.target.value)} />
-                  </label>
-                  <div className={styles.formActions}>
-                    <button type="button" onClick={() => removeTransferItem(index)} disabled={loading || (transferForm.items || []).length === 1}>
-                      Xóa dòng
-                    </button>
+            {(transferForm.items || []).map((item, index) => {
+              const currentProductId = String(item.productId || "");
+              const rowSelectedIds = new Set([...selectedIds].filter((id) => id !== currentProductId));
+              const selectableOptions = getSelectableOptions(transferSourceProductOptions, rowSelectedIds, currentProductId);
+              const productMeta = transferSourceProductOptionMap.get(currentProductId);
+              const maxQuantity = Number(productMeta?.availableQuantity || 0);
+
+              return (
+                <article key={`transfer-item-${index}`} className={styles.lineItemCard}>
+                  <div className={styles.transferLineGrid}>
+                    <label>
+                      Sản phẩm
+                      <select value={item.productId} onChange={(event) => updateTransferItem(index, "productId", event.target.value)}>
+                        {selectableOptions.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.product.name} ({option.product.sku})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Tồn tại kho đi
+                      <div className={styles.inventorySummary}>
+                        <span>Khả dụng</span>
+                        <strong>{maxQuantity}</strong>
+                      </div>
+                    </label>
+                    <label>
+                      Số lượng chuyển
+                      <input type="number" min="1" max={maxQuantity || undefined} value={item.quantity} onChange={(event) => updateTransferItem(index, "quantity", event.target.value)} />
+                    </label>
+                    <div className={styles.formActions}>
+                      <button type="button" onClick={() => removeTransferItem(index)} disabled={loading || (transferForm.items || []).length === 1}>
+                        Xóa dòng
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
+          {!transferSourceProductOptions.length ? <div className={styles.emptyBox}>Kho đi hiện chưa có sản phẩm khả dụng để điều phối.</div> : null}
         </div>
 
         <label className={styles.fullSpan}>
@@ -86,7 +112,7 @@ export default function TransferCreateSection({
           <textarea value={transferForm.note} onChange={(event) => setTransferForm((current) => ({ ...current, note: event.target.value }))} />
         </label>
         <div className={styles.formActions}>
-          <button type="button" onClick={submitTransfer} disabled={loading}>
+          <button type="button" onClick={submitTransfer} disabled={loading || !transferSourceProductOptions.length}>
             Tạo transfer
           </button>
         </div>

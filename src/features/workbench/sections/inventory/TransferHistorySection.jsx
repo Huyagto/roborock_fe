@@ -1,16 +1,28 @@
+import { useMemo, useState } from "react";
 import { FileText } from "lucide-react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
+
+const TRANSFER_HISTORY_PAGE_SIZE = 10;
 
 export default function TransferHistorySection({
   transfers,
   Table,
+  PaginationControls,
   dateTime,
   exportTransferSlip,
   canApproveTransfer,
   updateTransferStatus,
   loading,
 }) {
-  const visibleTransfers = [...(transfers || [])].sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0));
+  const [page, setPage] = useState(1);
+
+  const visibleTransfers = useMemo(
+    () => [...(transfers || [])].sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0)),
+    [transfers],
+  );
+  const totalPages = Math.max(1, Math.ceil(visibleTransfers.length / TRANSFER_HISTORY_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedTransfers = visibleTransfers.slice((safePage - 1) * TRANSFER_HISTORY_PAGE_SIZE, safePage * TRANSFER_HISTORY_PAGE_SIZE);
 
   return (
     <section className={styles.panel}>
@@ -21,7 +33,7 @@ export default function TransferHistorySection({
         </div>
       </div>
       <Table
-        rows={visibleTransfers}
+        rows={pagedTransfers}
         columns={[
           { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId || row.id}` },
           { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
@@ -50,6 +62,13 @@ export default function TransferHistorySection({
           },
         ]}
         emptyText="Chưa có transfer."
+      />
+      <PaginationControls
+        page={safePage}
+        totalPages={totalPages}
+        totalItems={visibleTransfers.length}
+        pageSize={TRANSFER_HISTORY_PAGE_SIZE}
+        onPageChange={setPage}
       />
     </section>
   );

@@ -25,7 +25,7 @@ export default function OutboundQueueSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu lấy hàng đang xử lý</h2>
-            <p>Warehouse xử lý tuần tự theo đơn cũ nhất. Xác nhận xong đơn hiện tại thì đơn kế tiếp mới được đưa lên đầu hàng chờ.</p>
+            <p>Hệ thống vẫn ưu tiên đơn cũ nhất lên đầu, nhưng warehouse có thể chủ động xử lý các đơn khác khi cần thay vì bị khóa cứng toàn bộ hàng chờ.</p>
           </div>
         </div>
         {currentPickRequest ? (
@@ -77,7 +77,7 @@ export default function OutboundQueueSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Hàng chờ kế tiếp</h2>
-            <p>{waitingPickRequests.length ? "Các đơn này đang chờ xác nhận xong đơn hiện tại mới được mở xử lý." : "Không còn đơn nào xếp hàng phía sau."}</p>
+            <p>{waitingPickRequests.length ? "Các đơn bên dưới vẫn được giữ thứ tự ưu tiên, nhưng không còn bị chặn cứng thao tác khi đơn đầu chưa xác nhận." : "Không còn đơn nào xếp hàng phía sau."}</p>
           </div>
         </div>
         {waitingPickRequests.length ? (
@@ -86,7 +86,7 @@ export default function OutboundQueueSection({
               <article key={`${item.type}-${item.id}`} className={`${styles.ticketCard} ${styles.queueWaitingCard}`}>
                 <div className={styles.ticketTop}>
                   <strong>{index + 2}. {item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong>
-                  <span>Đang chờ</span>
+                  <span>{getWarehousePickRequestStatusLabel(item)}</span>
                 </div>
                 <p>
                   {item.type === "online"
@@ -97,6 +97,11 @@ export default function OutboundQueueSection({
                   <span>{item.branch?.name || "Chưa gắn chi nhánh"}</span>
                   <span>{item.items?.length || 0} mặt hàng</span>
                   <span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span>
+                </div>
+                <div className={styles.ticketActions}>
+                  <button type="button" onClick={() => completePickRequest(item.type, item.id)} disabled={loading}>
+                    Xác nhận đã lấy hàng
+                  </button>
                 </div>
               </article>
             ))}

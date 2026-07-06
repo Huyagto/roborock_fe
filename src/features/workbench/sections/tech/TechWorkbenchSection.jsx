@@ -26,7 +26,7 @@ export default function TechWorkbenchSection({
   techHistoryRows,
   techFaultyReportRows,
 }) {
-  if (activeId === "warranty") {
+  if (activeId === "warranty" || activeId === "repairs") {
     return (
       <section className={styles.stack}>
         <section className={styles.panel}>
