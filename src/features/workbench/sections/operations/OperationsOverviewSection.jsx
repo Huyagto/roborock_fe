@@ -39,6 +39,7 @@ export default function OperationsOverviewSection({
     ...(overview || {}),
     posRevenue: revenueSummary.posRevenue,
     onlineRevenue: revenueSummary.onlineRevenue,
+    totalRevenue: revenueSummary.totalRevenue,
   };
 
   if (activeId === "reports") {

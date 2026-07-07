@@ -32,7 +32,7 @@ export default function TransfersSection({
   updateTransferItem,
   getWarehousePickRequestStatusLabel,
 }) {
-  const destinationOptions = transferDestinationWarehouses?.length ? transferDestinationWarehouses : warehouses;
+  const destinationOptions = Array.isArray(transferDestinationWarehouses) ? transferDestinationWarehouses : warehouses;
   const selectedIds = new Set(
     (transferForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -160,8 +160,9 @@ export default function TransfersSection({
               Ghi chú
               <textarea value={transferForm.note} onChange={(event) => setTransferForm((current) => ({ ...current, note: event.target.value }))} />
             </label>
+            {!destinationOptions.length ? <div className={styles.emptyBox}>Chưa có kho đích hợp lệ khác chi nhánh để tạo chuyển kho.</div> : null}
             <div className={styles.formActions}>
-              <button type="button" onClick={submitTransfer} disabled={loading || !transferSourceProductOptions.length}>
+              <button type="button" onClick={submitTransfer} disabled={loading || !transferSourceProductOptions.length || !destinationOptions.length}>
                 Tạo transfer
               </button>
             </div>

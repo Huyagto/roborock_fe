@@ -311,6 +311,13 @@
   font-weight: 700;
 }
 
+.inventoryDetailHint {
+  padding: 0 16px 16px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .paginationBar {
   display: flex;
   align-items: center;
@@ -1365,12 +1372,16 @@
 }
 
 .orderItemRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid #e2e8f0;
+}
+
+.orderItemRow > div {
+  min-width: 0;
 }
 
 .orderItemRow strong,
@@ -1380,12 +1391,33 @@
   font-weight: 700;
 }
 
+.orderItemRow strong {
+  display: block;
+  word-break: break-word;
+}
+
 .orderItemRow span {
   display: block;
   margin-top: 4px;
   color: #64748b;
   font-size: 11px;
   font-weight: 700;
+  word-break: break-word;
+}
+
+.orderItemRow b {
+  white-space: nowrap;
+}
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.reportPanel {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .posCustomerLayout {
@@ -1788,7 +1820,8 @@
 
   .orderDetailGrid,
   .posCustomerLayout,
-  .productInspectorGrid {
+  .productInspectorGrid,
+  .reportGrid {
     grid-template-columns: 1fr;
   }
 
@@ -1829,6 +1862,10 @@
 
   .paymentMethodGroup > div,
   .cashRow {
+    grid-template-columns: 1fr;
+  }
+
+  .orderItemRow {
     grid-template-columns: 1fr;
   }
 

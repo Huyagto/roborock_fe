@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Eye, FileText, Printer, Search } from "lucide-react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
@@ -18,27 +19,45 @@ export default function PosOrdersSection({
   cancelPosOrder,
   loading,
   Table,
+  PaginationControls,
   selectedBranchOrder,
   getCustomerContact,
   branches,
 }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(posOrderRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const pagedRows = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return posOrderRows.slice(start, start + pageSize);
+  }, [posOrderRows, safePage]);
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>{canUseSupervisorViews ? "Toàn bộ đơn tại quầy của chi nhánh" : "Đơn do tôi tạo"}</h2>
-            <p>{canUseSupervisorViews ? "Quản lý toàn bộ đơn POS của chi nhánh, duyệt hủy đơn khi vượt quyền nhân viên và xem doanh thu theo ca." : "Theo dõi đơn tại quầy, xem chi tiết, in hóa đơn và hủy đơn chưa thanh toán."}</p>
+            <p>{canUseSupervisorViews ? "Quản lý toàn bộ đơn POS của chi nhánh, duyệt hủy đơn khi vượt quyền nhân viên và xem chi tiết từng đơn." : "Theo dõi đơn tại quầy, xem chi tiết, in hóa đơn và hủy đơn chưa thanh toán."}</p>
           </div>
         </div>
         <div className={styles.posOrderToolbar}>
           <div className={styles.posSearchBox}>
             <Search size={17} strokeWidth={2} />
-            <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Tìm theo mã đơn, khách hàng hoặc SKU" />
+            <input
+              value={orderSearch}
+              onChange={(event) => {
+                setOrderSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Tìm theo mã đơn, khách hàng hoặc SKU"
+            />
           </div>
         </div>
         <Table
-          rows={posOrderRows}
+          rows={pagedRows}
           columns={[
             { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId || row.id}` },
             { key: "customerName", label: "Khách hàng", render: (row) => row.customerName || getCustomerLabel(row.customer) },
@@ -63,6 +82,13 @@ export default function PosOrdersSection({
             },
           ]}
           emptyText={canUseSupervisorViews ? "Chưa có đơn POS nào trong chi nhánh." : "Chưa có đơn POS nào do bạn tạo."}
+        />
+        <PaginationControls
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={posOrderRows.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
         />
       </section>
 
@@ -111,4 +137,3 @@ export default function PosOrdersSection({
     </section>
   );
 }
-

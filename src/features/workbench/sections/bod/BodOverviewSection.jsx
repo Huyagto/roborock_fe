@@ -35,6 +35,7 @@ export default function BodOverviewSection({
     ...(overview || {}),
     posRevenue: revenueSummary.posRevenue,
     onlineRevenue: revenueSummary.onlineRevenue,
+    totalRevenue: revenueSummary.totalRevenue,
   };
 
   if (activeId === "reports") {

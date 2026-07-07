@@ -1,22 +1,6 @@
-function resolveOrderChannel(order, fallbackChannel = "POS") {
-  const rawChannel = String(
-    order?.channel
-    || order?.orderChannel
-    || order?.salesChannel
-    || order?.source
-    || order?.type
-    || "",
-  ).toUpperCase();
-
-  if (["ONLINE", "ECOM", "ECOMMERCE", "WEB"].includes(rawChannel)) return "ONLINE";
-  if (["POS", "OFFLINE", "STORE"].includes(rawChannel)) return "POS";
-  if (order?.trackingNumber || order?.shippingAddress || order?.shippingAddressLine) return "ONLINE";
-  if (order?.shift || order?.shiftId || order?.staff || order?.staffId) return "POS";
-  return fallbackChannel;
-}
-
-function buildRevenueOrderSignature(order) {
+function buildRevenueOrderSignature(order, channel) {
   return [
+    channel,
     String(order?.id || ""),
     String(order?.createdAt || order?.updatedAt || ""),
     String(order?.totalAmount || 0),
@@ -24,33 +8,30 @@ function buildRevenueOrderSignature(order) {
   ].join("|");
 }
 
+function isRevenueEligibleOrder(order, channel) {
+  const status = String(order?.status || "").toUpperCase();
+
+  if (channel === "POS") {
+    return ["PAID", "COMPLETED"].includes(status);
+  }
+
+  return ["CONFIRMED", "PREPARING", "READY_TO_SHIP", "SHIPPING", "DELIVERED", "COMPLETED"].includes(status);
+}
+
 function getNormalizedRevenueOrders({ posOrders, onlineOrders }) {
   const rows = new Map();
+  const appendOrders = (orders, channel) => {
+    (orders || []).forEach((order) => {
+      if (!isRevenueEligibleOrder(order, channel)) return;
 
-  [...(posOrders || []), ...(onlineOrders || [])].forEach((order, index) => {
-    const fallbackChannel = index < (posOrders || []).length ? "POS" : "ONLINE";
-    const channel = resolveOrderChannel(order, fallbackChannel);
-    const signature = buildRevenueOrderSignature(order);
-    const current = rows.get(signature);
-    const candidate = { ...order, __channel: channel };
+      const signature = buildRevenueOrderSignature(order, channel);
+      if (rows.has(signature)) return;
+      rows.set(signature, { ...order, __channel: channel });
+    });
+  };
 
-    if (!current) {
-      rows.set(signature, candidate);
-      return;
-    }
-
-    const currentFallbackPenalty = current.__channel === resolveOrderChannel(current, fallbackChannel) ? 0 : 1;
-    const candidateFallbackPenalty = candidate.__channel === resolveOrderChannel(candidate, fallbackChannel) ? 0 : 1;
-
-    if (candidateFallbackPenalty < currentFallbackPenalty) {
-      rows.set(signature, candidate);
-      return;
-    }
-
-    if (candidate.__channel === "POS" && current.__channel !== "POS") {
-      rows.set(signature, candidate);
-    }
-  });
+  appendOrders(posOrders, "POS");
+  appendOrders(onlineOrders, "ONLINE");
 
   return [...rows.values()];
 }

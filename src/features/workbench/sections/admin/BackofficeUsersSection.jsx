@@ -16,6 +16,8 @@ export default function BackofficeUsersSection({
   supervisorEmployeeSalesRows,
   money,
 }) {
+  const allowEditUsers = canUpdateUsers && !canUseSupervisorViews;
+
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
@@ -25,6 +27,9 @@ export default function BackofficeUsersSection({
             <p>{canUseSupervisorViews ? "Nhân sự trong phạm vi chi nhánh." : "Danh sách user backoffice."}</p>
           </div>
         </div>
+        {canUseSupervisorViews ? (
+          <div className={styles.inventoryDetailHint}>Supervisor chỉ xem danh sách nhân sự. Nếu cần chỉnh tài khoản nhân viên thì liên hệ admin.</div>
+        ) : null}
         <Table
           rows={scopedUsers}
           columns={[
@@ -33,7 +38,7 @@ export default function BackofficeUsersSection({
             {
               key: "role",
               label: "Role",
-              render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
                 <select
                   className={styles.inlineSelect}
                   value={employeeEdit.roleId}
@@ -48,7 +53,7 @@ export default function BackofficeUsersSection({
             {
               key: "branches",
               label: "Chi nhánh",
-              render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
                 <select
                   className={styles.inlineSelect}
                   value={employeeEdit.branchIds[0] || ""}
@@ -68,7 +73,7 @@ export default function BackofficeUsersSection({
             {
               key: "actions",
               label: "Thao tác",
-              render: (row) => canUpdateUsers ? (
+              render: (row) => allowEditUsers ? (
                 <div className={styles.inlineActions}>
                   {String(row.id) === String(employeeEdit.userId) ? (
                     <>
@@ -115,4 +120,3 @@ export default function BackofficeUsersSection({
     </section>
   );
 }
-

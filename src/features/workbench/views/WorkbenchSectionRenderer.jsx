@@ -218,6 +218,7 @@ export default function WorkbenchSectionRenderer(props) {
     inventoryWarehouseOptions,
     inventorySummaryRows,
     pagedInventoryRows,
+    selectedInventoryId,
     setSelectedInventoryId,
     safeInventoryPage,
     inventoryTotalPages,
@@ -315,7 +316,9 @@ export default function WorkbenchSectionRenderer(props) {
     user,
   } = props;
 
-  const selectedAuditLog = auditLogs.find((item) => String(item.id) === String(selectedAuditId)) || auditLogs[0] || null;
+  const selectedAuditLog = selectedAuditId
+    ? auditLogs.find((item) => String(item.id) === String(selectedAuditId)) || null
+    : null;
   const pendingBodProcurementRows = procurementRequests
     .filter((item) => String(item.status || "") === "WAITING_BOD_APPROVAL")
     .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
@@ -333,7 +336,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
       }
 
       if (canUseSupervisorViews) {
-        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
+        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} PaginationControls={PaginationControls} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
       }
 
       if (canUseOperationsViews && !canUseBodViews) {
@@ -442,6 +445,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           pagedInventoryRows={pagedInventoryRows}
           dateTime={dateTime}
           setSelectedInventoryId={setSelectedInventoryId}
+          selectedInventoryId={selectedInventoryId}
           Table={Table}
           PaginationControls={PaginationControls}
           safeInventoryPage={safeInventoryPage}
@@ -470,7 +474,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "procurementOps" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsProcurementSection operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} />;
+      return <OperationsProcurementSection operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
     }
 
     if (activeId === "faultyOps" && canUseOperationsViews && !canUseBodViews) {
@@ -533,6 +537,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           cancelPosOrder={cancelPosOrder}
           loading={loading}
           Table={Table}
+          PaginationControls={PaginationControls}
           selectedBranchOrder={selectedBranchOrder}
           getCustomerContact={getCustomerContact}
           branches={branches}
@@ -658,7 +663,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
 
       return (
         <BackofficeUsersSection
-          canUpdateUsers={can("user.update")}
+          canUpdateUsers={can("user.update") && !canUseSupervisorViews}
           canUseSupervisorViews={canUseSupervisorViews}
           loading={loading}
           scopedUsers={scopedUsers}
@@ -748,6 +753,9 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   <div className={styles.ticketMeta}>
                     <span>{item.user?.email || "-"}</span>
                     <span>{dateTime(item.createdAt)}</span>
+                  </div>
+                  <div className={styles.ticketActions}>
+                    <span className={styles.linkLike}>Xem chi tiết</span>
                   </div>
                 </button>
               ))}
@@ -1188,16 +1196,15 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   Số lượng
                   <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
                 </label>
-                <label>
-                  Giá nhập
-                  <input type="number" min="0" value={importForm.importPrice} onChange={(event) => setImportForm((current) => ({ ...current, importPrice: event.target.value }))} />
-                </label>
                 <label className={styles.fullSpan}>
                   Ghi chú
                   <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} />
                 </label>
+                {!procurementProductOptions.length ? (
+                  <div className={styles.emptyBox}>Chưa có sản phẩm khả dụng để tạo phiếu nhập. Cần dữ liệu sản phẩm từ tồn kho hoặc procurement đã có sẵn.</div>
+                ) : null}
                 <div className={styles.formActions}>
-                  <button type="button" onClick={submitImportReceipt} disabled={loading}>Tạo phiếu nhập</button>
+                  <button type="button" onClick={submitImportReceipt} disabled={loading || !procurementProductOptions.length}>Tạo phiếu nhập</button>
                 </div>
               </div>
             </section>
@@ -1233,20 +1240,6 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                               importPrice: String(firstItem?.estimatedImportPrice || 0),
                             })}
                             onChange={(event) => setProcurementReceiveForm((current) => ({ ...current, requestId: String(request.id), quantity: event.target.value }))}
-                          />
-                        </label>
-                        <label>
-                          Giá nhập thực tế
-                          <input
-                            type="number"
-                            min="0"
-                            value={isSelected ? procurementReceiveForm.importPrice : firstItem?.estimatedImportPrice || 0}
-                            onFocus={() => setProcurementReceiveForm({
-                              requestId: String(request.id),
-                              quantity: String(firstItem?.quantity || 1),
-                              importPrice: String(firstItem?.estimatedImportPrice || 0),
-                            })}
-                            onChange={(event) => setProcurementReceiveForm((current) => ({ ...current, requestId: String(request.id), importPrice: event.target.value }))}
                           />
                         </label>
                         <div className={styles.formActions}>
@@ -1483,22 +1476,30 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
                   { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
                   { key: "status", label: "Trạng thái" },
                   { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+                  { key: "note", label: "Ghi chú", render: (row) => normalizeVietnameseText(row.note) || "-" },
                   {
                     key: "actions",
                     label: "Thao tác",
-                    render: (row) => (
+                    render: (row) => {
+                      const normalizedStatus = String(row.status || "").toUpperCase();
+                      const canApproveTransfer = ["PENDING", "PENDING_SUPERVISOR_APPROVAL", "WAITING_SUPERVISOR_APPROVAL", "REQUESTED"].includes(normalizedStatus);
+                      const canCompleteTransfer = ["APPROVED", "READY_TO_TRANSFER", "IN_TRANSIT"].includes(normalizedStatus);
+
+                      return (
                       <div className={styles.inlineActions}>
-                        {row.status === "PENDING" ? (
+                        {canApproveTransfer ? (
                           <>
                             <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
                             <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
                           </>
                         ) : null}
-                        {row.status === "APPROVED" ? (
+                        {canCompleteTransfer ? (
                           <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Hoàn tất</button>
                         ) : null}
+                        {!canApproveTransfer && !canCompleteTransfer ? <span>{normalizedStatus || "-"}</span> : null}
                       </div>
-                    ),
+                    );
+                    },
                   },
                 ]}
                 emptyText="Chưa có yêu cầu phê duyệt."

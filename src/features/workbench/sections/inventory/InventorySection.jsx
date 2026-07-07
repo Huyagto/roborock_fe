@@ -15,6 +15,7 @@ export default function InventorySection({
   pagedInventoryRows,
   dateTime,
   setSelectedInventoryId,
+  selectedInventoryId,
   Table,
   PaginationControls,
   safeInventoryPage,
@@ -35,7 +36,7 @@ export default function InventorySection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Tồn kho</h2>
-            <p>{inventoryScopeLabel}. Mặc định cộng tổng toàn hệ thống, chọn chi nhánh rồi chọn kho khi cần xem chi tiết.</p>
+            <p>{inventoryScopeLabel}. Chọn chi nhánh và kho để xem đúng SKU đang có trong phạm vi cần kiểm tra.</p>
           </div>
         </div>
         <div className={styles.inventoryToolbar}>
@@ -91,6 +92,9 @@ export default function InventorySection({
             <strong>{inventorySummaryRows.reduce((sum, row) => sum + Number(row.availableQuantity || 0), 0)}</strong>
           </div>
         </div>
+        <div className={styles.inventoryDetailHint}>
+          Chọn `Xem` để mở chi tiết SKU và lịch sử nhập/xuất tương ứng ngay bên dưới.
+        </div>
         {outOfStockRows.length || lowStockRows.length ? (
           <div className={styles.listCards}>
             {outOfStockRows.length ? (
@@ -125,8 +129,12 @@ export default function InventorySection({
               key: "actions",
               label: "Chi tiết",
               render: (row) => (
-                <button type="button" className={styles.secondaryActionButton} onClick={() => setSelectedInventoryId(String(row.id))}>
-                  Xem
+                <button
+                  type="button"
+                  className={styles.secondaryActionButton}
+                  onClick={() => setSelectedInventoryId(String(row.id))}
+                >
+                  {String(selectedInventoryId) === String(row.id) ? "Đang xem" : "Xem"}
                 </button>
               ),
             },
@@ -193,4 +201,3 @@ export default function InventorySection({
     </section>
   );
 }
-

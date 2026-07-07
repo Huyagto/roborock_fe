@@ -19,7 +19,7 @@ export default function OperationsTransferHubSection({
   removeTransferItem,
   updateTransferItem,
 }) {
-  const destinationOptions = transferDestinationWarehouses?.length ? transferDestinationWarehouses : warehouses;
+  const destinationOptions = Array.isArray(transferDestinationWarehouses) ? transferDestinationWarehouses : warehouses;
   const selectedIds = new Set(
     (transferForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -107,8 +107,9 @@ export default function OperationsTransferHubSection({
             Ghi chú điều phối
             <textarea value={transferForm.note} onChange={(event) => setTransferForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: ưu tiên chuyển cho chi nhánh đang thiếu hàng để xử lý đơn tồn." />
           </label>
+          {!destinationOptions.length ? <div className={styles.emptyBox}>Chưa có kho đích hợp lệ khác chi nhánh để điều phối.</div> : null}
           <div className={styles.formActions}>
-            <button type="button" onClick={submitTransfer} disabled={loading || !transferSourceProductOptions.length}>Tạo yêu cầu chuyển kho</button>
+            <button type="button" onClick={submitTransfer} disabled={loading || !transferSourceProductOptions.length || !destinationOptions.length}>Tạo yêu cầu chuyển kho</button>
           </div>
         </div>
         <Table
