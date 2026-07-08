@@ -100,6 +100,15 @@ function getStatusTone(status) {
   }
 }
 
+function buildRepeatRequestHref(ticket) {
+  const params = new URLSearchParams();
+  if (ticket?.type) params.set("type", String(ticket.type).toUpperCase());
+  if (ticket?.order?.id) params.set("orderId", String(ticket.order.id));
+  if (ticket?.product?.id) params.set("productId", String(ticket.product.id));
+  if (ticket?.subject) params.set("subject", String(ticket.subject));
+  return `/support/new?${params.toString()}`;
+}
+
 export default function SupportPage() {
   const { isAuthenticated } = useAuth();
   const [tickets, setTickets] = useState([]);
@@ -112,7 +121,7 @@ export default function SupportPage() {
     async function loadTickets() {
       setLoading(true);
       try {
-        const data = await customerApi.listTickets({ limit: 5 });
+        const data = await customerApi.listTickets({ limit: 20 });
         if (!cancelled) setTickets(Array.isArray(data) ? data : []);
       } catch {
         if (!cancelled) setTickets([]);
@@ -201,6 +210,19 @@ export default function SupportPage() {
                           ? `${ticket.product.name}${ticket.order?.code ? ` • Đơn ${ticket.order.code}` : ""}`
                           : ticket.branch?.name || "Đang chờ nhân sự tiếp nhận"}
                       </p>
+                      {ticket.message ? (
+                        <p className={styles.requestMessage}>{ticket.message}</p>
+                      ) : null}
+                      <div className={styles.requestActions}>
+                        {ticket.order?.id ? (
+                          <Link href={`/orders/${ticket.order.id}`} className={styles.requestActionLink}>
+                            Xem đơn hàng
+                          </Link>
+                        ) : null}
+                        <Link href={buildRepeatRequestHref(ticket)} className={styles.requestActionLink}>
+                          Tạo yêu cầu tương tự
+                        </Link>
+                      </div>
                     </div>
                   </div>
                   <ChevronRight size={18} className={styles.requestChevron} aria-hidden="true" />

@@ -2,6 +2,7 @@ import {
   BarChart3,
   Boxes,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FileText,

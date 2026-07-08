@@ -106,7 +106,7 @@ export default function SupportRequestPage() {
     async function loadOrders() {
       setLoadingOrders(true);
       try {
-        const data = await customerApi.listOrders({ limit: 20, page: 1 });
+        const data = await customerApi.listOrders({ limit: 100, page: 1 });
         if (!cancelled) setOrders(Array.isArray(data?.items) ? data.items : []);
       } catch {
         if (!cancelled) {
@@ -150,17 +150,6 @@ export default function SupportRequestPage() {
       image: getProductImage(item),
     }));
   }, [selectedOrder]);
-
-  useEffect(() => {
-    if (!form.orderId) return;
-    if (
-      selectableOrders.some(
-        (order) => String(order.id) === String(form.orderId),
-      )
-    )
-      return;
-    setForm((current) => ({ ...current, orderId: "", productId: "" }));
-  }, [form.orderId, selectableOrders]);
 
   function updateField(key, value) {
     setError("");

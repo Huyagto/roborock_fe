@@ -222,7 +222,7 @@ export const customerApi = {
 
   async listOrders(params = {}) {
     const data = await apiResource.get(API_ENDPOINTS.client.orders, {
-      query: { limit: 3, page: 1, ...params },
+      query: { limit: 20, page: 1, ...params },
     });
     const items = normalizeListResponse(data);
     const total = Array.isArray(data) ? items.length : Number(data?.total ?? data?.meta?.total ?? items.length);

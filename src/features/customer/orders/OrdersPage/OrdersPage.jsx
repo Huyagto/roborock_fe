@@ -12,7 +12,7 @@ import OrderStatusTabs from "../components/OrderStatusTabs/OrderStatusTabs";
 import { mapOrderToCard } from "../utils/orderStatus";
 import styles from "./OrdersPage.module.css";
 
-const PAGE_SIZE = 3;
+const PAGE_SIZE = 12;
 
 export default function OrdersPage() {
   const router = useRouter();
