@@ -12,7 +12,7 @@ const EMPTY_EMPLOYEE_EDIT = {
   password: "",
 };
 
-const EMPTY_HR_USER_FORM = {
+const EMPTY_USER_CREATE_FORM = {
   fullName: "",
   email: "",
   password: "",
@@ -32,8 +32,8 @@ export default function useUserManagement({
   setError,
 }) {
   const [employeeEdit, setEmployeeEdit] = useState(EMPTY_EMPLOYEE_EDIT);
-  const [hrUserForm, setHrUserForm] = useState(EMPTY_HR_USER_FORM);
-  const [hrEmployeeBranchFilter, setHrEmployeeBranchFilter] = useState("");
+  const [userCreateForm, setUserCreateForm] = useState(EMPTY_USER_CREATE_FORM);
+  const [userBranchFilter, setUserBranchFilter] = useState("");
 
   const roleOptions = useMemo(() => {
     if (roles.length) return roles;
@@ -45,32 +45,32 @@ export default function useUserManagement({
     return [...map.values()];
   }, [roles, users]);
 
-  const hrAssignableRoleOptions = useMemo(
+  const assignableRoleOptions = useMemo(
     () => roleOptions.filter((role) => MANAGEABLE_STAFF_ROLE_NAMES.has(String(role.name || ""))),
     [roleOptions],
   );
 
-  const hrManagedUsers = useMemo(
+  const manageableUsers = useMemo(
     () => scopedUsers.filter((item) => MANAGEABLE_STAFF_ROLE_NAMES.has(String(item.role?.name || ""))),
     [scopedUsers],
   );
 
-  const hrVisibleUsers = useMemo(() => {
-    if (!hrEmployeeBranchFilter) return hrManagedUsers;
-    return hrManagedUsers.filter((item) => (
-      (item.branches || []).some((branch) => String(branch.id || branch.branchId) === String(hrEmployeeBranchFilter))
+  const visibleUsers = useMemo(() => {
+    if (!userBranchFilter) return manageableUsers;
+    return manageableUsers.filter((item) => (
+      (item.branches || []).some((branch) => String(branch.id || branch.branchId) === String(userBranchFilter))
     ));
-  }, [hrEmployeeBranchFilter, hrManagedUsers]);
+  }, [manageableUsers, userBranchFilter]);
 
   useEffect(() => {
-    if (hrUserForm.roleId || !hrAssignableRoleOptions.length) return;
+    if (userCreateForm.roleId || !assignableRoleOptions.length) return;
     window.setTimeout(() => {
-      setHrUserForm((current) => ({
+      setUserCreateForm((current) => ({
         ...current,
-        roleId: String(hrAssignableRoleOptions[0]?.id || ""),
+        roleId: String(assignableRoleOptions[0]?.id || ""),
       }));
     }, 0);
-  }, [hrAssignableRoleOptions, hrUserForm.roleId]);
+  }, [assignableRoleOptions, userCreateForm.roleId]);
 
   function startEmployeeEdit(employee) {
     setEmployeeEdit({
@@ -132,9 +132,9 @@ export default function useUserManagement({
     }
   }
 
-  async function submitHrUserCreate() {
+  async function submitUserCreate() {
     if (!can("user.update")) return;
-    if (!hrUserForm.fullName.trim() || !hrUserForm.email.trim() || !hrUserForm.password.trim() || !hrUserForm.roleId) {
+    if (!userCreateForm.fullName.trim() || !userCreateForm.email.trim() || !userCreateForm.password.trim() || !userCreateForm.roleId) {
       setError("Vui long nhap day du ho ten, email, mat khau va role cho nhan vien.");
       return;
     }
@@ -145,17 +145,17 @@ export default function useUserManagement({
 
     try {
       const created = await permissionsApi.createUser({
-        fullName: hrUserForm.fullName.trim(),
-        email: hrUserForm.email.trim(),
-        password: hrUserForm.password.trim(),
-        roleId: Number(hrUserForm.roleId),
-        status: hrUserForm.status,
-        branchIds: hrUserForm.branchIds,
+        fullName: userCreateForm.fullName.trim(),
+        email: userCreateForm.email.trim(),
+        password: userCreateForm.password.trim(),
+        roleId: Number(userCreateForm.roleId),
+        status: userCreateForm.status,
+        branchIds: userCreateForm.branchIds,
       });
       setUsers((current) => [created, ...current]);
-      setHrUserForm({
-        ...EMPTY_HR_USER_FORM,
-        roleId: hrAssignableRoleOptions[0]?.id ? String(hrAssignableRoleOptions[0].id) : "",
+      setUserCreateForm({
+        ...EMPTY_USER_CREATE_FORM,
+        roleId: assignableRoleOptions[0]?.id ? String(assignableRoleOptions[0].id) : "",
       });
       setMessage("Da tao tai khoan nhan vien.");
     } catch (nextError) {
@@ -186,17 +186,17 @@ export default function useUserManagement({
   return {
     employeeEdit,
     setEmployeeEdit,
-    hrUserForm,
-    setHrUserForm,
-    hrEmployeeBranchFilter,
-    setHrEmployeeBranchFilter,
-    hrAssignableRoleOptions,
-    hrVisibleUsers,
+    userCreateForm,
+    setUserCreateForm,
+    userBranchFilter,
+    setUserBranchFilter,
+    assignableRoleOptions,
+    visibleUsers,
     startEmployeeEdit,
     cancelEmployeeEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
-    submitHrUserCreate,
+    submitUserCreate,
     toggleEmployeeStatus,
   };
 }

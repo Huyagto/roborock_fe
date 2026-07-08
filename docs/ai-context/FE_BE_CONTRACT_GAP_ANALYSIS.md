@@ -194,9 +194,6 @@
 
 | Endpoint | FE needs | BE current | Status | Notes |
 |---|---|---|---|---|
-| `/hr/attendance` GET | list query | exists | Match | |
-| `/hr/payroll` GET | list query | exists | Match | |
-| `/hr/candidates` GET/POST | exists | exists | Match | |
 | `/tech/appointments` GET | list query | exists | Partial | response is raw array, not standard success envelope |
 | `/tech/diagnostics` GET/POST | list/save payload | exists | Match | POST returns `{ diagnostic, faultyProduct }`, GET returns raw array |
 | `/tech/escalations` POST | escalation payload, optional `notifiedCount` | exists | Match | raw JSON response |

@@ -116,9 +116,4 @@ export const API_ENDPOINTS = {
     bodSummary: "/workbench/bod-summary",
     sendBranchReport: "/workbench/branch-reports/send",
   },
-  hr: {
-    attendance: "/hr/attendance",
-    payroll: "/hr/payroll",
-    candidates: "/hr/candidates",
-  },
 };

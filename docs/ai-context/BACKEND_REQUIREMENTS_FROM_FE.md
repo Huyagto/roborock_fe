@@ -128,9 +128,6 @@
 
 | Endpoint | Method | FE request expects | FE response expects | Backend verification |
 | --- | --- | --- | --- | --- |
-| `/hr/attendance` | `GET` | list query | attendance rows | needed |
-| `/hr/payroll` | `GET` | list query | payroll rows | needed |
-| `/hr/candidates` | `GET/POST` | candidate list/create payload | candidate rows / created candidate | needed |
 | `/tech/appointments` | `GET` | list query | appointment rows | needed |
 | `/tech/diagnostics` | `GET/POST` | diagnostics list/save payload | diagnostic list or `{ diagnostic, faultyProduct }` | needed |
 | `/tech/escalations` | `POST` | escalation payload | optional `notifiedCount` | needed |
@@ -148,7 +145,6 @@
 - All `/content-management/*`
 - All `/access-management/*`
 - All `/workbench/*`
-- All `/hr/*`
 - All `/tech/*`
 - All `/bod/*`
 

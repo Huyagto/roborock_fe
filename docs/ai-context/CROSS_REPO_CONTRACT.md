@@ -27,7 +27,6 @@
   - `/content-management/*`
   - `/access-management/*`
   - `/workbench/*`
-  - `/hr/*`
   - `/tech/*`
   - `/bod/*`
 

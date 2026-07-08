@@ -170,11 +170,11 @@ export default function WorkbenchSectionRenderer(props) {
     employeeEdit,
     setEmployeeEdit,
     userRoleOptions,
-    hrUserForm,
-    setHrUserForm,
-    hrEmployeeBranchFilter,
-    setHrEmployeeBranchFilter,
-    hrVisibleUsers,
+    userCreateForm,
+    setUserCreateForm,
+    userBranchFilter,
+    setUserBranchFilter,
+    visibleUsers,
     branchReportNote,
     setBranchReportNote,
     supervisorOrderStatusRows,
@@ -236,7 +236,7 @@ export default function WorkbenchSectionRenderer(props) {
     requestWarehouseForOnlineOrder,
     submitCustomerTicket,
     updateCustomerTicketStatusAction,
-    submitHrUserCreate,
+    submitUserCreate,
     startEmployeeEdit,
     cancelEmployeeEdit,
     toggleEmployeeBranch,
@@ -582,12 +582,12 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           toggleEmployeeBranch={toggleEmployeeBranch}
           toggleEmployeeStatus={toggleEmployeeStatus}
           userRoleOptions={userRoleOptions}
-          hrUserForm={hrUserForm}
-          setHrUserForm={setHrUserForm}
-          submitHrUserCreate={submitHrUserCreate}
-          hrEmployeeBranchFilter={hrEmployeeBranchFilter}
-          setHrEmployeeBranchFilter={setHrEmployeeBranchFilter}
-          hrVisibleUsers={hrVisibleUsers}
+          userCreateForm={userCreateForm}
+          setUserCreateForm={setUserCreateForm}
+          submitUserCreate={submitUserCreate}
+          userBranchFilter={userBranchFilter}
+          setUserBranchFilter={setUserBranchFilter}
+          visibleUsers={visibleUsers}
           Table={Table}
           supervisorEmployeeSalesRows={supervisorEmployeeSalesRows}
           money={money}

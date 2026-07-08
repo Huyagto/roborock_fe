@@ -14,19 +14,19 @@ export default function BackofficeUsersSection({
   saveEmployeeEdit,
   toggleEmployeeStatus,
   userRoleOptions,
-  hrUserForm,
-  setHrUserForm,
-  submitHrUserCreate,
-  hrEmployeeBranchFilter,
-  setHrEmployeeBranchFilter,
-  hrVisibleUsers,
+  userCreateForm,
+  setUserCreateForm,
+  submitUserCreate,
+  userBranchFilter,
+  setUserBranchFilter,
+  visibleUsers,
   Table,
   supervisorEmployeeSalesRows,
   money,
   getUserStatusLabel,
 }) {
   const allowEditUsers = canUpdateUsers && !canUseSupervisorViews;
-  const visibleUsers = allowEditUsers ? hrVisibleUsers : scopedUsers;
+  const displayUsers = allowEditUsers ? visibleUsers : scopedUsers;
 
   return (
     <section className={styles.stack}>
@@ -41,19 +41,19 @@ export default function BackofficeUsersSection({
           <div className={styles.formGrid}>
             <label>
               Họ tên
-              <input value={hrUserForm.fullName} onChange={(event) => setHrUserForm((current) => ({ ...current, fullName: event.target.value }))} />
+              <input value={userCreateForm.fullName} onChange={(event) => setUserCreateForm((current) => ({ ...current, fullName: event.target.value }))} />
             </label>
             <label>
               Email
-              <input value={hrUserForm.email} onChange={(event) => setHrUserForm((current) => ({ ...current, email: event.target.value }))} />
+              <input value={userCreateForm.email} onChange={(event) => setUserCreateForm((current) => ({ ...current, email: event.target.value }))} />
             </label>
             <label>
               Mật khẩu khởi tạo
-              <input type="password" value={hrUserForm.password} onChange={(event) => setHrUserForm((current) => ({ ...current, password: event.target.value }))} />
+              <input type="password" value={userCreateForm.password} onChange={(event) => setUserCreateForm((current) => ({ ...current, password: event.target.value }))} />
             </label>
             <label>
               Vai trò
-              <select value={hrUserForm.roleId} onChange={(event) => setHrUserForm((current) => ({ ...current, roleId: event.target.value }))}>
+              <select value={userCreateForm.roleId} onChange={(event) => setUserCreateForm((current) => ({ ...current, roleId: event.target.value }))}>
                 <option value="">Chọn role</option>
                 {userRoleOptions.map((role) => (
                   <option key={role.id} value={role.id}>{role.name}</option>
@@ -62,7 +62,7 @@ export default function BackofficeUsersSection({
             </label>
             <label>
               Trạng thái
-              <select value={hrUserForm.status} onChange={(event) => setHrUserForm((current) => ({ ...current, status: event.target.value }))}>
+              <select value={userCreateForm.status} onChange={(event) => setUserCreateForm((current) => ({ ...current, status: event.target.value }))}>
                 <option value="ACTIVE">Đang làm việc</option>
                 <option value="INACTIVE">Tạm ngưng</option>
                 <option value="BANNED">Khóa tài khoản</option>
@@ -72,13 +72,13 @@ export default function BackofficeUsersSection({
               <span>Chi nhánh phụ trách</span>
               <div className={styles.checkboxGrid}>
                 {branches.map((branch) => {
-                  const checked = hrUserForm.branchIds.includes(Number(branch.id));
+                  const checked = userCreateForm.branchIds.includes(Number(branch.id));
                   return (
                     <label key={branch.id} className={styles.checkboxItem}>
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => setHrUserForm((current) => ({
+                        onChange={() => setUserCreateForm((current) => ({
                           ...current,
                           branchIds: checked
                             ? current.branchIds.filter((item) => item !== Number(branch.id))
@@ -95,7 +95,7 @@ export default function BackofficeUsersSection({
               </div>
             </div>
             <div className={styles.formActions}>
-              <button type="button" onClick={submitHrUserCreate} disabled={loading}>Tạo tài khoản</button>
+              <button type="button" onClick={submitUserCreate} disabled={loading}>Tạo tài khoản</button>
             </div>
           </div>
         </section>
@@ -115,7 +115,7 @@ export default function BackofficeUsersSection({
           <div className={styles.formGrid}>
             <label>
               Lọc theo chi nhánh
-              <select value={hrEmployeeBranchFilter} onChange={(event) => setHrEmployeeBranchFilter(event.target.value)}>
+              <select value={userBranchFilter} onChange={(event) => setUserBranchFilter(event.target.value)}>
                 <option value="">Tất cả chi nhánh</option>
                 {branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>{branch.name}</option>
@@ -125,7 +125,7 @@ export default function BackofficeUsersSection({
           </div>
         ) : null}
         <Table
-          rows={visibleUsers}
+          rows={displayUsers}
           columns={[
             {
               key: "fullName",
