@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { permissionsApi } from "@/features/permissions/api";
-import { MANAGEABLE_STAFF_ROLE_NAMES } from "@/features/workbench/utils/workbenchShared";
+import { MANAGEABLE_STAFF_ROLE_NAMES, normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 
 const EMPTY_EMPLOYEE_EDIT = {
   userId: "",
@@ -79,7 +79,7 @@ export default function useUserManagement({
       email: employee?.email || "",
       roleId: employee?.role?.id ? String(employee.role.id) : "",
       status: employee?.status || "ACTIVE",
-      branchIds: employee?.branches?.map((branch) => Number(branch.id)) || [],
+      branchIds: employee?.branches?.slice(0, 1).map((branch) => Number(branch.id)) || [],
       password: "",
     });
   }
@@ -89,20 +89,18 @@ export default function useUserManagement({
   }
 
   function toggleEmployeeBranch(branchId) {
-    setEmployeeEdit((current) => {
-      const numericBranchId = Number(branchId);
-      const exists = current.branchIds.includes(numericBranchId);
-      return {
-        ...current,
-        branchIds: exists
-          ? current.branchIds.filter((item) => item !== numericBranchId)
-          : [...current.branchIds, numericBranchId],
-      };
-    });
+    setEmployeeEdit((current) => ({
+      ...current,
+      branchIds: branchId ? [Number(branchId)] : [],
+    }));
   }
 
   async function saveEmployeeEdit() {
     if (!can("user.update") || !employeeEdit.userId) return;
+    if (employeeEdit.branchIds.length !== 1) {
+      setError("Vui lòng chọn đúng 1 chi nhánh cho nhân viên.");
+      return;
+    }
     setLoading(true);
     setMessage("");
     setError("");
@@ -121,7 +119,7 @@ export default function useUserManagement({
         updatedUser = await permissionsApi.updateUserRole(employeeEdit.userId, Number(employeeEdit.roleId));
       }
 
-      updatedUser = await permissionsApi.replaceUserBranches(employeeEdit.userId, employeeEdit.branchIds);
+      updatedUser = normalizeWorkbenchData(await permissionsApi.replaceUserBranches(employeeEdit.userId, employeeEdit.branchIds));
       setUsers((current) => current.map((item) => (item.id === updatedUser.id ? updatedUser : item)));
       setMessage("Da cap nhat thong tin, vai tro va chi nhanh cho nhan vien.");
       cancelEmployeeEdit();
@@ -138,20 +136,24 @@ export default function useUserManagement({
       setError("Vui long nhap day du ho ten, email, mat khau va role cho nhan vien.");
       return;
     }
+    if (userCreateForm.branchIds.length !== 1) {
+      setError("Vui lòng chọn đúng 1 chi nhánh cho nhân viên.");
+      return;
+    }
 
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      const created = await permissionsApi.createUser({
+      const created = normalizeWorkbenchData(await permissionsApi.createUser({
         fullName: userCreateForm.fullName.trim(),
         email: userCreateForm.email.trim(),
         password: userCreateForm.password.trim(),
         roleId: Number(userCreateForm.roleId),
         status: userCreateForm.status,
         branchIds: userCreateForm.branchIds,
-      });
+      }));
       setUsers((current) => [created, ...current]);
       setUserCreateForm({
         ...EMPTY_USER_CREATE_FORM,
@@ -173,7 +175,7 @@ export default function useUserManagement({
     setError("");
 
     try {
-      const updated = await permissionsApi.updateUser(user.id, { status: nextStatus });
+      const updated = normalizeWorkbenchData(await permissionsApi.updateUser(user.id, { status: nextStatus }));
       setUsers((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(nextStatus === "ACTIVE" ? "Da mo khoa tai khoan nhan vien." : "Da khoa tai khoan nhan vien.");
     } catch (nextError) {

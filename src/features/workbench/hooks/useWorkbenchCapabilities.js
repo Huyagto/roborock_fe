@@ -107,7 +107,7 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const isBranchWorkbench = isBranchRoleScope;
   const canUseSupervisorViews = isSupervisorRoleScope || (canManageBranches && canReadUsers);
   const canUseServiceViews = canReadRepairs && can("customer.read");
-  const canUseTechViews = isTechRoleScope || canReadRepairs || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadAppointments || canReadQuality;
+  const canUseTechViews = isTechRoleScope || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadAppointments || canReadQuality;
   const canUseWarehouseViews = isWarehouseRoleScope;
   const canUseOperationsViews = canReadInventory && (canReadAnalytics || canApproveWorkflow || canCreateInbound || canCreateOutbound);
   const canUseExecutiveViews = canReadInventory && canReadAnalytics;

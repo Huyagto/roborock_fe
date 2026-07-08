@@ -82,6 +82,14 @@
   padding-top: 48px;
 }
 
+.paginationControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .paginationText {
   margin: 0;
   font-family: Inter, -apple-system, sans-serif;
@@ -90,21 +98,31 @@
   text-align: center;
 }
 
+.pageIndicator {
+  min-width: 104px;
+  text-align: center;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #343538;
+}
+
 .loadMoreBtn {
   composes: secondaryButton from "../../shared/CustomerSurface.module.css";
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: min(100%, 220px);
+  width: min(100%, 160px);
   min-height: 44px;
-  padding-inline: 32px;
+  padding-inline: 24px;
   font-family: Inter, -apple-system, sans-serif;
   color: #27272a;
   white-space: nowrap;
 }
 
 .loadMoreBtn:disabled {
-  cursor: wait;
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 @media (max-width: 768px) {

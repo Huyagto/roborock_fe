@@ -50,6 +50,7 @@ import {
   parseShippingAddress,
   dateTime,
   normalizeVietnameseText,
+  normalizeWorkbenchData,
   getOnlineOrderStatusLabel,
   getPosOrderStatusLabel,
   getWarehousePickRequestStatusLabel,
@@ -482,75 +483,75 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         };
 
         if (can("inventory.read") || can("analytics.read") || can("pos.sale.create") || can("repair.read") || can("user.read") || can("branch.read") || can("customer.read")) {
-          queueTask("tổng quan", () => workbenchApi.getOverview().then((data) => mounted && setOverview(data)));
-          queueTask("chi nhánh", () => workbenchApi.listBranches().then((data) => mounted && setBranches(data || [])));
+          queueTask("tổng quan", () => workbenchApi.getOverview().then((data) => mounted && setOverview(normalizeWorkbenchData(data))));
+          queueTask("chi nhánh", () => workbenchApi.listBranches().then((data) => mounted && setBranches(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.read") || can("stocktake.read") || can("workflow.approve")) {
-          queueTask("kho", () => workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(data || [])));
+          queueTask("kho", () => workbenchApi.listWarehouses().then((data) => mounted && setWarehouses(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.read") || can("pos.sale.create")) {
-          queueTask("tồn kho", () => workbenchApi.listInventory().then((data) => mounted && setInventory(data || [])));
+          queueTask("tồn kho", () => workbenchApi.listInventory().then((data) => mounted && setInventory(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.read") || can("inventory.outbound.create") || can("inventory.inbound.create")) {
-          queueTask("lịch sử tồn kho", () => workbenchApi.listInventoryHistory().then((data) => mounted && setInventoryHistory(data || [])));
+          queueTask("lịch sử tồn kho", () => workbenchApi.listInventoryHistory().then((data) => mounted && setInventoryHistory(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.read")) {
-          queueTask("transfer", () => workbenchApi.listTransfers().then((data) => mounted && setTransfers(data || [])));
+          queueTask("transfer", () => workbenchApi.listTransfers().then((data) => mounted && setTransfers(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.outbound.create")) {
-          queueTask("yêu cầu lấy hàng", () => workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(data || [])));
+          queueTask("yêu cầu lấy hàng", () => workbenchApi.listWarehousePickRequests().then((data) => mounted && setPickRequests(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.inbound.create") || can("workflow.approve")) {
           queueTask("phiếu nhập", () => workbenchApi.listImportReceipts().then((data) => {
             if (!mounted) return;
-            const normalized = normalizeImportReceiptsResponse(data);
+            const normalized = normalizeWorkbenchData(normalizeImportReceiptsResponse(data));
             setImportReceipts(normalized.items);
             setSuppliers(normalized.suppliers);
           }));
         }
 
         if (can("stocktake.read") || can("workflow.approve")) {
-          queueTask("kiểm kê", () => workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(data || [])));
+          queueTask("kiểm kê", () => workbenchApi.listStocktakings().then((data) => mounted && setStocktakings(normalizeWorkbenchData(data || []))));
         }
 
         if (can("inventory.inbound.create") || can("workflow.approve") || can("inventory.read")) {
-          queueTask("yêu cầu nhập hàng", () => workbenchApi.listProcurementRequests().then((data) => mounted && setProcurementRequests(data || [])));
+          queueTask("yêu cầu nhập hàng", () => workbenchApi.listProcurementRequests().then((data) => mounted && setProcurementRequests(normalizeWorkbenchData(data || []))));
         }
 
         if (can("repair.read") || can("workflow.approve")) {
-          queueTask("hàng lỗi", () => workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(data || [])));
+          queueTask("hàng lỗi", () => workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(normalizeWorkbenchData(data || []))));
         }
 
         if (can("pos.sale.create") || can("pos.sale.read") || can("user.read")) {
-          queueTask("ca làm việc", () => workbenchApi.listShifts().then((data) => mounted && setShifts(data || [])));
+          queueTask("ca làm việc", () => workbenchApi.listShifts().then((data) => mounted && setShifts(normalizeWorkbenchData(data || []))));
         }
 
         if (can("pos.sale.create") || can("pos.sale.read") || can("analytics.read")) {
-          queueTask("đơn POS", () => workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(data || [])));
+          queueTask("đơn POS", () => workbenchApi.listPosOrders().then((data) => mounted && setPosOrders(normalizeWorkbenchData(data || []))));
         }
 
         if (can("customer.read") || can("pos.sale.create")) {
           queueTask("khách hàng", () =>
             workbenchApi.listCustomers()
-              .then((data) => mounted && setCustomers(data || []))
+              .then((data) => mounted && setCustomers(normalizeWorkbenchData(data || [])))
               .catch(() => mounted && setCustomers([])),
           );
         }
 
         if (can("customer.read") || can("user.read") || can("workflow.approve")) {
-          queueTask("đơn online", () => workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(data || [])));
+          queueTask("đơn online", () => workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(normalizeWorkbenchData(data || []))));
         }
 
-        if (can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {
+        if (canUseServiceViews || can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {
           queueTask("ticket khách hàng", () =>
             workbenchApi.listCustomerTickets()
-              .then((data) => mounted && setCustomerTickets(data || []))
+              .then((data) => mounted && setCustomerTickets(normalizeWorkbenchData(data || [])))
               .catch(() => mounted && setCustomerTickets([])),
           );
         }
@@ -558,17 +559,17 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         if (can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read")) {
           queueTask("thông báo", () =>
             workbenchApi.listNotifications()
-              .then((data) => mounted && setNotifications(data || []))
+              .then((data) => mounted && setNotifications(normalizeWorkbenchData(data || [])))
               .catch(() => mounted && setNotifications([])),
           );
         }
 
         if (can("user.read")) {
-          queueTask("người dùng", () => permissionsApi.listUsers({ scope: "backoffice" }).then((data) => mounted && setUsers(data || [])));
+          queueTask("người dùng", () => permissionsApi.listUsers({ scope: "backoffice" }).then((data) => mounted && setUsers(normalizeWorkbenchData(data || []))));
         }
 
         if (can("role.read") || can("user.update")) {
-          queueTask("role", () => permissionsApi.listRoles().then((data) => mounted && setRoles(data || [])));
+          queueTask("role", () => permissionsApi.listRoles().then((data) => mounted && setRoles(normalizeWorkbenchData(data || []))));
         }
 
         if (can("audit_log.read")) {
@@ -626,10 +627,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       try {
         const tasks = [];
         if (shouldRefreshPos) {
-          tasks.push(workbenchApi.listPosOrders().then((data) => setPosOrders(data || [])));
+          tasks.push(workbenchApi.listPosOrders().then((data) => setPosOrders(normalizeWorkbenchData(data || []))));
         }
         if (shouldRefreshPickRequests) {
-          tasks.push(workbenchApi.listWarehousePickRequests().then((data) => setPickRequests(data || [])));
+          tasks.push(workbenchApi.listWarehousePickRequests().then((data) => setPickRequests(normalizeWorkbenchData(data || []))));
         }
         await Promise.all(tasks);
       } catch {
@@ -2103,7 +2104,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }
 
   async function submitSupervisorProcurementRequest() {
-    return submitProcurementRequest("Đã tạo yêu cầu nhập hàng gửi Operations Manager.");
+    return submitProcurementRequest("Đã tạo yêu cầu nhập kho gửi supervisor.");
   }
 
   async function refreshNotifications() {
@@ -2248,7 +2249,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     if (!canUseWarehouseViews) return itemsWithMeta;
 
     const pendingPickCount = pickRequests.length;
-    const pendingTransferCount = transfers.filter((row) => ["PENDING", "APPROVED"].includes(String(row.status || ""))).length;
+    const pendingTransferCount = transfers.filter((row) => String(row.status || "") === "APPROVED").length;
 
     return itemsWithMeta.map((item) => {
       if (item.id === "outboundQueue") {

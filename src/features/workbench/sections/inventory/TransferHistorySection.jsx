@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { FileText } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
 const TRANSFER_HISTORY_PAGE_SIZE = 10;
@@ -15,6 +14,7 @@ export default function TransferHistorySection({
   loading,
 }) {
   const [page, setPage] = useState(1);
+  const [selectedTransferId, setSelectedTransferId] = useState("");
 
   const visibleTransfers = useMemo(
     () => [...(transfers || [])].sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0)),
@@ -24,52 +24,150 @@ export default function TransferHistorySection({
   const safePage = Math.min(page, totalPages);
   const pagedTransfers = visibleTransfers.slice((safePage - 1) * TRANSFER_HISTORY_PAGE_SIZE, safePage * TRANSFER_HISTORY_PAGE_SIZE);
 
+  useEffect(() => {
+    if (!visibleTransfers.length) {
+      setSelectedTransferId("");
+      return;
+    }
+
+    setSelectedTransferId((current) => {
+      if (current && visibleTransfers.some((item) => String(item.id) === String(current))) {
+        return current;
+      }
+      return String(visibleTransfers[0].id);
+    });
+  }, [visibleTransfers]);
+
+  const selectedTransfer = visibleTransfers.find((item) => String(item.id) === String(selectedTransferId)) || null;
+
   return (
-    <section className={styles.panel}>
-      <div className={styles.panelHeader}>
-        <div>
-          <h2>Danh sách transfer</h2>
-          <p>Theo dõi chuyển kho trong phạm vi được truy cập mà không lẫn với yêu cầu lấy hàng đang xử lý.</p>
+    <section className={styles.stack}>
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Lịch sử chuyển kho</h2>
+            <p>Xem danh sách chuyển kho trong phạm vi được truy cập, mở chi tiết rồi mới in phiếu hoặc xác nhận bước tiếp theo.</p>
+          </div>
         </div>
-      </div>
-      <Table
-        rows={pagedTransfers}
-        columns={[
-          { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId || row.id}` },
-          { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
-          { key: "status", label: "Trạng thái", render: (row) => row.status },
-          { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
-          { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
-          {
-            key: "actions",
-            label: "Thao tác",
-            render: (row) => (
-              <div className={styles.inlineActions}>
-                <button type="button" className={styles.secondaryActionButton} onClick={() => exportTransferSlip(row)}>
-                  <FileText size={14} strokeWidth={2} />
-                </button>
-                {canApproveTransfer && row.status === "PENDING" ? (
-                  <>
-                    <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
-                    <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
-                  </>
-                ) : null}
-                {canApproveTransfer && row.status === "APPROVED" ? (
-                  <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
-                ) : null}
+        <Table
+          rows={pagedTransfers}
+          columns={[
+            { key: "orderId", label: "Mã", render: (row) => `#${row.orderId || row.id}` },
+            { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse?.branch?.name || "-"} -> ${row.toWarehouse?.branch?.name || "-"}` },
+            { key: "status", label: "Trạng thái", render: (row) => row.status },
+            { key: "items", label: "Mặt hàng", render: (row) => `${row.items?.length || 0} item` },
+            { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+            {
+              key: "actions",
+              label: "Thao tác",
+              render: (row) => (
+                <div className={styles.inlineActions}>
+                  <button type="button" onClick={() => setSelectedTransferId(String(row.id))}>
+                    Xem chi tiết
+                  </button>
+                  {canApproveTransfer && row.status === "PENDING" ? (
+                    <>
+                      <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
+                      <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
+                    </>
+                  ) : null}
+                  {canApproveTransfer && row.status === "APPROVED" ? (
+                    <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
+                  ) : null}
+                </div>
+              ),
+            },
+          ]}
+          emptyText="Chưa có transfer."
+        />
+        <PaginationControls
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={visibleTransfers.length}
+          pageSize={TRANSFER_HISTORY_PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Chi tiết chuyển kho</h2>
+            <p>Kiểm tra đầy đủ kho đi, kho đến, người tạo, người duyệt và danh sách sản phẩm trước khi in phiếu.</p>
+          </div>
+        </div>
+
+        {selectedTransfer ? (
+          <div className={styles.stack}>
+            <div className={styles.orderDetailGrid}>
+              <div className={styles.orderDetailBlock}>
+                <span>Mã transfer</span>
+                <strong>#{selectedTransfer.id}</strong>
+                <p>{selectedTransfer.status || "-"}</p>
               </div>
-            ),
-          },
-        ]}
-        emptyText="Chưa có transfer."
-      />
-      <PaginationControls
-        page={safePage}
-        totalPages={totalPages}
-        totalItems={visibleTransfers.length}
-        pageSize={TRANSFER_HISTORY_PAGE_SIZE}
-        onPageChange={setPage}
-      />
+              <div className={styles.orderDetailBlock}>
+                <span>Kho đi</span>
+                <strong>{selectedTransfer.fromWarehouse?.name || "-"}</strong>
+                <p>{selectedTransfer.fromWarehouse?.branch?.name || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Kho đến</span>
+                <strong>{selectedTransfer.toWarehouse?.name || "-"}</strong>
+                <p>{selectedTransfer.toWarehouse?.branch?.name || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Người tạo</span>
+                <strong>{selectedTransfer.requester?.fullName || "-"}</strong>
+                <p>{selectedTransfer.requester?.email || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Người duyệt</span>
+                <strong>{selectedTransfer.approver?.fullName || "-"}</strong>
+                <p>{selectedTransfer.receiver?.fullName ? `Người nhận: ${selectedTransfer.receiver.fullName}` : "Chưa có người nhận"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Thời gian</span>
+                <strong>{dateTime(selectedTransfer.createdAt)}</strong>
+                <p>{selectedTransfer.completedAt ? `Hoàn tất: ${dateTime(selectedTransfer.completedAt)}` : "Chưa hoàn tất"}</p>
+              </div>
+            </div>
+
+            <div className={styles.ticketCard}>
+              <div className={styles.ticketTop}>
+                <strong>Ghi chú điều phối</strong>
+              </div>
+              <p>{selectedTransfer.note || "Không có ghi chú."}</p>
+            </div>
+
+            <div className={styles.ticketCard}>
+              <div className={styles.ticketTop}>
+                <strong>Danh sách sản phẩm</strong>
+              </div>
+              {selectedTransfer.items?.length ? (
+                <div className={styles.queueItemList}>
+                  {selectedTransfer.items.map((item, index) => (
+                    <div key={`${selectedTransfer.id}-item-${index}`} className={styles.queueItemRow}>
+                      <strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong>
+                      <span>SKU: {item.product?.sku || "-"}</span>
+                      <span>SL: {item.quantity || 0}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className={styles.emptyBox}>Transfer này chưa có sản phẩm.</div>
+              )}
+            </div>
+
+            <div className={styles.formActions}>
+              <button type="button" className={styles.secondaryActionButton} onClick={() => exportTransferSlip(selectedTransfer)}>
+                In phiếu chuyển kho
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.emptyBox}>Chọn một transfer để xem chi tiết.</div>
+        )}
+      </section>
     </section>
   );
 }

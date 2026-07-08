@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 
 export default function useApprovalsWorkbench({
   can,
@@ -71,7 +72,7 @@ export default function useApprovalsWorkbench({
     setError("");
 
     try {
-      const updated = await workbenchApi.updateStocktakingStatus(id, { status: "CONFIRMED" });
+      const updated = normalizeWorkbenchData(await workbenchApi.updateStocktakingStatus(id, { status: "CONFIRMED" }));
       setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(`Đã duyệt báo cáo kiểm kê #${id}.`);
     } catch (nextError) {
@@ -88,7 +89,7 @@ export default function useApprovalsWorkbench({
     setError("");
 
     try {
-      const report = await workbenchApi.sendBranchReport({ note: branchReportNote.trim() });
+      const report = normalizeWorkbenchData(await workbenchApi.sendBranchReport({ note: branchReportNote.trim() }));
       setBranchReportNote("");
       setMessage(`Đã gửi báo cáo chi nhánh ${report?.branch?.name || branches[0]?.name || ""} lên Operations Manager.`);
     } catch (nextError) {
@@ -104,7 +105,7 @@ export default function useApprovalsWorkbench({
     setError("");
 
     try {
-      const updated = await workbenchApi.updateProcurementRequestStatus(id, { status });
+      const updated = normalizeWorkbenchData(await workbenchApi.updateProcurementRequestStatus(id, { status }));
       setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(successMessage);
     } catch (nextError) {
@@ -121,7 +122,7 @@ export default function useApprovalsWorkbench({
     setError("");
 
     try {
-      const updated = await workbenchApi.updateFaultyStatus(id, { status });
+      const updated = normalizeWorkbenchData(await workbenchApi.updateFaultyStatus(id, { status }));
       setFaultyProducts((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật trạng thái phiếu lỗi.");
     } catch (nextError) {

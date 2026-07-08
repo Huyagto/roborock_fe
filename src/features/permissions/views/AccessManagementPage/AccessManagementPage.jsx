@@ -115,6 +115,10 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
   }, [userGroup, userRoleFilter, userSearch, users]);
 
   const auditModules = useMemo(() => [...new Set(auditLogs.map((log) => log.module).filter(Boolean))], [auditLogs]);
+  const assignableRoles = useMemo(
+    () => roles.filter((role) => role.name !== "SYSTEM_ADMIN"),
+    [roles],
+  );
 
   useEffect(() => {
     window.setTimeout(() => setActiveView(initialView), 0);
@@ -519,7 +523,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
                   Role
                   <select value={selectedUserRoleId} onChange={(event) => setSelectedUserRoleId(event.target.value)}>
                     <option value="">Chọn role</option>
-                    {roles.map((role) => (
+                    {assignableRoles.map((role) => (
                       <option key={role.id} value={role.id}>
                         {formatRoleLabel(role.name)}
                       </option>

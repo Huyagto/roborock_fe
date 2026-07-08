@@ -58,6 +58,8 @@ export const API_ENDPOINTS = {
     notifications: "/client/notifications",
     notificationRead: (id) => `/client/notifications/${id}/read`,
     tickets: "/client/tickets",
+    ticketAttachments: (id) => `/client/tickets/${id}/attachments`,
+    supportAssistantAnalyze: "/client/support-assistant/analyze",
   },
   accessManagement: {
     users: "/access-management/users",

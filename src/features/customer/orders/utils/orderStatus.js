@@ -1,3 +1,5 @@
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
+
 export const STATUS_META = {
   PENDING_CONFIRMATION: { label: "Chờ xác nhận", tab: "processing", tone: "processing" },
   CONFIRMED: { label: "Đã xác nhận", tab: "processing", tone: "processing" },
@@ -107,7 +109,7 @@ export function mapOrderToCard(order) {
       firstItem?.image ||
       PRODUCT_IMAGE_FALLBACK,
     createdAt: order?.createdAt,
-    branchName: order?.branch?.name || "-",
+    branchName: normalizeWorkbenchData(order?.branch?.name || "-"),
     totalAmount: order?.totalAmount,
   };
 }

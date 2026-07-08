@@ -51,7 +51,7 @@ export const ADMIN_MODULES = [
   { id: "approvals", label: "Phê duyệt", icon: ClipboardList, permissions: ["workflow.approve"] },
 
   { id: "branch", label: "Chi nhánh", icon: Building2, permissions: ["branch.read"] },
-  { id: "staff", label: "Nhân sự", icon: UsersRound, permissions: ["user.read"] },
+  { id: "staff", label: "Tài khoản nội bộ", icon: UsersRound, permissions: ["user.read"] },
 
   { id: "partners", label: "Đối tác", icon: Building2, permissions: ["partner.read"] },
   { id: "campaigns", label: "Chiến dịch", icon: Megaphone, permissions: ["marketing.campaign.read"] },
@@ -85,7 +85,7 @@ export const STAFF_MODULES = [
   { id: "inventory", label: "Tồn kho", icon: Package, permissions: ["inventory.read"] },
   { id: "inbound", label: "Nhập hàng", icon: Truck, permissions: ["inventory.inbound.create"] },
   { id: "outboundQueue", label: "Yêu cầu lấy hàng", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
-  { id: "transferCreate", label: "Tạo chuyển kho", icon: Truck, permissions: ["inventory.outbound.create"] },
+  { id: "transferCreate", label: "Yêu cầu nhập kho", icon: Truck, permissions: ["inventory.outbound.create"] },
   { id: "transferHistory", label: "Lịch sử chuyển kho", icon: ReceiptText, permissions: ["inventory.outbound.create"] },
   { id: "stocktake", label: "Kiểm kê", icon: ClipboardList, permissions: ["stocktake.read"] },
 
@@ -94,7 +94,7 @@ export const STAFF_MODULES = [
 
 export const SUPERVISOR_MODULES = [
   { id: "branch", label: "Chi nhánh", icon: LayoutDashboard, permissions: ["branch.read"] },
-  { id: "staff", label: "Nhân sự chi nhánh", icon: UsersRound, permissions: ["user.read"] },
+  { id: "staff", label: "Tài khoản chi nhánh", icon: UsersRound, permissions: ["user.read"] },
   { id: "inventory", label: "Tồn kho chi nhánh", icon: Package, permissions: ["inventory.read"] },
   { id: "orders", label: "Đơn tại quầy", icon: ReceiptText, permissions: ["pos.sale.read"] },
   { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["workflow.approve", "user.read"] },

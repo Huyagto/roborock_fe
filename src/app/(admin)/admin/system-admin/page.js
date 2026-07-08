@@ -138,6 +138,10 @@ export default function SystemAdminPage() {
     () => users.filter((item) => item.role?.name !== "CUSTOMER"),
     [users],
   );
+  const assignableRoles = useMemo(
+    () => roles.filter((item) => item.name !== "SYSTEM_ADMIN"),
+    [roles],
+  );
 
   function canAssignBranchesForRole(roleId) {
     const roleName = roles.find((item) => String(item.id) === String(roleId))?.name || "";
@@ -199,7 +203,7 @@ export default function SystemAdminPage() {
       password: "",
       roleId: String(row.role?.id || ""),
       status: row.status || "ACTIVE",
-      branchIds: row.branches?.map((branch) => Number(branch.id)) || [],
+      branchIds: row.branches?.slice(0, 1).map((branch) => Number(branch.id)) || [],
     });
   }
 
@@ -210,14 +214,16 @@ export default function SystemAdminPage() {
   function toggleUserBranch(branchId) {
     setUserEdit((current) => ({
       ...current,
-      branchIds: current.branchIds.includes(Number(branchId))
-        ? current.branchIds.filter((item) => item !== Number(branchId))
-        : [...current.branchIds, Number(branchId)],
+      branchIds: branchId ? [Number(branchId)] : [],
     }));
   }
 
   async function saveUserEdit() {
     if (!userEdit.userId || !userEdit.roleId) return;
+    if (canAssignBranchesForRole(userEdit.roleId) && userEdit.branchIds.length !== 1) {
+      setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
+      return;
+    }
     setLoading(true);
     setMessage("");
     setError("");
@@ -261,6 +267,10 @@ export default function SystemAdminPage() {
 
   async function submitUserCreate() {
     if (!userForm.roleId) return;
+    if (canAssignBranchesForRole(userForm.roleId) && userForm.branchIds.length !== 1) {
+      setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
+      return;
+    }
     setLoading(true);
     setMessage("");
     setError("");
@@ -364,7 +374,7 @@ export default function SystemAdminPage() {
             Role
             <select value={userForm.roleId} onChange={(event) => setUserForm((current) => ({ ...current, roleId: event.target.value, branchIds: [] }))}>
               <option value="">Chọn role</option>
-              {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+              {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </select>
           </label>
           <label>
@@ -377,27 +387,17 @@ export default function SystemAdminPage() {
           </label>
           {canAssignBranchesForRole(userForm.roleId) ? (
             <div className={styles.fullSpan}>
-              <span>Chi nhánh phụ trách</span>
-              <div className={styles.checkboxGrid}>
-                {branches.map((branch) => {
-                  const checked = userForm.branchIds.includes(Number(branch.id));
-                  return (
-                    <label key={branch.id} className={styles.checkboxItem}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => setUserForm((current) => ({
-                          ...current,
-                          branchIds: checked
-                            ? current.branchIds.filter((item) => item !== Number(branch.id))
-                            : [...current.branchIds, Number(branch.id)],
-                        }))}
-                      />
-                      <span>{branch.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              <span>Chi nhánh làm việc</span>
+              <select
+                value={String(userForm.branchIds[0] || "")}
+                onChange={(event) => setUserForm((current) => ({
+                  ...current,
+                  branchIds: event.target.value ? [Number(event.target.value)] : [],
+                }))}
+              >
+                <option value="">Chọn chi nhánh</option>
+                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+              </select>
             </div>
           ) : null}
           <div className={styles.formActions}>
@@ -436,7 +436,7 @@ export default function SystemAdminPage() {
               render: (row) => String(row.id) === String(userEdit.userId)
                 ? (
                   <select className={styles.inlineSelect} value={userEdit.roleId} onChange={(event) => setUserEdit((current) => ({ ...current, roleId: event.target.value, branchIds: [] }))}>
-                    {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+                    {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                 )
                 : row.role?.name || "-",
@@ -459,14 +459,10 @@ export default function SystemAdminPage() {
               label: "Chi nhánh",
               render: (row) => String(row.id) === String(userEdit.userId) && canAssignBranchesForRole(userEdit.roleId)
                 ? (
-                  <div className={styles.checkboxGrid}>
-                    {branches.map((branch) => (
-                      <label key={branch.id} className={styles.checkboxItem}>
-                        <input type="checkbox" checked={userEdit.branchIds.includes(Number(branch.id))} onChange={() => toggleUserBranch(branch.id)} />
-                        <span>{branch.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <select className={styles.inlineSelect} value={String(userEdit.branchIds[0] || "")} onChange={(event) => toggleUserBranch(event.target.value)}>
+                    <option value="">Chọn chi nhánh</option>
+                    {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                  </select>
                 )
                 : row.branches?.map((branch) => branch.name).join(", ") || "-",
             },

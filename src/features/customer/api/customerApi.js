@@ -252,4 +252,16 @@ export const customerApi = {
   createTicket(body) {
     return apiResource.post(API_ENDPOINTS.client.tickets, body);
   },
+
+  uploadTicketAttachments(ticketId, files = []) {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append("files", file);
+    });
+    return apiResource.upload(API_ENDPOINTS.client.ticketAttachments(ticketId), formData);
+  },
+
+  analyzeSupportRequest(body) {
+    return apiResource.post(API_ENDPOINTS.client.supportAssistantAnalyze, body);
+  },
 };

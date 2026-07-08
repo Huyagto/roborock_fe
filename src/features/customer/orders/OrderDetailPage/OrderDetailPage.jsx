@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 
 import OrderItemsCard from "../components/OrderItemsCard/OrderItemsCard";
 import {
@@ -219,7 +220,7 @@ export default function OrderDetailPage({ orderId }) {
                         <InfoRow label="Người nhận">{shipping.name}</InfoRow>
                         <InfoRow label="Số điện thoại">{shipping.phone}</InfoRow>
                         <InfoRow label="Địa chỉ">{shipping.address}</InfoRow>
-                        <InfoRow label="Chi nhánh xử lý">{order?.branch?.name}</InfoRow>
+                        <InfoRow label="Chi nhánh xử lý">{normalizeWorkbenchData(order?.branch?.name)}</InfoRow>
                       </div>
                     </section>
 

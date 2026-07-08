@@ -1,3 +1,4 @@
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 import styles from "../../views/RoleWorkbenchPage.module.css";
 
 export default function BackofficeUsersSection({
@@ -27,6 +28,121 @@ export default function BackofficeUsersSection({
 }) {
   const allowEditUsers = canUpdateUsers && !canUseSupervisorViews;
   const displayUsers = allowEditUsers ? visibleUsers : scopedUsers;
+  const userColumns = [
+    {
+      key: "fullName",
+      label: "Họ tên",
+      render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
+        <input
+          className={styles.inlineSelect}
+          value={employeeEdit.fullName}
+          onChange={(event) => setEmployeeEdit((current) => ({ ...current, fullName: event.target.value }))}
+        />
+      ) : row.fullName,
+    },
+    {
+      key: "email",
+      label: "Email",
+      render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
+        <input
+          className={styles.inlineSelect}
+          value={employeeEdit.email}
+          onChange={(event) => setEmployeeEdit((current) => ({ ...current, email: event.target.value }))}
+        />
+      ) : row.email,
+    },
+    {
+      key: "role",
+      label: "Role",
+      render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
+        <select
+          className={styles.inlineSelect}
+          value={employeeEdit.roleId}
+          onChange={(event) => setEmployeeEdit((current) => ({ ...current, roleId: event.target.value }))}
+        >
+          {userRoleOptions.map((role) => (
+            <option key={role.id} value={role.id}>{role.name}</option>
+          ))}
+        </select>
+      ) : row.role?.name || "-",
+    },
+    {
+      key: "branches",
+      label: "Chi nhánh",
+      render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
+        <select
+          className={styles.inlineSelect}
+          value={String(employeeEdit.branchIds[0] || "")}
+          onChange={(event) => toggleEmployeeBranch(event.target.value)}
+        >
+          <option value="">Chọn chi nhánh</option>
+          {branches.map((branch) => (
+            <option key={branch.id} value={branch.id}>{branch.name}</option>
+          ))}
+        </select>
+      ) : row.branches?.map((branch) => normalizeWorkbenchData(branch.name)).join(", ") || "-",
+    },
+    {
+      key: "status",
+      label: "Trạng thái",
+      render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
+        <select
+          className={styles.inlineSelect}
+          value={employeeEdit.status}
+          onChange={(event) => setEmployeeEdit((current) => ({ ...current, status: event.target.value }))}
+        >
+          <option value="ACTIVE">Đang làm việc</option>
+          <option value="INACTIVE">Tạm ngưng</option>
+          <option value="BANNED">Khóa tài khoản</option>
+        </select>
+      ) : getUserStatusLabel(row.status),
+    },
+  ];
+
+  if (allowEditUsers) {
+    userColumns.push(
+      {
+        key: "password",
+        label: "Reset mật khẩu",
+        render: (row) => String(row.id) === String(employeeEdit.userId) ? (
+          <input
+            className={styles.inlineSelect}
+            type="password"
+            placeholder="Để trống nếu không đổi"
+            value={employeeEdit.password}
+            onChange={(event) => setEmployeeEdit((current) => ({ ...current, password: event.target.value }))}
+          />
+        ) : "-",
+      },
+      {
+        key: "actions",
+        label: "Thao tác",
+        render: (row) => (
+          <div className={styles.inlineActions}>
+            {String(row.id) === String(employeeEdit.userId) ? (
+              <>
+                <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.roleId}>
+                  Lưu
+                </button>
+                <button type="button" onClick={cancelEmployeeEdit} disabled={loading}>
+                  Hủy
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => startEmployeeEdit(row)} disabled={loading}>
+                  Sửa
+                </button>
+                <button type="button" onClick={() => toggleEmployeeStatus(row)} disabled={loading}>
+                  {row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
+                </button>
+              </>
+            )}
+          </div>
+        ),
+      },
+    );
+  }
 
   return (
     <section className={styles.stack}>
@@ -69,30 +185,21 @@ export default function BackofficeUsersSection({
               </select>
             </label>
             <div className={styles.fullSpan}>
-              <span>Chi nhánh phụ trách</span>
-              <div className={styles.checkboxGrid}>
-                {branches.map((branch) => {
-                  const checked = userCreateForm.branchIds.includes(Number(branch.id));
-                  return (
-                    <label key={branch.id} className={styles.checkboxItem}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => setUserCreateForm((current) => ({
-                          ...current,
-                          branchIds: checked
-                            ? current.branchIds.filter((item) => item !== Number(branch.id))
-                            : [...current.branchIds, Number(branch.id)],
-                        }))}
-                      />
-                      <span>
-                        <strong>{branch.name}</strong>
-                        <small>{[branch.city, branch.district].filter(Boolean).join(" / ") || "Chi nhánh"}</small>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              <span>Chi nhánh làm việc</span>
+              <select
+                value={String(userCreateForm.branchIds[0] || "")}
+                onChange={(event) => setUserCreateForm((current) => ({
+                  ...current,
+                  branchIds: event.target.value ? [Number(event.target.value)] : [],
+                }))}
+              >
+                <option value="">Chọn chi nhánh</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name} - {[branch.city, branch.district].filter(Boolean).join(" / ")}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className={styles.formActions}>
               <button type="button" onClick={submitUserCreate} disabled={loading}>Tạo tài khoản</button>
@@ -104,12 +211,12 @@ export default function BackofficeUsersSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Nhân sự hệ thống</h2>
-            <p>{canUseSupervisorViews ? "Nhân sự trong phạm vi chi nhánh." : "Danh sách user backoffice đang hoạt động trong hệ thống."}</p>
+            <h2>Tài khoản hệ thống</h2>
+            <p>{canUseSupervisorViews ? "Tài khoản trong phạm vi chi nhánh." : "Danh sách user backoffice đang hoạt động trong hệ thống."}</p>
           </div>
         </div>
         {canUseSupervisorViews ? (
-          <div className={styles.inventoryDetailHint}>Supervisor chỉ xem danh sách nhân sự. Nếu cần chỉnh tài khoản nhân viên thì liên hệ admin.</div>
+          <div className={styles.inventoryDetailHint}>Supervisor chỉ xem danh sách tài khoản. Nếu cần chỉnh tài khoản nhân viên thì liên hệ admin.</div>
         ) : null}
         {allowEditUsers ? (
           <div className={styles.formGrid}>
@@ -126,118 +233,7 @@ export default function BackofficeUsersSection({
         ) : null}
         <Table
           rows={displayUsers}
-          columns={[
-            {
-              key: "fullName",
-              label: "Họ tên",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <input
-                  className={styles.inlineSelect}
-                  value={employeeEdit.fullName}
-                  onChange={(event) => setEmployeeEdit((current) => ({ ...current, fullName: event.target.value }))}
-                />
-              ) : row.fullName,
-            },
-            {
-              key: "email",
-              label: "Email",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <input
-                  className={styles.inlineSelect}
-                  value={employeeEdit.email}
-                  onChange={(event) => setEmployeeEdit((current) => ({ ...current, email: event.target.value }))}
-                />
-              ) : row.email,
-            },
-            {
-              key: "role",
-              label: "Role",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <select
-                  className={styles.inlineSelect}
-                  value={employeeEdit.roleId}
-                  onChange={(event) => setEmployeeEdit((current) => ({ ...current, roleId: event.target.value }))}
-                >
-                  {userRoleOptions.map((role) => (
-                    <option key={role.id} value={role.id}>{role.name}</option>
-                  ))}
-                </select>
-              ) : row.role?.name || "-",
-            },
-            {
-              key: "branches",
-              label: "Chi nhánh",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <div className={styles.checkboxGrid}>
-                  {branches.map((branch) => (
-                    <label key={branch.id} className={styles.checkboxItem}>
-                      <input
-                        type="checkbox"
-                        checked={employeeEdit.branchIds.includes(Number(branch.id))}
-                        onChange={() => toggleEmployeeBranch(branch.id)}
-                      />
-                      <span>{branch.name}</span>
-                    </label>
-                  ))}
-                </div>
-              ) : row.branches?.map((branch) => branch.name).join(", ") || "-",
-            },
-            {
-              key: "status",
-              label: "Trạng thái",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <select
-                  className={styles.inlineSelect}
-                  value={employeeEdit.status}
-                  onChange={(event) => setEmployeeEdit((current) => ({ ...current, status: event.target.value }))}
-                >
-                  <option value="ACTIVE">Đang làm việc</option>
-                  <option value="INACTIVE">Tạm ngưng</option>
-                  <option value="BANNED">Khóa tài khoản</option>
-                </select>
-              ) : getUserStatusLabel(row.status),
-            },
-            {
-              key: "password",
-              label: "Reset mật khẩu",
-              render: (row) => allowEditUsers && String(row.id) === String(employeeEdit.userId) ? (
-                <input
-                  className={styles.inlineSelect}
-                  type="password"
-                  placeholder="Để trống nếu không đổi"
-                  value={employeeEdit.password}
-                  onChange={(event) => setEmployeeEdit((current) => ({ ...current, password: event.target.value }))}
-                />
-              ) : "-",
-            },
-            {
-              key: "actions",
-              label: "Thao tác",
-              render: (row) => allowEditUsers ? (
-                <div className={styles.inlineActions}>
-                  {String(row.id) === String(employeeEdit.userId) ? (
-                    <>
-                      <button type="button" onClick={saveEmployeeEdit} disabled={loading || !employeeEdit.roleId}>
-                        Lưu
-                      </button>
-                      <button type="button" onClick={cancelEmployeeEdit} disabled={loading}>
-                        Hủy
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" onClick={() => startEmployeeEdit(row)} disabled={loading}>
-                        Sửa
-                      </button>
-                      <button type="button" onClick={() => toggleEmployeeStatus(row)} disabled={loading}>
-                        {row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : "-",
-            },
-          ]}
+          columns={userColumns}
           emptyText="Chưa có danh sách nhân sự."
         />
       </section>

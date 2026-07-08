@@ -8,9 +8,9 @@ import FaultyRepairsSection from "@/features/workbench/sections/inventory/Faulty
 import InventorySection from "@/features/workbench/sections/inventory/InventorySection";
 import OutboundQueueSection from "@/features/workbench/sections/inventory/OutboundQueueSection";
 import StocktakingSection from "@/features/workbench/sections/inventory/StocktakingSection";
-import TransferCreateSection from "@/features/workbench/sections/inventory/TransferCreateSection";
 import TransferHistorySection from "@/features/workbench/sections/inventory/TransferHistorySection";
 import TransfersSection from "@/features/workbench/sections/inventory/TransfersSection";
+import WarehouseProcurementRequestSection from "@/features/workbench/sections/inventory/WarehouseProcurementRequestSection";
 import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
 import OperationsBranchInventorySection from "@/features/workbench/sections/operations/OperationsBranchInventorySection";
 import OperationsFaultySection from "@/features/workbench/sections/operations/OperationsFaultySection";
@@ -425,7 +425,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
     }
 
     if (activeId === "transferCreate") {
-      return <TransferCreateSection loading={loading} canUseSupervisorViews={canUseSupervisorViews} transferForm={transferForm} setTransferForm={setTransferForm} warehouses={warehouses} transferDestinationWarehouses={transferDestinationWarehouses} transferSourceProductOptions={transferSourceProductOptions} transferSourceProductOptionMap={transferSourceProductOptionMap} submitTransfer={submitTransfer} addTransferItem={addTransferItem} removeTransferItem={removeTransferItem} updateTransferItem={updateTransferItem} />;
+      return <WarehouseProcurementRequestSection importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} submitSupervisorProcurementRequest={submitSupervisorProcurementRequest} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} loading={loading} />;
     }
 
     if (activeId === "transferHistory") {

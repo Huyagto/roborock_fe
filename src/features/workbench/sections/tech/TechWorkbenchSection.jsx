@@ -44,6 +44,35 @@ export default function TechWorkbenchSection({
   techHistoryRows,
   techFaultyReportRows,
 }) {
+  function handleFaultyCaseChange(event) {
+    const nextFaultyProductId = String(event.target.value || "");
+
+    if (!nextFaultyProductId) {
+      setTechForm((current) => ({
+        ...current,
+        diagnosticId: "",
+        faultyProductId: "",
+        issue: "",
+        inspectionResult: "",
+        evidenceUrls: "",
+        inspectionFormCode: "",
+        escalationNote: "",
+      }));
+      return;
+    }
+
+    const selectedFaultyCase = techFaultyRows.find((item) => String(item.id) === nextFaultyProductId);
+    if (selectedFaultyCase) {
+      preloadTechDiagnostic(selectedFaultyCase);
+      return;
+    }
+
+    setTechForm((current) => ({
+      ...current,
+      faultyProductId: nextFaultyProductId,
+    }));
+  }
+
   useEffect(() => {
     if (!["diagnostics", "handover", "settings"].includes(activeId)) return;
     if (techForm.faultyProductId || !techFaultyRows.length) return;
@@ -230,10 +259,11 @@ export default function TechWorkbenchSection({
               <p>Cập nhật kết quả kiểm tra, phân loại lỗi, đính kèm minh chứng và đề xuất hướng xử lý.</p>
             </div>
           </div>
-          <div className={styles.formGrid}>
+          {techFaultyRows.length ? (
+            <div className={styles.formGrid}>
             <label>
               Case hàng lỗi
-              <select value={techForm.faultyProductId} onChange={(event) => setTechForm((current) => ({ ...current, faultyProductId: event.target.value }))}>
+              <select value={techForm.faultyProductId} onChange={handleFaultyCaseChange}>
                 <option value="">Chọn case lỗi</option>
                 {techFaultyRows.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -324,7 +354,12 @@ export default function TechWorkbenchSection({
             <div className={styles.formActions}>
               <button type="button" onClick={saveTechDiagnostic} disabled={loading}>Lưu phiếu kỹ thuật</button>
             </div>
-          </div>
+            </div>
+          ) : (
+            <div className={styles.emptyBox}>
+              Hiện chưa có case hàng lỗi nào trong phạm vi chi nhánh để chẩn đoán. Hãy tạo phiếu lỗi ở mục sửa chữa hoặc tiếp nhận một case bảo hành trước.
+            </div>
+          )}
         </section>
 
         <section className={styles.panel}>
@@ -370,10 +405,11 @@ export default function TechWorkbenchSection({
               <p>Gửi yêu cầu xử lý hàng lỗi lên supervisor, operations manager hoặc BOD khi cần phê duyệt thêm.</p>
             </div>
           </div>
-          <div className={styles.formGrid}>
+          {techFaultyRows.length ? (
+            <div className={styles.formGrid}>
             <label>
               Case lỗi
-              <select value={techForm.faultyProductId} onChange={(event) => setTechForm((current) => ({ ...current, faultyProductId: event.target.value }))}>
+              <select value={techForm.faultyProductId} onChange={handleFaultyCaseChange}>
                 <option value="">Chọn case lỗi</option>
                 {techFaultyRows.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -397,7 +433,12 @@ export default function TechWorkbenchSection({
             <div className={styles.formActions}>
               <button type="button" onClick={escalateTechCase} disabled={loading}>Gửi yêu cầu xử lý</button>
             </div>
-          </div>
+            </div>
+          ) : (
+            <div className={styles.emptyBox}>
+              Hiện chưa có case hàng lỗi nào để bàn giao hoặc escalation. Khi có phiếu lỗi trong chi nhánh, danh sách case sẽ xuất hiện ở đây.
+            </div>
+          )}
         </section>
         <section className={styles.panel}>
           <div className={styles.panelHeader}>

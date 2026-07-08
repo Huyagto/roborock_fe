@@ -25,7 +25,6 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
 
   const setActiveTab = useCallback((tab) => {
@@ -47,25 +46,17 @@ export default function OrdersPage() {
     let cancelled = false;
 
     async function loadOrders() {
-      if (authLoading) {
-        return;
-      }
+      if (authLoading) return;
 
       if (!isAuthenticated) {
         setOrders([]);
         setTotal(0);
         setError("");
         setLoading(false);
-        setLoadingMore(false);
         return;
       }
 
-      const isFirstPage = page === 1;
-      if (isFirstPage) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
+      setLoading(true);
       setError("");
 
       try {
@@ -80,7 +71,7 @@ export default function OrdersPage() {
 
         if (cancelled) return;
 
-        setOrders((current) => (isFirstPage ? items : [...current, ...items]));
+        setOrders(items);
         setTotal(totalCount);
       } catch (err) {
         if (cancelled) return;
@@ -96,7 +87,6 @@ export default function OrdersPage() {
       } finally {
         if (!cancelled) {
           setLoading(false);
-          setLoadingMore(false);
         }
       }
     }
@@ -109,7 +99,11 @@ export default function OrdersPage() {
   }, [authLoading, isAuthenticated, activeTab, search, dateRange.from, dateRange.to, page]);
 
   const cards = useMemo(() => orders.map(mapOrderToCard), [orders]);
-  const hasMore = orders.length < total;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const visibleCount = cards.length ? Math.min(total, (page - 1) * PAGE_SIZE + cards.length) : 0;
+  const visibleStart = cards.length ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const canGoPrev = page > 1;
+  const canGoNext = page < totalPages;
 
   const handleViewDetail = useCallback(
     (order) => {
@@ -123,73 +117,83 @@ export default function OrdersPage() {
       <div className={styles.container}>
         <h1 className={styles.heading}>Your Orders</h1>
 
-          <div className={styles.controls}>
-            <OrderStatusTabs active={activeTab} onChange={setActiveTab} />
-            <OrderFilterBar
-              search={search}
-              onSearchChange={setSearch}
-              dateRange={dateRange}
-              onDateRangeChange={setDateRange}
-            />
+        <div className={styles.controls}>
+          <OrderStatusTabs active={activeTab} onChange={setActiveTab} />
+          <OrderFilterBar
+            search={search}
+            onSearchChange={setSearch}
+            dateRange={dateRange}
+            onDateRangeChange={setDateRange}
+          />
+        </div>
+
+        {authLoading ? (
+          <div className={styles.emptyState}>
+            <p>Đang kiểm tra phiên đăng nhập của bạn...</p>
           </div>
+        ) : !isAuthenticated ? (
+          <div className={styles.emptyState}>
+            <p>Đăng nhập để xem lịch sử đơn hàng của bạn.</p>
+            <button
+              type="button"
+              className={styles.loginBtn}
+              onClick={() => router.push("/login")}
+            >
+              Đăng nhập
+            </button>
+          </div>
+        ) : (
+          <>
+            {error ? <p className={styles.errorText}>{error}</p> : null}
 
-          {authLoading ? (
-            <div className={styles.emptyState}>
-              <p>Đang kiểm tra phiên đăng nhập của bạn...</p>
+            <div className={styles.orderList}>
+              {cards.map((order) => (
+                <OrderCard key={order.id} order={order} onViewDetail={handleViewDetail} />
+              ))}
+
+              {!loading && !cards.length ? (
+                <div className={styles.emptyState}>
+                  <p>Không tìm thấy đơn hàng nào phù hợp.</p>
+                </div>
+              ) : null}
+
+              {loading ? (
+                <div className={styles.emptyState}>Đang tải đơn hàng...</div>
+              ) : null}
             </div>
-          ) : !isAuthenticated ? (
-            <div className={styles.emptyState}>
-              <p>Đăng nhập để xem lịch sử đơn hàng của bạn.</p>
-              <button
-                type="button"
-                className={styles.loginBtn}
-                onClick={() => router.push("/login")}
-              >
-                Đăng nhập
-              </button>
-            </div>
-          ) : (
-            <>
-              {error ? <p className={styles.errorText}>{error}</p> : null}
 
-              <div className={styles.orderList}>
-                {cards.map((order) => (
-                  <OrderCard key={order.id} order={order} onViewDetail={handleViewDetail} />
-                ))}
-
-                {!loading && !cards.length ? (
-                  <div className={styles.emptyState}>
-                    <p>Không tìm thấy đơn hàng nào phù hợp.</p>
-                  </div>
-                ) : null}
-
-                {loading && page === 1 ? (
-                  <div className={styles.emptyState}>Đang tải đơn hàng...</div>
-                ) : null}
-              </div>
-
-              {cards.length ? (
-                <div className={styles.loadMoreArea}>
-                  <div className={styles.pagination}>
-                    <p className={styles.paginationText}>
-                    Showing {cards.length} of {total} orders
-                    </p>
-                    {hasMore ? (
-                      <button
+            {cards.length ? (
+              <div className={styles.loadMoreArea}>
+                <div className={styles.pagination}>
+                  <p className={styles.paginationText}>
+                    Hiển thị {visibleStart}-{visibleCount} trên tổng {total} đơn hàng
+                  </p>
+                  <div className={styles.paginationControls}>
+                    <button
+                      type="button"
+                      className={styles.loadMoreBtn}
+                      onClick={() => setPage((current) => current - 1)}
+                      disabled={!canGoPrev || loading}
+                    >
+                      Trang trước
+                    </button>
+                    <span className={styles.pageIndicator}>
+                      Trang {page}/{totalPages}
+                    </span>
+                    <button
                       type="button"
                       className={styles.loadMoreBtn}
                       onClick={() => setPage((current) => current + 1)}
-                      disabled={loadingMore}
-                      aria-busy={loadingMore}
+                      disabled={!canGoNext || loading}
                     >
-                      {loadingMore ? "Đang tải..." : "Tải thêm lịch sử"}
-                      </button>
-                    ) : null}
+                      Trang sau
+                    </button>
                   </div>
                 </div>
-              ) : null}
-            </>
-          )}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
     </main>
   );

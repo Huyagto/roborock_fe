@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 import { hasAnyPermission } from "@/shared/lib/access";
 import styles from "./AdminWorkbenchShell.module.css";
 
@@ -63,7 +64,7 @@ export default function AdminWorkbenchShell({
   const hasBranchContext = BRANCH_ROLE_NAMES.has(roleName) || branches.length > 0;
   const branchName = branches.length > 1 && !currentBranchId
     ? `${branches.length} chi nhánh được gán`
-    : currentBranch?.name || user?.branchName || "Chưa gắn chi nhánh";
+    : normalizeWorkbenchData(currentBranch?.name || user?.branchName || "Chưa gắn chi nhánh");
   const logoInitials = hasBranchContext ? getInitials(user) : "AD";
 
   return (
