@@ -2,8 +2,95 @@ import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
 import { normalizeListResponse } from "./responseUtils";
 
+const PUBLIC_LOCATION_API_BASE = "https://provinces.open-api.vn/api/v1";
+const PUBLIC_LOCATION_API_V2_BASE = "https://provinces.open-api.vn/api/v2";
+
 function normalizeList(data) {
   return normalizeListResponse(data);
+}
+
+async function fetchPublicLocation(path) {
+  const response = await fetch(`${PUBLIC_LOCATION_API_BASE}${path}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Public location API failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function fetchAdministrativeLocation(path) {
+  const response = await fetch(`${PUBLIC_LOCATION_API_V2_BASE}${path}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Administrative location API failed with status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function listPublicProvinces() {
+  const data = await fetchPublicLocation("/p/");
+  const rows = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [];
+  return rows.map((row) => ({
+    code: String(row.code),
+    name: row.name,
+    provinceId: Number(row.code),
+    provinceName: row.name,
+  }));
+}
+
+async function listPublicDistricts(provinceId) {
+  const data = await fetchPublicLocation(`/p/${Number(provinceId)}?depth=2`);
+  const rows = Array.isArray(data?.districts) ? data.districts : [];
+  return rows.map((row) => ({
+    code: String(row.code),
+    name: row.name,
+    districtId: Number(row.code),
+    districtName: row.name,
+    provinceId: Number(row.province_code ?? provinceId),
+  }));
+}
+
+async function listPublicWards(districtId) {
+  const data = await fetchPublicLocation(`/d/${Number(districtId)}?depth=2`);
+  const rows = Array.isArray(data?.wards) ? data.wards : [];
+  return rows.map((row) => ({
+    code: String(row.code),
+    name: row.name,
+    wardCode: String(row.code),
+    wardName: row.name,
+    districtId: Number(row.district_code ?? districtId),
+  }));
+}
+
+async function listAdministrativeProvinces() {
+  const data = await fetchAdministrativeLocation("/p/");
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row) => ({
+    code: String(row.code),
+    name: row.name,
+    provinceId: Number(row.code),
+    provinceName: row.name,
+  }));
+}
+
+async function listAdministrativeWards(provinceId) {
+  const data = await fetchAdministrativeLocation(`/p/${Number(provinceId)}?depth=2`);
+  const rows = Array.isArray(data?.wards) ? data.wards : [];
+  return rows.map((row) => ({
+    code: String(row.code),
+    name: row.name,
+    wardCode: String(row.code),
+    wardName: row.name,
+    provinceId: Number(row.province_code ?? provinceId),
+  }));
 }
 
 function extractShippingFee(data) {
@@ -23,22 +110,40 @@ function extractShippingFee(data) {
 }
 
 export const customerApi = {
+  async listAdministrativeProvinces() {
+    return listAdministrativeProvinces();
+  },
+
+  async listAdministrativeWards(provinceId) {
+    return listAdministrativeWards(provinceId);
+  },
+
   async listGhnProvinces() {
-    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnProvinces));
+    try {
+      return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnProvinces));
+    } catch {
+      return listPublicProvinces();
+    }
   },
 
   async listGhnDistricts(provinceId) {
-    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnDistricts, { query: { provinceId } }));
+    try {
+      return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnDistricts, { query: { provinceId } }));
+    } catch {
+      return listPublicDistricts(provinceId);
+    }
   },
 
   async listGhnWards(districtId) {
-    return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnWards, { query: { districtId } }));
+    try {
+      return normalizeList(await apiResource.get(API_ENDPOINTS.shipping.ghnWards, { query: { districtId } }));
+    } catch {
+      return listPublicWards(districtId);
+    }
   },
 
   async getGhnShippingFee(params = {}) {
-    const data = await apiResource.get(API_ENDPOINTS.shipping.ghnFee, {
-      query: params,
-    });
+    const data = await apiResource.post(API_ENDPOINTS.shipping.ghnFee, params);
     return extractShippingFee(data);
   },
 

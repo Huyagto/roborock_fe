@@ -1,12 +1,13 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import AppRouteLoading from "@/components/loading/AppRouteLoading";
 import { useAuth } from "@/components/login/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
+import { splitVietnameseAddress } from "@/features/customer/shared/addressParsing";
 import { getProfiles } from "@/features/customer/profile/api/profileApi";
 
 import CheckoutBranchInfo from "../components/CheckoutBranchInfo";
@@ -60,13 +61,12 @@ function getInitialShipping() {
 }
 
 function parseSavedAddress(address = "") {
-  const parts = String(address).split(",").map((part) => part.trim()).filter(Boolean);
-  if (parts.length < 4) return { addressLine: parts[0] || address, wardName: parts[1] || "", districtName: "", provinceName: parts.at(-1) || "" };
+  const parsed = splitVietnameseAddress(address);
   return {
-    addressLine: parts.slice(0, -3).join(", "),
-    wardName: parts.at(-3),
-    districtName: parts.at(-2),
-    provinceName: parts.at(-1),
+    addressLine: parsed.street,
+    wardName: parsed.wardName,
+    districtName: parsed.districtName,
+    provinceName: parsed.provinceName,
   };
 }
 
@@ -82,13 +82,25 @@ function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, subm
   if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
   if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
   if (!addressLine) return "Vui lòng nhập số nhà, tên đường.";
-  if (!shipping.provinceId || !shipping.districtId || !shipping.wardCode) return "Vui lòng chọn đầy đủ tỉnh/thành, quận/huyện và phường/xã.";
+  if (!shipping.provinceId || !shipping.wardCode) return "Vui lòng chọn đầy đủ tỉnh/thành mới và phường/xã/đặc khu mới.";
   if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
   if (branchLoading) return "Hệ thống đang xác định chi nhánh gần nhất.";
   if (!branch?.id) return "Chưa thể xác định chi nhánh phù hợp cho đơn hàng này.";
   if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
   if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
   return "";
+}
+
+function canLookupBranch({ shipping, items, authLoading, cartLoading, isAuthenticated }) {
+  const address = String(shipping?.address || "").trim();
+
+  return !authLoading
+    && !cartLoading
+    && isAuthenticated
+    && Array.isArray(items)
+    && items.length > 0
+    && address.length >= 5
+    && Boolean(shipping?.address);
 }
 
 function getApiErrorMessage(error) {
@@ -165,10 +177,9 @@ export default function CheckoutPage() {
   const [branch, setBranch] = useState(null);
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchError, setBranchError] = useState("");
-  const [ghnShippingFee, setGhnShippingFee] = useState(0);
   const [branchLookupRevision, setBranchLookupRevision] = useState(0);
 
-  const effectiveShippingFee = ghnShippingFee > 0 ? ghnShippingFee : branch?.estimatedShippingFee;
+  const effectiveShippingFee = Number(branch?.estimatedShippingFee || 0);
   const totals = getCheckoutTotals(items, effectiveShippingFee);
   const blockReason = getCheckoutBlockReason({
     items,
@@ -186,6 +197,14 @@ export default function CheckoutPage() {
     if (authLoading || isAuthenticated) return;
     router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
   }, [authLoading, isAuthenticated, router]);
+
+  const invalidateBranchLookup = useCallback((nextShipping, { loading = true } = {}) => {
+    const shouldLoad = loading && canLookupBranch({ shipping: nextShipping, items, authLoading, cartLoading, isAuthenticated });
+    setBranch(null);
+    setBranchError(loading ? "" : "Không tìm được chi nhánh phù hợp.");
+    setBranchLoading(shouldLoad);
+    setBranchLookupRevision((current) => current + 1);
+  }, [authLoading, cartLoading, isAuthenticated, items]);
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -207,7 +226,6 @@ export default function CheckoutPage() {
         if (initialProfile) {
           const initialAddress = String(initialProfile.address || "");
           const parsedAddress = parseSavedAddress(initialAddress);
-          invalidateBranchLookup({ loading: initialAddress.trim().length >= 5 });
           setSelectedProfileId(initialProfile.id);
           setUseCustomShipping(false);
           setShipping((current) => ({
@@ -237,7 +255,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const address = shipping.address.trim();
-    if (authLoading || cartLoading || !isAuthenticated || !items.length || address.length < 5 || !shipping.districtId || !shipping.wardCode) return undefined;
+    if (!canLookupBranch({ shipping, items, authLoading, cartLoading, isAuthenticated })) return undefined;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -252,6 +270,8 @@ export default function CheckoutPage() {
             latitude: null,
             longitude: null,
           }),
+          provinceId: shipping.provinceId,
+          provinceName: shipping.provinceName,
           districtId: shipping.districtId,
           wardCode: shipping.wardCode,
           districtName: shipping.districtName,
@@ -281,79 +301,38 @@ export default function CheckoutPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [authLoading, cartLoading, isAuthenticated, items, shipping.address, shipping.districtId, shipping.wardCode, shipping.districtName, shipping.wardName, branchLookupRevision]);
-
-  useEffect(() => {
-    if (authLoading || cartLoading || !isAuthenticated || !items.length || !shipping.districtId || !shipping.wardCode) return undefined;
-
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      try {
-        const nextFee = await customerApi.getGhnShippingFee({
-          districtId: shipping.districtId,
-          wardCode: shipping.wardCode,
-          insuranceValue: items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0),
-          items: JSON.stringify(
-            items.map((item) => ({
-              productId: item.id,
-              quantity: item.qty || 1,
-            })),
-          ),
-        });
-
-        if (!cancelled) {
-          setGhnShippingFee(nextFee);
-        }
-      } catch {
-        if (!cancelled) {
-          setGhnShippingFee(0);
-        }
-      }
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [authLoading, cartLoading, isAuthenticated, items, shipping.districtId, shipping.wardCode]);
-
-  function invalidateBranchLookup({ loading = true } = {}) {
-    setBranch(null);
-    setGhnShippingFee(0);
-    setBranchError(loading ? "" : "Không tìm được chi nhánh phù hợp.");
-    setBranchLoading(loading);
-    setBranchLookupRevision((current) => current + 1);
-  }
+  }, [authLoading, cartLoading, isAuthenticated, items, shipping, branchLookupRevision]);
 
   function handleSelectProfile(profile) {
     const nextAddress = String(profile.address || "");
     const parsedAddress = parseSavedAddress(nextAddress);
-    invalidateBranchLookup({ loading: nextAddress.trim().length >= 5 });
-    setSelectedProfileId(profile.id);
-    setUseCustomShipping(false);
-    setShipping((current) => ({
-      ...current,
+    const nextShipping = {
+      ...shipping,
       phone: String(profile.phone || ""),
       ...parsedAddress,
       provinceId: "",
       districtId: "",
       wardCode: "",
       address: nextAddress,
-    }));
+    };
+    invalidateBranchLookup(nextShipping, { loading: nextAddress.trim().length >= 5 });
+    setSelectedProfileId(profile.id);
+    setUseCustomShipping(false);
+    setShipping((current) => ({ ...current, ...nextShipping }));
   }
 
   function handleUseCustomShipping() {
-    invalidateBranchLookup({ loading: shipping.address.trim().length >= 5 });
+    invalidateBranchLookup(shipping, { loading: shipping.address.trim().length >= 5 });
     setSelectedProfileId("");
     setUseCustomShipping(true);
   }
 
   function handleShippingChange(nextShipping, changedField) {
-    if (["address", "addressLine", "provinceId", "districtId", "wardCode", "hydrateProvinceId", "hydrateDistrictId", "hydrateWardCode"].includes(changedField)) {
-      invalidateBranchLookup({ loading: nextShipping.address.trim().length >= 5 });
+    if (["address", "addressLine", "provinceId", "wardCode", "hydrateProvinceId", "hydrateWardCode"].includes(changedField)) {
+      invalidateBranchLookup(nextShipping, { loading: nextShipping.address.trim().length >= 5 });
     }
     setShipping(nextShipping);
-    if (["phone", "address", "addressLine", "provinceId", "districtId", "wardCode"].includes(changedField)) {
+    if (["phone", "address", "addressLine", "provinceId", "wardCode"].includes(changedField)) {
       setSelectedProfileId("");
       setUseCustomShipping(true);
     }
@@ -400,7 +379,6 @@ export default function CheckoutPage() {
         paymentMethod: "COD",
         shipping: {
           ...shipping,
-          districtId: Number(shipping.districtId),
           wardCode: String(shipping.wardCode),
         },
         items: items.map((item) => ({

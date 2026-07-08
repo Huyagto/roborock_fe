@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/components/login/AuthContext";
 import { useProfiles } from "../hooks/useProfiles";
 import { customerApi } from "@/features/customer/api/customerApi";
+import { splitVietnameseAddress } from "@/features/customer/shared/addressParsing";
 import styles from "./ProfilePage.module.css";
 
 const EMPTY_FORM = { phone: "", address: "", isDefault: false };
@@ -181,10 +182,7 @@ function SearchableSelect({ id, options, value, onChange, placeholder, disabled 
 }
 
 function splitAddress(address = "") {
-  const parts = address.split(",").map((part) => part.trim()).filter(Boolean);
-  if (parts.length < 3) return { street: address, wardName: "", districtName: "", provinceName: "" };
-  if (parts.length === 3) return { street: parts[0], wardName: parts[1], districtName: "", provinceName: parts[2] };
-  return { street: parts.slice(0, -3).join(", "), wardName: parts.at(-3), districtName: parts.at(-2), provinceName: parts.at(-1) };
+  return splitVietnameseAddress(address);
 }
 
 function displayName(user) {
@@ -200,12 +198,10 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
     isDefault: Boolean(initialValue.isDefault),
   });
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
   const [provinceCode, setProvinceCode] = useState("");
-  const [districtCode, setDistrictCode] = useState("");
   const [wardCode, setWardCode] = useState("");
-  const [locationLoading, setLocationLoading] = useState({ provinces: true, districts: false, wards: false });
+  const [locationLoading, setLocationLoading] = useState({ provinces: true, wards: false });
   const [locationError, setLocationError] = useState("");
   const [validation, setValidation] = useState("");
   const [addressVerified, setAddressVerified] = useState(false);
@@ -213,19 +209,16 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
 
   useEffect(() => {
     let cancelled = false;
-    customerApi.listGhnProvinces()
+    customerApi.listAdministrativeProvinces()
       .then((data) => {
         if (cancelled) return;
         const items = data.map((item) => ({ code: item.code ?? item.provinceId, name: item.name ?? item.provinceName }));
         setProvinces(items);
         const matched = items.find((item) => item.name === initialAddress.provinceName);
-        if (matched) {
-          setLocationLoading((current) => ({ ...current, districts: true }));
-          setProvinceCode(String(matched.code));
-        }
+        if (matched) setProvinceCode(String(matched.code));
         setLocationError("");
       })
-      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách tỉnh/thành phố từ GHN. Vui lòng thử lại."); })
+      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách tỉnh/thành phố mới. Vui lòng thử lại."); })
       .finally(() => { if (!cancelled) setLocationLoading((current) => ({ ...current, provinces: false })); });
     return () => { cancelled = true; };
   }, [initialAddress.provinceName]);
@@ -233,27 +226,7 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
   useEffect(() => {
     if (!provinceCode) return;
     let cancelled = false;
-    customerApi.listGhnDistricts(provinceCode)
-      .then((data) => {
-        if (cancelled) return;
-        const items = data.map((item) => ({ code: item.code ?? item.districtId, name: item.name ?? item.districtName }));
-        setDistricts(items);
-        const matched = items.find((item) => item.name === initialAddress.districtName);
-        if (matched) {
-          setDistrictCode(String(matched.code));
-          setLocationLoading((current) => ({ ...current, wards: true }));
-        }
-        setLocationError("");
-      })
-      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách quận/huyện từ GHN. Vui lòng thử lại."); })
-      .finally(() => { if (!cancelled) setLocationLoading((current) => ({ ...current, districts: false })); });
-    return () => { cancelled = true; };
-  }, [provinceCode, initialAddress.districtName]);
-
-  useEffect(() => {
-    if (!districtCode) return;
-    let cancelled = false;
-    customerApi.listGhnWards(districtCode)
+    customerApi.listAdministrativeWards(provinceCode)
       .then((data) => {
         if (cancelled) return;
         const items = data.map((item) => ({ code: item.code ?? item.wardCode, name: item.name ?? item.wardName }));
@@ -262,10 +235,10 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
         if (matched) setWardCode(String(matched.code));
         setLocationError("");
       })
-      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách phường/xã từ GHN. Vui lòng thử lại."); })
+      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách phường/xã/đặc khu mới. Vui lòng thử lại."); })
       .finally(() => { if (!cancelled) setLocationLoading((current) => ({ ...current, wards: false })); });
     return () => { cancelled = true; };
-  }, [districtCode, initialAddress.wardName]);
+  }, [provinceCode, initialAddress.wardName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -307,12 +280,7 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
   }
 
   function changeProvince(code) {
-    setProvinceCode(code); setDistrictCode(""); setWardCode(""); setDistricts([]); setWards([]); setValidation(""); setLocationError("");
-    setLocationLoading((current) => ({ ...current, districts: Boolean(code), wards: false }));
-  }
-
-  function changeDistrict(code) {
-    setDistrictCode(code); setWardCode(""); setWards([]); setValidation(""); setLocationError("");
+    setProvinceCode(code); setWardCode(""); setWards([]); setValidation(""); setLocationError("");
     setLocationLoading((current) => ({ ...current, wards: Boolean(code) }));
   }
 
@@ -321,11 +289,10 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
     const street = form.street.trim();
     const phone = form.phone.trim();
     if (!/^\d{10}$/.test(phone)) return setValidation("Số điện thoại phải gồm đúng 10 chữ số.");
-    if (!provinceCode || !districtCode || !wardCode || !street) return setValidation("Vui lòng nhập đầy đủ tỉnh/thành phố, quận/huyện, phường/xã và số nhà, tên đường.");
+    if (!provinceCode || !wardCode || !street) return setValidation("Vui lòng nhập đầy đủ tỉnh/thành mới, phường/xã/đặc khu mới và số nhà, tên đường.");
     const province = provinces.find((item) => String(item.code) === provinceCode)?.name;
-    const district = districts.find((item) => String(item.code) === districtCode)?.name;
     const ward = wards.find((item) => String(item.code) === wardCode)?.name;
-    const address = `${street}, ${ward}, ${district}, ${province}`;
+    const address = `${street}, ${ward}, ${province}`;
     if (address.length > 255) return setValidation("Địa chỉ không được quá 255 ký tự.");
     await onSubmit({ phone, address, isDefault: form.isDefault });
   }
@@ -338,16 +305,12 @@ function ProfileForm({ initialValue = EMPTY_FORM, submitting, submitLabel, onSub
         <small>{form.phone.length}/10</small>
       </div>
       <div className={styles.field}>
-        <label htmlFor={`province-${initialValue.id || "new"}`}>Tỉnh/Thành phố <b>*</b></label>
-        <SearchableSelect id={`province-${initialValue.id || "new"}`} options={provinces} value={provinceCode} onChange={changeProvince} placeholder="Chọn Tỉnh/Thành phố" loading={locationLoading.provinces} disabled={submitting} />
+        <label htmlFor={`province-${initialValue.id || "new"}`}>Tỉnh/Thành phố mới <b>*</b></label>
+        <SearchableSelect id={`province-${initialValue.id || "new"}`} options={provinces} value={provinceCode} onChange={changeProvince} placeholder="Chọn Tỉnh/Thành phố mới" loading={locationLoading.provinces} disabled={submitting} />
       </div>
       <div className={styles.field}>
-        <label htmlFor={`district-${initialValue.id || "new"}`}>Quận/Huyện <b>*</b></label>
-        <SearchableSelect id={`district-${initialValue.id || "new"}`} options={districts} value={districtCode} onChange={changeDistrict} placeholder="Chọn Quận/Huyện" loading={locationLoading.districts} disabled={submitting || !provinceCode} />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor={`ward-${initialValue.id || "new"}`}>Phường/Xã/Đặc khu <b>*</b></label>
-        <SearchableSelect id={`ward-${initialValue.id || "new"}`} options={wards} value={wardCode} onChange={(code) => { setWardCode(code); setValidation(""); }} placeholder="Chọn Phường/Xã" loading={locationLoading.wards} disabled={submitting || !districtCode} />
+        <label htmlFor={`ward-${initialValue.id || "new"}`}>Phường/Xã/Đặc khu mới <b>*</b></label>
+        <SearchableSelect id={`ward-${initialValue.id || "new"}`} options={wards} value={wardCode} onChange={(code) => { setWardCode(code); setValidation(""); }} placeholder="Chọn Phường/Xã/Đặc khu mới" loading={locationLoading.wards} disabled={submitting || !provinceCode} />
       </div>
       <div className={styles.field}>
         <label htmlFor={`street-${initialValue.id || "new"}`}>Số nhà, tên đường <b>*</b></label>
@@ -433,13 +396,6 @@ export default function ProfilePage({ redirectTo = "" }) {
   const [notifications, setNotifications] = useState({ promotions: true, orderStatus: true, deviceUpdates: false });
   const redirectTarget = redirectTo;
 
-  const sectionRefs = {
-    personal: useRef(null),
-    address: useRef(null),
-    security: useRef(null),
-    notifications: useRef(null),
-  };
-
   function goToSection(key) {
     setActiveNav(key);
   }
@@ -523,7 +479,6 @@ export default function ProfilePage({ redirectTo = "" }) {
 
             <div className={styles.mainContent}>
               <section
-                ref={sectionRefs.personal}
                 className={styles.card}
                 aria-labelledby="personal-title"
                 hidden={activeNav !== "personal"}
@@ -559,7 +514,6 @@ export default function ProfilePage({ redirectTo = "" }) {
               </section>
 
               <section
-                ref={sectionRefs.address}
                 className={styles.card}
                 aria-labelledby="address-title"
                 hidden={activeNav !== "address"}
@@ -625,7 +579,6 @@ export default function ProfilePage({ redirectTo = "" }) {
                 hidden={activeNav !== "security" && activeNav !== "notifications"}
               >
                 <section
-                  ref={sectionRefs.security}
                   className={styles.card}
                   aria-labelledby="security-title"
                   hidden={activeNav !== "security"}
@@ -649,7 +602,6 @@ export default function ProfilePage({ redirectTo = "" }) {
                 </section>
 
                 <section
-                  ref={sectionRefs.notifications}
                   className={styles.card}
                   aria-labelledby="notifications-title"
                   hidden={activeNav !== "notifications"}

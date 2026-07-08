@@ -106,7 +106,7 @@ export default function SupervisorOverviewSection({
           <div className={styles.formGrid}>
             <label className={styles.fullSpan}>
               Ghi chú báo cáo
-              <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ Q7..." />
+              <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ chi nhánh Tân Hưng..." />
             </label>
             <div className={styles.formActions}>
               <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>
@@ -175,7 +175,7 @@ export default function SupervisorOverviewSection({
         <div className={styles.formGrid}>
           <label className={styles.fullSpan}>
             Ghi chú báo cáo
-            <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ Q7..." />
+            <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ chi nhánh Tân Hưng..." />
           </label>
           <div className={styles.formActions}>
             <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>

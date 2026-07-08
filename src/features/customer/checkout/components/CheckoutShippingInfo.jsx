@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { customerApi } from "@/features/customer/api/customerApi";
 import styles from "./CheckoutComponents.module.css";
 
@@ -7,27 +7,22 @@ function normalize(value) {
 }
 
 function locationNameMatches(left, right) {
-  const a = normalize(left).replace(/^(thanh pho|tinh|quan|huyen|phuong|xa)\s+/, "");
-  const b = normalize(right).replace(/^(thanh pho|tinh|quan|huyen|phuong|xa)\s+/, "");
+  const a = normalize(left).replace(/^(thanh pho|tinh|phuong|xa|dac khu)\s+/, "");
+  const b = normalize(right).replace(/^(thanh pho|tinh|phuong|xa|dac khu)\s+/, "");
   return Boolean(a && b && (a === b || a.includes(b) || b.includes(a)));
 }
 
 function composeAddress(value) {
-  return [value.addressLine, value.wardName, value.districtName, value.provinceName]
-    .map((part) => String(part || "").trim()).filter(Boolean).join(", ");
+  return [value.addressLine, value.wardName, value.provinceName]
+    .map((part) => String(part || "").trim())
+    .filter(Boolean)
+    .join(", ");
 }
 
 function mapProvinceRow(row) {
   return {
     provinceId: String(row?.provinceId ?? row?.code ?? ""),
     provinceName: row?.provinceName || row?.name || "",
-  };
-}
-
-function mapDistrictRow(row) {
-  return {
-    districtId: String(row?.districtId ?? row?.code ?? ""),
-    districtName: row?.districtName || row?.name || "",
   };
 }
 
@@ -49,77 +44,93 @@ export default function CheckoutShippingInfo({
   onSelectProfile,
   onUseCustomShipping,
 }) {
+  const shippingRef = useRef(shipping);
   const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [wards, setWards] = useState([]);
   const [locationError, setLocationError] = useState("");
+  const requiresAdministrativeRefresh = !useCustomShipping && (!shipping.provinceId || !shipping.wardCode);
+
+  useEffect(() => {
+    shippingRef.current = shipping;
+  }, [shipping]);
+
   const updateAddressSelection = useCallback((patch, changedField) => {
-    const next = { ...shipping, ...patch };
+    const next = { ...shippingRef.current, ...patch };
     next.address = composeAddress(next);
     onChange?.(next, changedField);
-  }, [onChange, shipping]);
+  }, [onChange]);
 
   useEffect(() => {
     let cancelled = false;
-    customerApi.listGhnProvinces().then((rows) => {
-      if (cancelled) return;
-      const nextRows = rows.map(mapProvinceRow).filter((row) => row.provinceId);
-      setProvinces(nextRows);
-      setLocationError("");
-      if (!shipping.provinceId && shipping.provinceName) {
-        const matched = nextRows.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
-        if (matched) updateAddressSelection({ provinceId: String(matched.provinceId), provinceName: matched.provinceName }, "hydrateProvinceId");
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setProvinces([]);
-        setLocationError("Không thể tải danh sách tỉnh/thành phố từ GHN.");
-      }
-    });
-    return () => { cancelled = true; };
+
+    customerApi.listAdministrativeProvinces()
+      .then((rows) => {
+        if (cancelled) return;
+        const nextRows = rows.map(mapProvinceRow).filter((row) => row.provinceId);
+        setProvinces(nextRows);
+        setLocationError("");
+
+        if (!shipping.provinceId && shipping.provinceName) {
+          const matched = nextRows.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
+          if (matched) {
+            updateAddressSelection(
+              {
+                provinceId: String(matched.provinceId),
+                provinceName: matched.provinceName,
+              },
+              "hydrateProvinceId",
+            );
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setProvinces([]);
+          setLocationError("Không thể tải danh sách tỉnh/thành phố mới.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [shipping.provinceId, shipping.provinceName, updateAddressSelection]);
 
   useEffect(() => {
     if (!shipping.provinceId) return;
-    let cancelled = false;
-    customerApi.listGhnDistricts(shipping.provinceId).then((rows) => {
-      if (cancelled) return;
-      const nextRows = rows.map(mapDistrictRow).filter((row) => row.districtId);
-      setDistricts(nextRows);
-      setLocationError("");
-      if (!shipping.districtId && shipping.districtName) {
-        const matched = nextRows.find((row) => locationNameMatches(row.districtName, shipping.districtName));
-        if (matched) updateAddressSelection({ districtId: String(matched.districtId), districtName: matched.districtName }, "hydrateDistrictId");
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setDistricts([]);
-        setLocationError("Không thể tải danh sách quận/huyện từ GHN.");
-      }
-    });
-    return () => { cancelled = true; };
-  }, [shipping.provinceId, shipping.districtId, shipping.districtName, updateAddressSelection]);
 
-  useEffect(() => {
-    if (!shipping.districtId) return;
     let cancelled = false;
-    customerApi.listGhnWards(shipping.districtId).then((rows) => {
-      if (cancelled) return;
-      const nextRows = rows.map(mapWardRow).filter((row) => row.wardCode);
-      setWards(nextRows);
-      setLocationError("");
-      if (!shipping.wardCode && shipping.wardName) {
-        const matched = nextRows.find((row) => locationNameMatches(row.wardName, shipping.wardName));
-        if (matched) updateAddressSelection({ wardCode: String(matched.wardCode), wardName: matched.wardName }, "hydrateWardCode");
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setWards([]);
-        setLocationError("Không thể tải danh sách phường/xã từ GHN.");
-      }
-    });
-    return () => { cancelled = true; };
-  }, [shipping.districtId, shipping.wardCode, shipping.wardName, updateAddressSelection]);
+
+    customerApi.listAdministrativeWards(shipping.provinceId)
+      .then((rows) => {
+        if (cancelled) return;
+        const nextRows = rows.map(mapWardRow).filter((row) => row.wardCode);
+        setWards(nextRows);
+        setLocationError("");
+
+        if (!shipping.wardCode && shipping.wardName) {
+          const matched = nextRows.find((row) => locationNameMatches(row.wardName, shipping.wardName));
+          if (matched) {
+            updateAddressSelection(
+              {
+                wardCode: String(matched.wardCode),
+                wardName: matched.wardName,
+              },
+              "hydrateWardCode",
+            );
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setWards([]);
+          setLocationError("Không thể tải danh sách phường/xã/đặc khu mới.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shipping.provinceId, shipping.wardCode, shipping.wardName, updateAddressSelection]);
 
   function updateField(field, value) {
     const nextValue = field === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
@@ -129,19 +140,31 @@ export default function CheckoutShippingInfo({
 
   function selectProvince(provinceId) {
     const selected = provinces.find((row) => String(row.provinceId) === provinceId);
-    setDistricts([]); setWards([]);
-    updateAddressSelection({ provinceId, provinceName: selected?.provinceName || "", districtId: "", districtName: "", wardCode: "", wardName: "" }, "provinceId");
-  }
-
-  function selectDistrict(districtId) {
-    const selected = districts.find((row) => String(row.districtId) === districtId);
     setWards([]);
-    updateAddressSelection({ districtId, districtName: selected?.districtName || "", wardCode: "", wardName: "" }, "districtId");
+    updateAddressSelection(
+      {
+        provinceId,
+        provinceName: selected?.provinceName || "",
+        districtId: "",
+        districtName: "",
+        wardCode: "",
+        wardName: "",
+      },
+      "provinceId",
+    );
   }
 
   function selectWard(wardCode) {
     const selected = wards.find((row) => String(row.wardCode) === wardCode);
-    updateAddressSelection({ wardCode, wardName: selected?.wardName || "" }, "wardCode");
+    updateAddressSelection(
+      {
+        wardCode,
+        wardName: selected?.wardName || "",
+        districtId: "",
+        districtName: "",
+      },
+      "wardCode",
+    );
   }
 
   return (
@@ -196,10 +219,16 @@ export default function CheckoutShippingInfo({
         )}
       </div>
       {locationError ? <p className={styles.summaryError} role="alert">{locationError}</p> : null}
-      {!useCustomShipping && (!shipping.districtId || !shipping.wardCode) ? (
-        <p className={styles.summaryHint} role="status">Địa chỉ đã lưu chưa có mã GHN. Vui lòng chọn lại quận/huyện và phường/xã.</p>
+      {requiresAdministrativeRefresh ? (
+        <div className={styles.savedAddressNotice}>
+          <p className={styles.summaryHint} role="status">Địa chỉ đã lưu này đang theo dữ liệu cũ. Hãy chọn `Nhập địa chỉ khác` nếu bạn muốn cập nhật lại theo tỉnh/phường mới.</p>
+          <button type="button" className={styles.inlineAction} onClick={() => onUseCustomShipping?.()}>
+            Nhập lại theo địa chỉ mới
+          </button>
+        </div>
       ) : null}
-      <div className={styles.shippingForm}>
+      {useCustomShipping ? (
+        <div className={styles.shippingForm}>
         <label className={styles.shippingField}>
           <span>Người nhận</span>
           <input
@@ -220,23 +249,16 @@ export default function CheckoutShippingInfo({
           />
         </label>
         <label className={styles.shippingField}>
-          <span>Tỉnh/Thành phố</span>
+          <span>Tỉnh/Thành phố mới</span>
           <select value={shipping.provinceId || ""} onChange={(event) => selectProvince(event.target.value)} disabled={!provinces.length}>
-            <option value="">Chọn tỉnh/thành phố</option>
+            <option value="">Chọn tỉnh/thành phố mới</option>
             {provinces.map((row) => <option key={row.provinceId} value={row.provinceId}>{row.provinceName}</option>)}
           </select>
         </label>
         <label className={styles.shippingField}>
-          <span>Quận/Huyện</span>
-          <select value={shipping.districtId || ""} onChange={(event) => selectDistrict(event.target.value)} disabled={!shipping.provinceId}>
-            <option value="">Chọn quận/huyện</option>
-            {districts.map((row) => <option key={row.districtId} value={row.districtId}>{row.districtName}</option>)}
-          </select>
-        </label>
-        <label className={styles.shippingField}>
-          <span>Phường/Xã</span>
-          <select value={shipping.wardCode || ""} onChange={(event) => selectWard(event.target.value)} disabled={!shipping.districtId}>
-            <option value="">Chọn phường/xã</option>
+          <span>Phường/Xã/Đặc khu mới</span>
+          <select value={shipping.wardCode || ""} onChange={(event) => selectWard(event.target.value)} disabled={!shipping.provinceId}>
+            <option value="">Chọn phường/xã/đặc khu mới</option>
             {wards.map((row) => <option key={row.wardCode} value={row.wardCode}>{row.wardName}</option>)}
           </select>
         </label>
@@ -248,7 +270,8 @@ export default function CheckoutShippingInfo({
             placeholder="Ví dụ: 123 Nguyễn Thị Thập"
           />
         </label>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }
