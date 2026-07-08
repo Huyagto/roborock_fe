@@ -3,7 +3,6 @@ import { getAdminRoleKey, getStaffRoleKey, getUserRoleValue } from "@/components
 import {
   ADMIN_MODULES,
   BOD_MODULES,
-  HR_MODULES,
   OPERATIONS_MANAGER_MODULES,
   POS_MODULES,
   PRODUCT_MANAGER_MODULES,
@@ -51,8 +50,6 @@ function getRegistryForRoleScope(roleScope) {
       return ADMIN_MODULES;
     case "bod":
       return BOD_MODULES;
-    case "hr":
-      return HR_MODULES;
     case "product-manager":
       return PRODUCT_MANAGER_MODULES;
     case "operations":
@@ -102,9 +99,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const canCreateOutbound = can("inventory.outbound.create");
   const canApproveWorkflow = can("workflow.approve");
   const canReadAuditLogs = can("audit_log.read");
-  const canReadHrAttendance = can("hr.attendance.read");
-  const canReadHrPayroll = can("hr.payroll.read");
-  const canReadHrRecruitment = can("hr.recruitment.read");
   const canReadPartners = can("partner.read");
   const canReadCampaigns = can("marketing.campaign.read");
   const canReadLeads = can("marketing.lead.read");
@@ -112,7 +106,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
 
   const isBranchWorkbench = isBranchRoleScope;
   const canUseSupervisorViews = isSupervisorRoleScope || (canManageBranches && canReadUsers);
-  const canUseHrViews = canReadHrAttendance || canReadHrPayroll || canReadHrRecruitment;
   const canUseServiceViews = canReadRepairs && can("customer.read");
   const canUseTechViews = isTechRoleScope || canReadRepairs || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadAppointments || canReadQuality;
   const canUseWarehouseViews = isWarehouseRoleScope;
@@ -127,7 +120,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
       SUPERVISOR_MODULES,
       POS_MODULES,
       PRODUCT_MANAGER_MODULES,
-      HR_MODULES,
       OPERATIONS_MANAGER_MODULES,
       BOD_MODULES,
       SERVICE_STAFF_MODULES,
@@ -159,15 +151,11 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     canCreateOutbound,
     canApproveWorkflow,
     canReadAuditLogs,
-    canReadHrAttendance,
-    canReadHrPayroll,
-    canReadHrRecruitment,
     canReadPartners,
     canReadCampaigns,
     canReadLeads,
     canReadContracts,
     canUseSupervisorViews,
-    canUseHrViews,
     canUseServiceViews,
     canUseTechViews,
     canUseWarehouseViews,

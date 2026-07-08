@@ -3,7 +3,6 @@ export { getDashboardPathForRole, getDashboardPathForUser } from "@/shared/confi
 export const ADMIN_ROLE_KEYS = {
   SYSTEM_ADMIN: "system-admin",
   BOD: "bod",
-  HR_MANAGER: "hr",
   PRODUCT_MANAGER: "product-manager",
   OPERATIONS_MANAGER: "operations",
   STORE_SUPERVISOR: "supervisor",

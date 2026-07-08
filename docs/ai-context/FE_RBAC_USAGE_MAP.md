@@ -58,7 +58,7 @@
 ### Role-name sets / branch-role sets
 - `src/features/workbench/utils/workbenchShared.js`
   - `STAFF_BRANCH_ROLES`
-  - `HR_MANAGEABLE_ROLE_NAMES`
+  - `MANAGEABLE_STAFF_ROLE_NAMES`
 - `src/features/permissions/views/AccessManagementPage/AccessManagementPage.jsx`
   - `STAFF_ROLE_NAMES`
 - `src/app/(admin)/admin/system-admin/page.js`
@@ -80,7 +80,7 @@
   - still tightly coupled to fixed role names
 - `roleAccess.js`
   - legacy namespace mapping by role string
-- HR-manageable role filtering in `workbenchShared.js` / `useHrManagement.js`
+- Staff-manageable role filtering in `workbenchShared.js` / `useUserManagement.js`
   - should ideally derive from permission or backend-provided capability metadata
 - Tech escalation target select in `TechWorkbenchSection.jsx`
   - currently role enum hard-coded in FE

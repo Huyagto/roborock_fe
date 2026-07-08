@@ -1749,6 +1749,92 @@
   align-items: end;
 }
 
+.ticketCompactRow {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1fr) minmax(180px, 0.75fr);
+  gap: 12px;
+}
+
+.ticketCompactRow label {
+  min-width: 0;
+}
+
+.mediaUploadStack {
+  display: grid;
+  gap: 10px;
+}
+
+.fileInput {
+  min-height: 44px;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 10px 12px;
+  color: #0f172a;
+  font: inherit;
+}
+
+.fieldHint {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.evidenceCard {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.evidencePreview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e2e8f0;
+  aspect-ratio: 4 / 3;
+}
+
+.evidencePreview img,
+.evidencePreview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.evidenceMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.evidenceMeta strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.evidenceMeta button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 10px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .checkboxGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1819,6 +1905,7 @@
   }
 
   .orderDetailGrid,
+  .ticketCompactRow,
   .posCustomerLayout,
   .productInspectorGrid,
   .reportGrid {

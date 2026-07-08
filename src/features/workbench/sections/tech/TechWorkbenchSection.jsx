@@ -1,4 +1,22 @@
+import { useEffect } from "react";
+import Image from "next/image";
 import styles from "../../views/RoleWorkbenchPage.module.css";
+
+function parseEvidenceEntries(rawValue) {
+  return String(rawValue || "")
+    .split("\n")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function isVideoEvidence(value) {
+  const normalized = String(value || "").toLowerCase();
+  return normalized.startsWith("data:video/")
+    || normalized.includes(".mp4")
+    || normalized.includes(".mov")
+    || normalized.includes(".webm")
+    || normalized.includes(".mkv");
+}
 
 export default function TechWorkbenchSection({
   activeId,
@@ -26,6 +44,46 @@ export default function TechWorkbenchSection({
   techHistoryRows,
   techFaultyReportRows,
 }) {
+  useEffect(() => {
+    if (!["diagnostics", "handover", "settings"].includes(activeId)) return;
+    if (techForm.faultyProductId || !techFaultyRows.length) return;
+
+    setTechForm((current) => ({
+      ...current,
+      faultyProductId: String(techFaultyRows[0].id),
+      inspectionFormCode: current.inspectionFormCode || `KT-${techFaultyRows[0].id}`,
+      issue: current.issue || techFaultyRows[0].reason || "",
+    }));
+  }, [activeId, setTechForm, techFaultyRows, techForm.faultyProductId]);
+
+  async function handleEvidenceFilesChange(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const encodedFiles = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error(`Không thể đọc tệp ${file.name}.`));
+      reader.readAsDataURL(file);
+    })));
+
+    setTechForm((current) => ({
+      ...current,
+      evidenceUrls: [...parseEvidenceEntries(current.evidenceUrls), ...encodedFiles.filter(Boolean)].join("\n"),
+    }));
+
+    event.target.value = "";
+  }
+
+  function removeEvidenceEntry(indexToRemove) {
+    setTechForm((current) => ({
+      ...current,
+      evidenceUrls: parseEvidenceEntries(current.evidenceUrls)
+        .filter((_, index) => index !== indexToRemove)
+        .join("\n"),
+    }));
+  }
+
   if (activeId === "warranty" || activeId === "repairs") {
     return (
       <section className={styles.stack}>
@@ -59,7 +117,10 @@ export default function TechWorkbenchSection({
                     <button
                       type="button"
                       onClick={() => {
-                        const linkedFaulty = techFaultyRows.find((item) => String(item.product?.id || "") === String(row.product?.id || ""));
+                        const linkedFaulty = techFaultyRows.find((item) => (
+                          String(item.id) === String(row.faultyProductId || row.faultyProduct?.id || "")
+                          || String(item.product?.id || "") === String(row.product?.id || "")
+                        ));
                         if (linkedFaulty) preloadTechDiagnostic(linkedFaulty);
                       }}
                     >
@@ -158,6 +219,7 @@ export default function TechWorkbenchSection({
 
   if (activeId === "diagnostics") {
     const selectedFaultyCase = techFaultyRows.find((item) => String(item.id) === String(techForm.faultyProductId)) || techFaultyRows[0] || null;
+    const evidenceEntries = parseEvidenceEntries(techForm.evidenceUrls);
 
     return (
       <section className={styles.stack}>
@@ -229,11 +291,35 @@ export default function TechWorkbenchSection({
             </label>
             <label className={styles.fullSpan}>
               Hình ảnh / video minh chứng
-              <textarea
-                value={techForm.evidenceUrls}
-                onChange={(event) => setTechForm((current) => ({ ...current, evidenceUrls: event.target.value }))}
-                placeholder="Mỗi dòng một URL hình ảnh hoặc video minh chứng"
-              />
+              <div className={styles.mediaUploadStack}>
+                <input
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  onChange={handleEvidenceFilesChange}
+                />
+                <p className={styles.fieldHint}>
+                  Chọn ảnh hoặc video minh chứng trực tiếp. Backend verification needed nếu cần chuẩn hóa luồng upload file riêng.
+                </p>
+                {evidenceEntries.length ? (
+                  <div className={styles.evidenceGrid}>
+                    {evidenceEntries.map((entry, index) => (
+                      <article key={`${entry.slice(0, 24)}-${index}`} className={styles.evidenceCard}>
+                        <div className={styles.evidencePreview}>
+                          {isVideoEvidence(entry) ? <video src={entry} controls preload="metadata" /> : <Image src={entry} alt={`Minh chứng ${index + 1}`} fill unoptimized sizes="240px" />}
+                        </div>
+                        <div className={styles.evidenceMeta}>
+                          <strong>Minh chứng {index + 1}</strong>
+                          <button type="button" onClick={() => removeEvidenceEntry(index)}>Xóa</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.emptyBox}>Chưa có ảnh hoặc video minh chứng nào.</div>
+                )}
+              </div>
             </label>
             <div className={styles.formActions}>
               <button type="button" onClick={saveTechDiagnostic} disabled={loading}>Lưu phiếu kỹ thuật</button>
@@ -445,4 +531,3 @@ export default function TechWorkbenchSection({
 
   return null;
 }
-

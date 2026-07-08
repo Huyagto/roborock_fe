@@ -87,9 +87,9 @@
 
 | Endpoint group | Method(s) | FE callers | Request / expected response |
 | --- | --- | --- | --- |
-| `/access-management/roles`, `/roles/:id`, `/roles/:id/permissions` | `GET`, `POST`, `PATCH`, `PUT` | `permissionsApi.js`, HR/system admin flows | FE expects roles with `id`, `name`, permission arrays/counts; full shape backend verification needed |
+| `/access-management/roles`, `/roles/:id`, `/roles/:id/permissions` | `GET`, `POST`, `PATCH`, `PUT` | `permissionsApi.js`, system admin flows | FE expects roles with `id`, `name`, permission arrays/counts; full shape backend verification needed |
 | `/access-management/permissions`, `/permissions/tree` | `GET` | `permissionsApi.js` | permission list/tree; shape backend verification needed |
-| `/access-management/users`, `/users/:id`, `/users/:id/role`, `/users/:id/branches` | `GET`, `POST`, `PATCH`, `PUT` | `permissionsApi.js`, `useHrManagement.js` | FE expects user rows with role, branch, status data |
+| `/access-management/users`, `/users/:id`, `/users/:id/role`, `/users/:id/branches` | `GET`, `POST`, `PATCH`, `PUT` | `permissionsApi.js`, `useUserManagement.js` | FE expects user rows with role, branch, status data |
 | `/access-management/audit-logs`, `/activity-logs`, `/staff-change-history`, `/login-logs`, `/error-logs` | `GET` | `permissionsApi.js` | FE expects paginated payload `{ items, pagination }` in some screens |
 | `/access-management/branches`, `/branches/:id` | `GET`, `POST`, `PATCH` | `permissionsApi.js` | FE expects branch lists/details |
 
@@ -112,13 +112,10 @@
 | `/workbench/procurement-requests`, `/procurement-requests/:id/status` | `GET`, `POST`, `PATCH` | operations/supervisor flows | procurement request data |
 | `/workbench/bod-summary`, `/branch-reports/send` | `GET`, `POST` | BOD/operations flows | summary/report payloads |
 
-## HR / tech / BOD direct endpoints
+## Tech / BOD direct endpoints
 
 | Endpoint | Method | FE callers | Response FE expects |
 | --- | --- | --- | --- |
-| `/hr/attendance` | `GET` | `hrApi.js` | attendance rows |
-| `/hr/payroll` | `GET` | `hrApi.js` | payroll rows |
-| `/hr/candidates` | `GET`, `POST` | `hrApi.js` | candidate rows / created candidate |
 | `/tech/appointments` | `GET` | `techApi.js` | appointment rows |
 | `/tech/diagnostics` | `GET`, `POST` | `techApi.js` | diagnostic list or save result; FE may accept `{ diagnostic, faultyProduct }` |
 | `/tech/escalations` | `POST` | `techApi.js` | FE expects `notifiedCount` optionally |

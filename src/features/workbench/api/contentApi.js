@@ -29,6 +29,22 @@ export const contentApi = {
     return getResource(resource).list(params);
   },
 
+  async listProducts(params = {}) {
+    try {
+      return await getResource("products").list(params);
+    } catch (error) {
+      const shouldRetryWithoutIncludeDeleted = Object.prototype.hasOwnProperty.call(params, "includeDeleted")
+        && String(error?.message || "").toLowerCase().includes("validation");
+
+      if (!shouldRetryWithoutIncludeDeleted) {
+        throw error;
+      }
+
+      const { includeDeleted, ...fallbackParams } = params;
+      return getResource("products").list(fallbackParams);
+    }
+  },
+
   get(resource, id) {
     return getResource(resource).get(id);
   },

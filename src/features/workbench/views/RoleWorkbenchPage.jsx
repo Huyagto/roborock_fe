@@ -22,13 +22,12 @@ import { useAuth } from "@/components/login/AuthContext";
 import { permissionsApi } from "@/features/permissions/api";
 import { usePermissions } from "@/features/permissions/hooks/usePermissions";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
-import hrApi from "@/features/workbench/api/hrApi";
 import bodApi from "@/features/workbench/api/bodApi";
 import techApi from "@/features/workbench/api/techApi";
 import useWorkbenchCapabilities from "@/features/workbench/hooks/useWorkbenchCapabilities";
 import AdminWorkbenchShell from "@/features/workbench/layout/AdminWorkbenchShell";
 import useApprovalsWorkbench from "@/features/workbench/hooks/useApprovalsWorkbench";
-import useHrManagement from "@/features/workbench/hooks/useHrManagement";
+import useUserManagement from "@/features/workbench/hooks/useUserManagement";
 import usePosWorkbench from "@/features/workbench/hooks/usePosWorkbench";
 import WorkbenchSectionRenderer from "@/features/workbench/views/WorkbenchSectionRenderer";
 import {
@@ -186,15 +185,11 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     canCreateInbound,
     canCreateOutbound,
     canReadAuditLogs,
-    canReadHrAttendance,
-    canReadHrPayroll,
-    canReadHrRecruitment,
     canReadPartners,
     canReadCampaigns,
     canReadLeads,
     canReadContracts,
     canUseSupervisorViews,
-    canUseHrViews,
     canUseServiceViews,
     canUseTechViews,
     canUseWarehouseViews,
@@ -242,12 +237,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLogPagination, setAuditLogPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [auditLogPage, setAuditLogPage] = useState(1);
-  const [staffChangeHistory, setStaffChangeHistory] = useState([]);
-  const [staffChangePagination, setStaffChangePagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
-  const [staffChangePage, setStaffChangePage] = useState(1);
-  const [attendances, setAttendances] = useState([]);
-  const [payrolls, setPayrolls] = useState([]);
-  const [candidates, setCandidates] = useState([]);
   const [partners, setPartners] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -336,10 +325,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     note: "",
     items: [createTransferLine()],
   });
-  const [shiftForm, setShiftForm] = useState({
-    branchId: "",
-    name: "",
-  });
   const [importForm, setImportForm] = useState({
     warehouseId: "",
     supplierId: "",
@@ -419,11 +404,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     note: "",
     branchId: "",
     trackingNumber: "",
-  });
-  const [shiftEditId, setShiftEditId] = useState("");
-  const [shiftAssignment, setShiftAssignment] = useState({
-    shiftId: "",
-    staffId: "",
   });
   const [branchReportNote, setBranchReportNote] = useState("");
   const [techForm, setTechForm] = useState({
@@ -593,32 +573,12 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
         if (can("audit_log.read")) {
           queueTask("audit log", () =>
-            permissionsApi.listAuditLogs({ limit: canUseHrViews ? 20 : 12, page: auditLogPage }).then((data) => {
+            permissionsApi.listAuditLogs({ limit: 12, page: auditLogPage }).then((data) => {
               if (!mounted) return;
               setAuditLogs(data.items || []);
-              setAuditLogPagination(data.pagination || { page: 1, limit: canUseHrViews ? 20 : 12, total: 0, totalPages: 1 });
+              setAuditLogPagination(data.pagination || { page: 1, limit: 12, total: 0, totalPages: 1 });
             }),
           );
-        }
-
-        if (canUseHrViews && can("audit_log.read")) {
-          queueTask("lịch sử nhân sự", () =>
-            permissionsApi.listStaffChangeHistory({ limit: 20, page: staffChangePage }).then((data) => {
-              if (!mounted) return;
-              setStaffChangeHistory(data.items || []);
-              setStaffChangePagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 1 });
-            }),
-          );
-        }
-
-        if (can("hr.attendance.read")) {
-          queueTask("chấm công", () => hrApi.getAttendance().then((data) => mounted && setAttendances(data || [])));
-        }
-        if (can("hr.payroll.read")) {
-          queueTask("bảng lương", () => hrApi.getPayroll().then((data) => mounted && setPayrolls(data || [])));
-        }
-        if (can("hr.recruitment.read")) {
-          queueTask("ứng viên", () => hrApi.getCandidates().then((data) => mounted && setCandidates(data || [])));
         }
 
         if (canUseBodViews && (canReadPartners || canReadCampaigns || canReadLeads || canReadContracts || canReadAnalytics)) {
@@ -655,7 +615,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return () => {
       mounted = false;
     };
-  }, [auditLogPage, can, canReadCampaigns, canReadContracts, canReadLeads, canReadPartners, canReadAnalytics, canUseBodViews, canUseHrViews, staffChangePage]);
+  }, [auditLogPage, can, canReadCampaigns, canReadContracts, canReadLeads, canReadPartners, canReadAnalytics, canUseBodViews]);
 
   useEffect(() => {
     const shouldRefreshPos = can("pos.sale.create") || can("pos.sale.read");
@@ -681,13 +641,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }, [can]);
 
   useEffect(() => {
-    if (!shiftForm.branchId && branches.length) {
-      window.setTimeout(() => setShiftForm((current) => ({ ...current, branchId: String(branches[0].id), name: `${branches[0].name} - Ca mới` })), 0);
-    }
     if (!posSaleForm.branchId && branches.length) {
       window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(branches[0].id) })), 0);
     }
-  }, [branches, posSaleForm.branchId, shiftForm.branchId]);
+  }, [branches, posSaleForm.branchId]);
 
   useEffect(() => {
     if (!transferForm.fromWarehouseId && warehouses.length) {
@@ -1042,37 +999,25 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   );
 
   const {
-    candidateForm,
-    setCandidateForm,
-    candidateEditId,
     employeeEdit,
     setEmployeeEdit,
     hrUserForm,
     setHrUserForm,
     hrEmployeeBranchFilter,
     setHrEmployeeBranchFilter,
-    hrAssignableRoleOptions,
     hrVisibleUsers,
-    hrShiftStaffOptions,
     startEmployeeEdit,
     cancelEmployeeEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     submitHrUserCreate,
     toggleEmployeeStatus,
-    submitCandidate,
-    startCandidateEdit,
-    cancelCandidateEdit,
-    deleteCandidate,
-  } = useHrManagement({
+  } = useUserManagement({
     can,
-    canUseHrViews,
     roles,
     users,
-    branches,
     scopedUsers,
     setUsers,
-    setCandidates,
     setLoading,
     setMessage,
     setError,
@@ -1209,6 +1154,14 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     return () => window.clearTimeout(timer);
   }, [inventorySummaryRows, selectedInventoryId]);
 
+  const currentWorkbenchBranchId = canCreatePosSale && !canUseSupervisorViews
+    ? posSaleForm.branchId || branches[0]?.id || ""
+    : canUseSupervisorViews
+      ? branches[0]?.id || ""
+      : isBranchWorkbench
+        ? branches[0]?.id || ""
+        : "";
+
   useEffect(() => {
     if (!isBranchWorkbench) return;
     if (!currentWorkbenchBranchId) return;
@@ -1232,20 +1185,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     }
   }, [myPosOrders, selectedOrderId]);
 
-  const supervisorShiftStaffOptions = useMemo(() => {
-    if (!canUseSupervisorViews) return [];
-    return scopedUsers.filter((item) => ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF"].includes(String(item.role?.name || "")));
-  }, [canUseSupervisorViews, scopedUsers]);
-  useEffect(() => {
-    if (!canUseSupervisorViews) return;
-    if (!shiftAssignment.shiftId && shifts.length) {
-      window.setTimeout(() => setShiftAssignment((current) => ({ ...current, shiftId: String(shifts[0].id) })), 0);
-    }
-    if (!shiftAssignment.staffId && supervisorShiftStaffOptions.length) {
-      window.setTimeout(() => setShiftAssignment((current) => ({ ...current, staffId: String(supervisorShiftStaffOptions[0].id) })), 0);
-    }
-  }, [canUseSupervisorViews, shiftAssignment.shiftId, shiftAssignment.staffId, shifts, supervisorShiftStaffOptions]);
-
   useEffect(() => {
     if (!selectedOnlineOrderId && filteredOnlineOrders.length) {
       window.setTimeout(() => syncServiceOrderForm(filteredOnlineOrders[0]), 0);
@@ -1260,8 +1199,8 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   );
 
   const techFaultyRows = useMemo(
-    () => getTechFaultyRows({ faultyProducts, latestDiagnosticByFaultyId }),
-    [faultyProducts, latestDiagnosticByFaultyId],
+    () => getTechFaultyRows({ faultyProducts, diagnostics, latestDiagnosticByFaultyId }),
+    [faultyProducts, diagnostics, latestDiagnosticByFaultyId],
   );
 
   const techWarrantyTickets = useMemo(
@@ -1278,13 +1217,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   const techFaultyReportRows = useMemo(() => getTechFaultyReportRows(techFaultyRows), [techFaultyRows]);
 
-  const currentWorkbenchBranchId = canCreatePosSale && !canUseSupervisorViews
-    ? posSaleForm.branchId || branches[0]?.id || ""
-    : canUseSupervisorViews
-      ? shiftForm.branchId || branches[0]?.id || ""
-      : isBranchWorkbench
-        ? branches[0]?.id || ""
-        : "";
   const assignedBranchIds = useMemo(
     () => collectAssignedBranchIds(user, currentWorkbenchBranchId),
     [currentWorkbenchBranchId, user],
@@ -1913,14 +1845,16 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       const sourceOrder = isOnlineServiceTicket
         ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
         : myPosOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOrder;
+      const defaultProductId = sourceOrder?.items?.length === 1
+        ? Number(sourceOrder.items[0]?.product?.id || sourceOrder.items[0]?.productId || 0)
+        : undefined;
       const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
       const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
       const payload = {
-        ...(isOnlineServiceTicket
-          ? { orderId: Number(ticketForm.orderId) }
-          : { posOrderId: Number(ticketForm.orderId) }),
+        orderId: Number(ticketForm.orderId),
         branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
         customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
+        ...(defaultProductId ? { productId: defaultProductId } : {}),
         type: ticketForm.type,
         subject,
         message: messageBody,
@@ -2082,110 +2016,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     } finally {
       setLoading(false);
     }
-  }
-
-  async function createShift() {
-    if (!can("pos.sale.create")) return;
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const created = await workbenchApi.openShift({
-        branchId: Number(shiftForm.branchId),
-        name: shiftForm.name,
-      });
-      setShifts((current) => [created, ...current]);
-      setMessage("Đã mở ca làm việc.");
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function closeShift(id) {
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const closed = await workbenchApi.closeShift(id);
-      setShifts((current) => current.map((item) => (item.id === closed.id ? closed : item)));
-      setMessage("Đã đóng ca làm việc.");
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function assignStaffToShift() {
-    if (!canUseSupervisorViews && !canUseHrViews) return;
-    if (!shiftAssignment.shiftId || !shiftAssignment.staffId) {
-      setError("Vui lòng chọn ca làm và nhân viên cần gán.");
-      return;
-    }
-
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const updated = await workbenchApi.assignShiftStaff(shiftAssignment.shiftId, {
-        staffId: Number(shiftAssignment.staffId),
-      });
-      setShifts((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-      setMessage("Đã gán nhân viên vào ca làm.");
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function saveShiftConfig() {
-    if (!shiftForm.branchId || !shiftForm.name.trim()) {
-      setError("Vui lòng chọn chi nhánh và nhập tên ca làm.");
-      return;
-    }
-
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      if (shiftEditId) {
-        const updated = await workbenchApi.updateShift(shiftEditId, {
-          branchId: Number(shiftForm.branchId),
-          name: shiftForm.name.trim(),
-        });
-        setShifts((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-        setMessage("Đã cập nhật ca làm việc.");
-      } else {
-        const created = await workbenchApi.openShift({
-          branchId: Number(shiftForm.branchId),
-          name: shiftForm.name.trim(),
-        });
-        setShifts((current) => [created, ...current]);
-        setMessage("Đã tạo ca làm việc.");
-      }
-
-      setShiftEditId("");
-      setShiftForm((current) => ({ ...current, name: "" }));
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function startShiftEdit(shift) {
-    setShiftEditId(String(shift?.id || ""));
-    setShiftForm({
-      branchId: String(shift?.branch?.id || ""),
-      name: shift?.name || "",
-    });
   }
 
   async function updateCustomerTicketStatusAction(id, status, successMessage) {
@@ -2453,7 +2283,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     canUseOperationsViews,
     canUseBodViews,
     canUseServiceViews,
-    canUseHrViews,
     canUseTechViews,
     canCreateOutbound,
     branches,
@@ -2480,10 +2309,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     stocktakings,
     faultyForm,
     setFaultyForm,
-    shiftForm,
-    setShiftForm,
-    shiftAssignment,
-    setShiftAssignment,
     posOrders,
     posSaleHistoryRows,
     selectedOrderId,
@@ -2511,15 +2336,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     auditLogs,
     auditLogPagination,
     setAuditLogPage,
-    staffChangeHistory,
-    staffChangePagination,
-    setStaffChangePage,
-    attendances,
-    payrolls,
-    candidateForm,
-    setCandidateForm,
-    candidateEditId,
-    candidates,
     bodSummary,
     partners,
     campaigns,
@@ -2588,11 +2404,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     userRoleOptions,
     hrUserForm,
     setHrUserForm,
-    hrAssignableRoleOptions,
     hrEmployeeBranchFilter,
     setHrEmployeeBranchFilter,
     hrVisibleUsers,
-    hrShiftStaffOptions,
     branchReportNote,
     setBranchReportNote,
     supervisorOrderStatusRows,
@@ -2643,10 +2457,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     removeStocktakingItem,
     updateStocktakingItem,
     submitFaultyProduct,
-    createShift,
-    closeShift,
-    supervisorShiftStaffOptions,
-    assignStaffToShift,
     printInvoice,
     exportInvoice,
     cancelPosOrder,
@@ -2661,17 +2471,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     submitHrUserCreate,
     startEmployeeEdit,
     cancelEmployeeEdit,
-    startCandidateEdit,
-    cancelCandidateEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     toggleEmployeeStatus,
-    saveShiftConfig,
-    startShiftEdit,
-    shiftEditId,
-    setShiftEditId,
-    submitCandidate,
-    deleteCandidate,
     startCustomerEdit,
     startCustomerCreate,
     submitCustomerForm,

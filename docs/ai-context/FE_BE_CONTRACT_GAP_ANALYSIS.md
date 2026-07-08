@@ -190,7 +190,7 @@
 | procurement-requests/status | exists | exists | Match | |
 | bod-summary/branch-reports/send | exists | exists | Match | |
 
-## HR / Tech / BOD
+## Tech / BOD
 
 | Endpoint | FE needs | BE current | Status | Notes |
 |---|---|---|---|---|

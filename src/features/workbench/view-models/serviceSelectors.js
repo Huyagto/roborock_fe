@@ -32,14 +32,38 @@ export function getReturnWarrantyRows(customerTickets) {
 export function getLatestDiagnosticByFaultyId(diagnostics) {
   return diagnostics.reduce((accumulator, diagnostic) => {
     const key = String(diagnostic.faultyProductId || diagnostic.faultyProduct?.id || "");
-    if (!key || accumulator[key]) return accumulator;
-    accumulator[key] = diagnostic;
+    if (!key) return accumulator;
+
+    const current = accumulator[key];
+    const currentTime = new Date(current?.updatedAt || current?.createdAt || 0).getTime();
+    const nextTime = new Date(diagnostic?.updatedAt || diagnostic?.createdAt || 0).getTime();
+
+    if (!current || nextTime >= currentTime) {
+      accumulator[key] = diagnostic;
+    }
+
     return accumulator;
   }, {});
 }
 
-export function getTechFaultyRows({ faultyProducts, latestDiagnosticByFaultyId }) {
-  return faultyProducts.map((item) => ({
+export function getTechFaultyRows({ faultyProducts, diagnostics, latestDiagnosticByFaultyId }) {
+  const merged = new Map();
+
+  faultyProducts.forEach((item) => {
+    if (!item?.id) return;
+    merged.set(String(item.id), item);
+  });
+
+  diagnostics.forEach((diagnostic) => {
+    const linkedFaulty = diagnostic?.faultyProduct;
+    if (!linkedFaulty?.id) return;
+    const key = String(linkedFaulty.id);
+    if (!merged.has(key)) {
+      merged.set(key, linkedFaulty);
+    }
+  });
+
+  return [...merged.values()].map((item) => ({
     ...item,
     latestDiagnostic: latestDiagnosticByFaultyId[String(item.id)] || null,
   }));

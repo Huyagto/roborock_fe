@@ -124,7 +124,7 @@
 | `/workbench/procurement-requests`, `/procurement-requests/:id/status` | `GET/POST/PATCH` | procurement payloads | procurement request data | needed |
 | `/workbench/bod-summary`, `/branch-reports/send` | `GET/POST` | summary/report payloads | BOD/operations summary data | needed |
 
-### HR / tech / BOD direct
+### Tech / BOD direct
 
 | Endpoint | Method | FE request expects | FE response expects | Backend verification |
 | --- | --- | --- | --- | --- |

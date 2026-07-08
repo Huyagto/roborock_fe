@@ -30,7 +30,7 @@
 | Unified workbench shell | `src/features/workbench/views`, `layout` | `/admin/*`, `/staff/*` | `RoleWorkbenchPage`, `WorkbenchSectionRenderer`, `AdminWorkbenchShell` | `useWorkbenchCapabilities`, `usePermissions` |
 | Product manager / content management | `src/features/workbench/sections/content` | `/admin/product-manager`, `?section=*` | `ContentSection`, `ContentProductsSection`, `ContentHiddenProductsSection`, `ContentCategoriesSection`, `ContentMediaSection`, `ContentPageSectionsSection` | `contentApi` |
 | System admin / access management | `src/features/permissions`, `src/features/workbench/sections/admin` | `/admin/system-admin` | `AccessManagementPage`, `BackofficeUsersSection` | `permissionsApi`, `usePermissions` |
-| HR management | `src/features/workbench/sections/hr` | `/admin/hr` | `HrEmployeesSection`, `HrStaffHistorySection`, `HrAttendanceSection`, `HrRecruitmentSection` | `useHrManagement`, `hrApi`, `permissionsApi` |
+| System admin user management | `src/features/workbench/sections/admin` | `/admin/system-admin` | `BackofficeUsersSection` | `useUserManagement`, `permissionsApi` |
 | Operations manager | `src/features/workbench/sections/operations` | `/admin/operations` | overview/inventory/transfer/procurement/faulty/approvals sections | `workbenchApi`, approvals + selectors |
 | Store supervisor | `src/features/workbench/sections/supervisor` | `/admin/supervisor` | `SupervisorOverviewSection` plus shared sections inside renderer | `workbenchApi`, selectors |
 | BOD dashboard | `src/features/workbench/sections/bod` | `/admin/bod` | `BodOverviewSection`, `BodOperationsSection` | `bodApi`, `workbenchApi` |

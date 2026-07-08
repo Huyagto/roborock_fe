@@ -63,7 +63,6 @@
   - `/admin`
   - `/admin/system-admin`
   - `/admin/product-manager`
-  - `/admin/hr`
   - `/admin/operations`
   - `/admin/supervisor`
   - `/admin/bod`

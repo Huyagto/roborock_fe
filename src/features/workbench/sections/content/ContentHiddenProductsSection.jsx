@@ -45,7 +45,21 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange, re
     setLoading(true);
     setError("");
     try {
-      const productsData = await contentApi.list("products", { limit: 200, search: query, includeDeleted: true });
+      let productsData;
+
+      try {
+        productsData = await contentApi.listProducts({ limit: 100, search: query, includeDeleted: true });
+      } catch (primaryError) {
+        try {
+          productsData = await contentApi.listProducts({ limit: 100, search: query });
+        } catch {
+          productsData = await contentApi.listProducts({ search: query });
+        }
+        if (!productsData) {
+          throw primaryError;
+        }
+      }
+
       const hiddenItems = normalizeItems(productsData).filter((item) => (
         Boolean(item.deletedAt)
         || String(item.status || "").toUpperCase() === "DISCONTINUED"

@@ -1,9 +1,7 @@
 import {
   BarChart3,
   Boxes,
-  BriefcaseBusiness,
   Building2,
-  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FileText,
@@ -21,7 +19,6 @@ import {
   Truck,
   UserCheck,
   UsersRound,
-  WalletCards,
   Wrench,
 } from "lucide-react";
 
@@ -55,12 +52,6 @@ export const ADMIN_MODULES = [
   { id: "branch", label: "Chi nhánh", icon: Building2, permissions: ["branch.read"] },
   { id: "staff", label: "Nhân sự", icon: UsersRound, permissions: ["user.read"] },
 
-  { id: "employees", label: "Nhân sự", icon: UsersRound, permissions: ["user.read"] },
-  { id: "staffHistory", label: "Lịch sử nhân sự", icon: FileText, permissions: ["audit_log.read"] },
-  { id: "attendance", label: "Chấm công", icon: ClipboardList, permissions: ["hr.attendance.read"] },
-  { id: "payroll", label: "Bảng lương", icon: WalletCards, permissions: ["hr.payroll.read"] },
-  { id: "recruitment", label: "Tuyển dụng", icon: BriefcaseBusiness, permissions: ["hr.recruitment.read"] },
-
   { id: "partners", label: "Đối tác", icon: Building2, permissions: ["partner.read"] },
   { id: "campaigns", label: "Chiến dịch", icon: Megaphone, permissions: ["marketing.campaign.read"] },
   { id: "leads", label: "Khách hàng", icon: Headphones, permissions: ["marketing.lead.read"] },
@@ -77,7 +68,6 @@ export const STAFF_MODULES = [
   { id: "orders", label: "Đơn tại quầy", icon: ReceiptText, permissions: ["pos.sale.read"] },
   { id: "customers", label: "Khách hàng", icon: UserCheck, permissions: ["customer.read"] },
   { id: "onlineOrders", label: "Đơn online", icon: ReceiptText, permissions: ["customer.read"] },
-  { id: "shift", label: "Ca làm việc", icon: ClipboardCheck, permissions: ["shift.read", "pos.sale.create"] },
 
   { id: "tickets", label: "Phiếu hỗ trợ", icon: Headphones, permissions: ["repair.read"] },
   { id: "warranty", label: "Bảo hành", icon: ShieldCheck, permissions: ["warranty.read", "repair.read"] },
@@ -128,14 +118,6 @@ export const PRODUCT_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "hiddenProducts",
   "media",
   "sections",
-]);
-
-export const HR_MODULES = pickModules(ADMIN_MODULES, [
-  "employees",
-  "staffHistory",
-  "attendance",
-  "payroll",
-  "recruitment",
 ]);
 
 export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [

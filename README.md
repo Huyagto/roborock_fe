@@ -121,9 +121,9 @@ pnpm build
 | Purchase Request | Refund Review |
 | Product List | Supplier Return |
 | Pricing | Product Edit |
-| HR Employee List | Warranty |
+| User Management | Warranty |
 | Role Assignment | Branch Availability |
-|  | HR Employee Detail |
+|  | User Detail |
 |  | Branch Assignment |
 |  | Delegation |
 
@@ -155,7 +155,7 @@ pnpm build
 | Giai đoạn 2 | Customer catalog -> Cart -> Checkout -> Payment -> Order |
 | Giai đoạn 3 | POS và Customer Service |
 | Giai đoạn 4 | Warehouse, Technical và Store Supervisor |
-| Giai đoạn 5 | Operations, Product Manager, HR, BOD và System Admin |
+| Giai đoạn 5 | Operations, Product Manager, BOD và System Admin |
 
 ## Definition of Done
 

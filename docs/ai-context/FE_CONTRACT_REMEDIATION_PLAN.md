@@ -96,7 +96,7 @@
 - Không thay đổi behavior redirect/menu hiện tại trước khi role names canonical được backend xác nhận.
 - Đánh dấu các cụm risk cao:
   - dashboard path mapping
-  - HR manageable roles
+  - Staff-manageable roles
   - tech escalation target role enums
 
 ## Files likely involved

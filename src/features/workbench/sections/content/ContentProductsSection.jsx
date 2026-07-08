@@ -59,7 +59,7 @@ export default function ContentProductsSection({ user, onPreviewChange, refreshT
     setError("");
     try {
       const [productsData, categoriesData] = await Promise.all([
-        contentApi.list("products", { limit: 100, search: query, status, includeDeleted }),
+        contentApi.listProducts({ limit: 100, search: query, status, includeDeleted }),
         contentApi.list("categories", { limit: 100 }),
       ]);
       const visibleItems = normalizeItems(productsData).filter((item) => (

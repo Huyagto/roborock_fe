@@ -4,14 +4,9 @@ import BackofficeUsersSection from "@/features/workbench/sections/admin/Backoffi
 import BodOperationsSection from "@/features/workbench/sections/bod/BodOperationsSection";
 import BodOverviewSection from "@/features/workbench/sections/bod/BodOverviewSection";
 import ContentSection from "@/features/workbench/sections/content/ContentSection";
-import HrAttendanceSection from "@/features/workbench/sections/hr/HrAttendanceSection";
-import HrEmployeesSection from "@/features/workbench/sections/hr/HrEmployeesSection";
-import HrRecruitmentManagementSection from "@/features/workbench/sections/hr/HrRecruitmentManagementSection";
-import HrStaffHistorySection from "@/features/workbench/sections/hr/HrStaffHistorySection";
 import FaultyRepairsSection from "@/features/workbench/sections/inventory/FaultyRepairsSection";
 import InventorySection from "@/features/workbench/sections/inventory/InventorySection";
 import OutboundQueueSection from "@/features/workbench/sections/inventory/OutboundQueueSection";
-import ShiftsSection from "@/features/workbench/sections/inventory/ShiftsSection";
 import StocktakingSection from "@/features/workbench/sections/inventory/StocktakingSection";
 import TransferCreateSection from "@/features/workbench/sections/inventory/TransferCreateSection";
 import TransferHistorySection from "@/features/workbench/sections/inventory/TransferHistorySection";
@@ -53,7 +48,6 @@ export default function WorkbenchSectionRenderer(props) {
     canUseOperationsViews,
     canUseBodViews,
     canUseServiceViews,
-    canUseHrViews,
     canUseTechViews,
     canCreateOutbound,
     branches,
@@ -80,10 +74,6 @@ export default function WorkbenchSectionRenderer(props) {
     stocktakings,
     faultyForm,
     setFaultyForm,
-    shiftForm,
-    setShiftForm,
-    shiftAssignment,
-    setShiftAssignment,
     posOrders,
     posSaleHistoryRows,
     selectedOrderId,
@@ -111,15 +101,6 @@ export default function WorkbenchSectionRenderer(props) {
     auditLogs,
     auditLogPagination,
     setAuditLogPage,
-    staffChangeHistory,
-    staffChangePagination,
-    setStaffChangePage,
-    attendances,
-    payrolls,
-    candidateForm,
-    setCandidateForm,
-    candidateEditId,
-    candidates,
     bodSummary,
     partners,
     campaigns,
@@ -191,11 +172,9 @@ export default function WorkbenchSectionRenderer(props) {
     userRoleOptions,
     hrUserForm,
     setHrUserForm,
-    hrAssignableRoleOptions,
     hrEmployeeBranchFilter,
     setHrEmployeeBranchFilter,
     hrVisibleUsers,
-    hrShiftStaffOptions,
     branchReportNote,
     setBranchReportNote,
     supervisorOrderStatusRows,
@@ -246,10 +225,6 @@ export default function WorkbenchSectionRenderer(props) {
     removeStocktakingItem,
     updateStocktakingItem,
     submitFaultyProduct,
-    createShift,
-    closeShift = () => {},
-    supervisorShiftStaffOptions,
-    assignStaffToShift,
     printInvoice,
     exportInvoice,
     cancelPosOrder,
@@ -264,17 +239,9 @@ export default function WorkbenchSectionRenderer(props) {
     submitHrUserCreate,
     startEmployeeEdit,
     cancelEmployeeEdit,
-    startCandidateEdit,
-    cancelCandidateEdit,
     toggleEmployeeBranch,
     saveEmployeeEdit,
     toggleEmployeeStatus,
-    saveShiftConfig,
-    startShiftEdit,
-    shiftEditId,
-    setShiftEditId,
-    submitCandidate,
-    deleteCandidate,
     startCustomerEdit,
     startCustomerCreate,
     submitCustomerForm,
@@ -326,7 +293,7 @@ export default function WorkbenchSectionRenderer(props) {
     || pendingBodProcurementRows[0]
     || null;
 
-if (loading && !overview && !inventory.length && !faultyProducts.length && !shifts.length) {
+if (loading && !overview && !inventory.length && !faultyProducts.length) {
       return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen />;
     }
 
@@ -383,38 +350,6 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
 
       return (
         <section className={styles.stack}>
-          {activeId === "recruitment" && can("hr.recruitment.create") ? (
-            <section className={styles.panel}>
-              <div className={styles.panelHeader}>
-                <div><h2>Thêm ứng viên</h2><p>Ghi nhận ứng viên mới cho pipeline tuyển dụng.</p></div>
-              </div>
-              <div className={styles.formGrid}>
-                <label>
-                  Họ tên
-                  <input value={candidateForm.fullName} onChange={(event) => setCandidateForm((current) => ({ ...current, fullName: event.target.value }))} />
-                </label>
-                <label>
-                  Email
-                  <input value={candidateForm.email} onChange={(event) => setCandidateForm((current) => ({ ...current, email: event.target.value }))} />
-                </label>
-                <label>
-                  Điện thoại
-                  <input value={candidateForm.phone} onChange={(event) => setCandidateForm((current) => ({ ...current, phone: event.target.value }))} />
-                </label>
-                <label>
-                  Vị trí
-                  <input value={candidateForm.position} onChange={(event) => setCandidateForm((current) => ({ ...current, position: event.target.value }))} />
-                </label>
-                <label className={styles.fullSpan}>
-                  Ghi chú
-                  <textarea value={candidateForm.notes} onChange={(event) => setCandidateForm((current) => ({ ...current, notes: event.target.value }))} />
-                </label>
-                <div className={styles.formActions}>
-                  <button type="button" onClick={submitCandidate} disabled={loading}>Thêm ứng viên</button>
-                </div>
-              </div>
-            </section>
-          ) : null}
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
@@ -507,10 +442,6 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
 
     if (activeId === "faulty" || activeId === "repairs" || (activeId === "tickets" && !canUseServiceViews && !canUseSupervisorViews)) {
       return <FaultyRepairsSection canCreateRepair={can("repair.create")} faultyForm={faultyForm} setFaultyForm={setFaultyForm} warehouses={warehouses} currentInventoryProducts={currentInventoryProducts} submitFaultyProduct={submitFaultyProduct} loading={loading} faultyProducts={faultyProducts} dateTime={dateTime} canUpdateRepair={can("repair.update")} updateFaultyStatus={updateFaultyStatus} />;
-    }
-
-    if (activeId === "shifts" || activeId === "shift") {
-      return <ShiftsSection canUseSupervisorViews={canUseSupervisorViews} shiftForm={shiftForm} setShiftForm={setShiftForm} branches={branches} createShift={createShift} loading={loading} shiftAssignment={shiftAssignment} setShiftAssignment={setShiftAssignment} shifts={shifts} supervisorShiftStaffOptions={supervisorShiftStaffOptions} assignStaffToShift={assignStaffToShift} dateTime={dateTime} money={money} closeShift={closeShift} />;
     }
 
     if (activeId === "posOrders" || activeId === "orders") {
@@ -636,31 +567,6 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
     }
 
     if (activeId === "team" || activeId === "staff" || activeId === "employees" || activeId === "users") {
-      if (canUseHrViews) {
-        return (
-          <HrEmployeesSection
-            loading={loading}
-            branches={branches}
-            hrUserForm={hrUserForm}
-            setHrUserForm={setHrUserForm}
-            hrAssignableRoleOptions={hrAssignableRoleOptions}
-            submitHrUserCreate={submitHrUserCreate}
-            hrEmployeeBranchFilter={hrEmployeeBranchFilter}
-            setHrEmployeeBranchFilter={setHrEmployeeBranchFilter}
-            hrVisibleUsers={hrVisibleUsers}
-            employeeEdit={employeeEdit}
-            setEmployeeEdit={setEmployeeEdit}
-            startEmployeeEdit={startEmployeeEdit}
-            cancelEmployeeEdit={cancelEmployeeEdit}
-            toggleEmployeeBranch={toggleEmployeeBranch}
-            saveEmployeeEdit={saveEmployeeEdit}
-            toggleEmployeeStatus={toggleEmployeeStatus}
-            Table={Table}
-            getUserStatusLabel={getUserStatusLabel}
-          />
-        );
-      }
-
       return (
         <BackofficeUsersSection
           canUpdateUsers={can("user.update") && !canUseSupervisorViews}
@@ -673,10 +579,19 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
           startEmployeeEdit={startEmployeeEdit}
           cancelEmployeeEdit={cancelEmployeeEdit}
           saveEmployeeEdit={saveEmployeeEdit}
+          toggleEmployeeBranch={toggleEmployeeBranch}
+          toggleEmployeeStatus={toggleEmployeeStatus}
           userRoleOptions={userRoleOptions}
+          hrUserForm={hrUserForm}
+          setHrUserForm={setHrUserForm}
+          submitHrUserCreate={submitHrUserCreate}
+          hrEmployeeBranchFilter={hrEmployeeBranchFilter}
+          setHrEmployeeBranchFilter={setHrEmployeeBranchFilter}
+          hrVisibleUsers={hrVisibleUsers}
           Table={Table}
           supervisorEmployeeSalesRows={supervisorEmployeeSalesRows}
           money={money}
+          getUserStatusLabel={getUserStatusLabel}
         />
       );
     }
@@ -811,79 +726,6 @@ if (loading && !overview && !inventory.length && !faultyProducts.length && !shif
               </div>
             </section>
           ) : null}
-        </section>
-      );
-    }
-
-    if (activeId === "staffHistory") {
-      return (
-        <HrStaffHistorySection
-          staffChangeHistory={staffChangeHistory}
-          staffChangePagination={staffChangePagination}
-          setStaffChangePage={setStaffChangePage}
-          Table={Table}
-          PaginationControls={PaginationControls}
-          dateTime={dateTime}
-        />
-      );
-    }
-
-    if (["attendance", "payroll", "recruitment"].includes(activeId)) {
-      if (canUseHrViews && activeId === "attendance") {
-        return <HrAttendanceSection shiftForm={shiftForm} setShiftForm={setShiftForm} branches={branches} saveShiftConfig={saveShiftConfig} loading={loading} shiftEditId={shiftEditId} setShiftEditId={setShiftEditId} shiftAssignment={shiftAssignment} setShiftAssignment={setShiftAssignment} shifts={shifts} hrShiftStaffOptions={hrShiftStaffOptions} assignStaffToShift={assignStaffToShift} Table={Table} dateTime={dateTime} startShiftEdit={startShiftEdit} closeShift={closeShift} attendances={attendances} />;
-      }
-
-      if (canUseHrViews && activeId === "recruitment") {
-        return <HrRecruitmentManagementSection candidateForm={candidateForm} setCandidateForm={setCandidateForm} candidateEditId={candidateEditId} submitCandidate={submitCandidate} loading={loading} Table={Table} candidates={candidates} roleOptions={hrAssignableRoleOptions} startCandidateEdit={startCandidateEdit} cancelCandidateEdit={cancelCandidateEdit} deleteCandidate={deleteCandidate} canManageCandidates={can("hr.recruitment.update") || can("hr.recruitment.delete") || can("hr.recruitment.create")} />;
-      }
-
-      const hrTitles = {
-        attendance: "Chấm công",
-        payroll: "Bảng lương",
-        recruitment: "Tuyển dụng"
-      };
-
-      const columnsMap = {
-        attendance: [
-          { key: "id", label: "Mã" },
-          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
-          { key: "date", label: "Ngày", render: (row) => dateTime(row.date) },
-          { key: "checkIn", label: "Check-in", render: (row) => dateTime(row.checkIn) },
-          { key: "status", label: "Trạng thái" }
-        ],
-        payroll: [
-          { key: "id", label: "Mã" },
-          { key: "name", label: "Tên Nhân Viên", render: (row) => row.user?.fullName },
-          { key: "period", label: "Kỳ lương", render: (row) => `${row.month}/${row.year}` },
-          { key: "netSalary", label: "Thực lãnh", render: (row) => money(row.netSalary) },
-          { key: "status", label: "Trạng thái" }
-        ],
-        recruitment: [
-          { key: "id", label: "Mã" },
-          { key: "fullName", label: "Họ Tên" },
-          { key: "position", label: "Vị trí" },
-          { key: "status", label: "Trạng thái" }
-        ]
-      };
-
-      const rowsMap = {
-        attendance: attendances,
-        payroll: payrolls,
-        recruitment: candidates
-      };
-
-      return (
-        <section className={styles.stack}>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div><h2>{hrTitles[activeId]}</h2><p>Chức năng quản lý {hrTitles[activeId].toLowerCase()} cho khối Nhân sự.</p></div>
-            </div>
-            <Table 
-              columns={columnsMap[activeId]} 
-              rows={rowsMap[activeId]} 
-              emptyText={`Chưa có dữ liệu cho ${hrTitles[activeId].toLowerCase()}.`} 
-            />
-          </section>
         </section>
       );
     }

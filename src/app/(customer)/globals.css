@@ -28,9 +28,6 @@
   --transition-base: 0.25s ease;
   --shadow-card: 0 4px 24px rgba(52, 53, 56, 0.08);
   --shadow-card-hover: 0 12px 40px rgba(52, 53, 56, 0.16);
-}
-
-@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);

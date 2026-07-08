@@ -22,13 +22,6 @@ export const ROUTE_ACCESS = [
     mode: "any",
   },
   {
-    path: "/admin/hr",
-    scope: "admin",
-    match: "prefix",
-    permissions: ["user.read", "user.update"],
-    mode: "any",
-  },
-  {
     path: "/admin/operations",
     scope: "admin",
     match: "prefix",

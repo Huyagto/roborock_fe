@@ -50,36 +50,38 @@ export default function AfterSalesSection({
               </div>
             </div>
             <div className={styles.formGrid}>
-              <label className={styles.fullSpan}>
-                Tìm đơn theo mã
-                <input
-                  value={orderLookup}
-                  onChange={(event) => setOrderLookup(event.target.value)}
-                  placeholder="Nhập mã đơn hoặc tên khách hàng"
-                />
-              </label>
-              <label>
-                Chọn đơn online
-                <select value={ticketForm.orderId} onChange={(event) => {
-                  setTicketForm((current) => ({ ...current, orderId: event.target.value }));
-                  const nextOrder = onlineOrders.find((order) => String(order.id) === String(event.target.value));
-                  if (nextOrder) syncServiceOrderForm(nextOrder);
-                }}>
-                  <option value="">Chọn đơn online</option>
-                  {filteredOnlineOrderOptions.map((order) => (
-                    <option key={order.id} value={order.id}>
-                      #{order.id} - {getCustomerLabel(order.customer)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Loại yêu cầu
-                <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
-                  <option value="RETURN">Đổi trả</option>
-                  <option value="WARRANTY">Bảo hành</option>
-                </select>
-              </label>
+              <div className={`${styles.fullSpan} ${styles.ticketCompactRow}`}>
+                <label>
+                  Tìm đơn theo mã
+                  <input
+                    value={orderLookup}
+                    onChange={(event) => setOrderLookup(event.target.value)}
+                    placeholder="Nhập mã đơn hoặc tên khách hàng"
+                  />
+                </label>
+                <label>
+                  Chọn đơn online
+                  <select value={ticketForm.orderId} onChange={(event) => {
+                    setTicketForm((current) => ({ ...current, orderId: event.target.value }));
+                    const nextOrder = onlineOrders.find((order) => String(order.id) === String(event.target.value));
+                    if (nextOrder) syncServiceOrderForm(nextOrder);
+                  }}>
+                    <option value="">Chọn đơn online</option>
+                    {filteredOnlineOrderOptions.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        #{order.id} - {getCustomerLabel(order.customer)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Loại yêu cầu
+                  <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
+                    <option value="RETURN">Đổi trả</option>
+                    <option value="WARRANTY">Bảo hành</option>
+                  </select>
+                </label>
+              </div>
               <label className={styles.fullSpan}>
                 Lý do
                 <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả tình trạng đơn, sản phẩm hoặc yêu cầu của khách" />
@@ -130,36 +132,38 @@ export default function AfterSalesSection({
             </div>
           </div>
           <div className={styles.formGrid}>
-            <label className={styles.fullSpan}>
-              Tìm đơn theo mã
-              <input
-                value={orderLookup}
-                onChange={(event) => setOrderLookup(event.target.value)}
-                placeholder="Nhập mã đơn POS hoặc tên khách hàng"
-              />
-            </label>
-            <label>
-              Chọn đơn
-              <select value={ticketForm.orderId} onChange={(event) => {
-                const nextOrderId = event.target.value;
-                setTicketForm((current) => ({ ...current, orderId: nextOrderId }));
-                if (setSelectedOrderId) setSelectedOrderId(String(nextOrderId || ""));
-              }}>
-                <option value="">Chọn đơn bán tại quầy</option>
-                {filteredPosOrderOptions.map((order) => (
-                  <option key={order.id} value={order.id}>
-                    #{order.id} - {getCustomerLabel(order.customer)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Loại yêu cầu
-              <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
-                <option value="RETURN">Đổi trả</option>
-                <option value="WARRANTY">Bảo hành</option>
-              </select>
-            </label>
+            <div className={`${styles.fullSpan} ${styles.ticketCompactRow}`}>
+              <label>
+                Tìm đơn theo mã
+                <input
+                  value={orderLookup}
+                  onChange={(event) => setOrderLookup(event.target.value)}
+                  placeholder="Nhập mã đơn POS hoặc tên khách hàng"
+                />
+              </label>
+              <label>
+                Chọn đơn
+                <select value={ticketForm.orderId} onChange={(event) => {
+                  const nextOrderId = event.target.value;
+                  setTicketForm((current) => ({ ...current, orderId: nextOrderId }));
+                  if (setSelectedOrderId) setSelectedOrderId(String(nextOrderId || ""));
+                }}>
+                  <option value="">Chọn đơn bán tại quầy</option>
+                  {filteredPosOrderOptions.map((order) => (
+                    <option key={order.id} value={order.id}>
+                      #{order.id} - {getCustomerLabel(order.customer)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Loại yêu cầu
+                <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
+                  <option value="RETURN">Đổi trả</option>
+                  <option value="WARRANTY">Bảo hành</option>
+                </select>
+              </label>
+            </div>
             <label className={styles.fullSpan}>
               Lý do
               <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả lỗi, tình trạng máy hoặc mong muốn đổi trả của khách" />
