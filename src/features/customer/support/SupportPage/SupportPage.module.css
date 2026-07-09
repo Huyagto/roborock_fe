@@ -412,6 +412,87 @@
   gap: 10px;
 }
 
+.hiddenAttachmentInput {
+  display: none;
+}
+
+.attachmentDraftList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attachmentDraftItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e4e7ec;
+}
+
+.attachmentDraftMeta {
+  min-width: 0;
+}
+
+.attachmentDraftMeta strong,
+.attachmentDraftMeta span {
+  display: block;
+}
+
+.attachmentDraftMeta strong {
+  color: #111827;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.attachmentDraftMeta span {
+  margin-top: 4px;
+  color: #667085;
+  font-size: 12px;
+}
+
+.attachmentDraftRemove {
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assistantComposerPrimaryActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.attachmentInlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attachmentInlineButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .promptChip {
   padding: 10px 14px;
   border: 1px solid #e4e7ec;

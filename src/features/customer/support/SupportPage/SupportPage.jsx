@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -9,6 +9,7 @@ import {
   MessageCircleMore,
   MessageSquareWarning,
   Package,
+  Paperclip,
   Play,
   SendHorizonal,
   ShieldCheck,
@@ -101,6 +102,7 @@ const QUESTION_FLOWS = {
 };
 
 const INITIAL_ASSISTANT_MESSAGE = "Xin chào, tôi là trợ lý bảo hành. Bạn đang cần hỗ trợ gì hôm nay?";
+const ASSISTANT_PROCESSING_MESSAGE = "Tôi đang xem thông tin bạn vừa gửi, bạn chờ tôi một chút nhé.";
 
 function formatRelativeTime(value) {
   if (!value) return "Vừa tạo";
@@ -183,24 +185,103 @@ function getAttachmentSummary(attachments = []) {
   return parts.join(" • ");
 }
 
-function buildTicketMessage(flow, answers) {
-  return flow
-    .map((step) => {
-      const answer = answers[step.key];
-      if (!answer) return null;
-      return `${step.question} ${answer}`;
-    })
-    .filter(Boolean)
-    .join("\n");
+function formatFileSize(size) {
+  if (!Number.isFinite(Number(size))) return "";
+  const value = Number(size);
+  if (value < 1024 * 1024) return `${Math.round(value / 102.4) / 10} KB`;
+  return `${Math.round(value / (1024 * 102.4)) / 10} MB`;
 }
 
-function buildFallbackSubject(type, answers) {
-  const typeLabel = getTicketTypeLabel(type);
-  const productName = answers.product_name?.trim();
-  if (productName && (type === "PRODUCT_FAULT" || type === "WARRANTY")) {
-    return `${typeLabel} ${productName}`;
+function buildAttachmentPreview(file) {
+  return {
+    id: `${file.name}-${file.size}-${file.lastModified}`,
+    file,
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
+  };
+}
+
+function buildConversationTranscript({ type, flow, answers }) {
+  const orderedKeys = [
+    ...flow.map((step) => step.key),
+    ...Object.keys(answers).filter((key) => !flow.some((step) => step.key === key)),
+  ];
+
+  const lines = orderedKeys
+    .map((key) => {
+      const entry = answers[key];
+      if (!entry?.answer) return null;
+      return `${entry.question} ${entry.answer}`;
+    })
+    .filter(Boolean);
+
+  return `${getTicketTypeLabel(type)}:\n${lines.join("\n")}`;
+}
+
+function getFollowUpPrompt(type, analysis) {
+  const aiFollowUpQuestion = String(analysis?.followUpQuestion || "").trim();
+  const missingFields = Array.isArray(analysis?.missingFields) ? analysis.missingFields : [];
+
+  if (analysis?.needsMoreInfo && aiFollowUpQuestion) {
+    let chips = [];
+
+    if (missingFields.includes("ORDER_REFERENCE")) {
+      chips = ["Tôi sẽ gửi thêm mã đơn hàng", "Tôi nhớ thời gian mua gần đúng", "Tôi nhớ tên sản phẩm"];
+    } else if (missingFields.includes("PRODUCT_NAME")) {
+      chips = ["Robot hút bụi", "Dock sạc", "Phụ kiện đi kèm"];
+    } else if (missingFields.includes("PURCHASE_TIME")) {
+      chips = ["Tôi mua trong tuần này", "Tôi mua trong tháng này", "Tôi sẽ mô tả thêm sản phẩm"];
+    } else if (missingFields.includes("ISSUE_DETAILS")) {
+      chips = ["Máy báo lỗi trong ứng dụng", "Dock không sạc", "Máy phát tiếng ồn bất thường"];
+    }
+
+    return {
+      key: `follow_up_${missingFields[0] || "general"}`.toLowerCase(),
+      question: aiFollowUpQuestion,
+      chips,
+    };
   }
-  return typeLabel;
+
+  const matchedOrder = analysis?.verification?.matchedOrder || null;
+  const matchedProduct = analysis?.verification?.matchedProduct || null;
+
+  if (type === "ORDER_SUPPORT" && !matchedOrder) {
+    return {
+      key: "follow_up_order_reference",
+      question: "Tôi chưa xác định được đúng đơn hàng. Bạn cho tôi thêm một trong các thông tin này nhé: mã đơn, thời gian mua gần đúng, tên sản phẩm trong đơn, hoặc số điện thoại đặt hàng.",
+      chips: ["Tôi mua trong tuần này", "Tôi nhớ tên sản phẩm", "Tôi sẽ gửi thêm mã đơn hàng"],
+    };
+  }
+
+  if ((type === "PRODUCT_FAULT" || type === "WARRANTY") && !matchedOrder) {
+    return {
+      key: "follow_up_technical_order",
+      question: "Tôi chưa ghép được đơn hàng của thiết bị này. Bạn cho tôi thêm mã đơn, thời gian mua gần đúng, hoặc tên sản phẩm/model để tôi tìm đúng đơn trước nhé.",
+      chips: ["Tôi mua gần đây", "Tôi nhớ tên model", "Tôi sẽ gửi thêm mã đơn hàng"],
+    };
+  }
+
+  if ((type === "PRODUCT_FAULT" || type === "WARRANTY") && matchedOrder && !matchedProduct) {
+    return {
+      key: "follow_up_product_name",
+      question: `Tôi đã thấy đơn ${matchedOrder.code || `#${matchedOrder.id}`}, nhưng chưa chắc sản phẩm nào cần hỗ trợ. Bạn cho tôi tên máy, dock hoặc phụ kiện đang gặp vấn đề nhé.`,
+      chips: ["Robot hút bụi", "Dock sạc", "Phụ kiện đi kèm"],
+    };
+  }
+
+  return null;
+}
+
+function shouldSuggestAttachment(type, analysis) {
+  const missingFields = Array.isArray(analysis?.missingFields) ? analysis.missingFields : [];
+  return (type === "PRODUCT_FAULT" || type === "WARRANTY")
+    && (
+      missingFields.includes("ISSUE_DETAILS")
+      || missingFields.includes("PRODUCT_NAME")
+      || Boolean(analysis?.verification?.matchedOrder)
+    );
 }
 
 export default function SupportPage() {
@@ -214,15 +295,22 @@ export default function SupportPage() {
   const [assistantOpen, setAssistantOpen] = useState(true);
   const [assistantStepIndex, setAssistantStepIndex] = useState(-1);
   const [assistantAnswers, setAssistantAnswers] = useState({});
+  const [assistantFollowUp, setAssistantFollowUp] = useState(null);
   const [showPromptChips, setShowPromptChips] = useState(false);
   const [assistantMessages, setAssistantMessages] = useState([
     { role: "assistant", content: INITIAL_ASSISTANT_MESSAGE },
   ]);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const assistantMessagesRef = useRef(null);
+  const assistantMessagesEndRef = useRef(null);
+  const selectedFilesRef = useRef([]);
+  const attachmentInputRef = useRef(null);
 
   const loginRedirectHref = `/login?redirect=${encodeURIComponent("/support")}`;
   const hasCreatedTicketInSession = Boolean(assistantCreatedTicket);
   const activeFlow = QUESTION_FLOWS[assistantType] || [];
-  const activeStep = assistantStepIndex >= 0 ? activeFlow[assistantStepIndex] : null;
+  const activeStep = assistantFollowUp || (assistantStepIndex >= 0 ? activeFlow[assistantStepIndex] : null);
+  const canAttachEvidence = assistantType === "PRODUCT_FAULT" || assistantType === "WARRANTY";
 
   useEffect(() => {
     if (authLoading) return;
@@ -252,13 +340,43 @@ export default function SupportPage() {
     };
   }, [authLoading, isAuthenticated]);
 
+  useEffect(() => {
+    selectedFilesRef.current = selectedFiles;
+  }, [selectedFiles]);
+
+  useEffect(() => () => {
+    selectedFilesRef.current.forEach((item) => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!assistantOpen) return;
+
+    const scrollContainer = assistantMessagesRef.current;
+    if (!scrollContainer) return;
+
+    window.requestAnimationFrame(() => {
+      assistantMessagesEndRef.current?.scrollIntoView({
+        block: "end",
+        behavior: "smooth",
+      });
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    });
+  }, [assistantMessages, assistantOpen, showPromptChips]);
+
   function resetAssistantSession() {
     setAssistantType("");
     setAssistantInput("");
     setAssistantCreatedTicket(null);
     setAssistantStepIndex(-1);
     setAssistantAnswers({});
+    setAssistantFollowUp(null);
     setShowPromptChips(false);
+    selectedFilesRef.current.forEach((item) => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    setSelectedFiles([]);
     setAssistantMessages([{ role: "assistant", content: INITIAL_ASSISTANT_MESSAGE }]);
   }
 
@@ -270,8 +388,13 @@ export default function SupportPage() {
     setAssistantInput("");
     setAssistantStepIndex(firstStep ? 0 : -1);
     setAssistantAnswers({});
+    setAssistantFollowUp(null);
     setAssistantOpen(true);
     setShowPromptChips(Boolean(firstStep));
+    selectedFilesRef.current.forEach((item) => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    setSelectedFiles([]);
     setAssistantMessages([
       { role: "assistant", content: INITIAL_ASSISTANT_MESSAGE },
       { role: "user", content: `Tôi cần ${getTicketTypeLabel(type).toLowerCase()}.` },
@@ -288,6 +411,32 @@ export default function SupportPage() {
     setShowPromptChips(false);
   }
 
+  function handleFileChange(event) {
+    const incomingFiles = Array.from(event.target.files || []);
+    if (!incomingFiles.length) return;
+
+    const remainingSlots = Math.max(0, 5 - selectedFiles.length);
+    const acceptedFiles = incomingFiles
+      .filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/"))
+      .slice(0, remainingSlots);
+
+    if (!acceptedFiles.length) return;
+
+    setSelectedFiles((current) => [...current, ...acceptedFiles.map(buildAttachmentPreview)]);
+    event.target.value = "";
+  }
+
+  function removeSelectedFile(fileId) {
+    setSelectedFiles((current) =>
+      current.filter((item) => {
+        if (item.id === fileId && item.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+        return item.id !== fileId;
+      }),
+    );
+  }
+
   async function handleAssistantSubmit(event) {
     event.preventDefault();
     const message = assistantInput.trim();
@@ -301,14 +450,24 @@ export default function SupportPage() {
       return;
     }
 
-    const nextAnswers = { ...assistantAnswers, [activeStep.key]: message };
-    const nextStepIndex = assistantStepIndex + 1;
-    const nextStep = activeFlow[nextStepIndex] || null;
+    const nextAnswers = {
+      ...assistantAnswers,
+      [activeStep.key]: {
+        question: activeStep.question,
+        answer: message,
+      },
+    };
+    const isFollowUpStep = Boolean(assistantFollowUp);
+    const nextStepIndex = isFollowUpStep ? assistantStepIndex : assistantStepIndex + 1;
+    const nextStep = !isFollowUpStep ? activeFlow[nextStepIndex] || null : null;
 
     setAssistantMessages((current) => [...current, { role: "user", content: message }]);
     setAssistantInput("");
     setShowPromptChips(false);
     setAssistantAnswers(nextAnswers);
+    if (isFollowUpStep) {
+      setAssistantFollowUp(null);
+    }
 
     if (!isAuthenticated) {
       setAssistantMessages((current) => [
@@ -332,31 +491,78 @@ export default function SupportPage() {
     }
 
     setAssistantLoading(true);
+    setAssistantMessages((current) => [
+      ...current,
+      { role: "assistant", content: ASSISTANT_PROCESSING_MESSAGE, pending: true },
+    ]);
     try {
-      const transcript = buildTicketMessage(activeFlow, nextAnswers);
-      const result = await customerApi.analyzeSupportRequest({
-        message: `${getTicketTypeLabel(assistantType)}:\n${transcript}`,
+      const transcript = buildConversationTranscript({
+        type: assistantType,
+        flow: activeFlow,
+        answers: nextAnswers,
       });
+      const analysis = await customerApi.analyzeSupportRequest({
+        message: transcript,
+      });
+      const followUpPrompt = getFollowUpPrompt(assistantType, analysis);
+      const suggestAttachment = shouldSuggestAttachment(assistantType, analysis);
 
-      const draft = result?.suggestedTicket || {};
-      const payload = {
-        type: draft.type || assistantType,
-        subject: draft.subject || buildFallbackSubject(assistantType, nextAnswers),
-        message: draft.message || transcript,
-        ...(draft.orderId ? { orderId: Number(draft.orderId) } : {}),
-        ...(draft.productId ? { productId: Number(draft.productId) } : {}),
-      };
+      if (followUpPrompt) {
+        const assistantReply = String(analysis?.reply || "").trim();
+        const followUpQuestion = String(followUpPrompt.question || "").trim();
+        const shouldShowReplyFirst =
+          assistantReply
+          && assistantReply !== followUpQuestion
+          && !assistantReply.endsWith(followUpQuestion);
 
-      const createdTicket = await customerApi.createTicket(payload);
+        setAssistantFollowUp(followUpPrompt);
+        setShowPromptChips(Boolean(followUpPrompt.chips?.length));
+        setAssistantMessages((current) => [
+          ...current.filter((messageItem) => !messageItem.pending),
+          ...(shouldShowReplyFirst
+            ? [
+                {
+                  role: "assistant",
+                  content: assistantReply,
+                },
+              ]
+            : []),
+          {
+            role: "assistant",
+            content: followUpQuestion || "Tôi cần hỏi thêm một chút để tạo ticket đúng cho bạn.",
+          },
+          ...(suggestAttachment
+            ? [
+                {
+                  role: "assistant",
+                  content: "Nếu bạn có ảnh hoặc video chứng minh lỗi thì có thể đính kèm ngay bằng nút kẹp giấy. Nếu không có, bạn chỉ cần trả lời bằng chữ cũng được nhé.",
+                },
+              ]
+            : []),
+        ]);
+        return;
+      }
+
+      const result = await customerApi.createTicketWithAssistant({
+        message: transcript,
+      });
+      const createdTicket = result?.createdTicket;
+      if (createdTicket?.id && selectedFilesRef.current.length) {
+        await customerApi.uploadTicketAttachments(
+          createdTicket.id,
+          selectedFilesRef.current.map((item) => item.file),
+        );
+      }
       setAssistantCreatedTicket(createdTicket);
       setAssistantStepIndex(activeFlow.length);
+      setAssistantFollowUp(null);
       setTickets((current) => [createdTicket, ...current.filter((ticket) => Number(ticket.id) !== Number(createdTicket.id))]);
       setAssistantMessages((current) => [
-        ...current,
+        ...current.filter((messageItem) => !messageItem.pending),
         {
           role: "assistant",
           content:
-            result?.reply ||
+            result?.reply || analysis?.reply ||
             "Cảm ơn bạn, giờ tôi đã đủ thông tin để tạo ticket cho yêu cầu này.",
         },
         {
@@ -364,9 +570,13 @@ export default function SupportPage() {
           content: `Tôi đã tạo ticket ${createdTicket?.code || createdTicket?.ticketCode || `#${createdTicket?.id}`} cho bạn. Nếu cần thêm một yêu cầu khác, hãy bấm “Bắt đầu ticket mới”.`,
         },
       ]);
+      selectedFilesRef.current.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+      setSelectedFiles([]);
     } catch (error) {
       setAssistantMessages((current) => [
-        ...current,
+        ...current.filter((messageItem) => !messageItem.pending),
         {
           role: "assistant",
           content:
@@ -525,7 +735,7 @@ export default function SupportPage() {
               ))}
             </div>
 
-            <div className={styles.assistantMessages}>
+            <div ref={assistantMessagesRef} className={styles.assistantMessages}>
               {assistantMessages.map((message, index) => (
                 <div
                   key={`${message.role}-${index}`}
@@ -534,6 +744,7 @@ export default function SupportPage() {
                   {message.content}
                 </div>
               ))}
+              <div ref={assistantMessagesEndRef} />
             </div>
 
             {activeStep && showPromptChips ? (
@@ -542,6 +753,24 @@ export default function SupportPage() {
                   <button key={chip} type="button" className={styles.promptChip} onClick={() => handleSelectChip(chip)} disabled={hasCreatedTicketInSession}>
                     {chip}
                   </button>
+                ))}
+              </div>
+            ) : null}
+
+            {selectedFiles.length ? (
+              <div className={styles.attachmentDraftList}>
+                {selectedFiles.map((item) => (
+                  <div key={item.id} className={styles.attachmentDraftItem}>
+                    <div className={styles.attachmentDraftMeta}>
+                      <strong>{item.name}</strong>
+                      <span>
+                        {item.type.startsWith("video/") ? "Video" : "Ảnh"} • {formatFileSize(item.size)}
+                      </span>
+                    </div>
+                    <button type="button" className={styles.attachmentDraftRemove} onClick={() => removeSelectedFile(item.id)}>
+                      Bỏ
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : null}
@@ -559,11 +788,34 @@ export default function SupportPage() {
                       : "Hãy chọn trước một loại hỗ trợ..."
                 }
               />
+              <input
+                ref={attachmentInputRef}
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                onChange={handleFileChange}
+                className={styles.hiddenAttachmentInput}
+              />
               <div className={styles.assistantComposerActions}>
-                <button type="submit" className={styles.assistantSubmitButton} disabled={assistantLoading || hasCreatedTicketInSession}>
-                  <SendHorizonal size={16} aria-hidden="true" />
-                  <span>{assistantLoading ? "AI đang xử lý..." : activeStep ? "Gửi câu trả lời" : "Bắt đầu chat"}</span>
-                </button>
+                <div className={styles.assistantComposerPrimaryActions}>
+                  {canAttachEvidence ? (
+                    <button
+                      type="button"
+                      className={styles.attachmentInlineButton}
+                      onClick={() => attachmentInputRef.current?.click()}
+                      disabled={hasCreatedTicketInSession}
+                      aria-label="Đính kèm ảnh hoặc video"
+                      title="Đính kèm ảnh/video"
+                    >
+                      <Paperclip size={16} aria-hidden="true" />
+                      <span>{selectedFiles.length ? `Đính kèm (${selectedFiles.length})` : "Đính kèm"}</span>
+                    </button>
+                  ) : null}
+                  <button type="submit" className={styles.assistantSubmitButton} disabled={assistantLoading || hasCreatedTicketInSession}>
+                    <SendHorizonal size={16} aria-hidden="true" />
+                    <span>{assistantLoading ? "Đang gửi..." : activeStep ? "Gửi câu trả lời" : "Bắt đầu chat"}</span>
+                  </button>
+                </div>
                 {isAuthenticated ? (
                   <button type="button" className={styles.assistantContinueLink} onClick={resetAssistantSession}>
                     {assistantCreatedTicket ? "Bắt đầu ticket mới" : "Làm mới chat"}

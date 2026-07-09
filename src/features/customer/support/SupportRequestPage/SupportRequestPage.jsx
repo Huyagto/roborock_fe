@@ -147,7 +147,7 @@ export default function SupportRequestPage() {
     {
       role: "assistant",
       content:
-        "Mô tả vấn đề của bạn như đang chat với nhân viên. Tôi sẽ gợi ý loại phiếu, đơn hàng phù hợp và điền sẵn thông tin để bạn xác nhận.",
+        "Mô tả vấn đề của bạn như đang chat với nhân viên. Tôi sẽ phân tích, đối chiếu đơn hàng đã mua và tạo ticket thật ngay cho bạn nếu đã đủ thông tin.",
     },
   ]);
   const [assistantSuggestion, setAssistantSuggestion] = useState(null);
@@ -320,8 +320,8 @@ export default function SupportRequestPage() {
     setForm((current) => ({
       ...current,
       type: draft.type || current.type,
-      orderId: draft.orderId ? String(draft.orderId) : "",
-      productId: draft.productId ? String(draft.productId) : "",
+      orderId: draft.orderId ? String(draft.orderId) : current.orderId,
+      productId: draft.productId ? String(draft.productId) : current.productId,
       subject: draft.subject || current.subject,
       message: draft.message || current.message,
     }));
@@ -371,18 +371,41 @@ export default function SupportRequestPage() {
     setAssistantInput("");
     setAssistantLoading(true);
     setError("");
+    setSuccessTicket(null);
 
     try {
-      const result = await customerApi.analyzeSupportRequest({ message });
+      const result = await customerApi.createTicketWithAssistant({ message });
       setAssistantSuggestion(result);
       applyAssistantSuggestion(result);
+      const createdTicket = result?.createdTicket || null;
+      if (createdTicket?.id && selectedFilesRef.current.length) {
+        try {
+          await customerApi.uploadTicketAttachments(
+            createdTicket.id,
+            selectedFilesRef.current.map((item) => item.file),
+          );
+        } catch (uploadError) {
+          setError(uploadError?.message || "Ticket đã tạo nhưng chưa thể tải lên file đính kèm.");
+        }
+      }
+      if (createdTicket) {
+        setSuccessTicket(createdTicket);
+      }
       setAssistantMessages((current) => [
         ...current,
         {
           role: "assistant",
-          content: result?.reply || "Tôi đã phân tích vấn đề và điền sẵn phiếu hỗ trợ bên dưới cho bạn.",
+          content:
+            result?.reply ||
+            `Tôi đã tạo ticket thành công cho bạn. Mã phiếu: ${getTicketReference(createdTicket)}. Service sẽ tiếp nhận trước và chuyển kỹ thuật nếu cần.`,
         },
       ]);
+      if (selectedFilesRef.current.length) {
+        selectedFilesRef.current.forEach((item) => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        });
+        setSelectedFiles([]);
+      }
     } catch (assistantError) {
       setAssistantMessages((current) => [
         ...current,
@@ -390,7 +413,7 @@ export default function SupportRequestPage() {
           role: "assistant",
           content:
             assistantError?.message ||
-            "Tôi chưa thể phân tích yêu cầu lúc này. Bạn vẫn có thể điền phiếu bên dưới như bình thường.",
+            "Tôi chưa thể tạo ticket bằng AI lúc này. Bạn vẫn có thể điền phiếu thủ công bên dưới như bình thường.",
         },
       ]);
     } finally {
@@ -466,10 +489,10 @@ export default function SupportRequestPage() {
       <section className={styles.header}>
         <div>
           <span className={styles.eyebrow}>YÊU CẦU BẢO HÀNH MỚI</span>
-          <h1 className={styles.title}>Chatbox sẽ dẫn từng bước để tạo yêu cầu đúng ngay từ đầu.</h1>
+          <h1 className={styles.title}>Chatbox sẽ tạo ticket hỗ trợ tự động ngay khi đã hiểu đúng vấn đề của bạn.</h1>
           <p className={styles.description}>
-            Bạn chỉ cần chọn nhu cầu và mô tả tình trạng như đang nhắn tin. Hệ thống sẽ gợi ý đúng loại
-            phiếu, đơn hàng liên quan và bộ phận tiếp nhận.
+            Bạn chỉ cần mô tả tình trạng như đang nhắn tin. Hệ thống sẽ tự đối chiếu đơn hàng, nhận diện
+            sản phẩm liên quan và tạo ticket thật để service tiếp nhận trước.
           </p>
         </div>
         <Link href="/support" className={styles.backLink}>
@@ -508,7 +531,7 @@ export default function SupportRequestPage() {
             <div className={styles.assistantHeader}>
               <div>
                 <span className={styles.eyebrow}>TRỢ LÝ HỖ TRỢ</span>
-                <h2 className={styles.sectionTitle}>Nói theo cách tự nhiên, chatbox sẽ gợi ý phiếu</h2>
+                <h2 className={styles.sectionTitle}>Nói theo cách tự nhiên, chatbox sẽ tạo phiếu hỗ trợ tự động</h2>
               </div>
               <p className={styles.assistantHint}>Ví dụ: Robot Qrevo Curv trong đơn tuần trước bị lỗi dock không sạc.</p>
             </div>
@@ -551,17 +574,16 @@ export default function SupportRequestPage() {
                 placeholder="Mô tả sự cố, đơn hàng, sản phẩm hoặc điều bạn đang cần hỗ trợ..."
               />
               <button type="submit" className={styles.assistantButton} disabled={assistantLoading}>
-                {assistantLoading ? "Đang phân tích..." : "Phân tích và điền phiếu"}
+                {assistantLoading ? "AI đang tạo phiếu..." : "Nhờ AI tạo phiếu"}
               </button>
             </form>
 
             {assistantSuggestion ? (
               <div className={styles.assistantDraft}>
-                <strong>Phiếu đề xuất đã được điền sẵn</strong>
+                <strong>AI đã chuẩn bị dữ liệu để tạo ticket</strong>
                 <p>
-                  Loại: {getRequestTypeLabel(assistantSuggestion.suggestedTicket?.type)} • Bộ phận:{" "}
-                  {assistantSuggestion.targetDepartment === "TECHNICAL_STAFF" ? "Kỹ thuật" : "Service"} • Độ tin cậy:{" "}
-                  {Math.round(Number(assistantSuggestion.confidence || 0) * 100)}%
+                  Loại: {getRequestTypeLabel(assistantSuggestion.suggestedTicket?.type || assistantSuggestion.createdTicket?.type)} • Bộ phận tiếp nhận đầu tiên: Service • Độ tin cậy:{" "}
+                  {Math.round(Number((assistantSuggestion.analysis?.confidence ?? assistantSuggestion.confidence) || 0) * 100)}%
                 </p>
                 {assistantSuggestion.verification?.matchedOrder ? (
                   <p>
@@ -570,6 +592,9 @@ export default function SupportRequestPage() {
                       ? ` • ${assistantSuggestion.verification.matchedProduct.name}`
                       : ""}
                   </p>
+                ) : null}
+                {assistantSuggestion.verification?.aiSuggestedDepartment === "TECHNICAL_STAFF" ? (
+                  <p>AI gợi ý: service tiếp nhận trước, sau đó có thể chuyển kỹ thuật nếu cần.</p>
                 ) : null}
               </div>
             ) : null}
@@ -700,7 +725,7 @@ export default function SupportRequestPage() {
             {successTicket ? (
               <div className={styles.successBox}>
                 <strong>Đã gửi yêu cầu thành công.</strong>
-                <span>Mã phiếu tham chiếu: {getTicketReference(successTicket)}. Bộ phận phụ trách sẽ tiếp nhận và phản hồi sớm nhất.</span>
+                <span>Mã phiếu tham chiếu: {getTicketReference(successTicket)}. Service sẽ tiếp nhận trước và phản hồi sớm nhất.</span>
               </div>
             ) : null}
 

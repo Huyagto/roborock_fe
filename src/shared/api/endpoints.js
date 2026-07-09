@@ -60,6 +60,7 @@ export const API_ENDPOINTS = {
     tickets: "/client/tickets",
     ticketAttachments: (id) => `/client/tickets/${id}/attachments`,
     supportAssistantAnalyze: "/client/support-assistant/analyze",
+    supportAssistantTickets: "/client/support-assistant/tickets",
   },
   accessManagement: {
     users: "/access-management/users",

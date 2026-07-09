@@ -2,6 +2,57 @@ import { useMemo, useState } from "react";
 import styles from "../../views/RoleWorkbenchPage.module.css";
 import { filterOrdersByLookup, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
 
+function getAiConfidenceLabel(ticket) {
+  const raw = Number(ticket?.metadata?.aiConfidence);
+  if (!Number.isFinite(raw)) return "";
+  return `AI confidence: ${Math.round(raw * 100)}%`;
+}
+
+function renderTicketSubject(ticket) {
+  const badges = [];
+
+  if (String(ticket?.source || "").toUpperCase().startsWith("AI_ASSISTANT")) {
+    badges.push("AI tạo");
+  }
+
+  const confidenceLabel = getAiConfidenceLabel(ticket);
+  if (confidenceLabel) {
+    badges.push(confidenceLabel);
+  }
+
+  if (ticket?.metadata?.aiSuggestedDepartment === "TECHNICAL_STAFF") {
+    badges.push("Gợi ý: chuyển kỹ thuật");
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <span>{ticket?.subject || "-"}</span>
+      {badges.length ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {badges.map((badge) => (
+            <span
+              key={badge}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                minHeight: 24,
+                padding: "0 10px",
+                borderRadius: 999,
+                background: "#f3f4f6",
+                color: "#111827",
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              {badge}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function AfterSalesSection({
   activeId,
   canUseServiceViews,
@@ -112,7 +163,7 @@ export default function AfterSalesSection({
                 { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
                 { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
                 { key: "status", label: "Trạng thái" },
-                { key: "subject", label: "Nội dung" },
+                { key: "subject", label: "Nội dung", render: renderTicketSubject },
                 { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
               ]}
               emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành nào."
@@ -194,7 +245,7 @@ export default function AfterSalesSection({
               { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.posOrder?.id || row.orderId || row.posOrderId || "-"}` },
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
               { key: "status", label: "Trạng thái" },
-              { key: "reason", label: "Nội dung", render: (row) => row.reason || row.note || row.message || "-" },
+              { key: "reason", label: "Nội dung", render: renderTicketSubject },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
             ]}
             emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành."
@@ -233,7 +284,7 @@ export default function AfterSalesSection({
               { key: "order", label: "Đơn online", render: (row) => row.order?.id ? `#${row.order.id}` : "-" },
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
               { key: "status", label: "Trạng thái" },
-              { key: "subject", label: "Tiêu đề" },
+              { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
               { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
             ]}
             emptyText="Chưa có phiếu CSKH nào."
@@ -260,7 +311,7 @@ export default function AfterSalesSection({
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
               { key: "status", label: "Trạng thái" },
-              { key: "subject", label: "Tiêu đề" },
+              { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
               { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
               {
                 key: "actions",

@@ -264,4 +264,8 @@ export const customerApi = {
   analyzeSupportRequest(body) {
     return apiResource.post(API_ENDPOINTS.client.supportAssistantAnalyze, body);
   },
+
+  createTicketWithAssistant(body) {
+    return apiResource.post(API_ENDPOINTS.client.supportAssistantTickets, body);
+  },
 };
