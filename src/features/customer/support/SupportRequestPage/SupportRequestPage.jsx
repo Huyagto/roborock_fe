@@ -141,16 +141,6 @@ export default function SupportRequestPage() {
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [assistantLoading, setAssistantLoading] = useState(false);
-  const [assistantInput, setAssistantInput] = useState("");
-  const [assistantMessages, setAssistantMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Mô tả vấn đề của bạn như đang chat với nhân viên. Tôi sẽ phân tích, đối chiếu đơn hàng đã mua và tạo ticket thật ngay cho bạn nếu đã đủ thông tin.",
-    },
-  ]);
-  const [assistantSuggestion, setAssistantSuggestion] = useState(null);
   const [error, setError] = useState("");
   const [successTicket, setSuccessTicket] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -313,25 +303,10 @@ export default function SupportRequestPage() {
     });
   }
 
-  function applyAssistantSuggestion(suggestion) {
-    if (!suggestion?.suggestedTicket) return;
-
-    const draft = suggestion.suggestedTicket;
-    setForm((current) => ({
-      ...current,
-      type: draft.type || current.type,
-      orderId: draft.orderId ? String(draft.orderId) : current.orderId,
-      productId: draft.productId ? String(draft.productId) : current.productId,
-      subject: draft.subject || current.subject,
-      message: draft.message || current.message,
-    }));
-  }
-
   function applyPromptSuggestion(prompt) {
-    setAssistantInput(prompt);
     setForm((current) => ({
       ...current,
-      message: current.message.trim() ? current.message : prompt,
+      message: prompt,
       subject: current.subject.trim() ? current.subject : recommendedSubject,
     }));
   }
@@ -360,65 +335,6 @@ export default function SupportRequestPage() {
         return item.id !== fileId;
       }),
     );
-  }
-
-  async function handleAssistantSubmit(event) {
-    event.preventDefault();
-    const message = assistantInput.trim();
-    if (!message) return;
-
-    setAssistantMessages((current) => [...current, { role: "user", content: message }]);
-    setAssistantInput("");
-    setAssistantLoading(true);
-    setError("");
-    setSuccessTicket(null);
-
-    try {
-      const result = await customerApi.createTicketWithAssistant({ message });
-      setAssistantSuggestion(result);
-      applyAssistantSuggestion(result);
-      const createdTicket = result?.createdTicket || null;
-      if (createdTicket?.id && selectedFilesRef.current.length) {
-        try {
-          await customerApi.uploadTicketAttachments(
-            createdTicket.id,
-            selectedFilesRef.current.map((item) => item.file),
-          );
-        } catch (uploadError) {
-          setError(uploadError?.message || "Ticket đã tạo nhưng chưa thể tải lên file đính kèm.");
-        }
-      }
-      if (createdTicket) {
-        setSuccessTicket(createdTicket);
-      }
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content:
-            result?.reply ||
-            `Tôi đã tạo ticket thành công cho bạn. Mã phiếu: ${getTicketReference(createdTicket)}. Service sẽ tiếp nhận trước và chuyển kỹ thuật nếu cần.`,
-        },
-      ]);
-      if (selectedFilesRef.current.length) {
-        selectedFilesRef.current.forEach((item) => {
-          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-        });
-        setSelectedFiles([]);
-      }
-    } catch (assistantError) {
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content:
-            assistantError?.message ||
-            "Tôi chưa thể tạo ticket bằng AI lúc này. Bạn vẫn có thể điền phiếu thủ công bên dưới như bình thường.",
-        },
-      ]);
-    } finally {
-      setAssistantLoading(false);
-    }
   }
 
   async function handleSubmit(event) {
@@ -464,7 +380,6 @@ export default function SupportRequestPage() {
         );
       }
       setSuccessTicket(created);
-      setAssistantSuggestion(null);
       selectedFiles.forEach((item) => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
       });
@@ -488,15 +403,15 @@ export default function SupportRequestPage() {
     <main className={styles.page}>
       <section className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>YÊU CẦU BẢO HÀNH MỚI</span>
-          <h1 className={styles.title}>Chatbox sẽ tạo ticket hỗ trợ tự động ngay khi đã hiểu đúng vấn đề của bạn.</h1>
+          <span className={styles.eyebrow}>FORM THỦ CÔNG DỰ PHÒNG</span>
+          <h1 className={styles.title}>Tự nhập ticket thủ công khi bạn không muốn dùng trợ lý AI.</h1>
           <p className={styles.description}>
-            Bạn chỉ cần mô tả tình trạng như đang nhắn tin. Hệ thống sẽ tự đối chiếu đơn hàng, nhận diện
-            sản phẩm liên quan và tạo ticket thật để service tiếp nhận trước.
+            Đây là lối vào dự phòng. Luồng chính đã được chuyển về <strong>Trung tâm bảo hành & hỗ trợ</strong>, nơi AI sẽ hỏi,
+            tạo ticket thật và cập nhật lịch sử ngay trên cùng một màn hình.
           </p>
         </div>
         <Link href="/support" className={styles.backLink}>
-          Quay lại trung tâm hỗ trợ
+          Quay lại trung tâm hỗ trợ AI
         </Link>
       </section>
 
@@ -527,13 +442,13 @@ export default function SupportRequestPage() {
             </div>
           </section>
 
-          <section className={styles.formCard}>
+          <form className={styles.formCard} onSubmit={handleSubmit}>
             <div className={styles.assistantHeader}>
               <div>
-                <span className={styles.eyebrow}>TRỢ LÝ HỖ TRỢ</span>
-                <h2 className={styles.sectionTitle}>Nói theo cách tự nhiên, chatbox sẽ tạo phiếu hỗ trợ tự động</h2>
+                <span className={styles.eyebrow}>GỢI Ý NHANH</span>
+                <h2 className={styles.sectionTitle}>Chọn loại ticket và điền thủ công</h2>
               </div>
-              <p className={styles.assistantHint}>Ví dụ: Robot Qrevo Curv trong đơn tuần trước bị lỗi dock không sạc.</p>
+              <p className={styles.assistantHint}>Nếu muốn AI hỏi đáp và tạo ticket ngay trong lịch sử, hãy dùng trang `/support`.</p>
             </div>
 
             <div className={styles.quickTypeRow}>
@@ -549,58 +464,14 @@ export default function SupportRequestPage() {
               ))}
             </div>
 
-            <div className={styles.assistantMessages}>
-              {assistantMessages.map((message, index) => (
-                <div
-                  key={`${message.role}-${index}`}
-                  className={`${styles.assistantBubble} ${message.role === "user" ? styles.userBubble : styles.systemBubble}`}
-                >
-                  {message.content}
-                </div>
+            <div className={styles.promptList}>
+              {promptSuggestions.map((prompt) => (
+                <button key={prompt} type="button" className={styles.promptChip} onClick={() => applyPromptSuggestion(prompt)}>
+                  {prompt}
+                </button>
               ))}
             </div>
 
-            <form className={styles.assistantComposer} onSubmit={handleAssistantSubmit}>
-              <div className={styles.promptList}>
-                {promptSuggestions.map((prompt) => (
-                  <button key={prompt} type="button" className={styles.promptChip} onClick={() => applyPromptSuggestion(prompt)}>
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-              <textarea
-                value={assistantInput}
-                onChange={(event) => setAssistantInput(event.target.value)}
-                placeholder="Mô tả sự cố, đơn hàng, sản phẩm hoặc điều bạn đang cần hỗ trợ..."
-              />
-              <button type="submit" className={styles.assistantButton} disabled={assistantLoading}>
-                {assistantLoading ? "AI đang tạo phiếu..." : "Nhờ AI tạo phiếu"}
-              </button>
-            </form>
-
-            {assistantSuggestion ? (
-              <div className={styles.assistantDraft}>
-                <strong>AI đã chuẩn bị dữ liệu để tạo ticket</strong>
-                <p>
-                  Loại: {getRequestTypeLabel(assistantSuggestion.suggestedTicket?.type || assistantSuggestion.createdTicket?.type)} • Bộ phận tiếp nhận đầu tiên: Service • Độ tin cậy:{" "}
-                  {Math.round(Number((assistantSuggestion.analysis?.confidence ?? assistantSuggestion.confidence) || 0) * 100)}%
-                </p>
-                {assistantSuggestion.verification?.matchedOrder ? (
-                  <p>
-                    Đơn gợi ý: {assistantSuggestion.verification.matchedOrder.code}
-                    {assistantSuggestion.verification?.matchedProduct?.name
-                      ? ` • ${assistantSuggestion.verification.matchedProduct.name}`
-                      : ""}
-                  </p>
-                ) : null}
-                {assistantSuggestion.verification?.aiSuggestedDepartment === "TECHNICAL_STAFF" ? (
-                  <p>AI gợi ý: service tiếp nhận trước, sau đó có thể chuyển kỹ thuật nếu cần.</p>
-                ) : null}
-              </div>
-            ) : null}
-          </section>
-
-          <form className={styles.formCard} onSubmit={handleSubmit}>
             <div className={styles.formSection}>
               <label className={styles.field}>
                 <span>Loại yêu cầu</span>
@@ -771,6 +642,9 @@ export default function SupportRequestPage() {
                 <span>Lỗi xuất hiện khi nào và bạn đã thử xử lý ra sao?</span>
               </div>
             </div>
+            <Link href={`/support?type=${form.type}`} className={styles.backLink}>
+              Chuyển sang trợ lý AI với loại ticket này
+            </Link>
           </div>
 
           {selectedOrder ? (

@@ -2047,8 +2047,15 @@
 
 .segmented {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.segmented > * {
+  flex: 0 0 auto;
 }
 
 .segmentedButton,
@@ -2412,8 +2419,7 @@
 
 @media (max-width: 920px) {
   .filterBar,
-  .heroStats,
-  .segmented {
+  .heroStats {
     grid-template-columns: 1fr;
   }
 

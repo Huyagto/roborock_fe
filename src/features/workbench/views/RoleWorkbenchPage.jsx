@@ -2249,7 +2249,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     if (!canUseWarehouseViews) return itemsWithMeta;
 
     const pendingPickCount = pickRequests.length;
-    const pendingTransferCount = transfers.filter((row) => String(row.status || "") === "APPROVED").length;
 
     return itemsWithMeta.map((item) => {
       if (item.id === "outboundQueue") {
@@ -2259,16 +2258,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
         };
       }
 
-      if (item.id === "transferHistory") {
-        return {
-          ...item,
-          badge: formatCountBadge(pendingTransferCount),
-        };
-      }
-
       return item;
     });
-  }, [canUseWarehouseViews, formatCountBadge, itemsWithMeta, pickRequests.length, transfers]);
+  }, [canUseWarehouseViews, itemsWithMeta, pickRequests.length]);
 
   const sectionRendererProps = {
     activeId,
