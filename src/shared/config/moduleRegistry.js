@@ -48,6 +48,9 @@ export const ADMIN_MODULES = [
   { id: "transferHub", label: "Điều phối kho", icon: Truck, permissions: ["inventory.read"] },
   { id: "procurementOps", label: "Yêu cầu nhập", icon: Boxes, permissions: ["inventory.read"] },
   { id: "faultyOps", label: "Hàng lỗi", icon: ShieldCheck, permissions: ["inventory.read"] },
+  { id: "bodProcurement", label: "Procurement NCC", icon: Boxes, permissions: ["inventory.read"] },
+  { id: "bodImports", label: "Phiếu nhập NCC", icon: ReceiptText, permissions: ["inventory.read"] },
+  { id: "bodFaulty", label: "Hàng lỗi điều hành", icon: ShieldCheck, permissions: ["inventory.read"] },
   { id: "approvals", label: "Phê duyệt", icon: ClipboardList, permissions: ["workflow.approve"] },
 
   { id: "branch", label: "Chi nhánh", icon: Building2, permissions: ["branch.read"] },
@@ -124,9 +127,7 @@ export const PRODUCT_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
 export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "overview",
   "reports",
-  "operations",
   "inventory",
-  "branchInventory",
   "stockAlerts",
   "transferHub",
   "procurementOps",
@@ -137,7 +138,9 @@ export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
 export const BOD_MODULES = pickModules(ADMIN_MODULES, [
   "overview",
   "reports",
-  "operations",
+  "bodProcurement",
+  "bodImports",
+  "bodFaulty",
   "approvals",
   "logs",
 ]);

@@ -16,78 +16,70 @@ export default function OperationsHubSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Trung tâm vận hành</h2>
-            <p>Chia nhỏ từng nghiệp vụ để thao tác nhanh hơn, đỡ rối và dễ quản lý theo từng đầu việc.</p>
+            <h2>Trung tÃ¢m váº­n hÃ nh</h2>
+            <p>Chia nhá» tá»«ng nghiá»‡p vá»¥ Ä‘á»ƒ thao tÃ¡c nhanh hÆ¡n, Ä‘á»¡ rá»‘i vÃ  dá»… quáº£n lÃ½ theo tá»«ng Ä‘áº§u viá»‡c.</p>
           </div>
         </div>
         <div className={styles.metricGrid}>
           <article className={styles.metricCard}>
-            <span>Chi nhánh có tồn</span>
+            <span>Chi nhÃ¡nh cÃ³ tá»“n</span>
             <strong>{operationsBranchInventoryRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>SKU sắp hết hàng</span>
+            <span>SKU sáº¯p háº¿t hÃ ng</span>
             <strong>{lowStockRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Yêu cầu nhập cần xử lý</span>
+            <span>YÃªu cáº§u nháº­p cáº§n xá»­ lÃ½</span>
             <strong>{operationsProcurementRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Case hàng lỗi</span>
+            <span>Case hÃ ng lá»—i</span>
             <strong>{operationsFaultyRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Phiếu nhập đã ghi nhận</span>
+            <span>Phiáº¿u nháº­p Ä‘Ã£ ghi nháº­n</span>
             <strong>{importReceipts.length}</strong>
           </article>
         </div>
         <div className={styles.hubActionGrid}>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("inventory")}>
             <div className={styles.hubActionHead}>
-              <strong>Tồn kho tổng</strong>
+              <strong>Tá»“n kho tá»•ng</strong>
               <span className={styles.hubActionBadge}>{formatCountBadge(inventorySummaryRows.length) || "0"}</span>
             </div>
-            <span>Xem tồn toàn hệ thống, chi tiết SKU và lịch sử biến động.</span>
-          </button>
-          <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("branchInventory")}>
-            <div className={styles.hubActionHead}>
-              <strong>Tồn kho chi nhánh</strong>
-              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeCool}`}>{formatCountBadge(operationsBranchInventoryRows.length) || "0"}</span>
-            </div>
-            <span>Tách riêng màn tổng hợp tồn theo từng chi nhánh để dễ theo dõi.</span>
+            <span>Xem tá»“n toÃ n há»‡ thá»‘ng, chi tiáº¿t SKU vÃ  lá»‹ch sá»­ biáº¿n Ä‘á»™ng.</span>
           </button>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("stockAlerts")}>
             <div className={styles.hubActionHead}>
-              <strong>Cảnh báo hết hàng</strong>
+              <strong>Cáº£nh bÃ¡o háº¿t hÃ ng</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>{formatCountBadge(lowStockRows.length) || "0"}</span>
             </div>
-            <span>Gom SKU sắp hết và SKU chậm luân chuyển vào một nơi riêng.</span>
+            <span>Gom SKU sáº¯p háº¿t vÃ  SKU cháº­m luÃ¢n chuyá»ƒn vÃ o má»™t nÆ¡i riÃªng.</span>
           </button>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("transferHub")}>
             <div className={styles.hubActionHead}>
-              <strong>Điều phối kho</strong>
+              <strong>Äiá»u phá»‘i kho</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(operationsTransferAvailabilityRows.length) || "0"}</span>
             </div>
-            <span>Tạo yêu cầu chuyển kho và xem chi nhánh nào còn hàng để điều phối.</span>
+            <span>Táº¡o yÃªu cáº§u chuyá»ƒn kho vÃ  xem chi nhÃ¡nh nÃ o cÃ²n hÃ ng Ä‘á»ƒ Ä‘iá»u phá»‘i.</span>
           </button>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("procurementOps")}>
             <div className={styles.hubActionHead}>
-              <strong>Yêu cầu nhập</strong>
+              <strong>YÃªu cáº§u nháº­p</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(operationsProcurementRows.length) || "0"}</span>
             </div>
-            <span>Xử lý yêu cầu từ supervisor và tạo đề xuất nhập gửi BOD.</span>
+            <span>Xá»­ lÃ½ yÃªu cáº§u tá»« supervisor vÃ  táº¡o Ä‘á» xuáº¥t nháº­p gá»­i BOD.</span>
           </button>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("faultyOps")}>
             <div className={styles.hubActionHead}>
-              <strong>Hàng lỗi</strong>
+              <strong>HÃ ng lá»—i</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>{formatCountBadge(operationsFaultyRows.length) || "0"}</span>
             </div>
-            <span>Theo dõi các case hàng lỗi và tạo escalation lên BOD khi cần.</span>
+            <span>Theo dÃµi cÃ¡c case hÃ ng lá»—i vÃ  táº¡o escalation lÃªn BOD khi cáº§n.</span>
           </button>
         </div>
       </section>
     </section>
   );
 }
-

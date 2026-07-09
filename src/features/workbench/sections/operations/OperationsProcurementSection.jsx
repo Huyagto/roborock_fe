@@ -1,13 +1,21 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
+import {
+  findSelectedProcurementOption,
+  getProcurementProductId,
+  getProcurementSupplierName,
+} from "../../utils/procurementOptionHelpers";
 
 function getSelectableOptions(options, selectedIds, currentProductId) {
-  return options.filter((option) => String(option.id) === String(currentProductId) || !selectedIds.has(String(option.id)));
+  return options.filter((option) => {
+    const optionProductId = getProcurementProductId(option);
+    return optionProductId === String(currentProductId) || !selectedIds.has(optionProductId);
+  });
 }
 
 function renderRequestSummary(row) {
   return (row.items || [])
     .slice(0, 2)
-    .map((item) => `${item.product?.name || "San pham"} x${item.quantity || 0}`)
+    .map((item) => `${item.product?.name || "Sản phẩm"} x${item.quantity || 0}`)
     .join(", ") || "-";
 }
 
@@ -26,7 +34,11 @@ export default function OperationsProcurementSection({
   removeImportItem,
   updateImportItem,
 }) {
-  const selectedProductMeta = procurementProductOptionMap.get(String(importForm.productId || ""));
+  const selectedProcurementOption = findSelectedProcurementOption({
+    productId: importForm.productId,
+    procurementProductOptions,
+    procurementProductOptionMap,
+  });
   const selectedIds = new Set(
     (importForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -37,9 +49,13 @@ export default function OperationsProcurementSection({
     if (request?.supplier?.name) return request.supplier.name;
 
     const firstProductId = request?.items?.[0]?.product?.id || request?.items?.[0]?.productId;
-    if (!firstProductId) return "Chua chon";
+    if (!firstProductId) return "Chưa chọn";
 
-    return procurementProductOptionMap.get(String(firstProductId))?.supplierName || "Chua gan NCC";
+    return getProcurementSupplierName(findSelectedProcurementOption({
+      productId: firstProductId,
+      procurementProductOptions,
+      procurementProductOptionMap,
+    }));
   };
 
   return (
@@ -47,47 +63,47 @@ export default function OperationsProcurementSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Yeu cau nhap tu supervisor</h2>
-            <p>Operations nhin day du nhu cau cua chi nhanh, roi quyet dinh dieu chuyen noi bo truoc hoac trinh BOD nhap hang tu nha cung cap.</p>
+            <h2>Yêu cầu nhập từ supervisor</h2>
+            <p>Operations nhìn đầy đủ nhu cầu của chi nhánh, rồi quyết định điều chuyển nội bộ trước hoặc trình BOD nhập hàng từ nhà cung cấp.</p>
           </div>
         </div>
         <Table
           rows={operationsProcurementRows}
           columns={[
-            { key: "id", label: "Ma", render: (row) => `#${row.id}` },
-            { key: "warehouse", label: "Kho yeu cau", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "requester", label: "Nguoi tao", render: (row) => row.requester?.fullName || "-" },
-            { key: "supplier", label: "Nha cung cap", render: (row) => getRequestSupplierName(row) },
-            { key: "items", label: "Mat hang", render: (row) => row.items?.length || 0 },
-            { key: "summary", label: "Chi tiet", render: (row) => renderRequestSummary(row) },
-            { key: "status", label: "Trang thai" },
+            { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+            { key: "warehouse", label: "Kho yêu cầu", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+            { key: "requester", label: "Người tạo", render: (row) => row.requester?.fullName || "-" },
+            { key: "supplier", label: "Nhà cung cấp", render: (row) => getRequestSupplierName(row) },
+            { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+            { key: "summary", label: "Chi tiết", render: (row) => renderRequestSummary(row) },
+            { key: "status", label: "Trạng thái" },
             {
               key: "actions",
-              label: "Thao tac",
+              label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
                   {row.status === "SUPERVISOR_APPROVED" ? (
                     <>
                       <button
                         type="button"
-                        onClick={() => updateProcurementStatusAction(row.id, "OPS_REVIEWING", `Da nhan xu ly yeu cau nhap #${row.id}. Tiep theo Operations se dieu phoi noi bo hoac trinh BOD.`)}
+                        onClick={() => updateProcurementStatusAction(row.id, "OPS_REVIEWING", `Đã nhận xử lý yêu cầu nhập #${row.id}. Tiếp theo Operations sẽ điều phối nội bộ hoặc trình BOD.`)}
                         disabled={loading}
                       >
-                        Nhan xu ly
+                        Nhận xử lý
                       </button>
                       <button
                         type="button"
-                        onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Da chuyen yeu cau nhap #${row.id} len BOD de xin nhap hang tu nha cung cap.`)}
+                        onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD để xin nhập hàng từ nhà cung cấp.`)}
                         disabled={loading}
                       >
-                        Trinh BOD nhap hang
+                        Trình BOD nhập hàng
                       </button>
                       <button
                         type="button"
-                        onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Da tu choi yeu cau nhap #${row.id}.`)}
+                        onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)}
                         disabled={loading}
                       >
-                        Tu choi
+                        Từ chối
                       </button>
                     </>
                   ) : null}
@@ -95,17 +111,17 @@ export default function OperationsProcurementSection({
                     <>
                       <button
                         type="button"
-                        onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Da chuyen yeu cau nhap #${row.id} len BOD de xin nhap hang tu nha cung cap.`)}
+                        onClick={() => updateProcurementStatusAction(row.id, "WAITING_BOD_APPROVAL", `Đã chuyển yêu cầu nhập #${row.id} lên BOD để xin nhập hàng từ nhà cung cấp.`)}
                         disabled={loading}
                       >
-                        Trinh BOD nhap hang
+                        Trình BOD nhập hàng
                       </button>
                       <button
                         type="button"
-                        onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Da tu choi yeu cau nhap #${row.id}.`)}
+                        onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)}
                         disabled={loading}
                       >
-                        Tu choi
+                        Từ chối
                       </button>
                     </>
                   ) : null}
@@ -113,20 +129,20 @@ export default function OperationsProcurementSection({
               ),
             },
           ]}
-          emptyText="Chua co yeu cau nhap hang nao can Operations xu ly."
+          emptyText="Chưa có yêu cầu nhập hàng nào cần Operations xử lý."
         />
       </section>
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Tao yeu cau nhap hang gui BOD</h2>
-            <p>Chi dung khi Operations da xac dinh khong the dieu chuyen noi bo giua cac chi nhanh va can de BOD phe duyet nhap tu nha cung cap.</p>
+            <h2>Tạo yêu cầu nhập hàng gửi BOD</h2>
+            <p>Chỉ dùng khi Operations đã xác định không thể điều chuyển nội bộ giữa các chi nhánh và cần để BOD phê duyệt nhập từ nhà cung cấp.</p>
           </div>
         </div>
         <div className={styles.formGrid}>
           <label>
-            Kho can nhap
+            Kho cần nhập
             <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
@@ -134,51 +150,63 @@ export default function OperationsProcurementSection({
             </select>
           </label>
           <label>
-            NCC dong dau
+            NCC của sản phẩm
             <div className={styles.inventorySummary}>
-              <span>Nha cung cap</span>
-              <strong>{selectedProductMeta?.supplierName || "Chua gan NCC"}</strong>
+              <span>Nhà cung cấp</span>
+              <strong>{getProcurementSupplierName(selectedProcurementOption)}</strong>
             </div>
           </label>
 
           <div className={styles.fullSpan}>
             <div className={styles.panelHeader}>
               <div>
-                <h3>San pham can nhap</h3>
+                <h3>Sản phẩm cần nhập</h3>
               </div>
-              <button type="button" onClick={addImportItem} disabled={loading || procurementProductOptions.length <= (importForm.items || []).length}>Them san pham</button>
+              <button type="button" onClick={addImportItem} disabled={loading || procurementProductOptions.length <= (importForm.items || []).length}>Thêm sản phẩm</button>
             </div>
             <div className={styles.lineItemList}>
               {(importForm.items || []).map((item, index) => {
                 const currentProductId = String(item.productId || "");
                 const rowSelectedIds = new Set([...selectedIds].filter((id) => id !== currentProductId));
                 const selectableOptions = getSelectableOptions(procurementProductOptions, rowSelectedIds, currentProductId);
-                const productMeta = procurementProductOptionMap.get(currentProductId);
+                const productMeta = findSelectedProcurementOption({
+                  productId: currentProductId,
+                  procurementProductOptions,
+                  procurementProductOptionMap,
+                });
 
                 return (
                   <article key={`ops-procurement-${index}`} className={styles.lineItemCard}>
                     <div className={styles.transferLineGrid}>
                       <label>
-                        San pham
+                        Sản phẩm
                         <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>
-                          {selectableOptions.map((option) => (
-                            <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
-                          ))}
+                          <option value="">Chọn sản phẩm</option>
+                          {selectableOptions.map((option) => {
+                            const productId = getProcurementProductId(option);
+
+                            return (
+                              <option key={productId} value={productId}>
+                                {option.product?.name || option.name || "Sản phẩm"}
+                                {option.product?.sku ? ` (${option.product.sku})` : ""}
+                              </option>
+                            );
+                          })}
                         </select>
                       </label>
                       <label>
-                        NCC cua san pham
+                        NCC của sản phẩm
                         <div className={styles.inventorySummary}>
-                          <span>Nha cung cap</span>
-                          <strong>{productMeta?.supplierName || "Chua gan NCC"}</strong>
+                          <span>Nhà cung cấp</span>
+                          <strong>{getProcurementSupplierName(productMeta)}</strong>
                         </div>
                       </label>
                       <label>
-                        So luong
+                        Số lượng
                         <input type="number" min="1" value={item.quantity} onChange={(event) => updateImportItem(index, "quantity", event.target.value)} />
                       </label>
                       <div className={styles.formActions}>
-                        <button type="button" onClick={() => removeImportItem(index)} disabled={loading || (importForm.items || []).length === 1}>Xoa dong</button>
+                        <button type="button" onClick={() => removeImportItem(index)} disabled={loading || (importForm.items || []).length === 1}>Xóa dòng</button>
                       </div>
                     </div>
                   </article>
@@ -188,11 +216,11 @@ export default function OperationsProcurementSection({
           </div>
 
           <label className={styles.fullSpan}>
-            Ghi chu
-            <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Neu da kiem tra cac chi nhanh khac va khong the dieu phoi noi bo, ghi ro ly do tai day." />
+            Ghi chú
+            <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Nếu đã kiểm tra các chi nhánh khác và không thể điều phối nội bộ, ghi rõ lý do tại đây." />
           </label>
           <div className={styles.formActions}>
-            <button type="button" onClick={() => submitProcurementRequest("Da tao yeu cau nhap hang gui BOD.")} disabled={loading}>Tao yeu cau gui BOD</button>
+            <button type="button" onClick={() => submitProcurementRequest("Đã tạo yêu cầu nhập hàng gửi BOD.")} disabled={loading}>Tạo yêu cầu gửi BOD</button>
           </div>
         </div>
       </section>

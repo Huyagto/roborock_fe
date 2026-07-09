@@ -54,6 +54,7 @@ export const API_ENDPOINTS = {
     pageSections: "/client/page-sections",
     branches: "/client/branches",
     orders: "/client/orders",
+    myOrders: "/client/orders/me",
     orderDetail: (id) => `/client/orders/${id}`,
     notifications: "/client/notifications",
     notificationRead: (id) => `/client/notifications/${id}/read`,

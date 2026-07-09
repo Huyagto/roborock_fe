@@ -1898,6 +1898,181 @@
   background: #fef2f2;
   color: #991b1b;
 }
+/* Audit modal + readable audit diff */
+.auditLogModalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.auditLogModal {
+  width: min(1040px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid #dbe3ee;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.28);
+}
+
+.auditLogModal .panelHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.modalCloseButton {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.auditLogRow .ticketActions {
+  margin-top: 4px;
+}
+
+/* Nếu JSX vẫn đang dùng styles.linkLike, đoạn này sẽ làm nó giống nút có sẵn */
+.auditLogRow .linkLike {
+  display: inline-flex;
+  min-width: 30px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auditLogRow:hover .linkLike {
+  border-color: #111827;
+  color: #111827;
+}
+
+.auditChangeList {
+  display: grid;
+  gap: 10px;
+}
+
+.auditChangeRow {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.auditChangeRow > strong {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.auditChangeRow div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.auditChangeRow div > span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.auditChangeRow div > p {
+  margin: 0;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.auditRawDetails {
+  overflow: hidden;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.auditRawDetails summary {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 12px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.auditRawDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+.auditRawDetails summary:hover {
+  border-color: #111827;
+  color: #111827;
+}
+
+.auditRawDetails summary::before {
+  content: "›";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(0deg);
+  transition: transform 0.16s ease;
+}
+
+.auditRawDetails[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.auditRawGrid {
+  display: grid;
+  gap: 14px;
+  padding: 0 12px 12px;
+}
 
 @media (max-width: 900px) {
   .inventoryToolbar {
@@ -1939,6 +2114,10 @@
     justify-content: space-between;
   }
 
+  .auditChangeRow {
+    grid-template-columns: 1fr;
+  }
+
   .productGrid {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
@@ -1959,6 +2138,17 @@
   .cashRow label {
     border-right: 0;
     border-bottom: 1px solid #dfe3ea;
+  }
+
+  .auditLogModalOverlay {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .auditLogModal {
+    width: 100%;
+    max-height: 90vh;
+    border-radius: 16px;
   }
 }
 

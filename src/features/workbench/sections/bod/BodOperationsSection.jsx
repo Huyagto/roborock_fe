@@ -1,6 +1,36 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
+import {
+  findSelectedProcurementOption,
+  getProcurementProductId,
+  getProcurementSupplierName,
+} from "../../utils/procurementOptionHelpers";
+
+function getProcurementStatusLabel(status) {
+  switch (String(status || "").toUpperCase()) {
+    case "PENDING_SUPERVISOR_APPROVAL":
+      return "Chờ supervisor duyệt";
+    case "SUPERVISOR_APPROVED":
+      return "Supervisor đã duyệt";
+    case "OPS_REVIEWING":
+      return "Operations đang xử lý";
+    case "WAITING_BOD_APPROVAL":
+      return "Chờ BOD duyệt";
+    case "BOD_APPROVED":
+      return "BOD đã duyệt";
+    case "COMPLETED":
+      return "Hoàn tất";
+    case "REJECTED":
+      return "Đã từ chối";
+    case "CANCELLED":
+      return "Đã hủy";
+    default:
+      return status || "-";
+  }
+}
 
 export default function BodOperationsSection({
+  section = "overview",
+  setActiveId,
   importForm,
   setImportForm,
   warehouses,
@@ -14,96 +44,187 @@ export default function BodOperationsSection({
   importReceipts,
   operationsFaultyRows,
   updateFaultyStatus,
+  formatCountBadge,
 }) {
-  const bodSupplierProcurementRows = procurementRequests
+  const procurementRows = procurementRequests
     .slice()
-    .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
-  const selectedProductMeta = procurementProductOptionMap.get(String(importForm.productId || ""));
+    .sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0));
+  const selectedProcurementOption = findSelectedProcurementOption({
+    productId: importForm.productId,
+    procurementProductOptions,
+    procurementProductOptionMap,
+  });
+  const selectedSupplierName = getProcurementSupplierName(selectedProcurementOption);
+
+  if (section === "overview") {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Trung tâm vận hành</h2>
+              <p>Tách riêng từng đầu việc để BOD đi thẳng tới đúng khu xử lý, thay vì cuộn trong một màn dài.</p>
+            </div>
+          </div>
+
+          <div className={styles.metricGrid}>
+            <article className={styles.metricCard}>
+              <span>Procurement đang theo dõi</span>
+              <strong>{procurementRows.length}</strong>
+            </article>
+            <article className={styles.metricCard}>
+              <span>Phiếu nhập NCC</span>
+              <strong>{importReceipts.length}</strong>
+            </article>
+            <article className={styles.metricCard}>
+              <span>Case hàng lỗi</span>
+              <strong>{operationsFaultyRows.length}</strong>
+            </article>
+          </div>
+
+          <div className={styles.hubActionGrid}>
+            <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodProcurement")}>
+              <div className={styles.hubActionHead}>
+                <strong>Procurement NCC</strong>
+                <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(procurementRows.length) || "0"}</span>
+              </div>
+              <span>Theo dõi toàn bộ yêu cầu procurement đã đi qua luồng điều hành và đối chiếu NCC.</span>
+            </button>
+
+            <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodImports")}>
+              <div className={styles.hubActionHead}>
+                <strong>Phiếu nhập NCC</strong>
+                <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeCool}`}>{formatCountBadge(importReceipts.length) || "0"}</span>
+              </div>
+              <span>Tạo phiếu nhập hàng từ nhà cung cấp và xem lịch sử các phiếu nhập đã phát sinh.</span>
+            </button>
+
+            <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodFaulty")}>
+              <div className={styles.hubActionHead}>
+                <strong>Hàng lỗi điều hành</strong>
+                <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>{formatCountBadge(operationsFaultyRows.length) || "0"}</span>
+              </div>
+              <span>Xử lý các case hàng lỗi được Operations Manager chuyển lên cấp điều hành.</span>
+            </button>
+          </div>
+        </section>
+      </section>
+    );
+  }
+
+  if (section === "procurement") {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Theo dõi procurement đã duyệt</h2>
+              <p>Tập trung riêng vào các yêu cầu nhập hàng, nhà cung cấp và trạng thái xử lý ở cấp điều hành.</p>
+            </div>
+          </div>
+          <Table
+            rows={procurementRows}
+            columns={[
+              { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+              { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+              { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+              { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
+              { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+              { key: "createdAt", label: "Tạo lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
+            ]}
+            emptyText="Chưa có yêu cầu procurement nào."
+          />
+        </section>
+      </section>
+    );
+  }
+
+  if (section === "imports") {
+    return (
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Tạo phiếu nhập hàng từ nhà cung cấp</h2>
+              <p>Khu riêng để tạo phiếu nhập NCC, tránh trộn lẫn với bảng procurement và các case khác.</p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <label>
+              Kho cần nhập
+              <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
+                {warehouses.map((warehouse) => (
+                  <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Sản phẩm
+              <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
+                <option value="">Chọn sản phẩm</option>
+                {procurementProductOptions.map((option) => {
+                  const productId = getProcurementProductId(option);
+
+                  return (
+                    <option key={productId} value={productId}>
+                      {option.product?.name || option.name || "Sản phẩm"}
+                      {option.product?.sku ? ` (${option.product.sku})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </label>
+            <label>
+              NCC của sản phẩm
+              <div className={styles.inventorySummary}>
+                <span>Nhà cung cấp</span>
+                <strong>{selectedSupplierName}</strong>
+              </div>
+            </label>
+            <label>
+              Số lượng
+              <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
+            </label>
+            <label className={styles.fullSpan}>
+              Ghi chú
+              <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ghi rõ nhu cầu nhập cấp công ty và nhà cung cấp dự kiến." />
+            </label>
+            <div className={styles.formActions}>
+              <button type="button" onClick={() => submitProcurementRequest("Đã tạo phiếu nhập hàng từ nhà cung cấp.")} disabled={loading}>Tạo phiếu nhập NCC</button>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Lịch sử phiếu nhập kho từ NCC</h2>
+              <p>Danh sách các phiếu nhập kho đã thực sự được tạo từ nhà cung cấp.</p>
+            </div>
+          </div>
+          <Table
+            rows={importReceipts}
+            columns={[
+              { key: "id", label: "Phiếu nhập", render: (row) => `#${row.id}` },
+              { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
+              { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+              { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+              { key: "createdAt", label: "Nhập lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
+            ]}
+            emptyText="Chưa có phiếu nhập kho nào."
+          />
+        </section>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Tạo phiếu nhập hàng từ nhà cung cấp</h2>
-            <p>Điều hành có thể tạo trực tiếp procurement đã duyệt để chuyển sang luồng nhập kho từ nhà cung cấp, mỗi yêu cầu một sản phẩm để dễ theo dõi.</p>
-          </div>
-        </div>
-        <div className={styles.formGrid}>
-          <label>
-            Kho cần nhập
-            <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
-              {warehouses.map((warehouse) => (
-                <option key={warehouse.id} value={warehouse.id}>{warehouse.branch.name} / {warehouse.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Sản phẩm
-            <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
-              {procurementProductOptions.map((option) => (
-                <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            NCC của sản phẩm
-            <div className={styles.inventorySummary}>
-              <span>Nhà cung cấp</span>
-              <strong>{selectedProductMeta?.supplierName || "Chưa gắn NCC"}</strong>
-            </div>
-          </label>
-          <label>
-            Số lượng
-            <input type="number" min="1" value={importForm.quantity} onChange={(event) => setImportForm((current) => ({ ...current, quantity: event.target.value }))} />
-          </label>
-          <label className={styles.fullSpan}>
-            Ghi chú
-            <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ghi rõ nhu cầu nhập cấp công ty và nhà cung cấp dự kiến." />
-          </label>
-          <div className={styles.formActions}>
-            <button type="button" onClick={() => submitProcurementRequest("Đã tạo phiếu nhập hàng từ nhà cung cấp.")} disabled={loading}>Tạo phiếu nhập NCC</button>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Theo dõi trạng thái nhập hàng từ nhà cung cấp</h2>
-            <p>Theo dõi toàn bộ procurement và phiếu nhập kho đã phát sinh từ quyết định điều hành.</p>
-          </div>
-        </div>
-        <Table
-          rows={bodSupplierProcurementRows}
-          columns={[
-            { key: "id", label: "Mã", render: (row) => `#${row.id}` },
-            { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
-            { key: "status", label: "Trạng thái" },
-            { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
-            { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
-          ]}
-          emptyText="Chưa có phiếu nhập hàng nào."
-        />
-        <Table
-          rows={importReceipts}
-          columns={[
-            { key: "id", label: "Phiếu nhập", render: (row) => `#${row.id}` },
-            { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
-            { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
-            { key: "createdAt", label: "Nhập lúc", render: (row) => dateTime(row.createdAt) },
-          ]}
-          emptyText="Chưa có phiếu nhập kho nào."
-        />
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Xử lý hàng lỗi cấp điều hành</h2>
-            <p>Nhận case từ Operations Manager, duyệt phương án xử lý và quyết định gửi NCC hoặc hoàn tất case.</p>
+            <h2>Hàng lỗi cấp điều hành</h2>
+            <p>Khu riêng cho các case hàng lỗi để BOD xử lý mà không bị trộn với phiếu nhập hay procurement.</p>
           </div>
         </div>
         <Table

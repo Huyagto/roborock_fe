@@ -11,12 +11,10 @@ import StocktakingSection from "@/features/workbench/sections/inventory/Stocktak
 import TransferHistorySection from "@/features/workbench/sections/inventory/TransferHistorySection";
 import TransfersSection from "@/features/workbench/sections/inventory/TransfersSection";
 import WarehouseProcurementRequestSection from "@/features/workbench/sections/inventory/WarehouseProcurementRequestSection";
-import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
-import OperationsBranchInventorySection from "@/features/workbench/sections/operations/OperationsBranchInventorySection";
+import OperationsApprovalsSectionV2 from "@/features/workbench/sections/operations/OperationsApprovalsSectionV2";
 import OperationsFaultySection from "@/features/workbench/sections/operations/OperationsFaultySection";
-import OperationsHubSection from "@/features/workbench/sections/operations/OperationsHubSection";
-import OperationsOverviewSection from "@/features/workbench/sections/operations/OperationsOverviewSection";
-import OperationsProcurementSection from "@/features/workbench/sections/operations/OperationsProcurementSection";
+import OperationsOverviewSectionV2 from "@/features/workbench/sections/operations/OperationsOverviewSectionV2";
+import OperationsProcurementSectionV2 from "@/features/workbench/sections/operations/OperationsProcurementSectionV2";
 import OperationsStockAlertsSection from "@/features/workbench/sections/operations/OperationsStockAlertsSection";
 import OperationsTransferHubSection from "@/features/workbench/sections/operations/OperationsTransferHubSection";
 import PosCheckoutSection from "@/features/workbench/sections/pos/PosCheckoutSection";
@@ -30,7 +28,71 @@ import SupervisorOverviewSection from "@/features/workbench/sections/supervisor/
 import TechWorkbenchSection from "@/features/workbench/sections/tech/TechWorkbenchSection";
 import { MetricGrid, PaginationControls, Table } from "@/features/workbench/components/WorkbenchPrimitives";
 import styles from "./RoleWorkbenchPage.module.css";
+const AUDIT_FIELD_LABELS = {
+  id: "ID",
+  sku: "SKU",
+  name: "Tên sản phẩm",
+  slug: "Đường dẫn",
+  badge: "Nhãn",
+  brand: "Thương hiệu",
+  price: "Giá",
+  salePrice: "Giá khuyến mãi",
+  stock: "Tồn kho",
+  status: "Trạng thái",
+  description: "Mô tả",
+  categoryId: "Danh mục",
+  supplierId: "Nhà cung cấp",
+};
 
+const AUDIT_HIDDEN_KEYS = new Set([
+  "createdAt",
+  "updatedAt",
+  "deletedAt",
+  "images",
+  "videos",
+  "productImages",
+  "category",
+  "supplier",
+]);
+
+function getAuditFieldLabel(key) {
+  return AUDIT_FIELD_LABELS[key] || key;
+}
+
+function safeStringify(value) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function formatAuditPrimitive(value) {
+  if (value === null || value === undefined || value === "") return "-";
+  if (typeof value === "boolean") return value ? "Có" : "Không";
+  if (Array.isArray(value)) return `${value.length} mục`;
+  if (typeof value === "object") return "Dữ liệu phức tạp";
+  return String(value);
+}
+
+function getAuditChanges(oldValue, newValue) {
+  const oldData = oldValue && typeof oldValue === "object" ? oldValue : {};
+  const newData = newValue && typeof newValue === "object" ? newValue : {};
+
+  const keys = Array.from(
+    new Set([...Object.keys(oldData), ...Object.keys(newData)])
+  );
+
+  return keys
+    .filter((key) => !AUDIT_HIDDEN_KEYS.has(key))
+    .map((key) => ({
+      key,
+      label: getAuditFieldLabel(key),
+      oldValue: oldData[key],
+      newValue: newData[key],
+    }))
+    .filter((item) => safeStringify(item.oldValue) !== safeStringify(item.newValue));
+}
 export default function WorkbenchSectionRenderer(props) {
   const [selectedAuditId, setSelectedAuditId] = useState("");
   const [selectedBodProcurementId, setSelectedBodProcurementId] = useState("");
@@ -308,7 +370,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
 
       if (canUseOperationsViews && !canUseBodViews) {
         return (
-          <OperationsOverviewSection
+          <OperationsOverviewSectionV2
             activeId={activeId}
             overview={overview}
             MetricGrid={MetricGrid}
@@ -323,6 +385,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
             operationsProcurementRows={operationsProcurementRows}
             money={money}
             Table={Table}
+            PaginationControls={PaginationControls}
             reportRevenueByDayRows={reportRevenueByDayRows}
             reportRevenueByMonthRows={reportRevenueByMonthRows}
             reportRevenueByYearRows={reportRevenueByYearRows}
@@ -339,6 +402,10 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
             operationsBranchRevenueRows={operationsBranchRevenueRows}
             procurementRequests={procurementRequests}
             auditLogs={auditLogs}
+            importReceipts={importReceipts}
+            operationsFaultyRows={operationsFaultyRows}
+            setActiveId={setActiveId}
+            formatCountBadge={formatCountBadge}
             money={money}
             Table={Table}
             reportRevenueByDayRows={reportRevenueByDayRows}
@@ -366,6 +433,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
     if (activeId === "inventory") {
       return (
         <InventorySection
+          mode={canUseOperationsViews && !canUseBodViews ? "operations-total" : "default"}
           inventoryScopeLabel={inventoryScopeLabel}
           inventorySearch={inventorySearch}
           setInventorySearch={setInventorySearch}
@@ -393,11 +461,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
     }
 
     if (activeId === "operations" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsHubSection operationsBranchInventoryRows={operationsBranchInventoryRows} lowStockRows={lowStockRows} operationsProcurementRows={operationsProcurementRows} operationsFaultyRows={operationsFaultyRows} inventorySummaryRows={inventorySummaryRows} operationsTransferAvailabilityRows={operationsTransferAvailabilityRows} importReceipts={importReceipts} setActiveId={setActiveId} formatCountBadge={formatCountBadge} />;
-    }
-
-    if (activeId === "branchInventory" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsBranchInventorySection operationsBranchInventoryRows={operationsBranchInventoryRows} Table={Table} dateTime={dateTime} />;
+      return <OperationsOverviewSectionV2 activeId="overview" overview={overview} MetricGrid={MetricGrid} operationsBranchRevenueRows={operationsBranchRevenueRows} operationsOrderStatusRows={operationsOrderStatusRows} transfers={transfers} notifications={notifications} setActiveId={setActiveId} formatCountBadge={formatCountBadge} lowStockRows={lowStockRows} operationsSlowMovingRows={operationsSlowMovingRows} operationsProcurementRows={operationsProcurementRows} money={money} Table={Table} PaginationControls={PaginationControls} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
     }
 
     if (activeId === "stockAlerts" && canUseOperationsViews && !canUseBodViews) {
@@ -409,7 +473,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
     }
 
     if (activeId === "procurementOps" && canUseOperationsViews && !canUseBodViews) {
-      return <OperationsProcurementSection operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
+      return <OperationsProcurementSectionV2 operationsProcurementRows={operationsProcurementRows} Table={Table} loading={loading} updateProcurementStatusAction={updateProcurementStatusAction} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} addImportItem={addImportItem} removeImportItem={removeImportItem} updateImportItem={updateImportItem} />;
     }
 
     if (activeId === "faultyOps" && canUseOperationsViews && !canUseBodViews) {
@@ -417,7 +481,19 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
     }
 
     if (activeId === "operations" && canUseBodViews) {
-      return <BodOperationsSection importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} />;
+      return <BodOverviewSection activeId="overview" overview={overview} MetricGrid={MetricGrid} operationsBranchRevenueRows={operationsBranchRevenueRows} procurementRequests={procurementRequests} auditLogs={auditLogs} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} setActiveId={setActiveId} formatCountBadge={formatCountBadge} money={money} Table={Table} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
+    }
+
+    if (activeId === "bodProcurement" && canUseBodViews) {
+      return <BodOperationsSection section="procurement" setActiveId={setActiveId} formatCountBadge={formatCountBadge} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} />;
+    }
+
+    if (activeId === "bodImports" && canUseBodViews) {
+      return <BodOperationsSection section="imports" setActiveId={setActiveId} formatCountBadge={formatCountBadge} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} />;
+    }
+
+    if (activeId === "bodFaulty" && canUseBodViews) {
+      return <BodOperationsSection section="faulty" setActiveId={setActiveId} formatCountBadge={formatCountBadge} importForm={importForm} setImportForm={setImportForm} warehouses={warehouses} procurementProductOptions={procurementProductOptions} procurementProductOptionMap={procurementProductOptionMap} submitProcurementRequest={submitProcurementRequest} loading={loading} procurementRequests={procurementRequests} Table={Table} dateTime={dateTime} importReceipts={importReceipts} operationsFaultyRows={operationsFaultyRows} updateFaultyStatus={updateFaultyStatus} />;
     }
 
     if (activeId === "outboundQueue") {
@@ -642,93 +718,186 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
         </section>
       );
     }
-    if (activeId === "audit" || activeId === "logs") {
-      return (
-        <section className={styles.stack}>
-          <section className={styles.panel}>
+  if (activeId === "audit" || activeId === "logs") {
+  return (
+    <>
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Nhật ký hệ thống</h2>
+              <p>Xem danh sách thay đổi gần nhất và bấm vào từng dòng để mở chi tiết.</p>
+            </div>
+          </div>
+
+          <div className={styles.auditLogList}>
+            {auditLogs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`${styles.auditLogRow} ${
+                  String(selectedAuditLog?.id) === String(item.id)
+                    ? styles.auditLogRowActive
+                    : ""
+                }`}
+                onClick={() => setSelectedAuditId(String(item.id))}
+              >
+                <div className={styles.auditLogRowTop}>
+                  <strong>{item.module || "-"}</strong>
+                  <span>{item.action || "-"}</span>
+                </div>
+
+                <p>{item.description || "Audit event"}</p>
+
+                <div className={styles.ticketMeta}>
+                  <span>{item.user?.email || "-"}</span>
+                  <span>{dateTime(item.createdAt)}</span>
+                </div>
+
+                <div className={styles.ticketActions}>
+                  <span className={styles.secondaryActionButton}>Xem chi tiết</span>
+                </div>
+              </button>
+            ))}
+
+            {!auditLogs.length && (
+              <div className={styles.emptyBox}>Chưa có nhật ký hệ thống.</div>
+            )}
+          </div>
+
+          <PaginationControls
+            page={auditLogPagination.page}
+            totalPages={auditLogPagination.totalPages}
+            totalItems={auditLogPagination.total}
+            pageSize={auditLogPagination.limit}
+            onPageChange={setAuditLogPage}
+          />
+        </section>
+      </section>
+
+      {selectedAuditLog ? (
+        <div
+          className={styles.auditLogModalOverlay}
+          onClick={() => setSelectedAuditId("")}
+        >
+          <section
+            className={styles.auditLogModal}
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className={styles.panelHeader}>
               <div>
-                <h2>Nhật ký hệ thống</h2>
-                <p>Xem danh sách thay đổi gần nhất và bấm vào từng dòng để mở chi tiết.</p>
+                <h2>Chi tiết nhật ký</h2>
+                <p>Thông tin đầy đủ của bản ghi đang được chọn.</p>
               </div>
-            </div>
-            <div className={styles.auditLogList}>
-              {auditLogs.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`}
-                  onClick={() => setSelectedAuditId(String(item.id))}
-                >
-                  <div className={styles.auditLogRowTop}>
-                    <strong>{item.module || "-"}</strong>
-                    <span>{item.action || "-"}</span>
-                  </div>
-                  <p>{item.description || "Audit event"}</p>
-                  <div className={styles.ticketMeta}>
-                    <span>{item.user?.email || "-"}</span>
-                    <span>{dateTime(item.createdAt)}</span>
-                  </div>
-                  <div className={styles.ticketActions}>
-                    <span className={styles.linkLike}>Xem chi tiết</span>
-                  </div>
-                </button>
-              ))}
-              {!auditLogs.length && <div className={styles.emptyBox}>Chưa có nhật ký hệ thống.</div>}
-            </div>
-            <PaginationControls
-              page={auditLogPagination.page}
-              totalPages={auditLogPagination.totalPages}
-              totalItems={auditLogPagination.total}
-              pageSize={auditLogPagination.limit}
-              onPageChange={setAuditLogPage}
-            />
-          </section>
 
-          {selectedAuditLog ? (
-            <section className={styles.panel}>
-              <div className={styles.panelHeader}>
+              <button
+  type="button"
+  className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+  onClick={() => setSelectedAuditId("")}
+>
+  ×
+</button>
+            </div>
+
+            <div className={styles.auditLogDetail}>
+              <div className={styles.orderDetailGrid}>
+                <div className={styles.orderDetailBlock}>
+                  <span>Module</span>
+                  <strong>{selectedAuditLog.module || "-"}</strong>
+                  <p>{selectedAuditLog.action || "-"}</p>
+                </div>
+
+                <div className={styles.orderDetailBlock}>
+                  <span>Người thao tác</span>
+                  <strong>
+                    {selectedAuditLog.user?.fullName ||
+                      selectedAuditLog.user?.email ||
+                      "-"}
+                  </strong>
+                  <p>{selectedAuditLog.user?.email || "-"}</p>
+                </div>
+
+                <div className={styles.orderDetailBlock}>
+                  <span>Thời gian</span>
+                  <strong>{dateTime(selectedAuditLog.createdAt)}</strong>
+                  <p>ID: #{selectedAuditLog.id}</p>
+                </div>
+              </div>
+
+              <div className={styles.auditLogDetailBlock}>
+                <span>Mô tả</span>
+                <p>{selectedAuditLog.description || "Không có mô tả."}</p>
+              </div>
+
+            {(() => {
+  const changes = getAuditChanges(
+    selectedAuditLog.oldValue,
+    selectedAuditLog.newValue
+  );
+
+  return (
+    <>
+      <div className={styles.auditLogDetailBlock}>
+        <span>Thay đổi</span>
+
+        {changes.length ? (
+          <div className={styles.auditChangeList}>
+            {changes.map((change) => (
+              <div key={change.key} className={styles.auditChangeRow}>
+                <strong>{change.label}</strong>
+
                 <div>
-                  <h2>Chi tiết nhật ký</h2>
-                  <p>Thông tin đầy đủ của bản ghi đang được chọn.</p>
+                  <span>Cũ</span>
+                  <p>{formatAuditPrimitive(change.oldValue)}</p>
+                </div>
+
+                <div>
+                  <span>Mới</span>
+                  <p>{formatAuditPrimitive(change.newValue)}</p>
                 </div>
               </div>
-              <div className={styles.auditLogDetail}>
-                <div className={styles.orderDetailGrid}>
-                  <div className={styles.orderDetailBlock}>
-                    <span>Module</span>
-                    <strong>{selectedAuditLog.module || "-"}</strong>
-                    <p>{selectedAuditLog.action || "-"}</p>
-                  </div>
-                  <div className={styles.orderDetailBlock}>
-                    <span>Người thao tác</span>
-                    <strong>{selectedAuditLog.user?.fullName || selectedAuditLog.user?.email || "-"}</strong>
-                    <p>{selectedAuditLog.user?.email || "-"}</p>
-                  </div>
-                  <div className={styles.orderDetailBlock}>
-                    <span>Thời gian</span>
-                    <strong>{dateTime(selectedAuditLog.createdAt)}</strong>
-                    <p>ID: #{selectedAuditLog.id}</p>
-                  </div>
-                </div>
-                <div className={styles.auditLogDetailBlock}>
-                  <span>Mô tả</span>
-                  <p>{selectedAuditLog.description || "Không có mô tả."}</p>
-                </div>
-                <div className={styles.auditLogDetailBlock}>
-                  <span>Giá trị cũ</span>
-                  <pre className={styles.auditLogCode}>{selectedAuditLog.oldValue ? JSON.stringify(selectedAuditLog.oldValue, null, 2) : "Không có"}</pre>
-                </div>
-                <div className={styles.auditLogDetailBlock}>
-                  <span>Giá trị mới</span>
-                  <pre className={styles.auditLogCode}>{selectedAuditLog.newValue ? JSON.stringify(selectedAuditLog.newValue, null, 2) : "Không có"}</pre>
-                </div>
-              </div>
-            </section>
-          ) : null}
-        </section>
-      );
-    }
+            ))}
+          </div>
+        ) : (
+          <div className={styles.emptyBox}>
+            Không có field đơn giản nào thay đổi.
+          </div>
+        )}
+      </div>
+
+      <details className={styles.auditRawDetails}>
+        <summary>Xem dữ liệu gốc</summary>
+
+        <div className={styles.auditRawGrid}>
+          <div className={styles.auditLogDetailBlock}>
+            <span>Giá trị cũ</span>
+            <pre className={styles.auditLogCode}>
+              {selectedAuditLog.oldValue
+                ? JSON.stringify(selectedAuditLog.oldValue, null, 2)
+                : "Không có"}
+            </pre>
+          </div>
+
+          <div className={styles.auditLogDetailBlock}>
+            <span>Giá trị mới</span>
+            <pre className={styles.auditLogCode}>
+              {selectedAuditLog.newValue
+                ? JSON.stringify(selectedAuditLog.newValue, null, 2)
+                : "Không có"}
+            </pre>
+          </div>
+        </div>
+      </details>
+    </>
+  );
+})()}
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </>
+  );
+}
 
     if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
       const bodTitles = {
@@ -1023,15 +1192,49 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
                   NCC của sản phẩm
                   <div className={styles.inventorySummary}>
                     <span>Nhà cung cấp</span>
-                    <strong>{procurementProductOptionMap.get(String(importForm.productId || ""))?.supplierName || "Chưa gắn NCC"}</strong>
+                    <strong>
+  {(() => {
+    const selectedOption =
+      procurementProductOptions.find((option) => {
+        const optionProductId = String(
+          option.productId ||
+            option.product?.id ||
+            option.id ||
+            ""
+        );
+
+        return optionProductId === String(importForm.productId || "");
+      }) ||
+      procurementProductOptionMap.get(String(importForm.productId || ""));
+
+    return (
+      selectedOption?.supplierName ||
+      selectedOption?.supplier?.name ||
+      selectedOption?.product?.supplier?.name ||
+      "Chưa gắn NCC"
+    );
+  })()}
+</strong>
                   </div>
                 </label>
                 <label>
                   Sản phẩm
                   <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
-                    {procurementProductOptions.map((option) => (
-                      <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
-                    ))}
+                   {procurementProductOptions.map((option) => {
+  const productId = String(
+    option.productId ||
+      option.product?.id ||
+      option.id ||
+      ""
+  );
+
+  return (
+    <option key={productId} value={productId}>
+      {option.product?.name || option.name || "Sản phẩm"}
+      {option.product?.sku ? ` (${option.product.sku})` : ""}
+    </option>
+  );
+})}
                   </select>
                 </label>
                 <label>
@@ -1116,7 +1319,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
 
       if (activeId === "approvals") {
         if (canUseOperationsViews && !canUseBodViews) {
-          return <OperationsApprovalsSection transfers={transfers} operationsProcurementRows={operationsProcurementRows} notifications={notifications} operationsFaultyRows={operationsFaultyRows} setActiveId={setActiveId} formatCountBadge={formatCountBadge} dateTime={dateTime} Table={Table} loading={loading} updateTransferStatus={updateTransferStatus} getNotificationTitle={getNotificationTitle} getNotificationBody={getNotificationBody} markNotificationRead={markNotificationRead} />;
+          return <OperationsApprovalsSectionV2 transfers={transfers} operationsProcurementRows={operationsProcurementRows} notifications={notifications} operationsFaultyRows={operationsFaultyRows} setActiveId={setActiveId} formatCountBadge={formatCountBadge} dateTime={dateTime} Table={Table} loading={loading} updateTransferStatus={updateTransferStatus} updateProcurementStatusAction={updateProcurementStatusAction} getNotificationTitle={getNotificationTitle} getNotificationBody={getNotificationBody} markNotificationRead={markNotificationRead} />;
         }
 
         if (canUseBodViews && selectedBodProcurement !== undefined) {
@@ -1386,15 +1589,49 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
                   NCC của sản phẩm
                   <div className={styles.inventorySummary}>
                     <span>Nhà cung cấp</span>
-                    <strong>{procurementProductOptionMap.get(String(importForm.productId || ""))?.supplierName || "Chưa gắn NCC"}</strong>
+                    <strong>
+  {(() => {
+    const selectedOption =
+      procurementProductOptions.find((option) => {
+        const optionProductId = String(
+          option.productId ||
+            option.product?.id ||
+            option.id ||
+            ""
+        );
+
+        return optionProductId === String(importForm.productId || "");
+      }) ||
+      procurementProductOptionMap.get(String(importForm.productId || ""));
+
+    return (
+      selectedOption?.supplierName ||
+      selectedOption?.supplier?.name ||
+      selectedOption?.product?.supplier?.name ||
+      "Chưa gắn NCC"
+    );
+  })()}
+</strong>
                   </div>
                 </label>
                 <label>
                   Sản phẩm
                   <select value={importForm.productId} onChange={(event) => setImportForm((current) => ({ ...current, productId: event.target.value }))}>
-                    {procurementProductOptions.map((option) => (
-                      <option key={option.id} value={option.id}>{option.product.name} ({option.product.sku})</option>
-                    ))}
+                   {procurementProductOptions.map((option) => {
+  const productId = String(
+    option.productId ||
+      option.product?.id ||
+      option.id ||
+      ""
+  );
+
+  return (
+    <option key={productId} value={productId}>
+      {option.product?.name || option.name || "Sản phẩm"}
+      {option.product?.sku ? ` (${option.product.sku})` : ""}
+    </option>
+  );
+})}
                   </select>
                 </label>
                 <label>

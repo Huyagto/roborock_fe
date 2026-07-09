@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
@@ -25,7 +25,8 @@ const SUPPORT_CATEGORIES = [
     key: "GENERAL",
     icon: Headset,
     title: "Hỗ trợ chung",
-    greeting: "Mình là trợ lý AI của Roborock. Mình có thể tư vấn sản phẩm, giải thích chính sách, hướng dẫn đơn hàng và khi cần sẽ tạo ticket hỗ trợ cho bạn.",
+    greeting:
+      "Mình là trợ lý AI của Roborock. Mình có thể tư vấn sản phẩm, giải thích chính sách, hướng dẫn đơn hàng và khi cần sẽ tạo ticket hỗ trợ cho bạn.",
     emptyStatePrompt: "Hỏi bất kỳ điều gì về sản phẩm, đơn hàng, bảo hành hoặc yêu cầu hỗ trợ...",
     promptChips: [
       "Bạn là ai và hỗ trợ được gì?",
@@ -61,7 +62,8 @@ const SUPPORT_CATEGORIES = [
     key: "WARRANTY",
     icon: ShieldCheck,
     title: "Bảo hành",
-    greeting: "Bạn mô tả tình trạng cần bảo hành, mình sẽ kiểm tra đơn hàng/sản phẩm và tạo phiếu cho Service.",
+    greeting:
+      "Bạn mô tả tình trạng cần bảo hành, mình sẽ kiểm tra đơn hàng/sản phẩm và tạo phiếu cho Service.",
     emptyStatePrompt: "Mô tả tình trạng cần bảo hành, AI sẽ tạo ticket và chuyển Service tiếp nhận.",
     promptChips: [
       "Tôi muốn tư vấn chính sách bảo hành",
@@ -100,7 +102,8 @@ const QUESTION_FLOWS = {
     },
     {
       key: "order_reference",
-      question: "Nếu nhớ, bạn gửi giúp mình mã đơn, thời gian mua hoặc tên sản phẩm để mình tra nhanh hơn nhé.",
+      question:
+        "Nếu nhớ, bạn gửi giúp mình mã đơn, thời gian mua hoặc tên sản phẩm để mình tra nhanh hơn nhé.",
       chips: [
         "Tôi chưa nhớ mã đơn",
         "Tôi nhớ thời gian mua gần đúng",
@@ -120,12 +123,9 @@ const QUESTION_FLOWS = {
     },
     {
       key: "order_reference",
-      question: "Nếu nhớ, bạn gửi thêm mã đơn, thời gian mua hoặc model máy để mình kiểm tra đúng thiết bị nhé.",
-      chips: [
-        "Tôi chưa nhớ mã đơn",
-        "Tôi nhớ thời gian mua gần đúng",
-        "Tôi nhớ tên model",
-      ],
+      question:
+        "Nếu nhớ, bạn gửi thêm mã đơn, thời gian mua hoặc model máy để mình kiểm tra đúng thiết bị nhé.",
+      chips: ["Tôi chưa nhớ mã đơn", "Tôi nhớ thời gian mua gần đúng", "Tôi nhớ tên model"],
     },
   ],
   WARRANTY: [
@@ -140,7 +140,8 @@ const QUESTION_FLOWS = {
     },
     {
       key: "order_reference",
-      question: "Nếu nhớ, bạn gửi thêm mã đơn, thời gian mua hoặc tên sản phẩm để mình tra nhanh hơn nhé.",
+      question:
+        "Nếu nhớ, bạn gửi thêm mã đơn, thời gian mua hoặc tên sản phẩm để mình tra nhanh hơn nhé.",
       chips: [
         "Tôi chưa nhớ mã đơn",
         "Tôi nhớ thời gian mua gần đúng",
@@ -150,11 +151,16 @@ const QUESTION_FLOWS = {
   ],
 };
 
-const ASSISTANT_PROCESSING_MESSAGE = "Mình đang xem thông tin bạn vừa gửi, bạn chờ mình một chút nhé.";
+const ASSISTANT_PROCESSING_MESSAGE =
+  "Mình đang xem thông tin bạn vừa gửi, bạn chờ mình một chút nhé.";
+
 const ASSISTANT_SESSION_STORAGE_KEY = "roborock.customer.ai-assistant.session";
 
 function getCategoryByType(type) {
-  return SUPPORT_CATEGORIES.find((item) => item.key === String(type || "").toUpperCase()) || SUPPORT_CATEGORIES[0];
+  return (
+    SUPPORT_CATEGORIES.find((item) => item.key === String(type || "").toUpperCase()) ||
+    SUPPORT_CATEGORIES[0]
+  );
 }
 
 function getInitialType(searchParams) {
@@ -168,8 +174,13 @@ function formatTicketReference(ticket) {
 
 function formatFileSize(size) {
   if (!Number.isFinite(Number(size))) return "";
+
   const value = Number(size);
-  if (value < 1024 * 1024) return `${Math.round(value / 102.4) / 10} KB`;
+
+  if (value < 1024 * 1024) {
+    return `${Math.round(value / 102.4) / 10} KB`;
+  }
+
   return `${Math.round(value / (1024 * 102.4)) / 10} MB`;
 }
 
@@ -184,6 +195,44 @@ function buildAttachmentPreview(file) {
   };
 }
 
+function normalizeOrdersResponse(data) {
+  if (Array.isArray(data)) return data;
+
+  const candidates = [
+    data?.items,
+    data?.orders,
+    data?.data,
+    data?.data?.items,
+    data?.data?.orders,
+    data?.result?.items,
+    data?.result?.orders,
+    data?.payload?.items,
+    data?.payload?.orders,
+  ];
+
+  const matched = candidates.find((value) => Array.isArray(value));
+  return matched || [];
+}
+
+function getOrdersErrorMessage(error) {
+  if (error?.status === 401 || error?.response?.status === 401) {
+    return "Bạn cần đăng nhập lại để xem đơn hàng gần đây.";
+  }
+
+  if (error?.status === 403 || error?.response?.status === 403) {
+    return "Tài khoản hiện tại chưa có quyền xem danh sách đơn hàng.";
+  }
+
+  return error?.message || "Không thể tải đơn hàng gần đây lúc này.";
+}
+
+function getOrderItems(order) {
+  if (Array.isArray(order?.items)) return order.items;
+  if (Array.isArray(order?.orderItems)) return order.orderItems;
+  if (Array.isArray(order?.products)) return order.products;
+  return [];
+}
+
 function getProductImage(item) {
   return (
     item?.product?.thumbnail ||
@@ -191,37 +240,49 @@ function getProductImage(item) {
     item?.product?.images?.[0]?.url ||
     item?.product?.image ||
     item?.product?.thumbnailUrl ||
+    item?.thumbnail ||
+    item?.images?.[0]?.imageUrl ||
+    item?.images?.[0]?.url ||
+    item?.image ||
+    item?.thumbnailUrl ||
     ""
   );
 }
 
 function getPrimaryOrderProduct(order) {
-  const firstItem = Array.isArray(order?.items) ? order.items[0] : null;
-  return firstItem?.product || null;
+  const firstItem = getOrderItems(order)[0];
+  return firstItem?.product || firstItem || null;
 }
 
 function formatRecentOrderLabel(order) {
-  const code = order?.code || `#${order?.id}`;
+  const code = order?.code || `#${order?.id || "-"}`;
   const date = order?.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "";
   const productName = getPrimaryOrderProduct(order)?.name || "";
+
   return [code, date, productName].filter(Boolean).join(" • ");
 }
 
 function buildOrderSuggestionText(order, type) {
-  const code = order?.code || `#${order?.id}`;
+  const code = order?.code || `#${order?.id || "-"}`;
   const date = order?.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "";
   const productName = getPrimaryOrderProduct(order)?.name || "";
 
   if (type === "ORDER_SUPPORT") {
-    return `Tôi cần hỗ trợ cho đơn ${code}${date ? `, mua ngày ${date}` : ""}${productName ? `, sản phẩm ${productName}` : ""}.`;
+    return `Tôi cần hỗ trợ cho đơn ${code}${date ? `, mua ngày ${date}` : ""}${
+      productName ? `, sản phẩm ${productName}` : ""
+    }.`;
   }
 
   if (type === "PRODUCT_FAULT") {
-    return `Máy gặp lỗi thuộc đơn ${code}${date ? `, mua ngày ${date}` : ""}${productName ? `, sản phẩm ${productName}` : ""}.`;
+    return `Máy gặp lỗi thuộc đơn ${code}${date ? `, mua ngày ${date}` : ""}${
+      productName ? `, sản phẩm ${productName}` : ""
+    }.`;
   }
 
   if (type === "WARRANTY") {
-    return `Tôi muốn kiểm tra bảo hành cho sản phẩm trong đơn ${code}${date ? `, mua ngày ${date}` : ""}${productName ? `, sản phẩm ${productName}` : ""}.`;
+    return `Tôi muốn kiểm tra bảo hành cho sản phẩm trong đơn ${code}${
+      date ? `, mua ngày ${date}` : ""
+    }${productName ? `, sản phẩm ${productName}` : ""}.`;
   }
 
   return `Tôi cần hỗ trợ cho đơn ${code}${productName ? `, sản phẩm ${productName}` : ""}.`;
@@ -237,6 +298,7 @@ function buildConversationTranscript({ type, flow, answers }) {
     .map((key) => {
       const entry = answers[key];
       if (!entry?.answer) return null;
+
       return `${entry.question} ${entry.answer}`;
     })
     .filter(Boolean);
@@ -274,7 +336,8 @@ function getFollowUpPrompt(type, analysis) {
   if (type === "ORDER_SUPPORT" && !matchedOrder) {
     return {
       key: "follow_up_order_reference",
-      question: "Mình chưa xác định được đúng đơn hàng. Bạn gửi thêm giúp mình mã đơn, thời gian mua gần đúng, tên sản phẩm trong đơn hoặc số điện thoại đặt hàng nhé.",
+      question:
+        "Mình chưa xác định được đúng đơn hàng. Bạn gửi thêm giúp mình mã đơn, thời gian mua gần đúng, tên sản phẩm trong đơn hoặc số điện thoại đặt hàng nhé.",
       chips: ["Tôi mua trong tuần này", "Tôi nhớ tên sản phẩm", "Tôi sẽ gửi thêm mã đơn hàng"],
     };
   }
@@ -282,7 +345,8 @@ function getFollowUpPrompt(type, analysis) {
   if ((type === "PRODUCT_FAULT" || type === "WARRANTY") && !matchedOrder) {
     return {
       key: "follow_up_technical_order",
-      question: "Mình chưa ghép được đơn hàng của thiết bị này. Bạn gửi thêm mã đơn, thời gian mua gần đúng hoặc tên sản phẩm/model để mình tìm đúng đơn trước nhé.",
+      question:
+        "Mình chưa ghép được đơn hàng của thiết bị này. Bạn gửi thêm mã đơn, thời gian mua gần đúng hoặc tên sản phẩm/model để mình tìm đúng đơn trước nhé.",
       chips: ["Tôi mua gần đây", "Tôi nhớ tên model", "Tôi sẽ gửi thêm mã đơn hàng"],
     };
   }
@@ -290,7 +354,9 @@ function getFollowUpPrompt(type, analysis) {
   if ((type === "PRODUCT_FAULT" || type === "WARRANTY") && matchedOrder && !matchedProduct) {
     return {
       key: "follow_up_product_name",
-      question: `Mình đã thấy đơn ${matchedOrder.code || `#${matchedOrder.id}`}, nhưng chưa chắc sản phẩm nào cần hỗ trợ. Bạn cho mình tên máy, dock hoặc phụ kiện đang gặp vấn đề nhé.`,
+      question: `Mình đã thấy đơn ${
+        matchedOrder.code || `#${matchedOrder.id}`
+      }, nhưng chưa chắc sản phẩm nào cần hỗ trợ. Bạn cho mình tên máy, dock hoặc phụ kiện đang gặp vấn đề nhé.`,
       chips: ["Robot hút bụi", "Dock sạc", "Phụ kiện đi kèm"],
     };
   }
@@ -300,18 +366,19 @@ function getFollowUpPrompt(type, analysis) {
 
 function shouldSuggestAttachment(type, analysis) {
   const missingFields = Array.isArray(analysis?.missingFields) ? analysis.missingFields : [];
-  return (type === "PRODUCT_FAULT" || type === "WARRANTY")
-    && (
-      missingFields.includes("ISSUE_DETAILS")
-      || missingFields.includes("PRODUCT_NAME")
-      || Boolean(analysis?.verification?.matchedOrder)
-    );
+
+  return (
+    (type === "PRODUCT_FAULT" || type === "WARRANTY") &&
+    (missingFields.includes("ISSUE_DETAILS") ||
+      missingFields.includes("PRODUCT_NAME") ||
+      Boolean(analysis?.verification?.matchedOrder))
+  );
 }
 
 function buildInitialAssistantState(type) {
   const category = getCategoryByType(type);
   const flow = QUESTION_FLOWS[type] || [];
-  const firstStep = type === "GENERAL" ? null : (flow[0] || null);
+  const firstStep = type === "GENERAL" ? null : flow[0] || null;
 
   return {
     assistantType: type,
@@ -345,14 +412,29 @@ function readPersistedAssistantState(fallbackType) {
       assistantType: nextType,
       assistantInput: typeof parsedValue?.assistantInput === "string" ? parsedValue.assistantInput : "",
       assistantCreatedTicket: parsedValue?.assistantCreatedTicket || null,
-      assistantStepIndex: Number.isInteger(parsedValue?.assistantStepIndex) ? parsedValue.assistantStepIndex : defaults.assistantStepIndex,
-      assistantAnswers: parsedValue?.assistantAnswers && typeof parsedValue.assistantAnswers === "object" ? parsedValue.assistantAnswers : {},
-      assistantFollowUp: parsedValue?.assistantFollowUp && typeof parsedValue.assistantFollowUp === "object" ? parsedValue.assistantFollowUp : null,
-      showPromptChips: typeof parsedValue?.showPromptChips === "boolean" ? parsedValue.showPromptChips : defaults.showPromptChips,
+      assistantStepIndex: Number.isInteger(parsedValue?.assistantStepIndex)
+        ? parsedValue.assistantStepIndex
+        : defaults.assistantStepIndex,
+      assistantAnswers:
+        parsedValue?.assistantAnswers && typeof parsedValue.assistantAnswers === "object"
+          ? parsedValue.assistantAnswers
+          : {},
+      assistantFollowUp:
+        parsedValue?.assistantFollowUp && typeof parsedValue.assistantFollowUp === "object"
+          ? parsedValue.assistantFollowUp
+          : null,
+      showPromptChips:
+        typeof parsedValue?.showPromptChips === "boolean"
+          ? parsedValue.showPromptChips
+          : defaults.showPromptChips,
       widgetOpen: typeof parsedValue?.widgetOpen === "boolean" ? parsedValue.widgetOpen : false,
-      assistantMessages: Array.isArray(parsedValue?.assistantMessages) && parsedValue.assistantMessages.length
-        ? parsedValue.assistantMessages.filter((message) => message && typeof message.content === "string" && typeof message.role === "string")
-        : defaults.assistantMessages,
+      assistantMessages:
+        Array.isArray(parsedValue?.assistantMessages) && parsedValue.assistantMessages.length
+          ? parsedValue.assistantMessages.filter(
+              (message) =>
+                message && typeof message.content === "string" && typeof message.role === "string",
+            )
+          : defaults.assistantMessages,
     };
   } catch {
     return null;
@@ -361,10 +443,12 @@ function readPersistedAssistantState(fallbackType) {
 
 function clearPersistedAssistantState() {
   if (typeof window === "undefined") return;
+
   window.sessionStorage.removeItem(ASSISTANT_SESSION_STORAGE_KEY);
 }
 
 export default function CustomerAiAssistantWidget() {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
 
@@ -373,18 +457,25 @@ export default function CustomerAiAssistantWidget() {
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
   const [assistantType, setAssistantType] = useState(initialAssistantState.assistantType);
   const [assistantInput, setAssistantInput] = useState(initialAssistantState.assistantInput);
   const [assistantLoading, setAssistantLoading] = useState(false);
   const [attachmentUploading, setAttachmentUploading] = useState(false);
-  const [assistantCreatedTicket, setAssistantCreatedTicket] = useState(initialAssistantState.assistantCreatedTicket);
-  const [assistantStepIndex, setAssistantStepIndex] = useState(initialAssistantState.assistantStepIndex);
+  const [assistantCreatedTicket, setAssistantCreatedTicket] = useState(
+    initialAssistantState.assistantCreatedTicket,
+  );
+  const [assistantStepIndex, setAssistantStepIndex] = useState(
+    initialAssistantState.assistantStepIndex,
+  );
   const [assistantAnswers, setAssistantAnswers] = useState(initialAssistantState.assistantAnswers);
   const [assistantFollowUp, setAssistantFollowUp] = useState(initialAssistantState.assistantFollowUp);
   const [showPromptChips, setShowPromptChips] = useState(initialAssistantState.showPromptChips);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [widgetOpen, setWidgetOpen] = useState(initialAssistantState.widgetOpen);
-  const [assistantMessages, setAssistantMessages] = useState(initialAssistantState.assistantMessages);
+  const [assistantMessages, setAssistantMessages] = useState(
+    initialAssistantState.assistantMessages,
+  );
   const [assistantSessionReady, setAssistantSessionReady] = useState(false);
 
   const assistantMessagesRef = useRef(null);
@@ -392,14 +483,19 @@ export default function CustomerAiAssistantWidget() {
   const assistantSessionRestoredRef = useRef(false);
   const selectedFilesRef = useRef([]);
   const attachmentInputRef = useRef(null);
+  const widgetRef = useRef(null);
+
   const loginRedirectHref = `/login?redirect=${encodeURIComponent("/support")}`;
+  const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
 
   const activeFlow = QUESTION_FLOWS[assistantType] || [];
   const activeStep = assistantFollowUp || (assistantStepIndex >= 0 ? activeFlow[assistantStepIndex] : null);
   const activeCategory = getCategoryByType(assistantType);
   const hasCreatedTicketInSession = Boolean(assistantCreatedTicket);
   const canAttachEvidence = assistantType === "PRODUCT_FAULT" || assistantType === "WARRANTY";
+
   const recentOrders = useMemo(() => orders.slice(0, 4), [orders]);
+
   const shouldShowRecentOrders = useMemo(
     () => isAuthenticated && ["ORDER_SUPPORT", "PRODUCT_FAULT", "WARRANTY"].includes(assistantType),
     [assistantType, isAuthenticated],
@@ -410,6 +506,7 @@ export default function CustomerAiAssistantWidget() {
 
     const persistedState = readPersistedAssistantState(initialType);
     assistantSessionRestoredRef.current = true;
+
     if (!persistedState) {
       setAssistantSessionReady(true);
       return;
@@ -428,6 +525,12 @@ export default function CustomerAiAssistantWidget() {
   }, [initialType]);
 
   useEffect(() => {
+    if (isAuthRoute) {
+      setWidgetOpen(false);
+      clearPersistedAssistantState();
+      return;
+    }
+
     if (!assistantSessionReady) return;
 
     if (assistantCreatedTicket?.id) {
@@ -462,7 +565,32 @@ export default function CustomerAiAssistantWidget() {
     assistantSessionReady,
     showPromptChips,
     widgetOpen,
+    isAuthRoute,
   ]);
+
+  useEffect(() => {
+    if (!widgetOpen || isAuthRoute) return undefined;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setWidgetOpen(false);
+      }
+    }
+
+    function handlePointerDown(event) {
+      if (!widgetRef.current?.contains(event.target)) {
+        setWidgetOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [isAuthRoute, widgetOpen]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -473,25 +601,46 @@ export default function CustomerAiAssistantWidget() {
       if (!isAuthenticated) {
         if (!cancelled) {
           setOrders([]);
+          setOrdersError("");
           setOrdersLoading(false);
         }
+
         return;
       }
 
       setOrdersLoading(true);
+      setOrdersError("");
+
       try {
         const data = await customerApi.listOrders({ limit: 8, page: 1 });
+        const normalizedOrders = normalizeOrdersResponse(data);
+
         if (!cancelled) {
-          setOrders(Array.isArray(data?.items) ? data.items : []);
+          setOrders(normalizedOrders);
+
+          if (process.env.NODE_ENV === "development") {
+            console.log("[CustomerAiAssistantWidget] listOrders raw:", data);
+            console.log("[CustomerAiAssistantWidget] normalizedOrders:", normalizedOrders);
+          }
         }
-      } catch {
-        if (!cancelled) setOrders([]);
+      } catch (error) {
+        if (!cancelled) {
+          setOrders([]);
+          setOrdersError(getOrdersErrorMessage(error));
+
+          if (process.env.NODE_ENV === "development") {
+            console.error("[CustomerAiAssistantWidget] listOrders failed:", error);
+          }
+        }
       } finally {
-        if (!cancelled) setOrdersLoading(false);
+        if (!cancelled) {
+          setOrdersLoading(false);
+        }
       }
     }
 
     loadOrders();
+
     return () => {
       cancelled = true;
     };
@@ -501,14 +650,18 @@ export default function CustomerAiAssistantWidget() {
     selectedFilesRef.current = selectedFiles;
   }, [selectedFiles]);
 
-  useEffect(() => () => {
-    selectedFilesRef.current.forEach((item) => {
-      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-    });
-  }, []);
+  useEffect(
+    () => () => {
+      selectedFilesRef.current.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!widgetOpen) return;
+
     const scrollContainer = assistantMessagesRef.current;
     if (!scrollContainer) return;
 
@@ -517,6 +670,7 @@ export default function CustomerAiAssistantWidget() {
         block: "end",
         behavior: "smooth",
       });
+
       scrollContainer.scrollTop = scrollContainer.scrollHeight;
     });
   }, [assistantMessages, showPromptChips, selectedFiles, widgetOpen]);
@@ -525,15 +679,17 @@ export default function CustomerAiAssistantWidget() {
     selectedFilesRef.current.forEach((item) => {
       if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
     });
+
     selectedFilesRef.current = [];
     setSelectedFiles([]);
   }
 
-function resetAssistantSession(nextType = assistantType) {
+  function resetAssistantSession(nextType = assistantType) {
     clearPersistedAssistantState();
+
     const category = getCategoryByType(nextType);
     const flow = QUESTION_FLOWS[nextType] || [];
-    const firstStep = nextType === "GENERAL" ? null : (flow[0] || null);
+    const firstStep = nextType === "GENERAL" ? null : flow[0] || null;
 
     setAssistantType(nextType);
     setAssistantInput("");
@@ -560,16 +716,21 @@ function resetAssistantSession(nextType = assistantType) {
 
   function handleSelectChip(chip) {
     if (hasCreatedTicketInSession) return;
+
     setAssistantInput(chip);
     setShowPromptChips(false);
   }
 
   function handleUseRecentOrder(order) {
     if (!order) return;
+
+    const nextType = !assistantType || assistantType === "GENERAL" ? "ORDER_SUPPORT" : assistantType;
+
     if (!assistantType || assistantType === "GENERAL") {
-      startAssistantFlow("ORDER_SUPPORT");
+      startAssistantFlow(nextType);
     }
-    setAssistantInput(buildOrderSuggestionText(order, assistantType || "ORDER_SUPPORT"));
+
+    setAssistantInput(buildOrderSuggestionText(order, nextType));
     setShowPromptChips(false);
     setWidgetOpen(true);
   }
@@ -578,8 +739,10 @@ function resetAssistantSession(nextType = assistantType) {
     if (!ticketId || !files.length) return;
 
     setAttachmentUploading(true);
+
     try {
       await customerApi.uploadTicketAttachments(ticketId, files);
+
       setAssistantMessages((current) => [
         ...current,
         {
@@ -603,9 +766,13 @@ function resetAssistantSession(nextType = assistantType) {
   async function handleFileChange(event) {
     const incomingFiles = Array.from(event.target.files || []);
     event.target.value = "";
+
     if (!incomingFiles.length) return;
 
-    const acceptedFiles = incomingFiles.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/"));
+    const acceptedFiles = incomingFiles.filter(
+      (file) => file.type.startsWith("image/") || file.type.startsWith("video/"),
+    );
+
     if (!acceptedFiles.length) return;
 
     if (assistantCreatedTicket?.id) {
@@ -615,20 +782,29 @@ function resetAssistantSession(nextType = assistantType) {
 
     const remainingSlots = Math.max(0, 5 - selectedFiles.length);
     const nextFiles = acceptedFiles.slice(0, remainingSlots);
+
     if (!nextFiles.length) return;
+
     setSelectedFiles((current) => [...current, ...nextFiles.map(buildAttachmentPreview)]);
   }
 
   function removeSelectedFile(fileId) {
-    setSelectedFiles((current) => current.filter((item) => {
-      if (item.id === fileId && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-      return item.id !== fileId;
-    }));
+    setSelectedFiles((current) =>
+      current.filter((item) => {
+        if (item.id === fileId && item.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+
+        return item.id !== fileId;
+      }),
+    );
   }
 
   async function handleAssistantSubmit(event) {
     event.preventDefault();
+
     const message = assistantInput.trim();
+
     if (!message || assistantLoading || attachmentUploading || hasCreatedTicketInSession) return;
 
     const canAnalyzeFreeform = assistantType === "GENERAL" && !assistantFollowUp;
@@ -636,56 +812,71 @@ function resetAssistantSession(nextType = assistantType) {
     if (!assistantType || (!activeStep && !canAnalyzeFreeform)) {
       setAssistantMessages((current) => [
         ...current,
-        { role: "assistant", content: "Bạn hãy chọn trước một loại hỗ trợ để mình bắt đầu hỏi đúng thông tin cần thiết nhé." },
+        {
+          role: "assistant",
+          content: "Bạn hãy chọn trước một loại hỗ trợ để mình bắt đầu hỏi đúng thông tin cần thiết nhé.",
+        },
       ]);
+
       return;
     }
 
-    const nextAnswers = assistantType === "GENERAL" && !assistantFollowUp
-      ? { ...assistantAnswers }
-      : activeStep
-      ? {
-          ...assistantAnswers,
-          [activeStep.key]: {
-            question: activeStep.question,
-            answer: message,
-          },
-        }
-      : { ...assistantAnswers };
+    const nextAnswers =
+      assistantType === "GENERAL" && !assistantFollowUp
+        ? { ...assistantAnswers }
+        : activeStep
+          ? {
+              ...assistantAnswers,
+              [activeStep.key]: {
+                question: activeStep.question,
+                answer: message,
+              },
+            }
+          : { ...assistantAnswers };
+
     const isFollowUpStep = Boolean(assistantFollowUp);
-    const nextStepIndex = assistantType === "GENERAL" && !assistantFollowUp
-      ? -1
-      : activeStep
-      ? (isFollowUpStep ? assistantStepIndex : assistantStepIndex + 1)
-      : assistantStepIndex;
-    const nextStep = activeStep && !isFollowUpStep && assistantType !== "GENERAL"
-      ? activeFlow[nextStepIndex] || null
-      : null;
+
+    const nextStepIndex =
+      assistantType === "GENERAL" && !assistantFollowUp
+        ? -1
+        : activeStep
+          ? isFollowUpStep
+            ? assistantStepIndex
+            : assistantStepIndex + 1
+          : assistantStepIndex;
+
+    const nextStep =
+      activeStep && !isFollowUpStep && assistantType !== "GENERAL"
+        ? activeFlow[nextStepIndex] || null
+        : null;
 
     setAssistantMessages((current) => [...current, { role: "user", content: message }]);
     setAssistantInput("");
     setShowPromptChips(false);
     setAssistantAnswers(nextAnswers);
-    if (assistantType === "GENERAL" || isFollowUpStep) setAssistantFollowUp(null);
+
+    if (assistantType === "GENERAL" || isFollowUpStep) {
+      setAssistantFollowUp(null);
+    }
 
     if (!isAuthenticated) {
       setAssistantMessages((current) => [
         ...current,
         {
           role: "assistant",
-          content: "Mình đã ghi nhận thông tin ban đầu. Bạn đăng nhập giúp mình để mình tiếp tục hỏi và tạo ticket trực tiếp cho bạn nhé.",
+          content:
+            "Mình đã ghi nhận thông tin ban đầu. Bạn đăng nhập giúp mình để mình tiếp tục hỏi và tạo ticket trực tiếp cho bạn nhé.",
         },
       ]);
+
       return;
     }
 
     if (nextStep) {
       setAssistantStepIndex(nextStepIndex);
       setShowPromptChips(Boolean(nextStep.chips?.length));
-      setAssistantMessages((current) => [
-        ...current,
-        { role: "assistant", content: nextStep.question },
-      ]);
+      setAssistantMessages((current) => [...current, { role: "assistant", content: nextStep.question }]);
+
       return;
     }
 
@@ -703,6 +894,7 @@ function resetAssistantSession(nextType = assistantType) {
             answers: nextAnswers,
           })
         : `${assistantType}:\n${message}`;
+
       const analysis = await customerApi.analyzeSupportRequest({ message: transcript });
       const followUpPrompt = getFollowUpPrompt(assistantType, analysis);
       const suggestAttachment = shouldSuggestAttachment(assistantType, analysis);
@@ -710,10 +902,11 @@ function resetAssistantSession(nextType = assistantType) {
       if (followUpPrompt) {
         const assistantReply = String(analysis?.reply || "").trim();
         const followUpQuestion = String(followUpPrompt.question || "").trim();
+
         const shouldShowReplyFirst =
-          assistantReply
-          && assistantReply !== followUpQuestion
-          && !assistantReply.endsWith(followUpQuestion);
+          assistantReply &&
+          assistantReply !== followUpQuestion &&
+          !assistantReply.endsWith(followUpQuestion);
 
         setAssistantFollowUp(followUpPrompt);
         setShowPromptChips(Boolean(followUpPrompt.chips?.length));
@@ -725,12 +918,16 @@ function resetAssistantSession(nextType = assistantType) {
             content: followUpQuestion || "Mình cần hỏi thêm một chút để tạo ticket đúng cho bạn nhé.",
           },
           ...(suggestAttachment
-            ? [{
-                role: "assistant",
-                content: "Nếu bạn có ảnh hoặc video chứng minh lỗi thì có thể đính kèm ngay bằng nút kẹp giấy bên dưới. Nếu không có, bạn cứ trả lời bằng chữ cũng được nhé.",
-              }]
+            ? [
+                {
+                  role: "assistant",
+                  content:
+                    "Nếu bạn có ảnh hoặc video chứng minh lỗi thì có thể đính kèm ngay bằng nút kẹp giấy bên dưới. Nếu không có, bạn cứ trả lời bằng chữ cũng được nhé.",
+                },
+              ]
             : []),
         ]);
+
         return;
       }
 
@@ -747,10 +944,15 @@ function resetAssistantSession(nextType = assistantType) {
             content: analysis?.reply || "Mình đã trả lời theo thông tin hiện có cho bạn rồi nhé.",
           },
         ]);
+
         return;
       }
 
-      const result = await customerApi.createTicketWithAssistant({ message: transcript });
+      const result = await customerApi.createTicketWithAssistant({
+        message: transcript,
+        type: assistantType,
+      });
+
       const createdTicket = result?.createdTicket || null;
 
       if (createdTicket?.id && selectedFilesRef.current.length) {
@@ -769,11 +971,18 @@ function resetAssistantSession(nextType = assistantType) {
           role: "assistant",
           content: result?.reply || "Mình đã đủ thông tin và đã tạo ticket hỗ trợ cho bạn rồi nhé.",
         },
-        ...(createdTicket ? [{
-          role: "assistant",
-          content: `Đã tạo ticket ${formatTicketReference(createdTicket)} thành công. Bạn có thể theo dõi chi tiết ở trang hỗ trợ.`,
-        }] : []),
+        ...(createdTicket
+          ? [
+              {
+                role: "assistant",
+                content: `Đã tạo ticket ${formatTicketReference(
+                  createdTicket,
+                )} thành công. Bạn có thể theo dõi chi tiết ở trang hỗ trợ.`,
+              },
+            ]
+          : []),
       ]);
+
       clearDraftFiles();
     } catch (error) {
       setAssistantMessages((current) => [
@@ -790,8 +999,12 @@ function resetAssistantSession(nextType = assistantType) {
     }
   }
 
+  if (isAuthRoute) {
+    return null;
+  }
+
   return (
-    <div className={`${styles.widget} ${widgetOpen ? styles.widgetOpen : styles.widgetClosed}`}>
+    <div ref={widgetRef} className={`${styles.widget} ${widgetOpen ? styles.widgetOpen : styles.widgetClosed}`}>
       {widgetOpen ? (
         <div className={styles.panel}>
           <div className={styles.header}>
@@ -802,23 +1015,35 @@ function resetAssistantSession(nextType = assistantType) {
                 <span>Trợ lý hỗ trợ toàn website</span>
               </div>
             </div>
-            <button type="button" className={styles.minimizeButton} onClick={() => setWidgetOpen(false)} aria-label="Thu gọn trợ lý">
+
+            <button
+              type="button"
+              className={styles.minimizeButton}
+              onClick={() => setWidgetOpen(false)}
+              aria-label="Thu gọn trợ lý"
+            >
               <ChevronDown size={18} aria-hidden="true" />
             </button>
           </div>
 
           <div className={styles.typeButtonRow}>
-            {SUPPORT_CATEGORIES.map((category) => (
-              <button
-                key={category.key}
-                type="button"
-                className={`${styles.typeButton} ${assistantType === category.key ? styles.typeButtonActive : ""}`}
-                onClick={() => handleSelectSupportType(category.key)}
-              >
-                <category.icon size={15} aria-hidden="true" />
-                <span>{category.title}</span>
-              </button>
-            ))}
+            {SUPPORT_CATEGORIES.map((category) => {
+              const CategoryIcon = category.icon;
+
+              return (
+                <button
+                  key={category.key}
+                  type="button"
+                  className={`${styles.typeButton} ${
+                    assistantType === category.key ? styles.typeButtonActive : ""
+                  }`}
+                  onClick={() => handleSelectSupportType(category.key)}
+                >
+                  <CategoryIcon size={15} aria-hidden="true" />
+                  <span>{category.title}</span>
+                </button>
+              );
+            })}
           </div>
 
           {shouldShowRecentOrders ? (
@@ -827,14 +1052,20 @@ function resetAssistantSession(nextType = assistantType) {
                 <strong>Đơn hàng gần đây</strong>
                 <span>{ordersLoading ? "Đang tải..." : "Chọn nhanh để tra cứu"}</span>
               </div>
-              {recentOrders.length ? (
+
+              {ordersLoading ? (
+                <p className={styles.recentOrderEmpty}>Đang tải đơn hàng gần đây...</p>
+              ) : ordersError ? (
+                <p className={styles.recentOrderEmpty}>{ordersError}</p>
+              ) : recentOrders.length ? (
                 <div className={styles.recentOrdersList}>
                   {recentOrders.map((order) => {
                     const product = getPrimaryOrderProduct(order);
-                    const image = getProductImage(order.items?.[0]);
+                    const image = getProductImage(getOrderItems(order)[0]);
+
                     return (
                       <button
-                        key={order.id}
+                        key={order.id || order.code}
                         type="button"
                         className={styles.recentOrderItem}
                         onClick={() => handleUseRecentOrder(order)}
@@ -842,24 +1073,28 @@ function resetAssistantSession(nextType = assistantType) {
                         <div className={styles.recentOrderThumb}>
                           {image ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={image} alt={product?.name || order.code || `Đơn ${order.id}`} />
+                            <img
+                              src={image}
+                              alt={product?.name || order.code || `Đơn ${order.id}`}
+                            />
                           ) : (
                             <Package size={16} aria-hidden="true" />
                           )}
                         </div>
+
                         <div className={styles.recentOrderBody}>
                           <strong>{order.code || `#${order.id}`}</strong>
-                          <span>{formatRecentOrderLabel(order)}</span>
+                          <span>{formatRecentOrderLabel(order) || "Đơn hàng gần đây"}</span>
                         </div>
                       </button>
                     );
                   })}
                 </div>
-              ) : !ordersLoading ? (
+              ) : (
                 <p className={styles.recentOrderEmpty}>
-                  Chưa thấy đơn phù hợp, bạn vẫn có thể mô tả để Service kiểm tra thủ công.
+                  Chưa thấy đơn hàng gần đây. Bạn vẫn có thể mô tả để Service kiểm tra thủ công.
                 </p>
-              ) : null}
+              )}
             </div>
           ) : null}
 
@@ -867,18 +1102,27 @@ function resetAssistantSession(nextType = assistantType) {
             {assistantMessages.map((message, index) => (
               <div
                 key={`${message.role}-${index}`}
-                className={`${styles.message} ${message.role === "user" ? styles.userMessage : styles.systemMessage}`}
+                className={`${styles.message} ${
+                  message.role === "user" ? styles.userMessage : styles.systemMessage
+                }`}
               >
                 {message.content}
               </div>
             ))}
+
             <div ref={assistantMessagesEndRef} />
           </div>
 
           {activeStep && showPromptChips ? (
             <div className={styles.promptChipRow}>
               {activeStep.chips?.map((chip) => (
-                <button key={chip} type="button" className={styles.promptChip} onClick={() => handleSelectChip(chip)} disabled={hasCreatedTicketInSession}>
+                <button
+                  key={chip}
+                  type="button"
+                  className={styles.promptChip}
+                  onClick={() => handleSelectChip(chip)}
+                  disabled={hasCreatedTicketInSession}
+                >
                   {chip}
                 </button>
               ))}
@@ -888,7 +1132,12 @@ function resetAssistantSession(nextType = assistantType) {
           {!activeStep && !hasCreatedTicketInSession ? (
             <div className={styles.promptChipRow}>
               {activeCategory.promptChips.map((chip) => (
-                <button key={chip} type="button" className={styles.promptChip} onClick={() => setAssistantInput(chip)}>
+                <button
+                  key={chip}
+                  type="button"
+                  className={styles.promptChip}
+                  onClick={() => setAssistantInput(chip)}
+                >
                   {chip}
                 </button>
               ))}
@@ -901,9 +1150,16 @@ function resetAssistantSession(nextType = assistantType) {
                 <div key={item.id} className={styles.attachmentDraftItem}>
                   <div className={styles.attachmentDraftMeta}>
                     <strong>{item.name}</strong>
-                    <span>{item.type.startsWith("video/") ? "Video" : "Ảnh"} • {formatFileSize(item.size)}</span>
+                    <span>
+                      {item.type.startsWith("video/") ? "Video" : "Ảnh"} • {formatFileSize(item.size)}
+                    </span>
                   </div>
-                  <button type="button" className={styles.attachmentDraftRemove} onClick={() => removeSelectedFile(item.id)}>
+
+                  <button
+                    type="button"
+                    className={styles.attachmentDraftRemove}
+                    onClick={() => removeSelectedFile(item.id)}
+                  >
                     Bỏ
                   </button>
                 </div>
@@ -946,20 +1202,32 @@ function resetAssistantSession(nextType = assistantType) {
                     <Paperclip size={16} aria-hidden="true" />
                     <span>
                       {hasCreatedTicketInSession
-                        ? attachmentUploading ? "Đang gửi ảnh/video..." : "Gửi thêm ảnh/video"
-                        : selectedFiles.length ? `Đính kèm (${selectedFiles.length})` : "Đính kèm"}
+                        ? attachmentUploading
+                          ? "Đang gửi ảnh/video..."
+                          : "Gửi thêm ảnh/video"
+                        : selectedFiles.length
+                          ? `Đính kèm (${selectedFiles.length})`
+                          : "Đính kèm"}
                     </span>
                   </button>
                 ) : null}
 
-                <button type="submit" className={styles.submitButton} disabled={assistantLoading || attachmentUploading || hasCreatedTicketInSession}>
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={assistantLoading || attachmentUploading || hasCreatedTicketInSession}
+                >
                   <SendHorizonal size={16} aria-hidden="true" />
                   <span>{assistantLoading ? "Đang tạo ticket..." : "Gửi"}</span>
                 </button>
               </div>
 
               {isAuthenticated ? (
-                <button type="button" className={styles.inlineButton} onClick={() => resetAssistantSession(assistantType)}>
+                <button
+                  type="button"
+                  className={styles.inlineButton}
+                  onClick={() => resetAssistantSession(assistantType)}
+                >
                   {assistantCreatedTicket ? "Ticket mới" : "Làm mới"}
                 </button>
               ) : (
@@ -974,6 +1242,7 @@ function resetAssistantSession(nextType = assistantType) {
             <Link href="/support" className={styles.footerLink}>
               Xem lịch sử ticket
             </Link>
+
             {!hasCreatedTicketInSession ? (
               <Link href={`/support/new?type=${assistantType}`} className={styles.footerLink}>
                 Form thủ công
@@ -989,8 +1258,14 @@ function resetAssistantSession(nextType = assistantType) {
           ) : null}
         </div>
       ) : (
-        <button type="button" className={styles.launcher} onClick={() => setWidgetOpen(true)} aria-label="Mở trợ lý AI Roborock">
+        <button
+          type="button"
+          className={styles.launcher}
+          onClick={() => setWidgetOpen(true)}
+          aria-label="Mở trợ lý AI Roborock"
+        >
           <MessageCircleMore size={18} aria-hidden="true" />
+
           <div>
             <strong>Trợ lý AI Roborock</strong>
             <span>Hỏi đáp & tạo ticket</span>

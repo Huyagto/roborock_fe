@@ -1,13 +1,21 @@
 import styles from "../../views/RoleWorkbenchPage.module.css";
+import {
+  findSelectedProcurementOption,
+  getProcurementProductId,
+  getProcurementSupplierName,
+} from "../../utils/procurementOptionHelpers";
 
 function getSelectableOptions(options, selectedIds, currentProductId) {
-  return options.filter((option) => String(option.id) === String(currentProductId) || !selectedIds.has(String(option.id)));
+  return options.filter((option) => {
+    const optionProductId = getProcurementProductId(option);
+    return optionProductId === String(currentProductId) || !selectedIds.has(optionProductId);
+  });
 }
 
 function renderRequestSummary(row) {
   return (row.items || [])
     .slice(0, 2)
-    .map((item) => `${item.product?.name || "San pham"} x${item.quantity || 0}`)
+    .map((item) => `${item.product?.name || "Sản phẩm"} x${item.quantity || 0}`)
     .join(", ") || "-";
 }
 
@@ -37,13 +45,13 @@ export default function WarehouseProcurementRequestSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Yeu cau nhap kho</h2>
-            <p>Warehouse gui yeu cau bo sung hang cho kho chi nhanh. Supervisor duyet truoc, sau do Operations quyet dinh dieu chuyen noi bo hay trinh BOD nhap hang.</p>
+            <h2>Yêu cầu nhập kho</h2>
+            <p>Warehouse gửi yêu cầu bổ sung hàng cho kho chi nhánh. Supervisor duyệt trước, sau đó Operations quyết định điều chuyển nội bộ hay trình BOD nhập hàng.</p>
           </div>
         </div>
         <div className={styles.formGrid}>
           <label>
-            Kho can nhap
+            Kho cần nhập
             <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
@@ -53,21 +61,21 @@ export default function WarehouseProcurementRequestSection({
             </select>
           </label>
           <label>
-            Ghi chu
+            Ghi chú
             <textarea
               value={importForm.note}
               onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))}
-              placeholder="Vi du: kho chi nhanh sap het hang, da kiem tra khong con nguon dieu phoi noi bo."
+              placeholder="Ví dụ: kho chi nhánh sắp hết hàng, đã kiểm tra không còn nguồn điều phối nội bộ."
             />
           </label>
 
           <div className={styles.fullSpan}>
             <div className={styles.panelHeader}>
               <div>
-                <h3>San pham can nhap</h3>
+                <h3>Sản phẩm cần nhập</h3>
               </div>
               <button type="button" onClick={addImportItem} disabled={loading || procurementProductOptions.length <= (importForm.items || []).length}>
-                Them san pham
+                Thêm sản phẩm
               </button>
             </div>
 
@@ -76,35 +84,45 @@ export default function WarehouseProcurementRequestSection({
                 const currentProductId = String(item.productId || "");
                 const rowSelectedIds = new Set([...selectedIds].filter((id) => id !== currentProductId));
                 const selectableOptions = getSelectableOptions(procurementProductOptions, rowSelectedIds, currentProductId);
-                const productMeta = procurementProductOptionMap.get(currentProductId);
+                const productMeta = findSelectedProcurementOption({
+                  productId: currentProductId,
+                  procurementProductOptions,
+                  procurementProductOptionMap,
+                });
 
                 return (
                   <article key={`warehouse-procurement-${index}`} className={styles.lineItemCard}>
                     <div className={styles.transferLineGrid}>
                       <label>
-                        San pham
+                        Sản phẩm
                         <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>
-                          {selectableOptions.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.product.name} ({option.product.sku})
-                            </option>
-                          ))}
+                          <option value="">Chọn sản phẩm</option>
+                          {selectableOptions.map((option) => {
+                            const productId = getProcurementProductId(option);
+
+                            return (
+                              <option key={productId} value={productId}>
+                                {option.product?.name || option.name || "Sản phẩm"}
+                                {option.product?.sku ? ` (${option.product.sku})` : ""}
+                              </option>
+                            );
+                          })}
                         </select>
                       </label>
                       <label>
-                        Nha cung cap
+                        Nhà cung cấp
                         <div className={styles.inventorySummary}>
                           <span>NCC</span>
-                          <strong>{productMeta?.supplierName || "Chua gan NCC"}</strong>
+                          <strong>{getProcurementSupplierName(productMeta)}</strong>
                         </div>
                       </label>
                       <label>
-                        So luong
+                        Số lượng
                         <input type="number" min="1" value={item.quantity} onChange={(event) => updateImportItem(index, "quantity", event.target.value)} />
                       </label>
                       <div className={styles.formActions}>
                         <button type="button" onClick={() => removeImportItem(index)} disabled={loading || (importForm.items || []).length === 1}>
-                          Xoa dong
+                          Xóa dòng
                         </button>
                       </div>
                     </div>
@@ -116,7 +134,7 @@ export default function WarehouseProcurementRequestSection({
 
           <div className={styles.formActions}>
             <button type="button" onClick={submitSupervisorProcurementRequest} disabled={loading}>
-              Gui supervisor duyet
+              Gửi supervisor duyệt
             </button>
           </div>
         </div>
@@ -125,21 +143,21 @@ export default function WarehouseProcurementRequestSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Lich su yeu cau nhap kho</h2>
-            <p>Theo doi tung yeu cau de biet dang o buoc supervisor, Operations hay da trinh BOD.</p>
+            <h2>Lịch sử yêu cầu nhập kho</h2>
+            <p>Theo dõi từng yêu cầu để biết đang ở bước supervisor, Operations hay đã trình BOD.</p>
           </div>
         </div>
         <Table
           rows={procurementRequests}
           columns={[
-            { key: "id", label: "Ma", render: (row) => `#${row.id}` },
+            { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "status", label: "Trang thai" },
-            { key: "items", label: "Mat hang", render: (row) => row.items?.length || 0 },
-            { key: "summary", label: "Chi tiet", render: (row) => renderRequestSummary(row) },
-            { key: "createdAt", label: "Tao luc", render: (row) => dateTime(row.createdAt) },
+            { key: "status", label: "Trạng thái" },
+            { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
+            { key: "summary", label: "Chi tiết", render: (row) => renderRequestSummary(row) },
+            { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
           ]}
-          emptyText="Chua co yeu cau nhap kho nao."
+          emptyText="Chưa có yêu cầu nhập kho nào."
         />
       </section>
     </section>

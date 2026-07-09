@@ -1,7 +1,7 @@
 .widget {
   position: fixed;
   right: 24px;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 70;
 }
 
@@ -47,13 +47,16 @@
   font-size: 13px;
 }
 
+/* FIX CHÍNH */
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: min(760px, calc(100vh - 120px));
+  gap: 10px;
+  height: min(720px, calc(100dvh - 48px));
+  max-height: calc(100dvh - 48px);
   padding: 18px;
   background: #fff;
+  overflow: hidden;
 }
 
 .header,
@@ -69,6 +72,7 @@
 
 .header {
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .headerTitle {
@@ -106,6 +110,7 @@
   justify-content: center;
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   border: 1px solid #d0d5dd;
   border-radius: 999px;
   background: #fff;
@@ -123,10 +128,22 @@
   gap: 10px;
 }
 
-.typeButtonRow,
+.typeButtonRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  max-height: 96px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
 .promptChipRow {
   flex-direction: row;
   flex-wrap: wrap;
+  flex-shrink: 0;
+  max-height: 96px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .typeButton {
@@ -151,10 +168,13 @@
 }
 
 .recentOrdersCard {
+  flex-shrink: 0;
+  max-height: 132px;
   padding: 14px;
   border: 1px solid #e5e7eb;
   border-radius: 18px;
   background: #f8fafc;
+  overflow-y: auto;
 }
 
 .recentOrdersHeader {
@@ -227,13 +247,14 @@
   line-height: 1.45;
 }
 
+/* FIX CHÍNH: vùng message tự co giãn và scroll */
 .messages {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 220px;
-  max-height: 320px;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding-right: 4px;
 }
 
@@ -243,6 +264,7 @@
   border-radius: 18px;
   line-height: 1.6;
   white-space: pre-wrap;
+  font-size: 14px;
 }
 
 .systemMessage {
@@ -269,6 +291,12 @@
   font-size: 12px;
   line-height: 1.4;
   cursor: pointer;
+}
+
+.attachmentDraftList {
+  flex-shrink: 0;
+  max-height: 90px;
+  overflow-y: auto;
 }
 
 .attachmentDraftItem {
@@ -314,21 +342,32 @@
   cursor: pointer;
 }
 
+/* FIX CHÍNH: composer luôn ở dưới, không bị đẩy khỏi panel */
+.composer {
+  flex-shrink: 0;
+  padding-top: 10px;
+  border-top: 1px solid #eef2f6;
+  background: #fff;
+}
+
 .composer textarea {
-  min-height: 104px;
   width: 100%;
+  min-height: 58px;
+  max-height: 92px;
   border: 1px solid #d0d5dd;
   border-radius: 18px;
-  padding: 14px 16px;
+  padding: 13px 15px;
   color: #111827;
   font: inherit;
   background: #fff;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
 }
 
 .composerActions {
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 
 .primaryActions {
@@ -374,7 +413,8 @@
 
 .footerLinks {
   justify-content: space-between;
-  margin-top: 2px;
+  flex-shrink: 0;
+  margin-top: 0;
 }
 
 .footerLink {
@@ -390,6 +430,7 @@
   gap: 8px;
   align-self: flex-start;
   min-height: 36px;
+  flex-shrink: 0;
   padding: 0 12px;
   border-radius: 999px;
   background: #ecfdf3;
@@ -398,17 +439,94 @@
   font-weight: 700;
 }
 
+/* Màn hình thấp như laptop 768px */
+@media (max-height: 820px) {
+  .widget {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .panel {
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    gap: 8px;
+    padding: 14px;
+    border-radius: 24px;
+  }
+
+  .headerTitle strong {
+    font-size: 14px;
+  }
+
+  .headerTitle span {
+    font-size: 12px;
+  }
+
+  .minimizeButton {
+    width: 34px;
+    height: 34px;
+  }
+
+  .typeButtonRow {
+    max-height: 88px;
+    gap: 8px;
+  }
+
+  .typeButton {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .recentOrdersCard {
+    max-height: 108px;
+    padding: 12px;
+  }
+
+  .message {
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .promptChipRow {
+    max-height: 82px;
+    gap: 8px;
+  }
+
+  .promptChip {
+    padding: 8px 11px;
+  }
+
+  .composer textarea {
+    min-height: 50px;
+    max-height: 74px;
+    padding: 11px 13px;
+  }
+
+  .submitButton,
+  .inlineButton {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .footerLink {
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 760px) {
   .widget,
   .widgetClosed,
   .widgetOpen {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
     width: calc(100vw - 24px);
   }
 
   .panel {
-    max-height: min(78vh, calc(100vh - 90px));
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
     padding: 14px;
   }
 
@@ -419,8 +537,11 @@
     align-items: stretch;
   }
 
-  .messages {
-    min-height: 180px;
-    max-height: 260px;
+  .primaryActions {
+    width: 100%;
+  }
+
+  .primaryActions > * {
+    flex: 1;
   }
 }

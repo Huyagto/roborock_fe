@@ -66,8 +66,10 @@ export function getInventorySummaryRows({
 }
 
 export function getSelectedInventoryRow({ inventorySummaryRows, pagedInventoryRows, selectedInventoryId }) {
+  if (!selectedInventoryId) return null;
+
   return inventorySummaryRows.find((row) => String(row.id) === String(selectedInventoryId))
-    || pagedInventoryRows[0]
+    || pagedInventoryRows.find((row) => String(row.id) === String(selectedInventoryId))
     || null;
 }
 
