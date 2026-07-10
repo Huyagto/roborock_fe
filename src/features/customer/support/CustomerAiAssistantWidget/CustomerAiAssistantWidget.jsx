@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
@@ -10,8 +10,9 @@ import {
   MessageCircleMore,
   Package,
   Paperclip,
-  ShieldCheck,
+  RefreshCw,
   SendHorizonal,
+  ShieldCheck,
   Wrench,
 } from "lucide-react";
 
@@ -20,42 +21,20 @@ import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./CustomerAiAssistantWidget.module.css";
 
+let messageSequence = 0;
+
 const SUPPORT_CATEGORIES = [
-  {
-    key: "GENERAL",
-    icon: Headset,
-    title: "Hỗ trợ chung",
-    greeting:
-      "Mình là trợ lý AI của Roborock. Mình có thể tư vấn sản phẩm, giải thích chính sách, hướng dẫn đơn hàng và khi cần sẽ tạo ticket hỗ trợ cho bạn.",
-    emptyStatePrompt: "Hỏi bất kỳ điều gì về sản phẩm, đơn hàng, bảo hành hoặc yêu cầu hỗ trợ...",
-    promptChips: [
-      "Bạn là ai và hỗ trợ được gì?",
-      "Mình cần tư vấn model phù hợp",
-      "Mình muốn hiểu chính sách bảo hành",
-    ],
-  },
   {
     key: "ORDER_SUPPORT",
     icon: Package,
-    title: "Đơn hàng",
-    greeting: "Bạn mô tả vấn đề đơn hàng, mình sẽ tạo phiếu để Service kiểm tra.",
-    emptyStatePrompt: "Mô tả vấn đề đơn hàng, AI sẽ tạo ticket và chuyển Service tiếp nhận.",
+    title: "Kiểm tra đơn hàng",
+    greeting:
+      "Bạn nhập mã đơn hàng hoặc số điện thoại đặt hàng, mình sẽ hỗ trợ kiểm tra.",
+    emptyStatePrompt: "Nhập câu hỏi của bạn...",
     promptChips: [
-      "Tôi muốn kiểm tra tiến độ giao hàng",
-      "Tôi cần hỗ trợ về thanh toán",
-      "Tôi muốn đổi thông tin nhận hàng",
-    ],
-  },
-  {
-    key: "PRODUCT_FAULT",
-    icon: Wrench,
-    title: "Máy gặp lỗi",
-    greeting: "Bạn mô tả lỗi máy, có thể đính kèm ảnh/video, mình sẽ tạo ticket báo lỗi.",
-    emptyStatePrompt: "Mô tả lỗi máy, AI sẽ hỏi thêm nếu cần rồi tạo ticket báo lỗi thật.",
-    promptChips: [
-      "Robot báo lỗi trong ứng dụng",
-      "Dock không sạc hoặc không hút bụi",
-      "Máy phát tiếng ồn bất thường",
+      "Tôi chưa nhớ mã đơn",
+      "Tôi nhớ thời gian mua gần đúng",
+      "Tôi nhớ tên sản phẩm trong đơn",
     ],
   },
   {
@@ -63,21 +42,54 @@ const SUPPORT_CATEGORIES = [
     icon: ShieldCheck,
     title: "Bảo hành",
     greeting:
-      "Bạn mô tả tình trạng cần bảo hành, mình sẽ kiểm tra đơn hàng/sản phẩm và tạo phiếu cho Service.",
-    emptyStatePrompt: "Mô tả tình trạng cần bảo hành, AI sẽ tạo ticket và chuyển Service tiếp nhận.",
+      "Bạn cần hỗ trợ bảo hành theo tình trạng nào? Mình sẽ hướng dẫn tiếp theo cho bạn.",
+    emptyStatePrompt: "Nhập câu hỏi của bạn...",
     promptChips: [
-      "Tôi muốn tư vấn chính sách bảo hành",
-      "Tôi muốn kiểm tra sản phẩm còn bảo hành không",
-      "Sản phẩm có lỗi và cần hỗ trợ bảo hành",
+      "Máy hoạt động bất thường",
+      "Dock không hoạt động",
+      "Tôi muốn kiểm tra điều kiện bảo hành",
     ],
   },
+  {
+    key: "PRODUCT_FAULT",
+    icon: Wrench,
+    title: "Máy gặp lỗi",
+    greeting:
+      "Máy đang gặp lỗi gì? Bạn mô tả giúp mình dấu hiệu rõ nhất nhé.",
+    emptyStatePrompt: "Nhập câu hỏi của bạn...",
+    promptChips: [
+      "Robot báo lỗi trong ứng dụng",
+      "Dock không sạc hoặc không hút bụi",
+      "Máy phát tiếng ồn bất thường",
+    ],
+  },
+  {
+    key: "GENERAL",
+    icon: Headset,
+    title: "Tư vấn sản phẩm",
+    greeting:
+      "Bạn đang quan tâm sản phẩm hoặc cần tư vấn theo nhu cầu nào? Mình có thể gợi ý nhanh cho bạn.",
+    emptyStatePrompt: "Nhập câu hỏi của bạn...",
+    promptChips: [
+      "Tư vấn sản phẩm",
+      "Mình cần tư vấn model phù hợp",
+      "Giải thích chính sách bảo hành",
+    ],
+  },
+];
+
+const INITIAL_QUICK_ACTIONS = [
+  { id: "intent-order", label: "Kiểm tra đơn hàng", value: "Kiểm tra đơn hàng", nextIntent: "ORDER_SUPPORT" },
+  { id: "intent-warranty", label: "Bảo hành", value: "Bảo hành", nextIntent: "WARRANTY" },
+  { id: "intent-fault", label: "Máy gặp lỗi", value: "Máy gặp lỗi", nextIntent: "PRODUCT_FAULT" },
+  { id: "intent-general", label: "Tư vấn sản phẩm", value: "Tư vấn sản phẩm", nextIntent: "GENERAL" },
 ];
 
 const QUESTION_FLOWS = {
   GENERAL: [
     {
       key: "issue_summary",
-      question: "Bạn cần hỗ trợ điều gì? Hãy mô tả ngắn gọn vấn đề chính.",
+      question: "Bạn đang cần mình hỗ trợ điều gì? Mô tả ngắn gọn giúp mình nhé.",
       chips: [
         "Tôi cần tư vấn chính sách bảo hành",
         "Tôi muốn phản ánh chất lượng dịch vụ",
@@ -86,14 +98,14 @@ const QUESTION_FLOWS = {
     },
     {
       key: "desired_support",
-      question: "Bạn mong muốn bên mình hỗ trợ theo hướng nào?",
+      question: "Bạn muốn Roborock hỗ trợ theo hướng nào?",
       chips: ["Tư vấn và giải đáp", "Kiểm tra lại quy trình", "Gọi lại cho tôi"],
     },
   ],
   ORDER_SUPPORT: [
     {
       key: "issue_summary",
-      question: "Bạn đang cần hỗ trợ đơn hàng theo hướng nào?",
+      question: "Bạn cần hỗ trợ đơn hàng theo hướng nào?",
       chips: [
         "Tôi muốn kiểm tra tiến độ giao hàng",
         "Tôi cần hỗ trợ về thanh toán",
@@ -142,24 +154,86 @@ const QUESTION_FLOWS = {
       key: "order_reference",
       question:
         "Nếu nhớ, bạn gửi thêm mã đơn, thời gian mua hoặc tên sản phẩm để mình tra nhanh hơn nhé.",
-      chips: [
-        "Tôi chưa nhớ mã đơn",
-        "Tôi nhớ thời gian mua gần đúng",
-        "Tôi nhớ tên sản phẩm",
-      ],
+      chips: ["Tôi chưa nhớ mã đơn", "Tôi nhớ thời gian mua gần đúng", "Tôi nhớ tên sản phẩm"],
     },
   ],
 };
 
-const ASSISTANT_PROCESSING_MESSAGE =
-  "Mình đang xem thông tin bạn vừa gửi, bạn chờ mình một chút nhé.";
-
+const ASSISTANT_PROCESSING_MESSAGE = "Trợ lý Roborock đang trả lời...";
 const ASSISTANT_SESSION_STORAGE_KEY = "roborock.customer.ai-assistant.session";
+const HUMANIZED_RESPONSE_DELAY_MS = 700;
+
+function createMessageId(prefix = "msg") {
+  messageSequence += 1;
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+
+  return `${prefix}-${Date.now()}-${messageSequence}`;
+}
+
+function createActions(chips = [], nextIntent = null) {
+  return chips.map((chip, index) => ({
+    id: `${String(nextIntent || chip).toLowerCase().replace(/\s+/g, "-")}-${index}`,
+    label: chip,
+    value: chip,
+    nextIntent,
+  }));
+}
+
+function createMessage(role, content, options = {}) {
+  return {
+    id: options.id || createMessageId(role),
+    role,
+    content,
+    actions: options.actions || [],
+    actionsDisabled: Boolean(options.actionsDisabled),
+    pending: Boolean(options.pending),
+  };
+}
+
+function wait(ms) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function normalizeStoredMessages(messages) {
+  if (!Array.isArray(messages) || !messages.length) {
+    return [];
+  }
+
+  const seenIds = new Set();
+
+  return messages
+    .filter(
+      (message) =>
+        message &&
+        typeof message.content === "string" &&
+        typeof message.role === "string",
+    )
+    .map((message) => {
+      const nextId =
+        typeof message.id === "string" && message.id.trim() && !seenIds.has(message.id)
+          ? message.id
+          : createMessageId(message.role || "msg");
+
+      seenIds.add(nextId);
+
+      return {
+        ...message,
+        id: nextId,
+        actions: Array.isArray(message.actions) ? message.actions : [],
+        actionsDisabled: Boolean(message.actionsDisabled),
+        pending: Boolean(message.pending),
+      };
+    });
+}
 
 function getCategoryByType(type) {
   return (
     SUPPORT_CATEGORIES.find((item) => item.key === String(type || "").toUpperCase()) ||
-    SUPPORT_CATEGORIES[0]
+    SUPPORT_CATEGORIES[SUPPORT_CATEGORIES.length - 1]
   );
 }
 
@@ -214,6 +288,30 @@ function normalizeOrdersResponse(data) {
   return matched || [];
 }
 
+function getOrderTimestamp(order) {
+  const createdAt = order?.createdAt ? new Date(order.createdAt).getTime() : 0;
+  return Number.isFinite(createdAt) ? createdAt : 0;
+}
+
+function getOrderItems(order) {
+  if (Array.isArray(order?.items)) return order.items;
+  if (Array.isArray(order?.orderItems)) return order.orderItems;
+  if (Array.isArray(order?.products)) return order.products;
+  return [];
+}
+
+function normalizeRecentOrders(data) {
+  const source = Array.isArray(data?.items) ? data.items : normalizeOrdersResponse(data);
+
+  return source
+    .filter((order) => order && (order.id != null || order.code || getOrderItems(order).length))
+    .sort((left, right) => {
+      const timeDiff = getOrderTimestamp(right) - getOrderTimestamp(left);
+      if (timeDiff !== 0) return timeDiff;
+      return Number(right?.id || 0) - Number(left?.id || 0);
+    });
+}
+
 function getOrdersErrorMessage(error) {
   if (error?.status === 401 || error?.response?.status === 401) {
     return "Bạn cần đăng nhập lại để xem đơn hàng gần đây.";
@@ -223,14 +321,7 @@ function getOrdersErrorMessage(error) {
     return "Tài khoản hiện tại chưa có quyền xem danh sách đơn hàng.";
   }
 
-  return error?.message || "Không thể tải đơn hàng gần đây lúc này.";
-}
-
-function getOrderItems(order) {
-  if (Array.isArray(order?.items)) return order.items;
-  if (Array.isArray(order?.orderItems)) return order.orderItems;
-  if (Array.isArray(order?.products)) return order.products;
-  return [];
+  return error?.message || "Chưa thể tải đơn hàng gần đây lúc này.";
 }
 
 function getProductImage(item) {
@@ -314,7 +405,11 @@ function getFollowUpPrompt(type, analysis) {
     let chips = [];
 
     if (missingFields.includes("ORDER_REFERENCE")) {
-      chips = ["Tôi sẽ gửi thêm mã đơn hàng", "Tôi nhớ thời gian mua gần đúng", "Tôi nhớ tên sản phẩm"];
+      chips = [
+        "Tôi sẽ gửi thêm mã đơn hàng",
+        "Tôi nhớ thời gian mua gần đúng",
+        "Tôi nhớ tên sản phẩm",
+      ];
     } else if (missingFields.includes("PRODUCT_NAME")) {
       chips = ["Robot hút bụi", "Dock sạc", "Phụ kiện đi kèm"];
     } else if (missingFields.includes("PURCHASE_TIME")) {
@@ -375,24 +470,101 @@ function shouldSuggestAttachment(type, analysis) {
   );
 }
 
-function buildInitialAssistantState(type) {
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function shouldSkipAnalysisStep(type, flow, answers, followUp) {
+  if (type === "GENERAL" || followUp) return false;
+  if (!Array.isArray(flow) || !flow.length) return false;
+
+  const completedAnswers = Object.values(answers || {}).filter((entry) => entry?.answer).length;
+  return completedAnswers >= flow.length;
+}
+
+function isOrderLookupMessage(message) {
+  const normalizedMessage = normalizeText(message);
+  if (!normalizedMessage) return false;
+
+  return (
+    /rbv-[a-z0-9-]+/.test(normalizedMessage) ||
+    /\d{8,}/.test(normalizedMessage) ||
+    /(?:ma don|so dien thoai|ten san pham|ten model|mua gan day|tuan nay|thang nay|don hang)/.test(
+      normalizedMessage,
+    )
+  );
+}
+
+function isGeneralTopicSwitchMessage(message) {
+  const normalizedMessage = normalizeText(message);
+  if (!normalizedMessage) return false;
+
+  return /^(?:ban la ai|ai vay|gioi thieu|ban lam duoc gi|co the lam gi|ho tro duoc gi)\b/.test(
+    normalizedMessage,
+  );
+}
+
+function getInitialAssistantMessage() {
+  return createMessage(
+    "assistant",
+    "Xin chào, mình có thể hỗ trợ bạn kiểm tra đơn hàng, bảo hành, lỗi máy hoặc tư vấn sản phẩm.",
+    { actions: INITIAL_QUICK_ACTIONS },
+  );
+}
+
+function getStepMessage(type, step) {
+  if (!step) return null;
+
+  return createMessage("assistant", step.question, {
+    actions: createActions(step.chips || []),
+  });
+}
+
+function getIntentResponse(type) {
   const category = getCategoryByType(type);
   const flow = QUESTION_FLOWS[type] || [];
-  const firstStep = type === "GENERAL" ? null : flow[0] || null;
 
+  if (type === "ORDER_SUPPORT") {
+    return {
+      stepIndex: 1,
+      message: createMessage("assistant", category.greeting, {
+        actions: createActions(category.promptChips),
+      }),
+    };
+  }
+
+  if (type === "GENERAL") {
+    return {
+      stepIndex: -1,
+      message: createMessage("assistant", category.greeting, {
+        actions: createActions(category.promptChips),
+      }),
+    };
+  }
+
+  const firstStep = flow[0] || null;
+  return {
+    stepIndex: firstStep ? 0 : -1,
+    message: createMessage("assistant", category.greeting, {
+      actions: createActions(category.promptChips),
+    }),
+  };
+}
+
+function buildInitialAssistantState(type) {
   return {
     assistantType: type,
     assistantInput: "",
     assistantCreatedTicket: null,
-    assistantStepIndex: firstStep ? 0 : -1,
+    assistantStepIndex: -1,
     assistantAnswers: {},
     assistantFollowUp: null,
-    showPromptChips: Boolean(firstStep),
     widgetOpen: false,
-    assistantMessages: [
-      { role: "assistant", content: category.greeting },
-      ...(firstStep ? [{ role: "assistant", content: firstStep.question }] : []),
-    ],
+    assistantMessages: [getInitialAssistantMessage()],
   };
 }
 
@@ -423,17 +595,10 @@ function readPersistedAssistantState(fallbackType) {
         parsedValue?.assistantFollowUp && typeof parsedValue.assistantFollowUp === "object"
           ? parsedValue.assistantFollowUp
           : null,
-      showPromptChips:
-        typeof parsedValue?.showPromptChips === "boolean"
-          ? parsedValue.showPromptChips
-          : defaults.showPromptChips,
       widgetOpen: typeof parsedValue?.widgetOpen === "boolean" ? parsedValue.widgetOpen : false,
       assistantMessages:
         Array.isArray(parsedValue?.assistantMessages) && parsedValue.assistantMessages.length
-          ? parsedValue.assistantMessages.filter(
-              (message) =>
-                message && typeof message.content === "string" && typeof message.role === "string",
-            )
+          ? normalizeStoredMessages(parsedValue.assistantMessages)
           : defaults.assistantMessages,
     };
   } catch {
@@ -443,7 +608,6 @@ function readPersistedAssistantState(fallbackType) {
 
 function clearPersistedAssistantState() {
   if (typeof window === "undefined") return;
-
   window.sessionStorage.removeItem(ASSISTANT_SESSION_STORAGE_KEY);
 }
 
@@ -453,7 +617,15 @@ export default function CustomerAiAssistantWidget() {
   const { isAuthenticated, loading: authLoading } = useAuth();
 
   const initialType = getInitialType(searchParams);
-  const initialAssistantState = buildInitialAssistantState(initialType);
+  const initialAssistantState = useMemo(
+    () => buildInitialAssistantState(initialType),
+    [initialType],
+  );
+  const hasHydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -470,68 +642,120 @@ export default function CustomerAiAssistantWidget() {
   );
   const [assistantAnswers, setAssistantAnswers] = useState(initialAssistantState.assistantAnswers);
   const [assistantFollowUp, setAssistantFollowUp] = useState(initialAssistantState.assistantFollowUp);
-  const [showPromptChips, setShowPromptChips] = useState(initialAssistantState.showPromptChips);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [widgetOpen, setWidgetOpen] = useState(initialAssistantState.widgetOpen);
   const [assistantMessages, setAssistantMessages] = useState(
     initialAssistantState.assistantMessages,
   );
-  const [assistantSessionReady, setAssistantSessionReady] = useState(false);
 
   const assistantMessagesRef = useRef(null);
   const assistantMessagesEndRef = useRef(null);
-  const assistantSessionRestoredRef = useRef(false);
   const selectedFilesRef = useRef([]);
   const attachmentInputRef = useRef(null);
   const widgetRef = useRef(null);
+  const restoredPersistedStateRef = useRef(false);
 
   const loginRedirectHref = `/login?redirect=${encodeURIComponent("/support")}`;
   const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
 
   const activeFlow = QUESTION_FLOWS[assistantType] || [];
-  const activeStep = assistantFollowUp || (assistantStepIndex >= 0 ? activeFlow[assistantStepIndex] : null);
-  const activeCategory = getCategoryByType(assistantType);
+  const activeStep =
+    assistantFollowUp || (assistantStepIndex >= 0 ? activeFlow[assistantStepIndex] : null);
   const hasCreatedTicketInSession = Boolean(assistantCreatedTicket);
   const canAttachEvidence = assistantType === "PRODUCT_FAULT" || assistantType === "WARRANTY";
+  const recentOrders = useMemo(() => orders.slice(0, 3), [orders]);
+  const isWidgetOpen = hasHydrated && widgetOpen;
+  const latestUserMessage = (() => {
+    for (let index = assistantMessages.length - 1; index >= 0; index -= 1) {
+      if (assistantMessages[index]?.role === "user") {
+        return String(assistantMessages[index].content || "");
+      }
+    }
+    return "";
+  })();
+  const shouldShowOrderPicker = (() => {
+    if (!isAuthenticated) return false;
+    if (!["ORDER_SUPPORT", "WARRANTY", "PRODUCT_FAULT"].includes(assistantType)) return false;
+    if (latestUserMessage && !isOrderLookupMessage(latestUserMessage)) return false;
 
-  const recentOrders = useMemo(() => orders.slice(0, 4), [orders]);
-
-  const shouldShowRecentOrders = useMemo(
-    () => isAuthenticated && ["ORDER_SUPPORT", "PRODUCT_FAULT", "WARRANTY"].includes(assistantType),
-    [assistantType, isAuthenticated],
-  );
-
-  useEffect(() => {
-    if (assistantSessionRestoredRef.current) return;
-
-    const persistedState = readPersistedAssistantState(initialType);
-    assistantSessionRestoredRef.current = true;
-
-    if (!persistedState) {
-      setAssistantSessionReady(true);
-      return;
+    if (activeStep?.key === "order_reference") {
+      return true;
     }
 
-    setAssistantType(persistedState.assistantType);
-    setAssistantInput(persistedState.assistantInput);
-    setAssistantCreatedTicket(persistedState.assistantCreatedTicket);
-    setAssistantStepIndex(persistedState.assistantStepIndex);
-    setAssistantAnswers(persistedState.assistantAnswers);
-    setAssistantFollowUp(persistedState.assistantFollowUp);
-    setShowPromptChips(persistedState.showPromptChips);
-    setWidgetOpen(persistedState.widgetOpen);
-    setAssistantMessages(persistedState.assistantMessages);
-    setAssistantSessionReady(true);
-  }, [initialType]);
+    const followUpKey = String(assistantFollowUp?.key || "").toLowerCase();
+    if (followUpKey.includes("order")) {
+      return true;
+    }
+
+    const orderReferenceAnswer = String(assistantAnswers?.order_reference?.answer || "").toLowerCase();
+    return (
+      orderReferenceAnswer.includes("chưa nhớ mã đơn") ||
+      orderReferenceAnswer.includes("mã đơn") ||
+      orderReferenceAnswer.includes("số điện thoại")
+    );
+  })();
+
+  const latestAssistantMessage = (() => {
+    for (let index = assistantMessages.length - 1; index >= 0; index -= 1) {
+      if (assistantMessages[index]?.role === "assistant") {
+        return assistantMessages[index];
+      }
+    }
+
+    return null;
+  })();
+  const hasPendingAssistantMessage = assistantMessages.some((message) => message?.pending);
+  const normalizedLatestUserMessage = normalizeText(latestUserMessage);
+  const normalizedOrderReferenceAnswer = normalizeText(assistantAnswers?.order_reference?.answer);
+  const currentFollowUpKey = String(assistantFollowUp?.key || "").toLowerCase();
+  const needsExplicitOrderSelection =
+    normalizedLatestUserMessage.includes("chua nho ma don") ||
+    normalizedLatestUserMessage.includes("so dien thoai") ||
+    normalizedOrderReferenceAnswer.includes("chua nho ma don") ||
+    normalizedOrderReferenceAnswer.includes("so dien thoai") ||
+    currentFollowUpKey.includes("order");
+  const shouldRenderOrderPicker =
+    shouldShowOrderPicker && !hasPendingAssistantMessage && needsExplicitOrderSelection;
+  const shouldRenderOrderFallbackMessage =
+    shouldRenderOrderPicker &&
+    !recentOrders.length &&
+    !ordersLoading &&
+    !ordersError &&
+    !assistantFollowUp &&
+    !latestAssistantMessage?.actions?.length;
 
   useEffect(() => {
+    if (!hasHydrated) return undefined;
+    if (restoredPersistedStateRef.current) return undefined;
+
+    const timer = window.setTimeout(() => {
+      const persistedAssistantState = readPersistedAssistantState(initialType);
+      if (!persistedAssistantState) {
+        restoredPersistedStateRef.current = true;
+        return;
+      }
+
+      restoredPersistedStateRef.current = true;
+      setAssistantType(persistedAssistantState.assistantType);
+      setAssistantInput(persistedAssistantState.assistantInput);
+      setAssistantCreatedTicket(persistedAssistantState.assistantCreatedTicket);
+      setAssistantStepIndex(persistedAssistantState.assistantStepIndex);
+      setAssistantAnswers(persistedAssistantState.assistantAnswers);
+      setAssistantFollowUp(persistedAssistantState.assistantFollowUp);
+      setWidgetOpen(persistedAssistantState.widgetOpen);
+      setAssistantMessages(persistedAssistantState.assistantMessages);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [hasHydrated, initialType]);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+
     if (isAuthRoute) {
-      setWidgetOpen(false);
       clearPersistedAssistantState();
       return;
     }
-
-    if (!assistantSessionReady) return;
 
     if (assistantCreatedTicket?.id) {
       clearPersistedAssistantState();
@@ -549,7 +773,6 @@ export default function CustomerAiAssistantWidget() {
         assistantStepIndex,
         assistantAnswers,
         assistantFollowUp,
-        showPromptChips,
         widgetOpen,
         assistantMessages,
       }),
@@ -562,10 +785,9 @@ export default function CustomerAiAssistantWidget() {
     assistantMessages,
     assistantStepIndex,
     assistantType,
-    assistantSessionReady,
-    showPromptChips,
-    widgetOpen,
+    hasHydrated,
     isAuthRoute,
+    widgetOpen,
   ]);
 
   useEffect(() => {
@@ -604,7 +826,6 @@ export default function CustomerAiAssistantWidget() {
           setOrdersError("");
           setOrdersLoading(false);
         }
-
         return;
       }
 
@@ -613,24 +834,14 @@ export default function CustomerAiAssistantWidget() {
 
       try {
         const data = await customerApi.listOrders({ limit: 8, page: 1 });
-        const normalizedOrders = normalizeOrdersResponse(data);
-
+        const normalizedOrders = normalizeRecentOrders(data);
         if (!cancelled) {
           setOrders(normalizedOrders);
-
-          if (process.env.NODE_ENV === "development") {
-            console.log("[CustomerAiAssistantWidget] listOrders raw:", data);
-            console.log("[CustomerAiAssistantWidget] normalizedOrders:", normalizedOrders);
-          }
         }
       } catch (error) {
         if (!cancelled) {
           setOrders([]);
           setOrdersError(getOrdersErrorMessage(error));
-
-          if (process.env.NODE_ENV === "development") {
-            console.error("[CustomerAiAssistantWidget] listOrders failed:", error);
-          }
         }
       } finally {
         if (!cancelled) {
@@ -670,10 +881,34 @@ export default function CustomerAiAssistantWidget() {
         block: "end",
         behavior: "smooth",
       });
-
       scrollContainer.scrollTop = scrollContainer.scrollHeight;
     });
-  }, [assistantMessages, showPromptChips, selectedFiles, widgetOpen]);
+  }, [assistantMessages, selectedFiles, widgetOpen]);
+
+  function appendMessages(nextMessages) {
+    setAssistantMessages((current) => [...current, ...nextMessages]);
+  }
+
+  function disableMessageActions(messageId) {
+    setAssistantMessages((current) =>
+      current.map((message) =>
+        message.id === messageId ? { ...message, actionsDisabled: true } : message,
+      ),
+    );
+  }
+
+  function removeTypingMessage() {
+    setAssistantMessages((current) => current.filter((message) => !message.pending));
+  }
+
+  function pushTypingMessage() {
+    appendMessages([
+      createMessage("assistant", ASSISTANT_PROCESSING_MESSAGE, {
+        id: createMessageId("typing"),
+        pending: true,
+      }),
+    ]);
+  }
 
   function clearDraftFiles() {
     selectedFilesRef.current.forEach((item) => {
@@ -684,55 +919,44 @@ export default function CustomerAiAssistantWidget() {
     setSelectedFiles([]);
   }
 
-  function resetAssistantSession(nextType = assistantType) {
+  function resetAssistantSession(nextType = "GENERAL") {
     clearPersistedAssistantState();
-
-    const category = getCategoryByType(nextType);
-    const flow = QUESTION_FLOWS[nextType] || [];
-    const firstStep = nextType === "GENERAL" ? null : flow[0] || null;
-
     setAssistantType(nextType);
     setAssistantInput("");
     setAssistantCreatedTicket(null);
-    setAssistantStepIndex(firstStep ? 0 : -1);
+    setAssistantStepIndex(-1);
     setAssistantAnswers({});
     setAssistantFollowUp(null);
-    setShowPromptChips(Boolean(firstStep));
     clearDraftFiles();
-    setAssistantMessages([
-      { role: "assistant", content: category.greeting },
-      ...(firstStep ? [{ role: "assistant", content: firstStep.question }] : []),
-    ]);
+    setAssistantMessages([getInitialAssistantMessage()]);
   }
 
-  function startAssistantFlow(type) {
+  async function handleSelectSupportType(type, sourceMessageId = null, userLabel = null) {
+    const normalizedType = getCategoryByType(type).key;
+    const { stepIndex, message } = getIntentResponse(normalizedType);
+
+    if (sourceMessageId) {
+      disableMessageActions(sourceMessageId);
+    }
+
     setWidgetOpen(true);
-    resetAssistantSession(type);
-  }
+    setAssistantType(normalizedType);
+    setAssistantInput("");
+    setAssistantCreatedTicket(null);
+    setAssistantAnswers({});
+    setAssistantFollowUp(null);
+    setAssistantStepIndex(stepIndex);
 
-  function handleSelectSupportType(type) {
-    startAssistantFlow(type);
-  }
-
-  function handleSelectChip(chip) {
-    if (hasCreatedTicketInSession) return;
-
-    setAssistantInput(chip);
-    setShowPromptChips(false);
+    appendMessages([createMessage("user", userLabel || getCategoryByType(normalizedType).title)]);
+    pushTypingMessage();
+    await wait(HUMANIZED_RESPONSE_DELAY_MS);
+    removeTypingMessage();
+    appendMessages([message]);
   }
 
   function handleUseRecentOrder(order) {
     if (!order) return;
-
-    const nextType = !assistantType || assistantType === "GENERAL" ? "ORDER_SUPPORT" : assistantType;
-
-    if (!assistantType || assistantType === "GENERAL") {
-      startAssistantFlow(nextType);
-    }
-
-    setAssistantInput(buildOrderSuggestionText(order, nextType));
-    setShowPromptChips(false);
-    setWidgetOpen(true);
+    void submitUserMessage(buildOrderSuggestionText(order, assistantType));
   }
 
   async function uploadAttachmentsToCreatedTicket(ticketId, files) {
@@ -742,21 +966,15 @@ export default function CustomerAiAssistantWidget() {
 
     try {
       await customerApi.uploadTicketAttachments(ticketId, files);
-
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: "Mình đã nhận thêm ảnh/video và gửi kèm vào ticket vừa tạo rồi nhé.",
-        },
+      appendMessages([
+        createMessage("assistant", "Mình đã nhận thêm ảnh hoặc video và gửi kèm vào yêu cầu hỗ trợ rồi nhé."),
       ]);
     } catch (error) {
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: error?.message || "Mình chưa thể tải lên ảnh/video lúc này. Bạn thử lại giúp mình nhé.",
-        },
+      appendMessages([
+        createMessage(
+          "assistant",
+          error?.message || "Mình chưa thể tải lên ảnh hoặc video lúc này. Bạn thử lại giúp mình nhé.",
+        ),
       ]);
     } finally {
       setAttachmentUploading(false);
@@ -794,163 +1012,185 @@ export default function CustomerAiAssistantWidget() {
         if (item.id === fileId && item.previewUrl) {
           URL.revokeObjectURL(item.previewUrl);
         }
-
         return item.id !== fileId;
       }),
     );
   }
 
-  async function handleAssistantSubmit(event) {
-    event.preventDefault();
+  async function submitUserMessage(message, options = {}) {
+    const trimmedMessage = String(message || "").trim();
+    if (!trimmedMessage || assistantLoading || attachmentUploading || hasCreatedTicketInSession) return;
 
-    const message = assistantInput.trim();
+    const shouldExitOrderLookupFlow =
+      shouldShowOrderPicker &&
+      !isOrderLookupMessage(trimmedMessage) &&
+      isGeneralTopicSwitchMessage(trimmedMessage);
 
-    if (!message || assistantLoading || attachmentUploading || hasCreatedTicketInSession) return;
+    const effectiveAssistantType = shouldExitOrderLookupFlow ? "GENERAL" : assistantType;
+    const effectiveAssistantFollowUp = shouldExitOrderLookupFlow ? null : assistantFollowUp;
+    const effectiveAssistantAnswers = shouldExitOrderLookupFlow ? {} : assistantAnswers;
+    const effectiveActiveFlow = QUESTION_FLOWS[effectiveAssistantType] || [];
+    const effectiveActiveStep =
+      effectiveAssistantFollowUp ||
+      (assistantStepIndex >= 0 ? effectiveActiveFlow[assistantStepIndex] : null);
 
-    const canAnalyzeFreeform = assistantType === "GENERAL" && !assistantFollowUp;
+    const canAnalyzeFreeform =
+      effectiveAssistantType === "GENERAL" && !effectiveAssistantFollowUp;
 
-    if (!assistantType || (!activeStep && !canAnalyzeFreeform)) {
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: "Bạn hãy chọn trước một loại hỗ trợ để mình bắt đầu hỏi đúng thông tin cần thiết nhé.",
-        },
+    if (!effectiveAssistantType || (!effectiveActiveStep && !canAnalyzeFreeform)) {
+      pushTypingMessage();
+      await wait(HUMANIZED_RESPONSE_DELAY_MS);
+      removeTypingMessage();
+      appendMessages([
+        createMessage("assistant", "Bạn chọn giúp mình một nhóm hỗ trợ để mình hỏi đúng thông tin cần thiết nhé."),
       ]);
-
       return;
     }
 
+    if (options.sourceMessageId) {
+      disableMessageActions(options.sourceMessageId);
+    }
+
     const nextAnswers =
-      assistantType === "GENERAL" && !assistantFollowUp
-        ? { ...assistantAnswers }
-        : activeStep
+      effectiveAssistantType === "GENERAL" && !effectiveAssistantFollowUp
+        ? { ...effectiveAssistantAnswers }
+        : effectiveActiveStep
           ? {
-              ...assistantAnswers,
-              [activeStep.key]: {
-                question: activeStep.question,
-                answer: message,
+              ...effectiveAssistantAnswers,
+              [effectiveActiveStep.key]: {
+                question: effectiveActiveStep.question,
+                answer: trimmedMessage,
               },
             }
-          : { ...assistantAnswers };
+          : { ...effectiveAssistantAnswers };
 
-    const isFollowUpStep = Boolean(assistantFollowUp);
-
+    const isFollowUpStep = Boolean(effectiveAssistantFollowUp);
     const nextStepIndex =
-      assistantType === "GENERAL" && !assistantFollowUp
+      effectiveAssistantType === "GENERAL" && !effectiveAssistantFollowUp
         ? -1
-        : activeStep
+        : effectiveActiveStep
           ? isFollowUpStep
             ? assistantStepIndex
             : assistantStepIndex + 1
           : assistantStepIndex;
 
     const nextStep =
-      activeStep && !isFollowUpStep && assistantType !== "GENERAL"
-        ? activeFlow[nextStepIndex] || null
+      effectiveActiveStep && !isFollowUpStep && effectiveAssistantType !== "GENERAL"
+        ? effectiveActiveFlow[nextStepIndex] || null
         : null;
 
-    setAssistantMessages((current) => [...current, { role: "user", content: message }]);
+    appendMessages([createMessage("user", trimmedMessage)]);
     setAssistantInput("");
-    setShowPromptChips(false);
     setAssistantAnswers(nextAnswers);
 
-    if (assistantType === "GENERAL" || isFollowUpStep) {
+    if (shouldExitOrderLookupFlow) {
+      setAssistantType("GENERAL");
+      setAssistantStepIndex(-1);
+      setAssistantFollowUp(null);
+      setAssistantAnswers({});
+    } else if (assistantType === "GENERAL" || isFollowUpStep) {
       setAssistantFollowUp(null);
     }
 
     if (!isAuthenticated) {
-      setAssistantMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content:
-            "Mình đã ghi nhận thông tin ban đầu. Bạn đăng nhập giúp mình để mình tiếp tục hỏi và tạo ticket trực tiếp cho bạn nhé.",
-        },
+      pushTypingMessage();
+      await wait(HUMANIZED_RESPONSE_DELAY_MS);
+      removeTypingMessage();
+      appendMessages([
+        createMessage(
+          "assistant",
+          "Mình đã ghi nhận thông tin ban đầu. Bạn đăng nhập giúp mình để mình tiếp tục hỗ trợ và tạo ticket trực tiếp cho bạn nhé.",
+        ),
       ]);
-
       return;
     }
 
     if (nextStep) {
       setAssistantStepIndex(nextStepIndex);
-      setShowPromptChips(Boolean(nextStep.chips?.length));
-      setAssistantMessages((current) => [...current, { role: "assistant", content: nextStep.question }]);
-
+      pushTypingMessage();
+      await wait(HUMANIZED_RESPONSE_DELAY_MS);
+      removeTypingMessage();
+      appendMessages([getStepMessage(assistantType, nextStep)]);
       return;
     }
 
     setAssistantLoading(true);
-    setAssistantMessages((current) => [
-      ...current,
-      { role: "assistant", content: ASSISTANT_PROCESSING_MESSAGE, pending: true },
-    ]);
+    pushTypingMessage();
 
     try {
       const transcript = Object.keys(nextAnswers).length
         ? buildConversationTranscript({
-            type: assistantType,
-            flow: activeFlow,
+            type: effectiveAssistantType,
+            flow: effectiveActiveFlow,
             answers: nextAnswers,
           })
-        : `${assistantType}:\n${message}`;
+        : `${effectiveAssistantType}:\n${trimmedMessage}`;
 
-      const analysis = await customerApi.analyzeSupportRequest({ message: transcript });
-      const followUpPrompt = getFollowUpPrompt(assistantType, analysis);
-      const suggestAttachment = shouldSuggestAttachment(assistantType, analysis);
+      const skipAnalysisStep = shouldSkipAnalysisStep(
+        effectiveAssistantType,
+        effectiveActiveFlow,
+        nextAnswers,
+        effectiveAssistantFollowUp,
+      );
+
+      if (!skipAnalysisStep) {
+        const analysis = await customerApi.analyzeSupportRequest({ message: transcript });
+      const followUpPrompt = getFollowUpPrompt(effectiveAssistantType, analysis);
+      const suggestAttachment = shouldSuggestAttachment(effectiveAssistantType, analysis);
+
+      removeTypingMessage();
 
       if (followUpPrompt) {
         const assistantReply = String(analysis?.reply || "").trim();
         const followUpQuestion = String(followUpPrompt.question || "").trim();
-
         const shouldShowReplyFirst =
           assistantReply &&
           assistantReply !== followUpQuestion &&
           !assistantReply.endsWith(followUpQuestion);
 
         setAssistantFollowUp(followUpPrompt);
-        setShowPromptChips(Boolean(followUpPrompt.chips?.length));
-        setAssistantMessages((current) => [
-          ...current.filter((item) => !item.pending),
-          ...(shouldShowReplyFirst ? [{ role: "assistant", content: assistantReply }] : []),
-          {
-            role: "assistant",
-            content: followUpQuestion || "Mình cần hỏi thêm một chút để tạo ticket đúng cho bạn nhé.",
-          },
+        appendMessages([
+          ...(shouldShowReplyFirst ? [createMessage("assistant", assistantReply)] : []),
+          createMessage(
+            "assistant",
+            followUpQuestion || "Mình cần hỏi thêm một chút để tạo ticket đúng cho bạn nhé.",
+            {
+              actions: createActions(followUpPrompt.chips || []),
+            },
+          ),
           ...(suggestAttachment
             ? [
-                {
-                  role: "assistant",
-                  content:
-                    "Nếu bạn có ảnh hoặc video chứng minh lỗi thì có thể đính kèm ngay bằng nút kẹp giấy bên dưới. Nếu không có, bạn cứ trả lời bằng chữ cũng được nhé.",
-                },
+                createMessage(
+                  "assistant",
+                  "Nếu có ảnh hoặc video minh họa, bạn có thể gửi kèm bằng nút đính kèm ở dưới nhé.",
+                ),
               ]
             : []),
         ]);
-
         return;
       }
 
       if (analysis?.recommendedAction === "RESPOND_ONLY" || !analysis?.shouldCreateTicket) {
         setAssistantStepIndex(-1);
         setAssistantFollowUp(null);
-        setShowPromptChips(false);
         setAssistantAnswers({});
         setAssistantType("GENERAL");
-        setAssistantMessages((current) => [
-          ...current.filter((item) => !item.pending),
-          {
-            role: "assistant",
-            content: analysis?.reply || "Mình đã trả lời theo thông tin hiện có cho bạn rồi nhé.",
-          },
+        appendMessages([
+          createMessage(
+            "assistant",
+            analysis?.reply || "Mình đã phản hồi theo thông tin hiện có cho bạn rồi nhé.",
+          ),
         ]);
-
         return;
       }
 
+      }
+
+      removeTypingMessage();
+
       const result = await customerApi.createTicketWithAssistant({
         message: transcript,
-        type: assistantType,
+        type: effectiveAssistantType,
       });
 
       const createdTicket = result?.createdTicket || null;
@@ -965,38 +1205,49 @@ export default function CustomerAiAssistantWidget() {
       setAssistantCreatedTicket(createdTicket);
       setAssistantStepIndex(activeFlow.length);
       setAssistantFollowUp(null);
-      setAssistantMessages((current) => [
-        ...current.filter((item) => !item.pending),
-        {
-          role: "assistant",
-          content: result?.reply || "Mình đã đủ thông tin và đã tạo ticket hỗ trợ cho bạn rồi nhé.",
-        },
+      appendMessages([
+        createMessage(
+          "assistant",
+          result?.reply || "Mình đã đủ thông tin và đã tạo yêu cầu hỗ trợ cho bạn rồi nhé.",
+        ),
         ...(createdTicket
           ? [
-              {
-                role: "assistant",
-                content: `Đã tạo ticket ${formatTicketReference(
+              createMessage(
+                "assistant",
+                `Đã tạo ticket ${formatTicketReference(
                   createdTicket,
-                )} thành công. Bạn có thể theo dõi chi tiết ở trang hỗ trợ.`,
-              },
+                )}. Bạn có thể theo dõi tiến độ ở lịch sử hỗ trợ.`,
+              ),
             ]
           : []),
       ]);
-
       clearDraftFiles();
     } catch (error) {
-      setAssistantMessages((current) => [
-        ...current.filter((item) => !item.pending),
-        {
-          role: "assistant",
-          content:
-            error?.message ||
-            "Mình chưa thể tạo ticket lúc này. Bạn thử trả lời lại ngắn gọn hơn hoặc dùng form thủ công dự phòng nhé.",
-        },
+      removeTypingMessage();
+      appendMessages([
+        createMessage(
+          "assistant",
+          error?.message ||
+            "Mình chưa thể tạo ticket lúc này. Bạn thử mô tả ngắn gọn hơn hoặc dùng tạo ticket thủ công giúp mình nhé.",
+        ),
       ]);
     } finally {
       setAssistantLoading(false);
     }
+  }
+
+  async function handleAssistantSubmit(event) {
+    event.preventDefault();
+    await submitUserMessage(assistantInput);
+  }
+
+  function handleActionClick(message, action) {
+    if (action.nextIntent && INITIAL_QUICK_ACTIONS.some((item) => item.nextIntent === action.nextIntent)) {
+      void handleSelectSupportType(action.nextIntent, message.id, action.label);
+      return;
+    }
+
+    void submitUserMessage(action.value, { sourceMessageId: message.id });
   }
 
   if (isAuthRoute) {
@@ -1004,182 +1255,239 @@ export default function CustomerAiAssistantWidget() {
   }
 
   return (
-    <div ref={widgetRef} className={`${styles.widget} ${widgetOpen ? styles.widgetOpen : styles.widgetClosed}`}>
-      {widgetOpen ? (
+      <div
+        ref={widgetRef}
+        className={`${styles.widget} ${isWidgetOpen ? styles.widgetOpen : styles.widgetClosed}`}
+      >
+        {isWidgetOpen ? (
         <div className={styles.panel}>
           <div className={styles.header}>
             <div className={styles.headerTitle}>
-              <MessageCircleMore size={18} aria-hidden="true" />
-              <div>
-                <strong>Trợ lý AI Roborock</strong>
-                <span>Trợ lý hỗ trợ toàn website</span>
+              <div className={styles.headerAvatar}>
+                <MessageCircleMore size={18} aria-hidden="true" />
+              </div>
+
+              <div className={styles.headerMeta}>
+                <strong>Trợ lý Roborock</strong>
+                <span>Hỗ trợ đơn hàng, bảo hành và lỗi máy</span>
               </div>
             </div>
 
-            <button
-              type="button"
-              className={styles.minimizeButton}
-              onClick={() => setWidgetOpen(false)}
-              aria-label="Thu gọn trợ lý"
-            >
-              <ChevronDown size={18} aria-hidden="true" />
-            </button>
-          </div>
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => resetAssistantSession(assistantType)}
+                aria-label="Làm mới cuộc trò chuyện"
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+              </button>
 
-          <div className={styles.typeButtonRow}>
-            {SUPPORT_CATEGORIES.map((category) => {
-              const CategoryIcon = category.icon;
-
-              return (
-                <button
-                  key={category.key}
-                  type="button"
-                  className={`${styles.typeButton} ${
-                    assistantType === category.key ? styles.typeButtonActive : ""
-                  }`}
-                  onClick={() => handleSelectSupportType(category.key)}
-                >
-                  <CategoryIcon size={15} aria-hidden="true" />
-                  <span>{category.title}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {shouldShowRecentOrders ? (
-            <div className={styles.recentOrdersCard}>
-              <div className={styles.recentOrdersHeader}>
-                <strong>Đơn hàng gần đây</strong>
-                <span>{ordersLoading ? "Đang tải..." : "Chọn nhanh để tra cứu"}</span>
-              </div>
-
-              {ordersLoading ? (
-                <p className={styles.recentOrderEmpty}>Đang tải đơn hàng gần đây...</p>
-              ) : ordersError ? (
-                <p className={styles.recentOrderEmpty}>{ordersError}</p>
-              ) : recentOrders.length ? (
-                <div className={styles.recentOrdersList}>
-                  {recentOrders.map((order) => {
-                    const product = getPrimaryOrderProduct(order);
-                    const image = getProductImage(getOrderItems(order)[0]);
-
-                    return (
-                      <button
-                        key={order.id || order.code}
-                        type="button"
-                        className={styles.recentOrderItem}
-                        onClick={() => handleUseRecentOrder(order)}
-                      >
-                        <div className={styles.recentOrderThumb}>
-                          {image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={image}
-                              alt={product?.name || order.code || `Đơn ${order.id}`}
-                            />
-                          ) : (
-                            <Package size={16} aria-hidden="true" />
-                          )}
-                        </div>
-
-                        <div className={styles.recentOrderBody}>
-                          <strong>{order.code || `#${order.id}`}</strong>
-                          <span>{formatRecentOrderLabel(order) || "Đơn hàng gần đây"}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className={styles.recentOrderEmpty}>
-                  Chưa thấy đơn hàng gần đây. Bạn vẫn có thể mô tả để Service kiểm tra thủ công.
-                </p>
-              )}
+              <button
+                type="button"
+                className={styles.minimizeButton}
+                onClick={() => setWidgetOpen(false)}
+                aria-label="Thu gọn trợ lý"
+              >
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
             </div>
-          ) : null}
+          </div>
 
           <div ref={assistantMessagesRef} className={styles.messages}>
-            {assistantMessages.map((message, index) => (
-              <div
-                key={`${message.role}-${index}`}
-                className={`${styles.message} ${
-                  message.role === "user" ? styles.userMessage : styles.systemMessage
-                }`}
-              >
-                {message.content}
+            {assistantMessages.map((message, index) => {
+              const isUser = message.role === "user";
+              const rowClass = isUser ? styles.messageRowUser : styles.messageRowAssistant;
+
+              return (
+                <div key={`${message.id}-${index}`} className={`${styles.messageRow} ${rowClass}`}>
+                  {!isUser ? (
+                    <div className={styles.messageAvatar}>
+                      <MessageCircleMore size={14} aria-hidden="true" />
+                    </div>
+                  ) : null}
+
+                  <div className={styles.messageGroup}>
+                    <div
+                      className={`${styles.messageBubble} ${
+                        isUser ? styles.userMessage : styles.systemMessage
+                      } ${message.pending ? styles.typingBubble : ""}`}
+                    >
+                      <div className={styles.messageContent}>{message.content}</div>
+                    </div>
+
+                    {!isUser && message.actions?.length && !message.actionsDisabled ? (
+                      <div className={styles.messageActions}>
+                        {message.actions.map((action) => (
+                          <button
+                            key={action.id}
+                            type="button"
+                            className={styles.promptChip}
+                            onClick={() => handleActionClick(message, action)}
+                            disabled={
+                              message.actionsDisabled ||
+                              assistantLoading ||
+                              attachmentUploading ||
+                              hasCreatedTicketInSession
+                            }
+                          >
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                      {message.id === assistantMessages[assistantMessages.length - 1]?.id &&
+                      shouldRenderOrderPicker &&
+                      !message.pending &&
+                      !isUser &&
+                      recentOrders.length &&
+                      !message.actions?.length ? (
+                      <div className={styles.orderSuggestions}>
+                        {recentOrders.map((order) => {
+                          const product = getPrimaryOrderProduct(order);
+                          const image = getProductImage(getOrderItems(order)[0]);
+
+                          return (
+                            <button
+                              key={order.id || order.code}
+                              type="button"
+                              className={styles.recentOrderItem}
+                              onClick={() => handleUseRecentOrder(order)}
+                              disabled={assistantLoading || attachmentUploading || hasCreatedTicketInSession}
+                            >
+                              <div className={styles.recentOrderThumb}>
+                                {image ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={image}
+                                    alt={product?.name || order.code || `Đơn ${order.id}`}
+                                  />
+                                ) : (
+                                  <Package size={16} aria-hidden="true" />
+                                )}
+                              </div>
+
+                              <div className={styles.recentOrderBody}>
+                                <strong>{order.code || `#${order.id}`}</strong>
+                                <span>{formatRecentOrderLabel(order) || "Đơn hàng gần đây"}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+
+            {shouldRenderOrderFallbackMessage ? (
+                <div className={`${styles.messageRow} ${styles.messageRowAssistant}`}>
+                  <div className={styles.messageAvatar}>
+                    <MessageCircleMore size={14} aria-hidden="true" />
+                  </div>
+                <div className={styles.messageGroup}>
+                  <div className={`${styles.messageBubble} ${styles.systemMessage}`}>
+                    <div className={styles.messageContent}>
+                      Bạn nhập mã đơn hàng hoặc số điện thoại đặt hàng, mình sẽ hỗ trợ kiểm tra.
+                    </div>
+                  </div>
+                </div>
+                </div>
+              ) : null}
+
+            {ordersLoading && shouldRenderOrderPicker ? (
+                <div className={`${styles.messageRow} ${styles.messageRowAssistant}`}>
+                  <div className={styles.messageAvatar}>
+                    <MessageCircleMore size={14} aria-hidden="true" />
+                  </div>
+                <div className={styles.messageGroup}>
+                  <div className={`${styles.messageBubble} ${styles.systemMessage}`}>
+                    <div className={styles.messageContent}>Đang tải đơn hàng gần đây...</div>
+                  </div>
+                </div>
+                </div>
+              ) : null}
+
+            {ordersError && shouldRenderOrderPicker ? (
+                <div className={`${styles.messageRow} ${styles.messageRowAssistant}`}>
+                  <div className={styles.messageAvatar}>
+                    <MessageCircleMore size={14} aria-hidden="true" />
+                  </div>
+                <div className={styles.messageGroup}>
+                  <div className={`${styles.messageBubble} ${styles.systemMessage}`}>
+                    <div className={styles.messageContent}>{ordersError}</div>
+                  </div>
+                </div>
               </div>
-            ))}
+            ) : null}
+
+            {selectedFiles.length ? (
+              <div className={styles.attachmentDraftList}>
+                {selectedFiles.map((item) => (
+                  <div key={item.id} className={styles.attachmentDraftItem}>
+                    <div className={styles.attachmentDraftMeta}>
+                      <strong>{item.name}</strong>
+                      <span>
+                        {item.type.startsWith("video/") ? "Video" : "Ảnh"} • {formatFileSize(item.size)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className={styles.attachmentDraftRemove}
+                      onClick={() => removeSelectedFile(item.id)}
+                    >
+                      Bỏ
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             <div ref={assistantMessagesEndRef} />
           </div>
 
-          {activeStep && showPromptChips ? (
-            <div className={styles.promptChipRow}>
-              {activeStep.chips?.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  className={styles.promptChip}
-                  onClick={() => handleSelectChip(chip)}
-                  disabled={hasCreatedTicketInSession}
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {!activeStep && !hasCreatedTicketInSession ? (
-            <div className={styles.promptChipRow}>
-              {activeCategory.promptChips.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  className={styles.promptChip}
-                  onClick={() => setAssistantInput(chip)}
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {selectedFiles.length ? (
-            <div className={styles.attachmentDraftList}>
-              {selectedFiles.map((item) => (
-                <div key={item.id} className={styles.attachmentDraftItem}>
-                  <div className={styles.attachmentDraftMeta}>
-                    <strong>{item.name}</strong>
-                    <span>
-                      {item.type.startsWith("video/") ? "Video" : "Ảnh"} • {formatFileSize(item.size)}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={styles.attachmentDraftRemove}
-                    onClick={() => removeSelectedFile(item.id)}
-                  >
-                    Bỏ
-                  </button>
-                </div>
-              ))}
+          {assistantCreatedTicket ? (
+            <div className={styles.successPill}>
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>{formatTicketReference(assistantCreatedTicket)}</span>
             </div>
           ) : null}
 
           <form className={styles.composer} onSubmit={handleAssistantSubmit}>
-            <textarea
-              value={assistantInput}
-              onChange={(event) => setAssistantInput(event.target.value)}
-              disabled={hasCreatedTicketInSession}
-              placeholder={
-                hasCreatedTicketInSession
-                  ? "Ticket đã được tạo trong phiên này. Bạn có thể gửi thêm ảnh/video hoặc bắt đầu ticket mới."
-                  : activeStep
-                    ? "Trả lời câu hỏi hiện tại của trợ lý..."
-                    : activeCategory.emptyStatePrompt
-              }
-            />
+            <div className={styles.inputShell}>
+              {canAttachEvidence ? (
+                <button
+                  type="button"
+                  className={styles.attachmentButton}
+                  onClick={() => attachmentInputRef.current?.click()}
+                  disabled={attachmentUploading || assistantLoading}
+                  aria-label="Đính kèm ảnh hoặc video"
+                >
+                  <Paperclip size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+
+              <textarea
+                value={assistantInput}
+                onChange={(event) => setAssistantInput(event.target.value)}
+                disabled={hasCreatedTicketInSession || assistantLoading}
+                placeholder="Nhập câu hỏi của bạn..."
+              />
+
+              <button
+                type="submit"
+                className={styles.submitButton}
+                disabled={
+                  !assistantInput.trim() || assistantLoading || attachmentUploading || hasCreatedTicketInSession
+                }
+                aria-label="Gửi câu hỏi"
+              >
+                <SendHorizonal size={16} aria-hidden="true" />
+              </button>
+            </div>
 
             <input
               ref={attachmentInputRef}
@@ -1190,86 +1498,33 @@ export default function CustomerAiAssistantWidget() {
               className={styles.hiddenAttachmentInput}
             />
 
-            <div className={styles.composerActions}>
-              <div className={styles.primaryActions}>
-                {canAttachEvidence ? (
-                  <button
-                    type="button"
-                    className={styles.inlineButton}
-                    onClick={() => attachmentInputRef.current?.click()}
-                    disabled={attachmentUploading}
-                  >
-                    <Paperclip size={16} aria-hidden="true" />
-                    <span>
-                      {hasCreatedTicketInSession
-                        ? attachmentUploading
-                          ? "Đang gửi ảnh/video..."
-                          : "Gửi thêm ảnh/video"
-                        : selectedFiles.length
-                          ? `Đính kèm (${selectedFiles.length})`
-                          : "Đính kèm"}
-                    </span>
-                  </button>
-                ) : null}
+            <div className={styles.footerLinks}>
+              <Link href="/support" className={styles.textLink}>
+                Lịch sử hỗ trợ
+              </Link>
 
-                <button
-                  type="submit"
-                  className={styles.submitButton}
-                  disabled={assistantLoading || attachmentUploading || hasCreatedTicketInSession}
-                >
-                  <SendHorizonal size={16} aria-hidden="true" />
-                  <span>{assistantLoading ? "Đang tạo ticket..." : "Gửi"}</span>
-                </button>
-              </div>
-
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  className={styles.inlineButton}
-                  onClick={() => resetAssistantSession(assistantType)}
-                >
-                  {assistantCreatedTicket ? "Ticket mới" : "Làm mới"}
-                </button>
-              ) : (
-                <Link href={loginRedirectHref} className={styles.inlineButton}>
-                  Đăng nhập
+              {!hasCreatedTicketInSession ? (
+                <Link href={`/support/new?type=${assistantType}`} className={styles.textLink}>
+                  Tạo ticket thủ công
                 </Link>
-              )}
+              ) : null}
             </div>
           </form>
-
-          <div className={styles.footerLinks}>
-            <Link href="/support" className={styles.footerLink}>
-              Xem lịch sử ticket
-            </Link>
-
-            {!hasCreatedTicketInSession ? (
-              <Link href={`/support/new?type=${assistantType}`} className={styles.footerLink}>
-                Form thủ công
-              </Link>
-            ) : null}
-          </div>
-
-          {assistantCreatedTicket ? (
-            <div className={styles.successPill}>
-              <CheckCircle2 size={16} aria-hidden="true" />
-              <span>{formatTicketReference(assistantCreatedTicket)}</span>
-            </div>
-          ) : null}
         </div>
       ) : (
         <button
           type="button"
           className={styles.launcher}
           onClick={() => setWidgetOpen(true)}
-          aria-label="Mở trợ lý AI Roborock"
+          aria-label="Mở trợ lý Roborock"
         >
-          <MessageCircleMore size={18} aria-hidden="true" />
+          <span className={styles.launcherIcon}>
+            <MessageCircleMore size={18} aria-hidden="true" />
+          </span>
 
-          <div>
-            <strong>Trợ lý AI Roborock</strong>
-            <span>Hỏi đáp & tạo ticket</span>
-          </div>
+          <span className={styles.launcherText}>
+            <strong>Hỗ trợ Roborock</strong>
+          </span>
         </button>
       )}
     </div>

@@ -9,6 +9,41 @@ function normalizeList(data) {
   return normalizeListResponse(data);
 }
 
+function extractOrderItems(data) {
+  const candidates = [
+    data,
+    data?.items,
+    data?.orders,
+    data?.data,
+    data?.data?.items,
+    data?.data?.orders,
+    data?.result?.items,
+    data?.result?.orders,
+    data?.payload?.items,
+    data?.payload?.orders,
+  ];
+
+  const matched = candidates.find((value) => Array.isArray(value));
+  return matched || [];
+}
+
+function extractOrderTotal(data, items) {
+  if (Array.isArray(data)) return items.length;
+
+  const candidates = [
+    data?.total,
+    data?.meta?.total,
+    data?.pagination?.total,
+    data?.data?.total,
+    data?.data?.meta?.total,
+    data?.result?.total,
+    data?.payload?.total,
+  ];
+
+  const matched = candidates.find((value) => Number.isFinite(Number(value)));
+  return matched != null ? Number(matched) : items.length;
+}
+
 async function fetchPublicLocation(path) {
   const response = await fetch(`${PUBLIC_LOCATION_API_BASE}${path}`, {
     method: "GET",
@@ -224,8 +259,8 @@ export const customerApi = {
     const data = await apiResource.get(API_ENDPOINTS.client.orders, {
       query: { limit: 20, page: 1, ...params },
     });
-    const items = normalizeListResponse(data);
-    const total = Array.isArray(data) ? items.length : Number(data?.total ?? data?.meta?.total ?? items.length);
+    const items = extractOrderItems(data);
+    const total = extractOrderTotal(data, items);
     return { items, total };
   },
 
