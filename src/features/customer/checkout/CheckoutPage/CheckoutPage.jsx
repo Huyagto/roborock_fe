@@ -122,6 +122,21 @@ function getContractMismatchError(message) {
   return error;
 }
 
+function buildOrderShippingPayload(shipping) {
+  const payload = {
+    ...shipping,
+    wardCode: shipping.wardCode ? String(shipping.wardCode) : undefined,
+  };
+
+  ["provinceId", "districtId", "latitude", "longitude"].forEach((field) => {
+    if (payload[field] === "" || payload[field] === null || payload[field] === undefined) {
+      delete payload[field];
+    }
+  });
+
+  return payload;
+}
+
 function getBranchAvailability(branch) {
   if (!branch?.stockStatus) return branch?.availability || branch?.status || "Đang hoạt động";
   if (branch.stockStatus === "IN_STOCK") return `Còn hàng (${branch.availableQuantity || 0})`;
@@ -377,10 +392,7 @@ export default function CheckoutPage() {
 
       const order = await customerApi.createOnlineOrder({
         paymentMethod: "COD",
-        shipping: {
-          ...shipping,
-          wardCode: String(shipping.wardCode),
-        },
+        shipping: buildOrderShippingPayload(shipping),
         items: items.map((item) => ({
           productId: item.id,
           quantity: item.qty,

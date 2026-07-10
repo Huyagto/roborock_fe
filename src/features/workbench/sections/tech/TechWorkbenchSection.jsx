@@ -132,6 +132,8 @@ export default function TechWorkbenchSection({
               { key: "subject", label: "Mô tả" },
               { key: "status", label: "Trạng thái" },
               { key: "assignedTech", label: "Tech", render: (row) => row.assignedTech?.fullName || "-" },
+              { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+              { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
               {
                 key: "actions",
                 label: "Thao tác",

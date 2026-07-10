@@ -241,6 +241,21 @@
   font-size: 13px;
 }
 
+.tableMainCell {
+  display: grid;
+  gap: 3px;
+}
+
+.tableMainCell strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tableMainCell span {
+  color: #64748b;
+  font-size: 12px;
+}
+
 .inventoryToolbar {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) repeat(2, minmax(120px, auto));
@@ -1525,6 +1540,12 @@
   color: #475569;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.notificationTime {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .notificationCard .ticketMeta {

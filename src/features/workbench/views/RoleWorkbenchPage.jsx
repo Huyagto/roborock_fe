@@ -1928,8 +1928,16 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   async function submitCustomerTicket() {
     const isOnlineServiceTicket = canUseServiceViews && !canUseSupervisorViews;
     if (isOnlineServiceTicket) {
+      if (!ticketForm.customerId) {
+        setError("Vui lòng chọn khách hàng trước khi tạo yêu cầu.");
+        return;
+      }
       if (!ticketForm.orderId) {
-        setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu.");
+        setError("Vui lòng chọn đơn online trước khi tạo yêu cầu.");
+        return;
+      }
+      if (!ticketForm.orderItemId || !ticketForm.productId) {
+        setError("Vui lòng chọn sản phẩm cần đổi trả hoặc bảo hành.");
         return;
       }
     } else {
@@ -1959,17 +1967,38 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       const sourceOrder = isOnlineServiceTicket
         ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
         : (selectedCustomerHistory?.posOrders || []).find((order) => String(order.id) === String(ticketForm.posOrderId)) || selectedOrder;
+      if (isOnlineServiceTicket && String(sourceOrder?.status || "") !== "DELIVERED") {
+        setError("Chỉ tạo đổi trả hoặc bảo hành cho đơn online đã giao hoàn tất.");
+        return;
+      }
+      const selectedTicketItem = sourceOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId));
+      if (isOnlineServiceTicket && (!selectedTicketItem || String(selectedTicketItem.productId || selectedTicketItem.product?.id || "") !== String(ticketForm.productId))) {
+        setError("Sản phẩm không thuộc đơn online đã chọn.");
+        return;
+      }
       const defaultProductId = sourceOrder?.items?.length === 1
         ? Number(sourceOrder.items[0]?.product?.id || sourceOrder.items[0]?.productId || 0)
         : undefined;
       const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
-      const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
+      const messageBody = isOnlineServiceTicket
+        ? [
+            `Đơn online: #${sourceOrder?.id || ticketForm.orderId}`,
+            `Sản phẩm: ${selectedTicketItem?.product?.name || "-"}`,
+            `SKU: ${selectedTicketItem?.product?.sku || "-"}`,
+            `Số lượng đã mua: ${selectedTicketItem?.quantity || "-"}`,
+            "",
+            "Lý do:",
+            ticketForm.reason.trim(),
+            ticketForm.note.trim() ? `\nGhi chú:\n${ticketForm.note.trim()}` : "",
+          ].filter(Boolean).join("\n")
+        : [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
       const payload = isOnlineServiceTicket
         ? {
             orderId: Number(ticketForm.orderId),
             branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
-            customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
-            ...(defaultProductId ? { productId: defaultProductId } : {}),
+            customerId: Number(ticketForm.customerId || sourceOrder?.customer?.id || sourceOrder?.customerId),
+            orderItemId: Number(ticketForm.orderItemId),
+            productId: Number(ticketForm.productId || defaultProductId),
             type: ticketForm.type,
             subject,
             message: messageBody,

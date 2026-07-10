@@ -59,7 +59,16 @@ export default function PosOrdersSection({
         <Table
           rows={pagedRows}
           columns={[
-            { key: "orderId", label: "Mã đơn", render: (row) => `#${row.orderId || row.id}` },
+            {
+              key: "orderId",
+              label: "Mã đơn",
+              render: (row) => (
+                <div className={styles.tableMainCell}>
+                  <strong>#{row.orderId || row.id}</strong>
+                  <span>{dateTime(row.createdAt)}</span>
+                </div>
+              ),
+            },
             { key: "customerName", label: "Khách hàng", render: (row) => row.customerName || getCustomerLabel(row.customer) },
             { key: "itemsSummary", label: "Sản phẩm", render: (row) => row.itemsSummary || (row.items || []).slice(0, 2).map((item) => item.product?.name || "-").join(", ") },
             { key: "staff", label: "Nhân viên", render: (row) => row.staff?.fullName || "-" },
@@ -67,7 +76,16 @@ export default function PosOrdersSection({
             { key: "paymentMethod", label: "Thanh toán" },
             { key: "status", label: "Trạng thái", render: (row) => getPosOrderStatusLabel(row.status) },
             { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
-            { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+            {
+              key: "timestamps",
+              label: "Thời gian",
+              render: (row) => (
+                <div className={styles.tableMainCell}>
+                  <span>Tạo: {dateTime(row.createdAt)}</span>
+                  <span>Cập nhật: {dateTime(row.updatedAt || row.createdAt)}</span>
+                </div>
+              ),
+            },
             {
               key: "actions",
               label: "Thao tác",
@@ -119,6 +137,16 @@ export default function PosOrdersSection({
               <span>Chi nhánh</span>
               <strong>{selectedBranchOrder.branch?.name || branches[0]?.name || "-"}</strong>
               <p>{dateTime(selectedBranchOrder.createdAt)}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Thời gian tạo</span>
+              <strong>{dateTime(selectedBranchOrder.createdAt)}</strong>
+              <p>Ngày giờ lập đơn tại quầy</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Cập nhật lúc</span>
+              <strong>{dateTime(selectedBranchOrder.updatedAt || selectedBranchOrder.createdAt)}</strong>
+              <p>Lần thay đổi trạng thái gần nhất</p>
             </div>
           </div>
           <div className={styles.orderItemsList}>
