@@ -413,10 +413,16 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   });
   const [ticketForm, setTicketForm] = useState({
     orderId: "",
+    customerId: "",
+    posOrderId: "",
+    orderItemId: "",
+    productId: "",
     type: "RETURN",
     reason: "",
     note: "",
   });
+  const [selectedCustomerHistory, setSelectedCustomerHistory] = useState(null);
+  const [loadingCustomerHistory, setLoadingCustomerHistory] = useState(false);
   const [serviceOrderForm, setServiceOrderForm] = useState({
     customerName: "",
     customerPhone: "",
@@ -1143,6 +1149,26 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setMessage,
     setError,
   });
+
+  const loadCustomerHistory = useCallback(async (customerId) => {
+    if (!customerId) {
+      setSelectedCustomerHistory(null);
+      return null;
+    }
+
+    setLoadingCustomerHistory(true);
+    try {
+      const data = await workbenchApi.getCustomerHistory(customerId);
+      setSelectedCustomerHistory(data || null);
+      return data || null;
+    } catch (nextError) {
+      setSelectedCustomerHistory(null);
+      setError(nextError.message || "Không tải được lịch sử đơn POS của khách hàng.");
+      return null;
+    } finally {
+      setLoadingCustomerHistory(false);
+    }
+  }, [setError]);
 
   const filteredCustomers = useMemo(
     () => getFilteredCustomers({ customerSearch, customers }),
@@ -1900,9 +1926,25 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   }
 
   async function submitCustomerTicket() {
-    if (!ticketForm.orderId) {
-      setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu.");
-      return;
+    const isOnlineServiceTicket = canUseServiceViews && !canUseSupervisorViews;
+    if (isOnlineServiceTicket) {
+      if (!ticketForm.orderId) {
+        setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu.");
+        return;
+      }
+    } else {
+      if (!ticketForm.customerId) {
+        setError("Vui lòng chọn khách hàng trước khi tạo yêu cầu.");
+        return;
+      }
+      if (!ticketForm.posOrderId) {
+        setError("Vui lòng chọn đơn POS trước khi tạo yêu cầu.");
+        return;
+      }
+      if (!ticketForm.orderItemId || !ticketForm.productId) {
+        setError("Vui lòng chọn sản phẩm cần đổi trả hoặc bảo hành.");
+        return;
+      }
     }
     if (!ticketForm.reason.trim()) {
       setError("Vui lòng nhập lý do đổi trả hoặc bảo hành.");
@@ -1914,30 +1956,38 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setError("");
 
     try {
-      const isOnlineServiceTicket = canUseServiceViews && !canUseSupervisorViews;
       const sourceOrder = isOnlineServiceTicket
         ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
-        : myPosOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOrder;
+        : (selectedCustomerHistory?.posOrders || []).find((order) => String(order.id) === String(ticketForm.posOrderId)) || selectedOrder;
       const defaultProductId = sourceOrder?.items?.length === 1
         ? Number(sourceOrder.items[0]?.product?.id || sourceOrder.items[0]?.productId || 0)
         : undefined;
       const subject = ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành";
       const messageBody = [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n");
-      const payload = {
-        orderId: Number(ticketForm.orderId),
-        branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
-        customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
-        ...(defaultProductId ? { productId: defaultProductId } : {}),
-        type: ticketForm.type,
-        subject,
-        message: messageBody,
-        reason: ticketForm.reason.trim(),
-        note: ticketForm.note.trim(),
-      };
+      const payload = isOnlineServiceTicket
+        ? {
+            orderId: Number(ticketForm.orderId),
+            branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
+            customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
+            ...(defaultProductId ? { productId: defaultProductId } : {}),
+            type: ticketForm.type,
+            subject,
+            message: messageBody,
+            reason: ticketForm.reason.trim(),
+            note: ticketForm.note.trim(),
+          }
+        : {
+            customerId: Number(ticketForm.customerId),
+            posOrderId: Number(ticketForm.posOrderId),
+            orderItemId: Number(ticketForm.orderItemId),
+            productId: Number(ticketForm.productId),
+            type: ticketForm.type,
+            reason: ticketForm.reason.trim(),
+          };
       await workbenchApi.createCustomerTicket(payload);
       const refreshedTickets = await workbenchApi.listCustomerTickets();
       setCustomerTickets(Array.isArray(refreshedTickets) ? refreshedTickets : []);
-      setTicketForm((current) => ({ ...current, reason: "", note: "" }));
+      setTicketForm((current) => ({ ...current, orderItemId: "", productId: "", reason: "", note: "" }));
       setMessage(`Đã tạo yêu cầu ${getTicketTypeLabel(ticketForm.type).toLowerCase()}.`);
     } catch (nextError) {
       setError(nextError.message);
@@ -2408,6 +2458,9 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     onlineOrders,
     ticketForm,
     setTicketForm,
+    selectedCustomerHistory,
+    loadingCustomerHistory,
+    loadCustomerHistory,
     filteredServiceTickets,
     ticketStatusFilter,
     setTicketStatusFilter,

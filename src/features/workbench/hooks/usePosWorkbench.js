@@ -185,7 +185,7 @@ export default function usePosWorkbench({
     if (!selectedOrderId && myPosOrders.length) {
       window.setTimeout(() => {
         setSelectedOrderId(String(myPosOrders[0].id));
-        setTicketForm((current) => ({ ...current, orderId: String(myPosOrders[0].id) }));
+        setTicketForm((current) => ({ ...current, posOrderId: String(myPosOrders[0].id) }));
       }, 0);
     }
   }, [myPosOrders, selectedOrderId, setSelectedOrderId, setTicketForm]);
@@ -348,6 +348,7 @@ export default function usePosWorkbench({
       const created = await workbenchApi.createPosSale({
         branchId: Number(shift.branch?.id || shift.branchId || posSaleForm.branchId),
         shiftId: Number(shift.id),
+        customerId: selectedCustomer?.id ? Number(selectedCustomer.id) : undefined,
         paymentMethod: posSaleForm.paymentMethod,
         markAsPaid: effectiveMode !== "pending",
         note: buildPosNote(effectiveMode),
@@ -367,7 +368,11 @@ export default function usePosWorkbench({
       setPromoCode("");
       setPromoInput("");
       setPosSaleForm((current) => ({ ...current, note: "" }));
-      setTicketForm((current) => ({ ...current, orderId: String(decoratedOrder.id) }));
+      setTicketForm((current) => ({
+        ...current,
+        customerId: selectedCustomer?.id ? String(selectedCustomer.id) : current.customerId,
+        posOrderId: String(decoratedOrder.id),
+      }));
       setMessage(effectiveMode === "pending"
         ? "Đã lưu đơn chờ thanh toán để xử lý sau."
         : "Đã xác nhận thanh toán POS và tạo hóa đơn tại quầy.");
@@ -376,7 +381,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [buildPosNote, can, cashShortage, ensurePosShiftForRequest, mergeLocalOrderMeta, posCart, posSaleForm.branchId, posSaleForm.paymentMethod, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setSelectedOrderId, setTicketForm]);
+  }, [buildPosNote, can, cashShortage, ensurePosShiftForRequest, mergeLocalOrderMeta, posCart, posSaleForm.branchId, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setSelectedOrderId, setTicketForm]);
 
   const requestWarehouseForPosProduct = useCallback(async (row) => {
     if (!can("pos.sale.create")) return;

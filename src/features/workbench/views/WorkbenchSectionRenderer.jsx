@@ -156,6 +156,9 @@ export default function WorkbenchSectionRenderer(props) {
     onlineOrders,
     ticketForm,
     setTicketForm,
+    selectedCustomerHistory,
+    loadingCustomerHistory,
+    loadCustomerHistory,
     filteredServiceTickets,
     ticketStatusFilter,
     setTicketStatusFilter,
@@ -595,6 +598,13 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
           setSelectedOrderId={setSelectedOrderId}
+          selectedCustomerId={selectedCustomerId}
+          setSelectedCustomerId={setSelectedCustomerId}
+          customers={customers}
+          filteredCustomers={filteredCustomers}
+          selectedCustomerHistory={selectedCustomerHistory}
+          loadingCustomerHistory={loadingCustomerHistory}
+          loadCustomerHistory={loadCustomerHistory}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}
@@ -604,6 +614,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           Table={Table}
           getTicketTypeLabel={getTicketTypeLabel}
           dateTime={dateTime}
+          money={money}
           myPosOrders={myPosOrders}
           filteredServiceTickets={filteredServiceTickets}
           ticketStatusFilter={ticketStatusFilter}
@@ -623,6 +634,13 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
           setSelectedOrderId={setSelectedOrderId}
+          selectedCustomerId={selectedCustomerId}
+          setSelectedCustomerId={setSelectedCustomerId}
+          customers={customers}
+          filteredCustomers={filteredCustomers}
+          selectedCustomerHistory={selectedCustomerHistory}
+          loadingCustomerHistory={loadingCustomerHistory}
+          loadCustomerHistory={loadCustomerHistory}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}
@@ -632,6 +650,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           Table={Table}
           getTicketTypeLabel={getTicketTypeLabel}
           dateTime={dateTime}
+          money={money}
           myPosOrders={myPosOrders}
           filteredServiceTickets={filteredServiceTickets}
           ticketStatusFilter={ticketStatusFilter}
@@ -1067,6 +1086,13 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           ticketForm={ticketForm}
           setTicketForm={setTicketForm}
           setSelectedOrderId={setSelectedOrderId}
+          selectedCustomerId={selectedCustomerId}
+          setSelectedCustomerId={setSelectedCustomerId}
+          customers={customers}
+          filteredCustomers={filteredCustomers}
+          selectedCustomerHistory={selectedCustomerHistory}
+          loadingCustomerHistory={loadingCustomerHistory}
+          loadCustomerHistory={loadCustomerHistory}
           onlineOrders={onlineOrders}
           syncServiceOrderForm={syncServiceOrderForm}
           getCustomerLabel={getCustomerLabel}
@@ -1076,6 +1102,7 @@ if (loading && !overview && !inventory.length && !faultyProducts.length) {
           Table={Table}
           getTicketTypeLabel={getTicketTypeLabel}
           dateTime={dateTime}
+          money={money}
           myPosOrders={myPosOrders}
           filteredServiceTickets={filteredServiceTickets}
           ticketStatusFilter={ticketStatusFilter}

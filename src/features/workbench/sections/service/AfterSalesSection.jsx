@@ -60,6 +60,13 @@ export default function AfterSalesSection({
   ticketForm,
   setTicketForm,
   setSelectedOrderId,
+  selectedCustomerId,
+  setSelectedCustomerId,
+  customers,
+  filteredCustomers,
+  selectedCustomerHistory,
+  loadingCustomerHistory,
+  loadCustomerHistory,
   onlineOrders,
   syncServiceOrderForm,
   getCustomerLabel,
@@ -69,6 +76,7 @@ export default function AfterSalesSection({
   Table,
   getTicketTypeLabel,
   dateTime,
+  money,
   myPosOrders,
   filteredServiceTickets,
   ticketStatusFilter,
@@ -85,8 +93,18 @@ export default function AfterSalesSection({
   );
 
   const filteredPosOrderOptions = useMemo(
-    () => filterOrdersByLookup(myPosOrders, normalizedOrderLookup, getCustomerLabel),
-    [getCustomerLabel, myPosOrders, normalizedOrderLookup],
+    () => filterOrdersByLookup(selectedCustomerHistory?.posOrders || [], normalizedOrderLookup, getCustomerLabel),
+    [getCustomerLabel, normalizedOrderLookup, selectedCustomerHistory],
+  );
+
+  const selectedPosOrder = useMemo(
+    () => (selectedCustomerHistory?.posOrders || []).find((order) => String(order.id) === String(ticketForm.posOrderId)) || null,
+    [selectedCustomerHistory, ticketForm.posOrderId],
+  );
+
+  const selectedPosItem = useMemo(
+    () => selectedPosOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId)) || null,
+    [selectedPosOrder, ticketForm.orderItemId],
   );
 
   if (activeId === "warranty") {
@@ -183,6 +201,27 @@ export default function AfterSalesSection({
             </div>
           </div>
           <div className={styles.formGrid}>
+            <label className={styles.fullSpan}>
+              Khach hang
+              <select value={ticketForm.customerId || selectedCustomerId || ""} onChange={async (event) => {
+                const nextCustomerId = event.target.value;
+                setSelectedCustomerId?.(nextCustomerId);
+                setTicketForm((current) => ({
+                  ...current,
+                  customerId: nextCustomerId,
+                  posOrderId: "",
+                  orderItemId: "",
+                  productId: "",
+                  reason: "",
+                }));
+                await loadCustomerHistory?.(nextCustomerId);
+              }}>
+                <option value="">Chon khach hang</option>
+                {(filteredCustomers || customers || []).map((customer) => (
+                  <option key={customer.id} value={customer.id}>{getCustomerLabel(customer)}</option>
+                ))}
+              </select>
+            </label>
             <div className={`${styles.fullSpan} ${styles.ticketCompactRow}`}>
               <label>
                 Tìm đơn theo mã
@@ -194,15 +233,15 @@ export default function AfterSalesSection({
               </label>
               <label>
                 Chọn đơn
-                <select value={ticketForm.orderId} onChange={(event) => {
+                <select value={ticketForm.posOrderId || ""} disabled={!ticketForm.customerId || loadingCustomerHistory} onChange={(event) => {
                   const nextOrderId = event.target.value;
-                  setTicketForm((current) => ({ ...current, orderId: nextOrderId }));
+                  setTicketForm((current) => ({ ...current, posOrderId: nextOrderId, orderItemId: "", productId: "" }));
                   if (setSelectedOrderId) setSelectedOrderId(String(nextOrderId || ""));
                 }}>
                   <option value="">Chọn đơn bán tại quầy</option>
                   {filteredPosOrderOptions.map((order) => (
                     <option key={order.id} value={order.id}>
-                      #{order.id} - {getCustomerLabel(order.customer)}
+                      #{order.id} - {dateTime(order.createdAt)} - {money ? money(order.totalAmount) : Number(order.totalAmount || 0).toLocaleString("vi-VN")}
                     </option>
                   ))}
                 </select>
@@ -215,6 +254,62 @@ export default function AfterSalesSection({
                 </select>
               </label>
             </div>
+            {selectedPosOrder ? (
+              <div className={`${styles.fullSpan} ${styles.posTicketOrderCard}`}>
+                <div>
+                  <span>Ma don</span>
+                  <strong>#{selectedPosOrder.id}</strong>
+                </div>
+                <div>
+                  <span>Trang thai</span>
+                  <strong>{selectedPosOrder.status || "-"}</strong>
+                </div>
+                <div>
+                  <span>Ngay mua</span>
+                  <strong>{dateTime(selectedPosOrder.createdAt)}</strong>
+                </div>
+                <div>
+                  <span>Chi nhanh</span>
+                  <strong>{selectedPosOrder.branch?.name || "-"}</strong>
+                </div>
+                <div>
+                  <span>Tong tien</span>
+                  <strong>{money ? money(selectedPosOrder.totalAmount) : Number(selectedPosOrder.totalAmount || 0).toLocaleString("vi-VN")}</strong>
+                </div>
+              </div>
+            ) : null}
+            {selectedPosOrder?.items?.length ? (
+              <div className={`${styles.fullSpan} ${styles.posTicketItemList}`}>
+                {selectedPosOrder.items.map((item) => {
+                  const product = item.product || {};
+                  const imageUrl = product.thumbnail || product.images?.[0]?.imageUrl || "";
+                  const checked = String(ticketForm.orderItemId) === String(item.id);
+                  return (
+                    <label key={item.id} className={styles.posTicketProductRow}>
+                      <input
+                        type="radio"
+                        name="posTicketProduct"
+                        checked={checked}
+                        onChange={() => setTicketForm((current) => ({
+                          ...current,
+                          orderItemId: String(item.id),
+                          productId: String(item.productId || product.id || ""),
+                        }))}
+                      />
+                      <span className={styles.posTicketProductMedia}>
+                        {imageUrl ? <img src={imageUrl} alt={product.name || ""} /> : <em>No image</em>}
+                      </span>
+                      <span>
+                        <strong>{product.name || "-"}</strong>
+                        <small>{product.sku || "-"}</small>
+                      </span>
+                      <span>SL: {item.quantity}</span>
+                      <span>{money ? money(item.price) : Number(item.price || 0).toLocaleString("vi-VN")}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
             <label className={styles.fullSpan}>
               Lý do
               <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả lỗi, tình trạng máy hoặc mong muốn đổi trả của khách" />
