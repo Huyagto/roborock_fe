@@ -1,9 +1,11 @@
 'use client';
 import { useState } from 'react';
 import styles from './KetNoiIntroSection.module.css';
+import { contactFormSchema } from '@/features/customer/shared/customerUiSchemas';
 
 export default function KetNoiIntroSection() {
   const [form, setForm] = useState({ name: '', email: '', comment: '' });
+  const [error, setError] = useState('');
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -11,6 +13,9 @@ export default function KetNoiIntroSection() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    const result = contactFormSchema.safeParse(form);
+    if (!result.success) return setError(result.error.issues[0]?.message || 'Dữ liệu không hợp lệ.');
+    setError('');
   }
 
   return (
@@ -77,6 +82,7 @@ export default function KetNoiIntroSection() {
             onChange={handleChange}
           />
           <button type="submit" className={styles.submitBtn}>Gửi</button>
+          {error ? <p role="alert">{error}</p> : null}
           <p className={styles.captchaNotice}>
             Trang web này được bảo vệ bằng hCaptcha. Ngoài ra, cũng áp dụng{' '}
             <a href="https://www.hcaptcha.com/privacy" className={styles.captchaLink} target="_blank" rel="noopener noreferrer">

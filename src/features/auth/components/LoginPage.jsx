@@ -10,6 +10,9 @@ import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { useAuth } from "./AuthContext";
 import styles from "./LoginPage.module.css";
+import { publicEnv } from "@/shared/validation/env";
+import { emailSchema } from "@/shared/validation/schemas";
+import { loginSchema, registerRequestSchema, registerSchema } from "../domain/authSchemas";
 
 function getRedirectPath(user) {
   return getDashboardPathForUser(user, "/");
@@ -52,7 +55,7 @@ function getSafeRedirectPath(value) {
 }
 
 async function loginWithSharedEndpoint(credentials) {
-  return apiRequest(API_ENDPOINTS.auth.login, { method: "POST", body: credentials });
+  return apiRequest(API_ENDPOINTS.auth.login, { method: "POST", body: credentials, requestSchema: loginSchema });
 }
 
 export default function LoginPage({
@@ -111,35 +114,21 @@ export default function LoginPage({
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const trimmedEmail = email.trim();
     setFormError("");
-
-    if (!trimmedEmail) return;
+    const emailResult = emailSchema.safeParse(email);
+    if (!emailResult.success) return setFormError(emailResult.error.issues[0]?.message || "Email không hợp lệ.");
+    const trimmedEmail = emailResult.data;
 
     if (isRegisterMode) {
-      const normalizedPhone = phone.replace(/\D/g, "");
-      if (!fullName.trim() || !password || !confirmPassword) {
-        setFormError("Vui lòng nhập đầy đủ thông tin bắt buộc.");
-        return;
-      }
-      if (!/^\d{10}$/.test(normalizedPhone)) {
-        setFormError("Số điện thoại phải gồm đúng 10 chữ số.");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setFormError("Mật khẩu xác nhận chưa khớp.");
-        return;
-      }
+      const result = registerSchema.safeParse({ fullName, email: trimmedEmail, phone: phone.replace(/\D/g, ""), password, confirmPassword });
+      if (!result.success) return setFormError(result.error.issues[0]?.message || "Dữ liệu đăng ký không hợp lệ.");
+      const { confirmPassword: _confirmPassword, ...registration } = result.data;
       setSubmitting(true);
       try {
         await apiRequest(API_ENDPOINTS.auth.register, {
           method: "POST",
-          body: {
-            fullName: fullName.trim(),
-            email: trimmedEmail,
-            phone: phone.replace(/\D/g, ""),
-            password,
-          },
+          body: registration,
+          requestSchema: registerRequestSchema,
         });
         const data = await apiRequest(API_ENDPOINTS.auth.login, {
           method: "POST",
@@ -299,7 +288,7 @@ export default function LoginPage({
                 <div className={styles.divider} />
 
                 <div className={styles.oauthGroup}>
-                  {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+                  {publicEnv.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
                     <div className={styles.googleLoginButton}>
                       <GoogleLogin
                         onSuccess={handleGoogleSuccess}
@@ -344,4 +333,3 @@ export default function LoginPage({
     </div>
   );
 }
-

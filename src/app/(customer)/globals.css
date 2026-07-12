@@ -875,9 +875,24 @@ a {
 }
 
 .mega-product-card__image-wrap {
+  position: relative;
   display: block;
   padding: 14px 14px 0;
   background: #fff;
+}
+
+.mega-product-card__media-cover {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  aspect-ratio: 1 / 1;
+}
+
+.mega-product-card__image-wrap > * {
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
 }
 
 .mega-product-card__image {
@@ -887,6 +902,10 @@ a {
   object-fit: cover;
   border-radius: 14px;
   background: #f4f4f4;
+}
+
+.mega-product-card__image--fallback {
+  display: block;
 }
 
 .mega-product-card__body {

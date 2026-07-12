@@ -1,4 +1,5 @@
 import { splitVietnameseAddress } from "@/features/customer/shared/addressParsing";
+import { checkoutShippingSchema } from "./checkoutSchemas";
 
 const VAT_RATE = 0.1;
 
@@ -52,24 +53,29 @@ export function parseSavedAddress(address = "") {
 }
 
 export function getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus, branchLoading, cartLoading, profileLoading }) {
-  const name = String(shipping.name || "").trim();
-  const phone = String(shipping.phone || "").trim();
-  const address = String(shipping.address || "").trim();
-  const addressLine = String(shipping.addressLine || "").trim();
-
   if (cartLoading) return "Hệ thống đang tải giỏ hàng.";
   if (profileLoading) return "Hệ thống đang tải địa chỉ giao hàng.";
   if (!items.length) return "Giỏ hàng đang trống.";
-  if (name.length < 2) return "Tên người nhận cần ít nhất 2 ký tự.";
-  if (!/^\d{10}$/.test(phone)) return "Số điện thoại phải gồm đúng 10 chữ số.";
-  if (!addressLine) return "Vui lòng nhập số nhà, tên đường.";
-  if (!shipping.provinceId || !shipping.wardCode) return "Vui lòng chọn đầy đủ tỉnh/thành mới và phường/xã/đặc khu mới.";
-  if (address.length < 5) return "Địa chỉ giao hàng cần ít nhất 5 ký tự.";
+  const shippingValidation = checkoutShippingSchema.safeParse(shipping);
+  if (!shippingValidation.success) return shippingValidation.error.issues[0]?.message || "Thông tin giao hàng không hợp lệ.";
   if (branchLoading) return "Hệ thống đang xác định chi nhánh gần nhất.";
   if (!branch?.id) return "Chưa thể xác định chi nhánh phù hợp cho đơn hàng này.";
   if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
   if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
   return "";
+}
+
+export function buildOrderShippingPayload(shipping) {
+  const payload = {
+    ...checkoutShippingSchema.parse(shipping),
+    wardCode: String(shipping.wardCode),
+  };
+
+  ["provinceId", "districtId", "latitude", "longitude"].forEach((field) => {
+    if (payload[field] === "" || payload[field] === null || payload[field] === undefined) delete payload[field];
+  });
+
+  return payload;
 }
 
 export function canLookupBranch({ shipping, items, authLoading, cartLoading, isAuthenticated }) {

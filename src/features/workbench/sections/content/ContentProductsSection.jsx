@@ -25,6 +25,7 @@ import {
   hasPermission,
 } from "./contentSectionShared";
 import { ProductImagesManager, ProductVariantsManager } from "./ContentProductManagers";
+import { contentProductSchema } from "./contentSchemas";
 
 export default function ContentProductsSection({ user, onPreviewChange, setActiveId }) {
   const [items, setItems] = useState([]);
@@ -106,6 +107,8 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
     event.preventDefault();
     if (!selected?.id && !canCreate) return;
     if (selected?.id && !canUpdate) return;
+    const validation = contentProductSchema.safeParse(form);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu sản phẩm không hợp lệ.");
 
     setLoading(true);
     setError("");

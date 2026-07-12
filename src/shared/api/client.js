@@ -1,7 +1,10 @@
 import { API_ENDPOINTS } from "./endpoints";
 import { toApiError } from "./errors";
+import { publicEnv } from "@/shared/validation/env";
+import { apiPayloadSchema, jsonBodySchema, querySchema } from "@/shared/validation/schemas";
+import { parseWithSchema } from "@/shared/validation/validation";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+const API_BASE = publicEnv.NEXT_PUBLIC_API_URL || "/api";
 const GET_RESPONSE_CACHE_TTL = 30_000;
 const pendingGetRequests = new Map();
 const getResponseCache = new Map();
@@ -15,9 +18,10 @@ export function getToken() {
 }
 
 export function queryString(params = {}) {
+  const validatedParams = parseWithSchema(querySchema, params, "Query params");
   const search = new URLSearchParams();
 
-  Object.entries(params).forEach(([key, value]) => {
+  Object.entries(validatedParams).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
       search.set(key, value);
     }
@@ -119,6 +123,9 @@ export async function apiRequest(path, options = {}) {
   const method = getRequestMethod(options);
   const hasBody = options.body !== undefined;
   const isFormData = options.body instanceof FormData;
+  const validatedBody = hasBody && !isFormData
+    ? parseWithSchema(options.requestSchema || jsonBodySchema, options.body, "Request body")
+    : options.body;
 
   if (hasBody && !isFormData) {
     headers.set("Content-Type", "application/json");
@@ -158,10 +165,11 @@ export async function apiRequest(path, options = {}) {
       credentials: options.credentials || "include",
       headers,
       query: undefined,
-      body: hasBody && !isFormData ? JSON.stringify(options.body) : options.body,
+      body: hasBody && !isFormData ? JSON.stringify(validatedBody) : validatedBody,
     });
 
-    const payload = await response.json().catch(() => ({}));
+    const rawPayload = await response.json().catch(() => ({}));
+    const payload = parseWithSchema(apiPayloadSchema, rawPayload, "API response");
 
     if (response.status === 401 && !options.__retried) {
       const nextToken = await refreshAccessToken();
@@ -174,7 +182,9 @@ export async function apiRequest(path, options = {}) {
       throw toApiError(response, payload);
     }
 
-    const responseData = unwrapApiPayload(payload);
+    const responseData = options.responseSchema
+      ? parseWithSchema(options.responseSchema, unwrapApiPayload(payload), "API response data")
+      : unwrapApiPayload(payload);
 
     if (shouldCacheGetResponse) {
       writeCachedGetResponse(cacheKey, responseData);

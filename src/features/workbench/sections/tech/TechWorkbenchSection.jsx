@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import Image from "next/image";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import TechReadOnlyViews from "./TechReadOnlyViews";
+import { mediaFilesSchema } from "@/shared/validation/schemas";
 
 function parseEvidenceEntries(rawValue) {
   return String(rawValue || "")
@@ -22,6 +23,7 @@ function isVideoEvidence(value) {
 export default function TechWorkbenchSection({
   activeId,
   loading,
+  setError,
   techWarrantyTickets,
   setSelectedTechTicketId,
   acceptTechTicket,
@@ -89,6 +91,8 @@ export default function TechWorkbenchSection({
   async function handleEvidenceFilesChange(event) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
+    const validation = mediaFilesSchema.safeParse(files);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Tệp minh chứng không hợp lệ."); event.target.value = ""; return; }
 
     const encodedFiles = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();

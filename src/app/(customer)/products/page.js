@@ -10,6 +10,7 @@ import {
   getServerSection,
   getServerSections,
 } from "@/features/customer/api/customerServerData";
+import { customerSearchParamsSchema, parseSearchParams } from "@/shared/validation/searchParams";
 
 export const metadata = {
   title: "Robot hút bụi Roborock | RoboPremium",
@@ -18,7 +19,7 @@ export const metadata = {
 };
 
 export default async function ProductPage({ searchParams }) {
-  const { search = "" } = await searchParams;
+  const { search = "" } = parseSearchParams(customerSearchParamsSchema, await searchParams);
   const searchQuery = Array.isArray(search) ? search[0] : search;
   const [layoutData, categories, productSections, readMoreSection] = await Promise.all([
     getCustomerPublicLayoutData(),

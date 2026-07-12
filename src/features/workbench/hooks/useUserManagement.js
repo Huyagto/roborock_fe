@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { permissionsApi } from "@/features/permissions/api/permissionsApi";
 import { MANAGEABLE_STAFF_ROLE_NAMES, normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
+import { staffCreateSchema, staffEditSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 const EMPTY_EMPLOYEE_EDIT = {
   userId: "",
@@ -97,6 +98,8 @@ export default function useUserManagement({
 
   async function saveEmployeeEdit() {
     if (!can("user.update") || !employeeEdit.userId) return;
+    const validation = staffEditSchema.safeParse(employeeEdit);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu nhân viên không hợp lệ."); return; }
     if (employeeEdit.branchIds.length !== 1) {
       setError("Vui lòng chọn đúng 1 chi nhánh cho nhân viên.");
       return;
@@ -132,6 +135,8 @@ export default function useUserManagement({
 
   async function submitUserCreate() {
     if (!can("user.update")) return;
+    const validation = staffCreateSchema.safeParse(userCreateForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu nhân viên không hợp lệ."); return; }
     if (!userCreateForm.fullName.trim() || !userCreateForm.email.trim() || !userCreateForm.password.trim() || !userCreateForm.roleId) {
       setError("Vui lòng nhập đầy đủ họ tên, email, mật khẩu và vai trò cho nhân viên.");
       return;

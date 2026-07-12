@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { forgotPasswordSchema, forgotPasswordRequestSchema, resetPasswordRequestSchema, resetPasswordSchema } from "../domain/authSchemas";
 import styles from "./LoginPage.module.css";
 
 const SENT_MESSAGE = "Nếu email tồn tại, mã xác nhận đã được gửi.";
@@ -25,8 +26,9 @@ export default function ForgotPasswordPage({ initialStep = "request" }) {
 
   async function requestCode(event) {
     event.preventDefault();
-    const normalizedEmail = email.trim();
-    if (!normalizedEmail) return setError("Vui lòng nhập email.");
+    const result = forgotPasswordSchema.safeParse({ email });
+    if (!result.success) return setError(result.error.issues[0]?.message || "Email không hợp lệ.");
+    const normalizedEmail = result.data.email;
 
     setSubmitting(true);
     setError("");
@@ -35,6 +37,7 @@ export default function ForgotPasswordPage({ initialStep = "request" }) {
       await apiRequest(API_ENDPOINTS.auth.forgotPassword, {
         method: "POST",
         body: { email: normalizedEmail },
+        requestSchema: forgotPasswordRequestSchema,
       });
       setEmail(normalizedEmail);
       setMessage(SENT_MESSAGE);
@@ -48,11 +51,9 @@ export default function ForgotPasswordPage({ initialStep = "request" }) {
 
   async function resetPassword(event) {
     event.preventDefault();
-    const normalizedEmail = email.trim();
-    if (!normalizedEmail) return setError("Vui lòng nhập email.");
-    if (!/^\d{6}$/.test(code)) return setError("Mã xác nhận phải gồm đúng 6 chữ số.");
-    if (newPassword.length < 6) return setError("Mật khẩu mới phải có ít nhất 6 ký tự.");
-    if (newPassword !== confirmPassword) return setError("Mật khẩu xác nhận chưa khớp.");
+    const result = resetPasswordSchema.safeParse({ email, code, newPassword, confirmPassword });
+    if (!result.success) return setError(result.error.issues[0]?.message || "Dữ liệu không hợp lệ.");
+    const { email: normalizedEmail } = result.data;
 
     setSubmitting(true);
     setError("");
@@ -60,6 +61,7 @@ export default function ForgotPasswordPage({ initialStep = "request" }) {
       await apiRequest(API_ENDPOINTS.auth.resetPassword, {
         method: "POST",
         body: { email: normalizedEmail, code, newPassword },
+        requestSchema: resetPasswordRequestSchema,
       });
       router.replace("/login");
     } catch (requestError) {
@@ -166,4 +168,3 @@ export default function ForgotPasswordPage({ initialStep = "request" }) {
     </div>
   );
 }
-

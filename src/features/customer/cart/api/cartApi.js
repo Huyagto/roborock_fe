@@ -1,4 +1,5 @@
 import { apiResource } from "@/shared/api/resource";
+import { cartMutationSchema } from "./cartSchemas";
 
 const CART_PATH = "/cart";
 
@@ -7,11 +8,11 @@ export function getCart() {
 }
 
 export function addToCart(productId, quantity) {
-  return apiResource.post(`${CART_PATH}/items`, { productId: Number(productId), quantity });
+  return apiResource.post(`${CART_PATH}/items`, { productId: Number(productId), quantity }, { requestSchema: cartMutationSchema });
 }
 
 export function updateCartItem(productId, quantity) {
-  return apiResource.patch(`${CART_PATH}/items`, { productId: Number(productId), quantity });
+  return apiResource.patch(`${CART_PATH}/items`, { productId: Number(productId), quantity }, { requestSchema: cartMutationSchema });
 }
 
 export function removeFromCart(productId) {

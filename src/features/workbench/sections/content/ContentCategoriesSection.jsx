@@ -19,6 +19,7 @@ import {
   TextAreaField,
   useDeferredRefresh,
 } from "./contentSectionShared";
+import { contentCategorySchema } from "./contentSchemas";
 
 export default function ContentCategoriesSection({ user, onPreviewChange, refreshToken }) {
   const [items, setItems] = useState([]);
@@ -76,6 +77,8 @@ export default function ContentCategoriesSection({ user, onPreviewChange, refres
     event.preventDefault();
     if (!selected?.id && !canCreate) return;
     if (selected?.id && !canUpdate) return;
+    const validation = contentCategorySchema.safeParse(form);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu danh mục không hợp lệ.");
 
     setLoading(true);
     setError("");

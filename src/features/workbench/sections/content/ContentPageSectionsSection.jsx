@@ -20,6 +20,7 @@ import {
   TextAreaField,
   useDeferredRefresh,
 } from "./contentSectionShared";
+import { pageSectionSchema } from "./contentSchemas";
 
 export default function ContentPageSectionsSection({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
@@ -71,6 +72,8 @@ export default function ContentPageSectionsSection({ user, onPreviewChange }) {
   const save = async (event) => {
     event.preventDefault();
     if (!canUpdate) return;
+    const validation = pageSectionSchema.safeParse(form);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Nội dung section không hợp lệ.");
 
     setLoading(true);
     setError("");

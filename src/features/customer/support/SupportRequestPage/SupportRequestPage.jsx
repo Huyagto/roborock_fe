@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { supportFormSchema } from "@/features/customer/shared/customerUiSchemas";
+import { mediaFilesSchema } from "@/shared/validation/schemas";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
@@ -189,6 +191,8 @@ export default function SupportRequestPage() {
   function handleFileChange(event) {
     const incomingFiles = Array.from(event.target.files || []);
     if (!incomingFiles.length) return;
+    const validation = mediaFilesSchema.safeParse([...selectedFiles.map((item) => item.file), ...incomingFiles]);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Tệp đính kèm không hợp lệ."); event.target.value = ""; return; }
 
     const remainingSlots = Math.max(0, 5 - selectedFiles.length);
     const acceptedFiles = incomingFiles
@@ -217,34 +221,17 @@ export default function SupportRequestPage() {
     setError("");
     setSuccessTicket(null);
 
-    if (!form.subject.trim()) {
-      setError("Vui lòng nhập tiêu đề yêu cầu.");
-      return;
-    }
-
-    if (!form.message.trim()) {
-      setError("Vui lòng mô tả chi tiết vấn đề bạn đang gặp.");
-      return;
-    }
-
-    if (isTechnicalType && !form.orderId) {
-      setError("Vui lòng chọn đơn hàng đã mua để hệ thống chuyển đúng case.");
-      return;
-    }
-
-    if (isTechnicalType && !form.productId) {
-      setError("Vui lòng chọn đúng sản phẩm đang gặp lỗi hoặc cần bảo hành.");
-      return;
-    }
+    const result = supportFormSchema.safeParse({ ...form, technical: isTechnicalType });
+    if (!result.success) return setError(result.error.issues[0]?.message || "Dữ liệu không hợp lệ.");
 
     setSubmitting(true);
     try {
       const payload = {
-        type: form.type,
-        subject: form.subject.trim(),
-        message: form.message.trim(),
-        ...(form.orderId ? { orderId: Number(form.orderId) } : {}),
-        ...(form.productId ? { productId: Number(form.productId) } : {}),
+        type: result.data.type,
+        subject: result.data.subject,
+        message: result.data.message,
+        ...(result.data.orderId ? { orderId: Number(result.data.orderId) } : {}),
+        ...(result.data.productId ? { productId: Number(result.data.productId) } : {}),
       };
 
       const created = await customerApi.createTicket(payload);

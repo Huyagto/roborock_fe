@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { customerApi } from "@/features/customer/api/customerApi";
+import { assistantMessageSchema } from "@/features/customer/shared/customerUiSchemas";
 import { SESSION_STORAGE_KEY, TYPING_MESSAGE, buildDefaultState, createMessage, mapApiMessage, readPersistedState, useHydratedFlag } from "./assistantState";
 
 import styles from "./CustomerAiAssistantWidget.module.css";
@@ -120,7 +121,6 @@ export default function CustomerAiAssistantWidget() {
   function pushTypingIndicator() {
     appendMessages([
       createMessage("assistant", TYPING_MESSAGE, {
-        id: createMessageId("typing"),
         pending: true,
       }),
     ]);
@@ -151,8 +151,9 @@ export default function CustomerAiAssistantWidget() {
   }
 
   async function sendMessage(content, options = {}) {
-    const trimmedContent = String(content || "").trim();
-    if (!trimmedContent || sending) return;
+    const result = assistantMessageSchema.safeParse({ content });
+    if (!result.success || sending) return;
+    const trimmedContent = result.data.content;
 
     if (options.sourceMessageId) {
       disableMessageActions(options.sourceMessageId);
@@ -230,7 +231,7 @@ export default function CustomerAiAssistantWidget() {
     setInput("");
     setSending(false);
     setHistoryLoaded(false);
-    setMessages([getInitialAssistantMessage()]);
+    setMessages(buildDefaultState().messages);
   }
 
   return (

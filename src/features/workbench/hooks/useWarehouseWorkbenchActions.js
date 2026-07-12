@@ -3,6 +3,7 @@ import useWarehouseLineActions from "./useWarehouseLineActions";
 import { createImportLine, createStocktakingLine, dateTime, normalizeVietnameseText } from "@/features/workbench/utils/workbenchShared";
 import { findSelectedProcurementOption, getProcurementProductId } from "@/features/workbench/utils/procurementOptionHelpers";
 import { normalizeImportReceiptsResponse } from "@/features/workbench/utils/productSupplierHelpers";
+import { faultyProductSchema, stocktakingSchema, warehouseImportSchema, warehouseTransferSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 export default function useWarehouseWorkbenchActions({
   can, canCreateOutbound, canUseSupervisorViews, faultyForm, getInventorySystemQuantity,
@@ -40,6 +41,9 @@ export default function useWarehouseWorkbenchActions({
             productId: Number(transferForm.productId || transferForm.items?.[0]?.productId),
             quantity: Number(transferForm.quantity || transferForm.items?.[0]?.quantity || 1),
           }];
+
+      const validation = warehouseTransferSchema.safeParse({ ...transferForm, items });
+      if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu chuyển kho không hợp lệ."); return; }
 
       if (!items.length) {
         setError("Vui lòng chọn ít nhất một sản phẩm để điều phối.");
@@ -107,6 +111,9 @@ export default function useWarehouseWorkbenchActions({
         importPrice: 0,
       }];
 
+      const validation = warehouseImportSchema.safeParse({ ...importForm, items });
+      if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu nhập kho không hợp lệ."); return; }
+
       if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
         setError("Vui lòng chọn sản phẩm và nhập số lượng hợp lệ cho phiếu nhập.");
         return;
@@ -168,6 +175,9 @@ export default function useWarehouseWorkbenchActions({
             actualQuantity: Number(stocktakingForm.actualQuantity || stocktakingForm.items?.[0]?.actualQuantity || 0),
           }];
 
+      const validation = stocktakingSchema.safeParse({ ...stocktakingForm, items });
+      if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu kiểm kê không hợp lệ."); return; }
+
       if (!items.length || items.some((item) => !item.productId)) {
         setError("Vui lòng chọn ít nhất một sản phẩm để kiểm kê.");
         return;
@@ -197,6 +207,8 @@ export default function useWarehouseWorkbenchActions({
 
   async function submitFaultyProduct() {
     if (!can("repair.create")) return;
+    const validation = faultyProductSchema.safeParse(faultyForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu hàng lỗi không hợp lệ."); return; }
     setLoading(true);
     setMessage("");
     setError("");

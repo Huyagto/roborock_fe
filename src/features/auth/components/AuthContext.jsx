@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { apiRequest, clearAuthStorage } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { createRealtimeConnection } from "@/features/realtime/client/realtimeClient";
+import { authUserSchema } from "@/features/auth/domain/authSchemas";
+import { parseStoredJson, readStorage, writeStorage } from "@/shared/validation/storage";
 
 const AuthContext = createContext(null);
 export const AUTH_USER_KEY = "auth_user";
@@ -13,7 +15,7 @@ export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
 function persistSession({ accessToken, refreshToken, user }) {
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
   if (refreshToken) localStorage.setItem(AUTH_REFRESH_TOKEN_KEY, refreshToken);
-  if (user) localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  if (user) writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, user);
   if (typeof sessionStorage !== "undefined") {
     sessionStorage.setItem("auth:last_login_at", String(Date.now()));
   }
@@ -68,7 +70,7 @@ export function AuthProvider({ children }) {
     }
 
     setUser(freshUser);
-    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(freshUser));
+    writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, freshUser);
     return freshUser;
   }, []);
 
@@ -85,8 +87,8 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     queueMicrotask(async () => {
       try {
-        const stored = localStorage.getItem(AUTH_USER_KEY);
-        if (stored && readStoredToken()) setUser(JSON.parse(stored));
+        const storedUser = readStorage(localStorage, AUTH_USER_KEY, authUserSchema);
+        if (storedUser && readStoredToken()) setUser(storedUser);
       } catch {}
 
       await refreshUser();
@@ -106,7 +108,7 @@ export function AuthProvider({ children }) {
     function syncStoredUser(event) {
       if (event.key !== AUTH_USER_KEY) return;
       try {
-        setUser(event.newValue ? JSON.parse(event.newValue) : null);
+        setUser(parseStoredJson(event.newValue, authUserSchema));
       } catch {
         setUser(null);
       }
@@ -155,7 +157,7 @@ export function AuthProvider({ children }) {
     if (typeof sessionOrEmail === "string") {
       const userData = { email: sessionOrEmail, loginAt: Date.now() };
       setUser(userData);
-      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+      writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, userData);
       window.dispatchEvent(new Event("auth:login"));
       return;
     }
@@ -176,7 +178,7 @@ export function AuthProvider({ children }) {
       loginAt: Date.now(),
     };
     setUser(userData);
-    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+    writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, userData);
     window.dispatchEvent(new Event("auth:login"));
   }
 
@@ -192,4 +194,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-

@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { contentApi } from "@/features/workbench/api/contentApi";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { formatMoney, normalizeItems, useDeferredRefresh } from "./contentSectionShared";
+import { productVariantSchema } from "./contentSchemas";
+import { mediaFileSchema } from "@/shared/validation/schemas";
 
 export function ProductVariantsManager({ productId, canEdit }) {
   const [items, setItems] = useState([]);
@@ -27,6 +29,8 @@ export function ProductVariantsManager({ productId, canEdit }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!canEdit || !productId) return;
+    const validation = productVariantSchema.safeParse(form);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu biến thể không hợp lệ.");
 
     setError("");
     setMessage("");
@@ -127,6 +131,8 @@ export function ProductImagesManager({ productId, canEdit }) {
   async function handleUpload(event) {
     const file = event.target.files?.[0];
     if (!file || !canEdit) return;
+    const validation = mediaFileSchema.safeParse(file);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Tệp ảnh không hợp lệ."); event.target.value = ""; return; }
 
     setError("");
     setMessage("");

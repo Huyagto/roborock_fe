@@ -6,6 +6,8 @@ import { customerApi } from "@/features/customer/api/customerApi";
 import { splitVietnameseAddress } from "@/features/customer/shared/addressParsing";
 import SearchableSelect from "./SearchableSelect";
 import styles from "../ProfilePage/ProfilePage.module.css";
+import { profileInputSchema } from "../api/profileSchemas";
+import { publicEnv } from "@/shared/validation/env";
 
 const EMPTY_FORM = { phone: "", address: "", isDefault: false };
 let googlePlacesPromise;
@@ -104,7 +106,7 @@ export default function ProfileForm({ initialValue = EMPTY_FORM, submitting, sub
     let cancelled = false;
     let placeListener;
 
-    loadGooglePlaces(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY).then((google) => {
+    loadGooglePlaces(publicEnv.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY).then((google) => {
       if (cancelled || !google || !streetInputRef.current) return;
       const autocomplete = new google.maps.places.Autocomplete(streetInputRef.current, {
         componentRestrictions: { country: "vn" },
@@ -153,8 +155,9 @@ export default function ProfileForm({ initialValue = EMPTY_FORM, submitting, sub
     const province = provinces.find((item) => String(item.code) === provinceCode)?.name;
     const ward = wards.find((item) => String(item.code) === wardCode)?.name;
     const address = `${street}, ${ward}, ${province}`;
-    if (address.length > 255) return setValidation("Địa chỉ không được quá 255 ký tự.");
-    await onSubmit({ phone, address, isDefault: form.isDefault });
+    const result = profileInputSchema.safeParse({ phone, address, isDefault: form.isDefault });
+    if (!result.success) return setValidation(result.error.issues[0]?.message || "Dữ liệu không hợp lệ.");
+    await onSubmit(result.data);
   }
 
   return (

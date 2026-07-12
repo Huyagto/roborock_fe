@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import techApi from "@/features/workbench/api/techApi";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { techDiagnosticSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 import {
   getLatestDiagnosticByFaultyId,
   getReturnWarrantyRows,
@@ -67,6 +68,8 @@ export default function useTechWorkbench({
 
   async function saveTechDiagnostic() {
     if (!can("repair.diagnose")) return;
+    const validation = techDiagnosticSchema.safeParse(techForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu kỹ thuật không hợp lệ."); return; }
     if (!techForm.faultyProductId || !techForm.issue.trim() || !techForm.inspectionResult.trim()) {
       setError("Vui lòng chọn case lỗi, nhập mô tả lỗi và kết quả kiểm tra kỹ thuật."); return;
     }

@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
+import { contactFormSchema } from '@/features/customer/shared/customerUiSchemas';
 
 export default function KetNoiSection() {
   const [form, setForm] = useState({ name: '', email: '', comment: '' });
+  const [error, setError] = useState('');
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -10,6 +12,9 @@ export default function KetNoiSection() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    const result = contactFormSchema.safeParse(form);
+    if (!result.success) return setError(result.error.issues[0]?.message || 'Dữ liệu không hợp lệ.');
+    setError('');
   }
 
   return (
@@ -89,6 +94,7 @@ export default function KetNoiSection() {
           />
 
           <button type="submit" className="connect-submit-btn">Gửi</button>
+          {error ? <p role="alert">{error}</p> : null}
 
           <p className="connect-captcha-notice">
             Trang web này được bảo vệ bằng hCaptcha. Ngoài ra, cũng áp dụng{' '}

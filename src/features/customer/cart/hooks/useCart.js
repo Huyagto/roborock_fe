@@ -10,6 +10,8 @@ import {
   updateCartItem,
 } from "../api/cartApi";
 import { getCartTotals } from "../utils/cartUtils";
+import { guestCartSchema } from "../api/cartSchemas";
+import { readStorage, writeStorage } from "@/shared/validation/storage";
 
 export const CART_STORAGE_KEY = "guest_cart";
 export const CART_ITEM_ADDED_EVENT = "roborock:cart-item-added";
@@ -19,16 +21,11 @@ let authenticatedCartSync = null;
 
 function readGuestCart(initialItems = EMPTY_CART_ITEMS) {
   if (typeof window === "undefined") return initialItems;
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : initialItems;
-  } catch {
-    return initialItems;
-  }
+  return readStorage(window.localStorage, CART_STORAGE_KEY, guestCartSchema, initialItems);
 }
 
 function writeGuestCart(items) {
-  if (typeof window !== "undefined") window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  if (typeof window !== "undefined") writeStorage(window.localStorage, CART_STORAGE_KEY, guestCartSchema, items);
 }
 
 function mapBackendCart(cart) {

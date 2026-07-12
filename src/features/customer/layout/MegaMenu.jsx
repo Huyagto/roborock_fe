@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import { MENU_DATA, buildMenuData, itemVariants, panelVariants } from "./megaMenuModel";
+import MegaMenuProductGrid from "./MegaMenuProductGrid";
+import { MENU_DATA, buildMenuData, dedupeById, itemVariants, panelVariants } from "./megaMenuModel";
 
 export default function MegaMenu({ open, type = "robot", onClose, initialProducts = null }) {
   const shouldReduceMotion = useReducedMotion();
@@ -128,47 +128,15 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
                       </span>
                     </div>
                   ))
-                : dedupeById(activeGroup.products).map((product) => (
-                    <motion.a
-                      key={product.id}
-                      href={product.href}
-                      className="mega-product-card"
-                      variants={shouldReduceMotion ? undefined : itemVariants}
-                      whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+                : (
+                    <MegaMenuProductGrid
+                      key={`${activeGroup.key}:${activeGroup.products.map((product) => product.id).join(",")}`}
+                      products={dedupeById(activeGroup.products)}
+                      itemVariants={itemVariants}
+                      reduceMotion={shouldReduceMotion}
                       onClick={onClose}
-                    >
-                      <span className="mega-product-card__image-wrap">
-                        {product.image ? (
-                          <Image
-                            className="mega-product-card__image"
-                            src={product.image}
-                            alt={product.name}
-                            width={360}
-                            height={360}
-                            sizes="(max-width: 768px) 60vw, 360px"
-                          />
-                        ) : null}
-                      </span>
-                      <span className="mega-product-card__body">
-                        <span className="mega-product-card__name" title={product.name}>{product.name}</span>
-                        <span className="mega-product-card__price">{product.price}</span>
-                        {product.swatches.length ? (
-                          <span className="mega-product-card__variants">
-                            <span className="mega-product-card__swatches" aria-hidden="true">
-                              {product.swatches.map((swatch) => (
-                                <span
-                                  key={`${product.id}-${swatch.label}`}
-                                  className="mega-product-card__swatch"
-                                  style={{ backgroundColor: swatch.color }}
-                                />
-                              ))}
-                            </span>
-                            <span className="mega-product-card__variant-text">{product.variantSummary}</span>
-                          </span>
-                        ) : null}
-                      </span>
-                    </motion.a>
-                  ))}
+                    />
+                  )}
             </motion.div>
           </div>
         </motion.div>

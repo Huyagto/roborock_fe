@@ -14,6 +14,7 @@ import {
   VIDEO_EMPTY,
 } from "./contentSectionShared";
 import ContentMediaView from "./ContentMediaView";
+import { bannerSchema, videoSchema } from "./contentSchemas";
 
 export default function ContentMediaSection({ user, onPreviewChange }) {
   const [tab, setTab] = useState("banners");
@@ -104,6 +105,8 @@ export default function ContentMediaSection({ user, onPreviewChange }) {
     event.preventDefault();
     if (!selectedBanner?.id && !canCreateBanner) return;
     if (selectedBanner?.id && !canUpdateBanner) return;
+    const validation = bannerSchema.safeParse(bannerForm);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu banner không hợp lệ.");
 
     setLoading(true);
     setError("");
@@ -145,6 +148,8 @@ export default function ContentMediaSection({ user, onPreviewChange }) {
     event.preventDefault();
     if (!selectedVideo?.id && !canCreateVideo) return;
     if (selectedVideo?.id && !canUpdateVideo) return;
+    const validation = videoSchema.safeParse(videoForm);
+    if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu video không hợp lệ.");
 
     setLoading(true);
     setError("");

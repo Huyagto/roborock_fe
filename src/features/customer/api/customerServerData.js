@@ -1,10 +1,11 @@
 import "server-only";
 
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { publicEnv } from "@/shared/validation/env";
 
 import { mapCategory, mapProduct, mapProductDetail } from "./customerMappers";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const API_BASE = publicEnv.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const DEFAULT_REVALIDATE = 60;
 
 function queryString(params = {}) {

@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
+import { onlineOrderRequestSchema, paymentRequestSchema, ticketRequestSchema } from "./customerSchemas";
 import { normalizeListResponse } from "./responseUtils";
 
 const PUBLIC_LOCATION_API_BASE = "https://provinces.open-api.vn/api/v1";
@@ -240,15 +241,15 @@ export const customerApi = {
   },
 
   createOnlineOrder(body) {
-    return apiResource.post(API_ENDPOINTS.client.orders, body);
+    return apiResource.post(API_ENDPOINTS.client.orders, body, { requestSchema: onlineOrderRequestSchema });
   },
 
   createZaloPayPayment(body) {
-    return apiResource.post(API_ENDPOINTS.payment.createZaloPay, body);
+    return apiResource.post(API_ENDPOINTS.payment.createZaloPay, body, { requestSchema: paymentRequestSchema });
   },
 
   createVnpayPayment(body) {
-    return apiResource.post(API_ENDPOINTS.payment.createVnpay, body);
+    return apiResource.post(API_ENDPOINTS.payment.createVnpay, body, { requestSchema: paymentRequestSchema });
   },
 
   getOnlineOrder(id) {
@@ -285,7 +286,7 @@ export const customerApi = {
   },
 
   createTicket(body) {
-    return apiResource.post(API_ENDPOINTS.client.tickets, body);
+    return apiResource.post(API_ENDPOINTS.client.tickets, body, { requestSchema: ticketRequestSchema });
   },
 
   uploadTicketAttachments(ticketId, files = []) {

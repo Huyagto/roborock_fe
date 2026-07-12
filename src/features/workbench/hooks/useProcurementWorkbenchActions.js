@@ -1,6 +1,7 @@
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import { createImportLine } from "@/features/workbench/utils/workbenchShared";
 import { findSelectedProcurementOption, getProcurementProductId } from "@/features/workbench/utils/procurementOptionHelpers";
+import { warehouseImportSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 export default function useProcurementWorkbenchActions({
   importForm, procurementProductOptionMap, procurementProductOptions,
@@ -13,6 +14,8 @@ export default function useProcurementWorkbenchActions({
       const items = (importForm.items || []).length > 1
         ? importForm.items.filter((item) => item.productId && Number(item.quantity) > 0).map((item) => ({ productId: Number(item.productId), quantity: Number(item.quantity) }))
         : [{ productId: Number(importForm.productId || importForm.items?.[0]?.productId), quantity: Number(importForm.quantity || importForm.items?.[0]?.quantity || 1) }];
+      const validation = warehouseImportSchema.safeParse({ ...importForm, items });
+      if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu yêu cầu nhập hàng không hợp lệ."); return; }
       if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
         setError("Vui lòng chọn sản phẩm hợp lệ và nhập số lượng lớn hơn 0."); return;
       }

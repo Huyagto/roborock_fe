@@ -1,6 +1,7 @@
 import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
 import PaymentPendingPage from "@/features/customer/payment-pending/PaymentPendingPage/PaymentPendingPage";
+import { customerSearchParamsSchema, parseSearchParams } from "@/shared/validation/searchParams";
 
 export const metadata = {
   title: "Đang xác nhận đơn hàng | RoboPremium",
@@ -8,7 +9,7 @@ export const metadata = {
 };
 
 export default async function Page({ searchParams }) {
-  const params = await searchParams;
+  const params = parseSearchParams(customerSearchParamsSchema, await searchParams);
   const layoutData = await getCustomerPublicLayoutData();
 
   return (

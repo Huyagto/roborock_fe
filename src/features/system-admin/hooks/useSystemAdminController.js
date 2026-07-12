@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { permissionsApi } from "@/features/permissions/api/permissionsApi";
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { branchSchema, staffCreateSchema, staffEditSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION }) {
   const { user, logout } = useAuth();
@@ -116,6 +117,8 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
 
   async function saveUserEdit() {
     if (!userEdit.userId || !userEdit.roleId) return;
+    const validation = staffEditSchema.safeParse(userEdit);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu người dùng không hợp lệ."); return; }
     if (canAssignBranchesForRole(userEdit.roleId) && userEdit.branchIds.length !== 1) {
       setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
       return;
@@ -163,6 +166,8 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
 
   async function submitUserCreate() {
     if (!userForm.roleId) return;
+    const validation = staffCreateSchema.safeParse(userForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu người dùng không hợp lệ."); return; }
     if (canAssignBranchesForRole(userForm.roleId) && userForm.branchIds.length !== 1) {
       setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
       return;
@@ -187,6 +192,8 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
   }
 
   async function submitBranch() {
+    const validation = branchSchema.safeParse(branchForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu chi nhánh không hợp lệ."); return; }
     setLoading(true);
     setMessage("");
     setError("");

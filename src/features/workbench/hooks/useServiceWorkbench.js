@@ -1,4 +1,5 @@
 import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { serviceCustomerSchema, serviceTicketSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 const EMPTY_CUSTOMER_FORM = { id: "", fullName: "", phone: "", email: "", loyaltyTier: "", note: "" };
 
@@ -44,6 +45,8 @@ export default function useServiceWorkbench({
   }
 
   async function submitCustomerForm() {
+    const validation = serviceCustomerSchema.safeParse(customerForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu khách hàng không hợp lệ."); return; }
     if (!customerForm.fullName.trim()) { setError("Vui lòng nhập tên khách hàng."); return; }
     if (!customerForm.email.trim()) { setError("Vui lòng nhập email khách hàng để tạo hồ sơ POS."); return; }
     setLoading(true); setMessage(""); setError("");
@@ -69,6 +72,8 @@ export default function useServiceWorkbench({
   }
 
   async function submitCustomerTicket() {
+    const validation = serviceTicketSchema.safeParse(ticketForm);
+    if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu yêu cầu không hợp lệ."); return; }
     if (!ticketForm.orderId) { setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu."); return; }
     if (!ticketForm.reason.trim()) { setError("Vui lòng nhập lý do đổi trả hoặc bảo hành."); return; }
     setLoading(true); setMessage(""); setError("");

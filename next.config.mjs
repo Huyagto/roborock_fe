@@ -1,4 +1,4 @@
-const API_PROXY_TARGET = process.env.API_PROXY_TARGET || "http://localhost:5000";
+const API_PROXY_TARGET = process.env.API_PROXY_TARGET || "http://127.0.0.1:5000";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

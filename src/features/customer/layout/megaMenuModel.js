@@ -230,6 +230,16 @@ function mapFeaturedProduct(product) {
   };
 }
 
+export function dedupeById(items) {
+  const seenIds = new Set();
+
+  return items.filter((item) => {
+    if (seenIds.has(item.id)) return false;
+    seenIds.add(item.id);
+    return true;
+  });
+}
+
 export function buildMenuData(type, allProducts) {
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
   const relevantProducts = allProducts.filter((product) => belongsToMenuType(product, type));

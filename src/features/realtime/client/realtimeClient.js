@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+import { publicEnv } from "@/shared/validation/env";
+
+const API_BASE = publicEnv.NEXT_PUBLIC_API_URL || "/api";
 
 function parseSseChunk(chunk) {
   const event = { type: "message", data: "" };

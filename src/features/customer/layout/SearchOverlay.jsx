@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { searchFormSchema } from "@/features/customer/shared/customerUiSchemas";
 
 const QUICK_LINKS = [
   { label: "Mua \u1ede \u0110\u00e2u", href: "/store" },
@@ -85,15 +86,19 @@ export default function SearchOverlay({ open, onClose }) {
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    const query = inputRef.current?.value.trim();
+    const result = searchFormSchema.safeParse({ query: inputRef.current?.value });
 
-    if (!query) {
+    if (!result.success) {
+      inputRef.current?.setCustomValidity(result.error.issues[0]?.message || "Từ khóa không hợp lệ.");
+      inputRef.current?.reportValidity();
       inputRef.current?.focus();
       return;
     }
 
+    inputRef.current?.setCustomValidity("");
+
     onClose();
-    router.push(`/products?search=${encodeURIComponent(query)}`);
+    router.push(`/products?search=${encodeURIComponent(result.data.query)}`);
   };
 
   if (!portalRoot) {
