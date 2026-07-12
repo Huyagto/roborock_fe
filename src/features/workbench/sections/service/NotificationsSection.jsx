@@ -89,8 +89,10 @@ export default function NotificationsSection({
                   {!read ? <BellDot size={16} strokeWidth={2} /> : null}
                 </div>
                 <p>{getNotificationBody(item) || "Thông báo này chưa có mô tả chi tiết."}</p>
+                <small className={styles.notificationTime}>
+                  Tạo lúc: {dateTime(item.createdAt)}
+                </small>
                 <div className={styles.ticketMeta}>
-                  <span>{dateTime(item.createdAt)}</span>
                   {!read ? (
                     <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
                   ) : (

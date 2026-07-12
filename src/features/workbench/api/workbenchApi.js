@@ -150,6 +150,10 @@ export const workbenchApi = {
     return apiResource.patch(`${API_ENDPOINTS.workbench.customers}/${id}`, body);
   },
 
+  getCustomerHistory(id) {
+    return apiResource.get(API_ENDPOINTS.workbench.customerHistory(id));
+  },
+
   listCustomerTickets(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.customerTickets, { query: params });
   },

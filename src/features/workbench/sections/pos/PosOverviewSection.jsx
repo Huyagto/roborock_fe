@@ -23,10 +23,10 @@ export default function PosOverviewSection({
           </div>
         </div>
         <div className={styles.metricGrid}>
-          <article className={styles.metricCard}>
+          {/* <article className={styles.metricCard}>
             <span>Ca đang mở</span>
             <strong>{shifts.filter((shift) => shift.status === "OPEN").length}</strong>
-          </article>
+          </article> */}
           <article className={styles.metricCard}>
             <span>Đơn của tôi</span>
             <strong>{myPosOrders.length}</strong>

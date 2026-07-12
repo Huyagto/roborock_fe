@@ -123,6 +123,7 @@ export const API_ENDPOINTS = {
     onlineOrderStatus: (id) => `/workbench/online-orders/${id}/status`,
     onlineOrderDetails: (id) => `/workbench/online-orders/${id}/details`,
     customers: "/workbench/customers",
+    customerHistory: (id) => `/workbench/customers/${id}/history`,
     customerTickets: "/workbench/customer-tickets",
     customerTicketStatus: (id) => `/workbench/customer-tickets/${id}/status`,
     procurementRequests: "/workbench/procurement-requests",

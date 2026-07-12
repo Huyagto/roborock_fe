@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -260,6 +260,26 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setMessage,
     setError,
   });
+
+  const loadCustomerHistory = useCallback(async (customerId) => {
+    if (!customerId) {
+      setSelectedCustomerHistory(null);
+      return null;
+    }
+
+    setLoadingCustomerHistory(true);
+    try {
+      const data = await workbenchApi.getCustomerHistory(customerId);
+      setSelectedCustomerHistory(data || null);
+      return data || null;
+    } catch (nextError) {
+      setSelectedCustomerHistory(null);
+      setError(nextError.message || "Không tải được lịch sử đơn POS của khách hàng.");
+      return null;
+    } finally {
+      setLoadingCustomerHistory(false);
+    }
+  }, [setError]);
 
   const filteredCustomers = useMemo(
     () => getFilteredCustomers({ customerSearch, customers }),
