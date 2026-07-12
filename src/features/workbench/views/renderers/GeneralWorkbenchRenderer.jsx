@@ -12,7 +12,6 @@ export default function GeneralWorkbenchRenderer(props) {
     activeId,
     loading,
     overview,
-    shifts,
     can,
     canCreatePosSale,
     canUseSupervisorViews,
@@ -71,7 +70,7 @@ export default function GeneralWorkbenchRenderer(props) {
   } = props;
     if (activeId === "overview" || activeId === "reports") {
       if (canCreatePosSale && !canUseSupervisorViews) {
-        return <PosOverviewSection shifts={shifts} myPosOrders={myPosOrders} pendingPosPickOrders={pendingPosPickOrders} returnWarrantyRows={returnWarrantyRows} unreadNotificationsCount={unreadNotificationsCount} notifications={notifications} branches={branches} getPosOrderStatusLabel={getPosOrderStatusLabel} getNotificationTitle={getNotificationTitle} getNotificationBody={getNotificationBody} dateTime={dateTime} />;
+        return <PosOverviewSection myPosOrders={myPosOrders} pendingPosPickOrders={pendingPosPickOrders} returnWarrantyRows={returnWarrantyRows} unreadNotificationsCount={unreadNotificationsCount} notifications={notifications} branches={branches} getPosOrderStatusLabel={getPosOrderStatusLabel} getNotificationTitle={getNotificationTitle} getNotificationBody={getNotificationBody} dateTime={dateTime} />;
       }
 
       if (canUseSupervisorViews) {

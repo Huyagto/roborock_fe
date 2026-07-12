@@ -43,7 +43,6 @@ export default function useWorkbenchInitialLoad({
   setPosOrders,
   setProcurementRequests,
   setRoles,
-  setShifts,
   setStocktakings,
   setSuppliers,
   setTransfers,
@@ -120,10 +119,6 @@ export default function useWorkbenchInitialLoad({
 
         if (can("repair.read") || can("workflow.approve") || canUseOperationsViews || canUseBodViews || canUseTechViews) {
           queueTask("hàng lỗi", () => workbenchApi.listFaultyProducts().then((data) => mounted && setFaultyProducts(normalizeWorkbenchData(data || []))));
-        }
-
-        if (can("pos.sale.create") || can("pos.sale.read") || can("user.read")) {
-          queueTask("ca làm việc", () => workbenchApi.listShifts().then((data) => mounted && setShifts(normalizeWorkbenchData(data || []))));
         }
 
         if (can("pos.sale.create") || can("pos.sale.read") || can("analytics.read")) {
@@ -251,7 +246,6 @@ export default function useWorkbenchInitialLoad({
     setPosOrders,
     setProcurementRequests,
     setRoles,
-    setShifts,
     setStocktakings,
     setSuppliers,
     setTransfers,

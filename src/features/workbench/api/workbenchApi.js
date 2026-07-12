@@ -54,26 +54,6 @@ export const workbenchApi = {
     return apiResource.post(API_ENDPOINTS.workbench.faultyProductEscalations, body);
   },
 
-  listShifts(params = {}) {
-    return apiResource.get(API_ENDPOINTS.workbench.shifts, { query: params });
-  },
-
-  openShift(body) {
-    return apiResource.post(API_ENDPOINTS.workbench.openShift, body);
-  },
-
-  updateShift(id, body) {
-    return apiResource.patch(API_ENDPOINTS.workbench.updateShift(id), body);
-  },
-
-  closeShift(id) {
-    return apiResource.patch(API_ENDPOINTS.workbench.closeShift(id), {});
-  },
-
-  assignShiftStaff(id, body) {
-    return apiResource.post(API_ENDPOINTS.workbench.shiftStaffs(id), body);
-  },
-
   listPosOrders(params = {}) {
     return apiResource.get(API_ENDPOINTS.workbench.posOrders, { query: params });
   },

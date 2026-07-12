@@ -1,7 +1,6 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function PosOverviewSection({
-  shifts,
   myPosOrders,
   pendingPosPickOrders,
   returnWarrantyRows,
@@ -19,14 +18,10 @@ export default function PosOverviewSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Dashboard cá nhân POS</h2>
-            <p>Theo dõi ca làm việc, đơn do bạn phụ trách và các việc cần xử lý tại quầy.</p>
+            <p>Theo dõi đơn do bạn phụ trách và các việc cần xử lý tại quầy.</p>
           </div>
         </div>
         <div className={styles.metricGrid}>
-          {/* <article className={styles.metricCard}>
-            <span>Ca đang mở</span>
-            <strong>{shifts.filter((shift) => shift.status === "OPEN").length}</strong>
-          </article> */}
           <article className={styles.metricCard}>
             <span>Đơn của tôi</span>
             <strong>{myPosOrders.length}</strong>

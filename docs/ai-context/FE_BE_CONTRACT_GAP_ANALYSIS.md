@@ -180,7 +180,6 @@
 | transfers + status | exists | exists | Match | |
 | stocktakings + status | exists | exists | Match | |
 | faulty-products + status + escalations | exists | exists | Match | |
-| shifts/open/update/close/staffs | exists | exists | Match | |
 | pos-orders/status/pos-sales | exists | exists | Match | |
 | warehouse-pick-requests | exists | exists | Match | |
 | import-receipts | exists | exists | Partial | FE may expect both `items` and `suppliers`; BE contract does not confirm combined response |

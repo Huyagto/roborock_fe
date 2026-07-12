@@ -75,7 +75,6 @@ export const posCartSchema = z.array(posSaleItemSchema).min(1, "Vui lòng chọn
 
 export const posSaleSchema = z.object({
   branchId: idSchema,
-  shiftId: idSchema,
   customerId: idSchema.optional(),
   paymentMethod: z.enum(["CASH", "CARD", "BANK_TRANSFER"]),
   markAsPaid: z.boolean(),

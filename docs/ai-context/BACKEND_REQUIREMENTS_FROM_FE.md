@@ -114,7 +114,6 @@
 | `/workbench/transfers`, `/transfers/:id/status` | `GET/POST/PATCH` | transfer create/status payloads | transfer data | needed |
 | `/workbench/stocktakings`, `/stocktakings/:id/status` | `GET/POST/PATCH` | stocktaking payloads | stocktaking data | needed |
 | `/workbench/faulty-products`, `/faulty-products/:id/status`, `/faulty-products/escalations` | `GET/POST/PATCH` | faulty case and escalation payloads | faulty case data | needed |
-| `/workbench/shifts`, `/shifts/open`, `/shifts/:id`, `/shifts/:id/close`, `/shifts/:id/staffs` | `GET/POST/PATCH` | shift open/update/assign payloads | shift entities with branch and staff data | needed |
 | `/workbench/pos-orders`, `/pos-orders/:id/status`, `/pos-sales` | `GET/POST/PATCH` | POS order/sale payloads | order and sale data | needed |
 | `/workbench/warehouse-pick-requests`, `/warehouse-pick-requests/:type/:id/complete` | `GET/PATCH` | type/id driven completion | pick request list / completion result | needed |
 | `/workbench/import-receipts` | `GET/POST` | import receipt payload | FE may expect both `items` and `suppliers` | needed |

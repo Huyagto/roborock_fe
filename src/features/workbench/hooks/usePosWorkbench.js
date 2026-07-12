@@ -18,7 +18,6 @@ export default function usePosWorkbench({
   inventory,
   customers,
   notifications,
-  shifts,
   posOrders,
   posSaleForm,
   setPosSaleForm,
@@ -41,7 +40,6 @@ export default function usePosWorkbench({
   setSelectedOrderId,
   setTicketForm,
   setPosOrders,
-  setShifts,
   setLastInvoiceOrderId,
   setLoading,
   setMessage,
@@ -135,32 +133,13 @@ export default function usePosWorkbench({
     };
   }, [cashChange, cashReceived, posCartSubtotal, posCartTotal, posSaleForm.paymentMethod, promoCode, promoDiscount, selectedCustomer]);
 
-  const ensurePosShiftForRequest = useCallback(async () => {
+  const getPosBranchId = useCallback(() => {
     const branchId = Number(posSaleForm.branchId || branches[0]?.id);
     if (!branchId) {
       throw new Error("Chưa có chi nhánh làm việc để gửi yêu cầu lấy hàng.");
     }
-
-    const openShift = shifts.find((shift) => shift.status === "OPEN" && Number(shift.branch?.id || shift.branchId) === branchId);
-    if (openShift) {
-      return openShift;
-    }
-
-    const branch = branches.find((item) => Number(item.id) === branchId);
-    const created = await workbenchApi.openShift({
-      branchId,
-      name: `${branch?.name || "POS"} - Ca tự động`,
-    });
-
-    setShifts((current) => [created, ...current]);
-    setPosSaleForm((current) => ({
-      ...current,
-      branchId: String(branchId),
-      shiftId: String(created.id),
-    }));
-
-    return { ...created, branchId };
-  }, [branches, posSaleForm.branchId, setPosSaleForm, setShifts, shifts]);
+    return branchId;
+  }, [branches, posSaleForm.branchId]);
 
   const submitPosSale = useCallback(async (mode = "paid") => {
     if (!can("pos.sale.create")) return;
@@ -186,10 +165,9 @@ export default function usePosWorkbench({
     setError("");
 
     try {
-      const shift = await ensurePosShiftForRequest();
+      const branchId = getPosBranchId();
       const payload = {
-        branchId: Number(shift.branch?.id || shift.branchId || posSaleForm.branchId),
-        shiftId: Number(shift.id),
+        branchId,
         customerId: selectedCustomer?.id ? Number(selectedCustomer.id) : undefined,
         paymentMethod: posSaleForm.paymentMethod,
         markAsPaid: effectiveMode !== "pending",
@@ -222,7 +200,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [buildPosNote, can, cashShortage, ensurePosShiftForRequest, mergeLocalOrderMeta, posCart, posSaleForm.branchId, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setSelectedOrderId, setTicketForm]);
+  }, [buildPosNote, can, cashShortage, getPosBranchId, mergeLocalOrderMeta, posCart, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setSelectedOrderId, setTicketForm]);
 
   const requestWarehouseForPosProduct = useCallback(async (row) => {
     if (!can("pos.sale.create")) return;
@@ -238,10 +216,9 @@ export default function usePosWorkbench({
     setError("");
 
     try {
-      const shift = await ensurePosShiftForRequest();
+      const branchId = getPosBranchId();
       const payload = {
-        branchId: Number(shift.branch?.id || shift.branchId || posSaleForm.branchId),
-        shiftId: Number(shift.id),
+        branchId,
         paymentMethod: "CASH",
         markAsPaid: false,
         note: `Yêu cầu warehouse lấy hàng tại quầy: ${product.name}`,
@@ -257,7 +234,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [can, ensurePosShiftForRequest, posSaleForm.branchId, setError, setLoading, setMessage, setPosOrders]);
+  }, [can, getPosBranchId, setError, setLoading, setMessage, setPosOrders]);
 
   const cancelPosOrder = useCallback(async (id) => {
     setLoading(true);

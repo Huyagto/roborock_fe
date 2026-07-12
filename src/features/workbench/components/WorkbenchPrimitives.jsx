@@ -56,7 +56,6 @@ export function MetricGrid({ overview }) {
     { label: "Đơn vị lỗi", value: overview.faultyUnits || 0 },
     { label: "Transfer pending", value: overview.pendingTransfers || 0 },
     { label: "Kiểm kê draft", value: overview.stocktakingDrafts || 0 },
-    { label: "Ca đang mở", value: overview.openShifts || 0 },
     { label: "Đơn online trễ", value: overview.pendingOrders || 0 },
   ];
 

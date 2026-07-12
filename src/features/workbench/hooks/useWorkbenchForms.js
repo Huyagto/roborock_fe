@@ -21,7 +21,7 @@ export default function useWorkbenchForms() {
   }));
   const [procurementReceiveForm, setProcurementReceiveForm] = useState({ requestId: "", quantity: "1", importPrice: "0" });
   const [opsFaultyEscalation, setOpsFaultyEscalation] = useState({ faultyProductId: "", note: "" });
-  const [posSaleForm, setPosSaleForm] = useState({ branchId: "", shiftId: "", paymentMethod: "CASH", note: "" });
+  const [posSaleForm, setPosSaleForm] = useState({ branchId: "", paymentMethod: "CASH", note: "" });
   const [customerForm, setCustomerForm] = useState({ id: "", fullName: "", phone: "", email: "", loyaltyTier: "", note: "" });
   const [ticketForm, setTicketForm] = useState({ orderId: "", type: "RETURN", reason: "", note: "" });
   const [serviceOrderForm, setServiceOrderForm] = useState({

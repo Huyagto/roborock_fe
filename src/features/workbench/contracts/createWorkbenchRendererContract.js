@@ -6,7 +6,6 @@ export default function createWorkbenchRendererContract(scope) {
     overview: scope.overview,
     inventory: scope.inventory,
     faultyProducts: scope.faultyProducts,
-    shifts: scope.shifts,
     isBranchWorkbench: scope.isBranchWorkbench,
     can: scope.can,
     canCreatePosSale: scope.canCreatePosSale,

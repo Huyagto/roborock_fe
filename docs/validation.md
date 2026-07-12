@@ -34,10 +34,9 @@ Current UI schema groups:
 - Auth: login, registration, forgot password, reset password.
 - Customer: profile/address, support request, contact forms, search, AI assistant input, cart/order/payment service payloads and media attachments.
 - Content management: products, categories, variants, page sections, banners, videos and product image uploads.
-- Operations: staff accounts, customers, service tickets, technical diagnostics/evidence, warehouse transfers/imports/stocktaking/faulty products and procurement requests.
+- Operations: staff accounts, customers, service tickets, technical diagnostics/evidence, warehouse transfers/imports/stocktaking/faulty products, procurement requests and POS sales.
 - System admin: users and branches.
-
-`CheckoutPage.jsx` and `usePosWorkbench.js` currently contain unresolved merge markers. Their UI handlers cannot be safely migrated or parsed until the owning merge is resolved.
+- Checkout: shipping details, cart lines, branch, payment method and final submission payload.
 
 ## Manual test matrix
 

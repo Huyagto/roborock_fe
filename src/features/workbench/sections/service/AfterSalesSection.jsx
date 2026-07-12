@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { filterOrdersByLookup, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
 
@@ -79,7 +80,6 @@ export default function AfterSalesSection({
   getTicketTypeLabel,
   dateTime,
   money,
-  myPosOrders,
   filteredServiceTickets,
   ticketStatusFilter,
   setTicketStatusFilter,
@@ -120,11 +120,6 @@ export default function AfterSalesSection({
   const selectedPosOrder = useMemo(
     () => (selectedCustomerHistory?.posOrders || []).find((order) => String(order.id) === String(ticketForm.posOrderId)) || null,
     [selectedCustomerHistory, ticketForm.posOrderId],
-  );
-
-  const selectedPosItem = useMemo(
-    () => selectedPosOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId)) || null,
-    [selectedPosOrder, ticketForm.orderItemId],
   );
 
   if (activeId === "warranty") {
@@ -241,7 +236,7 @@ export default function AfterSalesSection({
                           }))}
                         />
                         <span className={styles.posTicketProductMedia}>
-                          {imageUrl ? <img src={imageUrl} alt={product.name || ""} /> : <em>No image</em>}
+                          {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>No image</em>}
                         </span>
                         <span>
                           <strong>{product.name || "-"}</strong>
@@ -401,7 +396,7 @@ export default function AfterSalesSection({
                         }))}
                       />
                       <span className={styles.posTicketProductMedia}>
-                        {imageUrl ? <img src={imageUrl} alt={product.name || ""} /> : <em>No image</em>}
+                        {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>No image</em>}
                       </span>
                       <span>
                         <strong>{product.name || "-"}</strong>

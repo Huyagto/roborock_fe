@@ -9,7 +9,6 @@ export default function useWorkbenchDataState() {
   const [transfers, setTransfers] = useState([]);
   const [stocktakings, setStocktakings] = useState([]);
   const [faultyProducts, setFaultyProducts] = useState([]);
-  const [shifts, setShifts] = useState([]);
   const [posOrders, setPosOrders] = useState([]);
   const [pickRequests, setPickRequests] = useState([]);
   const [importReceipts, setImportReceipts] = useState([]);
@@ -35,7 +34,7 @@ export default function useWorkbenchDataState() {
   return {
     overview, setOverview, branches, setBranches, warehouses, setWarehouses,
     inventory, setInventory, inventoryHistory, setInventoryHistory, transfers, setTransfers,
-    stocktakings, setStocktakings, faultyProducts, setFaultyProducts, shifts, setShifts,
+    stocktakings, setStocktakings, faultyProducts, setFaultyProducts,
     posOrders, setPosOrders, pickRequests, setPickRequests, importReceipts, setImportReceipts,
     suppliers, setSuppliers, procurementRequests, setProcurementRequests,
     onlineOrders, setOnlineOrders, customers, setCustomers, bodSummary, setBodSummary,

@@ -102,7 +102,6 @@
 | `/workbench/transfers`, `/transfers/:id/status` | `GET`, `POST`, `PATCH` | transfer flows | transfer create/status payloads |
 | `/workbench/stocktakings`, `/stocktakings/:id/status` | `GET`, `POST`, `PATCH` | stocktaking flows | stocktaking payloads |
 | `/workbench/faulty-products`, `/faulty-products/:id/status`, `/faulty-products/escalations` | `GET`, `POST`, `PATCH` | faulty/tech flows | faulty case payloads |
-| `/workbench/shifts`, `/shifts/open`, `/shifts/:id`, `/shifts/:id/close`, `/shifts/:id/staffs` | `GET`, `POST`, `PATCH` | shift / POS / supervisor flows | shift entities with branch and staff info |
 | `/workbench/pos-orders`, `/pos-orders/:id/status`, `/pos-sales` | `GET`, `POST`, `PATCH` | POS views | order and sale payloads |
 | `/workbench/warehouse-pick-requests`, `/warehouse-pick-requests/:type/:id/complete` | `GET`, `PATCH` | warehouse flows | pick request list / completion |
 | `/workbench/import-receipts` | `GET`, `POST` | operations/warehouse flows | FE also expects `suppliers` alongside `items` in some responses |

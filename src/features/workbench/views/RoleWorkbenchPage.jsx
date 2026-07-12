@@ -102,7 +102,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   const {
     overview, branches, warehouses,
     inventory, setInventory, inventoryHistory, transfers, setTransfers,
-    stocktakings, setStocktakings, faultyProducts, setFaultyProducts, shifts, setShifts,
+    stocktakings, setStocktakings, faultyProducts, setFaultyProducts,
     posOrders, setPosOrders, pickRequests, setPickRequests, importReceipts, setImportReceipts,
     suppliers, setSuppliers, procurementRequests, setProcurementRequests,
     onlineOrders, setOnlineOrders, customers, setCustomers, bodSummary,
@@ -147,13 +147,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     importForm, importReceipts, inventory, procurementRequests, setImportForm, setStocktakingForm,
     setTransferForm, stocktakingForm, suppliers, transferForm, warehouses,
   });
-
-  useEffect(() => {
-    const firstOpenShift = shifts.find((shift) => shift.status === "OPEN");
-    if (!posSaleForm.shiftId && firstOpenShift) {
-      window.setTimeout(() => setPosSaleForm((current) => ({ ...current, shiftId: String(firstOpenShift.id), branchId: String(firstOpenShift.branch.id) })), 0);
-    }
-  }, [posSaleForm.shiftId, setPosSaleForm, shifts]);
 
   const approvedProcurementRows = useMemo(
     () => getApprovedProcurementRows(procurementRequests),
@@ -231,7 +224,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     inventory,
     customers,
     notifications,
-    shifts,
     posOrders,
     posSaleForm,
     setPosSaleForm,
@@ -254,7 +246,6 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setSelectedOrderId,
     setTicketForm,
     setPosOrders,
-    setShifts,
     setLastInvoiceOrderId,
     setLoading,
     setMessage,
@@ -523,7 +514,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     getTechClassificationLabel, getTechRecommendationLabel, getTicketTypeLabel, getUserStatusLabel, getWarehousePickRequestStatusLabel, handleActiveIdChange, importForm, importReceipts,
     inventory, inventoryBranchId, inventoryHistoryRows, inventoryScopeLabel, inventorySearch, inventorySummaryRows, inventoryTotalPages, inventoryWarehouseId,
     inventoryWarehouseOptions, isBranchWorkbench, lastInvoiceOrderId, leads, loading, lowStockRows, markNotificationRead, money,
-    myPosOrders, normalizeVietnameseText, notifications, onlineOrders, onlineOrderSearch, onlineOrderStatusFilter, operationsBranchInventoryRows, operationsBranchRevenueRows,
+    loadCustomerHistory, myPosOrders, normalizeVietnameseText, notifications, onlineOrders, onlineOrderSearch, onlineOrderStatusFilter, operationsBranchInventoryRows, operationsBranchRevenueRows,
     operationsFaultyRows, operationsOrderStatusRows, operationsProcurementRows, operationsSlowMovingRows, operationsTransferAvailabilityRows, opsFaultyEscalation, orderSearch, overview,
     pagedInventoryRows, pagedPosInventory, partners, parts, pendingPosPickOrders, pendingStocktakingApprovals, pickRequests, posCart,
     posCartSubtotal, posCartTotal, posCategories, posCategory, posInventoryRows, posOrders, posSaleForm, posSaleHistoryRows,
@@ -536,7 +527,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setInventoryPage, setInventorySearch, setInventoryWarehouseId, setOnlineOrderSearch, setOnlineOrderStatusFilter, setOpsFaultyEscalation, setOrderSearch, setPosCategory,
     setPosPage, setPosSaleForm, setPosSearch, setProcurementReceiveForm, setPromoCode, setPromoInput, setSelectedCustomerId, setSelectedInventoryId,
     setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
-    setTransferForm, setUserBranchFilter, setUserCreateForm, shifts, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
+    setTransferForm, setUserBranchFilter, setUserCreateForm, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
     stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitImportReceipt, submitOnlineOrderUpdate,
     submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitTransfer, submitUserCreate,
     supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyReportRows, techFaultyRows, techForm,
