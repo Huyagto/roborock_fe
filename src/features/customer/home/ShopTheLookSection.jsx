@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
@@ -108,10 +109,13 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
     <section className="shop-look-section">
       <div className="shop-look-grid">
         <div className="shop-look-image-wrap">
-          <img
+          <Image
             className="shop-look-image"
             src={lifestyleImage}
             alt={section?.title || "Roborock lifestyle"}
+            width={1200}
+            height={900}
+            sizes="(max-width: 768px) 100vw, 60vw"
           />
           {hotspots.map((spot) => (
             <motion.button
@@ -141,7 +145,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
                   >
                     <div className="hotspot-thumb-wrap">
                       {spot.thumb ? (
-                        <img className="hotspot-thumb" src={spot.thumb} alt={spot.name} />
+                        <Image className="hotspot-thumb" src={spot.thumb} alt={spot.name} width={72} height={72} sizes="72px" />
                       ) : null}
                     </div>
                     <div className="hotspot-info">
@@ -223,7 +227,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
                     <a href={product.href} className="shop-look-card">
                       <div className="shop-look-card-media">
                         {product.image ? (
-                          <img className="shop-look-card-img" src={product.image} alt={product.name} />
+                          <Image className="shop-look-card-img" src={product.image} alt={product.name} width={480} height={480} sizes="(max-width: 768px) 70vw, 30vw" />
                         ) : null}
                         {product.badge ? (
                           <span className="shop-look-badge">{product.badge}</span>

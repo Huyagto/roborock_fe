@@ -1,0 +1,42 @@
+export function normalizeVietnameseText(value) {
+  if (!value || typeof value !== "string") return value;
+  if (!/(Ã.|Â.|Ä.|Å.|Æ.|á»|áº|â€|â€“|â€”|�)/.test(value)) return value;
+
+  try {
+    const bytes = Uint8Array.from(value, (char) => char.charCodeAt(0));
+    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+    return decoded || value;
+  } catch {
+    return value;
+  }
+}
+
+function repairKnownVietnameseText(value) {
+  if (!value || typeof value !== "string") return value;
+
+  return value
+    .replaceAll("Chi Nhánh B?n Ngh?", "Chi Nhánh Bến Nghé")
+    .replaceAll("Chi Nhánh T?n H?ng", "Chi Nhánh Tân Hưng")
+    .replaceAll("Chi Nh?nh B?n Ngh?", "Chi Nhánh Bến Nghé")
+    .replaceAll("Chi Nh?nh T?n H?ng", "Chi Nhánh Tân Hưng")
+    .replaceAll("Kho Chi Nhánh B?n Ngh?", "Kho Chi Nhánh Bến Nghé")
+    .replaceAll("Kho Chi Nhánh T?n H?ng", "Kho Chi Nhánh Tân Hưng")
+    .replaceAll("Kho Chi Nh?nh B?n Ngh?", "Kho Chi Nhánh Bến Nghé")
+    .replaceAll("Kho Chi Nh?nh T?n H?ng", "Kho Chi Nhánh Tân Hưng")
+    .replaceAll("B?n Ngh?", "Bến Nghé")
+    .replaceAll("T?n H?ng", "Tân Hưng");
+}
+
+export function normalizeWorkbenchData(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeWorkbenchData(item));
+  }
+
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, normalizeWorkbenchData(item)]),
+    );
+  }
+
+  return repairKnownVietnameseText(normalizeVietnameseText(value));
+}

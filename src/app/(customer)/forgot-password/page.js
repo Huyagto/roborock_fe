@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import ForgotPasswordPage from "@/components/login/ForgotPasswordPage";
+import ForgotPasswordPage from "@/features/auth/components/ForgotPasswordPage";
 
 export const metadata = { title: "Quên mật khẩu | RoboPremium" };
 

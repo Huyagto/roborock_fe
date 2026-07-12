@@ -1,5 +1,5 @@
 import { ClipboardPlus, Search } from "lucide-react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
 
 export default function CustomerWorkbenchSection({

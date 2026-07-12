@@ -1,5 +1,5 @@
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import ProductDetailPage from "@/features/customer/products/ProductDetail";
+import ProductDetailPage from "@/features/customer/products/ProductDetail/ProductDetailPage";
 import {
   getCustomerPublicLayoutData,
   getServerProduct,

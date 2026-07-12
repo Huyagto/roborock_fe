@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Image from "next/image";
 
 import { useSection } from "@/features/customer/api/customerData";
 
@@ -88,7 +89,7 @@ export default function RoborockAppSection({ initialSection = null }) {
           {images.map((image) => (
             <article key={image.id} className={`app-photo-card ${image.slotClass}`}>
               <div className="app-photo-media">
-                <img src={image.src} alt={image.alt} />
+                <Image src={image.src} alt={image.alt} width={720} height={900} sizes="(max-width: 768px) 80vw, 33vw" />
                 <div className="app-photo-overlay" />
                 {image.caption ? <p className="app-photo-caption">{image.caption}</p> : null}
               </div>

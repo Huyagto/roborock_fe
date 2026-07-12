@@ -40,7 +40,7 @@ export const contentApi = {
         throw error;
       }
 
-      const { includeDeleted, ...fallbackParams } = params;
+      const { includeDeleted: _includeDeleted, ...fallbackParams } = params;
       return getResource("products").list(fallbackParams);
     }
   },

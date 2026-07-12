@@ -1,6 +1,6 @@
 import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import SupportRequestPage from "@/features/customer/support/SupportRequestPage";
+import SupportRequestPage from "@/features/customer/support/SupportRequestPage/SupportRequestPage";
 
 export const metadata = {
   title: "Tạo yêu cầu hỗ trợ | Roborock Vietnam",

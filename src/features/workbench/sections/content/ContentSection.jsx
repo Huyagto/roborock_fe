@@ -6,7 +6,7 @@ import ContentOverviewSection from "@/features/workbench/sections/content/Conten
 import ContentProductsSection from "@/features/workbench/sections/content/ContentProductsSection";
 import ContentHiddenProductsSection from "@/features/workbench/sections/content/ContentHiddenProductsSection";
 import ContentPageSectionsSection from "@/features/workbench/sections/content/ContentPageSectionsSection";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 const CONTENT_SECTION_BY_ACTIVE_ID = {
   products: "products",
@@ -44,19 +44,19 @@ export default function ContentSection({
   return (
     <section className={styles.stack}>
       {contentSection === "products" && hasPermission(user, "product.read") ? (
-        <ContentProductsSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} setActiveId={setActiveId} />
+        <ContentProductsSection user={user} onPreviewChange={noopPreviewChange} setActiveId={setActiveId} />
       ) : null}
       {contentSection === "hiddenProducts" && hasPermission(user, "product.read") ? (
-        <ContentHiddenProductsSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} />
+        <ContentHiddenProductsSection user={user} onPreviewChange={noopPreviewChange} />
       ) : null}
       {contentSection === "categories" && hasPermission(user, "category.read") ? (
         <ContentCategoriesSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} />
       ) : null}
       {contentSection === "media" && (hasPermission(user, "banner.read") || hasPermission(user, "video.read")) ? (
-        <ContentMediaSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} />
+        <ContentMediaSection user={user} onPreviewChange={noopPreviewChange} />
       ) : null}
       {contentSection === "sections" && hasPermission(user, "page_section.read") ? (
-        <ContentPageSectionsSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} />
+        <ContentPageSectionsSection user={user} onPreviewChange={noopPreviewChange} />
       ) : null}
       {!["products", "hiddenProducts", "categories", "media", "sections"].includes(contentSection) ? (
         <section className={styles.panel}>

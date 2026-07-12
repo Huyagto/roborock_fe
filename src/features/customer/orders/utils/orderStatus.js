@@ -1,4 +1,4 @@
-import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
+import { normalizeWorkbenchData } from "@/shared/lib/textNormalization";
 
 export const STATUS_META = {
   PENDING_CONFIRMATION: { label: "Chờ xác nhận", tab: "processing", tone: "processing" },

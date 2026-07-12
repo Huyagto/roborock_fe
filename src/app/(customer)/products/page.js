@@ -1,8 +1,8 @@
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection";
-import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection";
-import BrandSlideshow from "@/features/customer/products/BrandSlideshow";
-import ReadMoreSection from "@/features/customer/products/ReadMoreSection";
+import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection/RobotHutBuiSection";
+import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection/ProductCatalogSection";
+import BrandSlideshow from "@/features/customer/products/BrandSlideshow/BrandSlideshow";
+import ReadMoreSection from "@/features/customer/products/ReadMoreSection/ReadMoreSection";
 import {
   getCustomerPublicLayoutData,
   getServerCategories,
@@ -33,7 +33,7 @@ export default async function ProductPage({ searchParams }) {
       <RobotHutBuiSection initialCategories={categories} />
       <ProductCatalogSection searchQuery={searchQuery} initialProducts={allProducts} />
       <BrandSlideshow initialSections={productSections} />
-      <ReadMoreSection slug="robot-hut-bui" initialSection={readMoreSection} />
+      <ReadMoreSection initialSection={readMoreSection} />
     </CustomerPublicPageShell>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BellDot, RefreshCcw } from "lucide-react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function isNotificationRead(item) {
   return Boolean(item?.readAt) || item?.isRead === true || item?.status === "READ";

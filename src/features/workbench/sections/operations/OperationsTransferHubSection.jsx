@@ -1,4 +1,4 @@
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getSelectableOptions(options, selectedIds, currentProductId) {
   return options.filter((option) => option.id === currentProductId || !selectedIds.has(option.id));

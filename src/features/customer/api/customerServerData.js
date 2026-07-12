@@ -1,3 +1,5 @@
+import "server-only";
+
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 
 import { mapCategory, mapProduct, mapProductDetail } from "./customerMappers";

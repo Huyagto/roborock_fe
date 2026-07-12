@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import LoginPage from "@/components/login/LoginPage";
+import LoginPage from "@/features/auth/components/LoginPage";
 
 export const metadata = {
   title: "Đăng ký khách hàng | RoboPremium",

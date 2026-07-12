@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import {
   buildCategoryForm,
   CATEGORY_EMPTY,
@@ -151,7 +152,7 @@ export default function ContentCategoriesSection({ user, onPreviewChange, refres
             <article key={item.id} className={styles.customerCard}>
               <div className={styles.productInspectorVisual}>
                 {item.heroImageUrl || item.imageUrl ? (
-                  <img src={item.heroImageUrl || item.imageUrl} alt={item.name} />
+                  <Image src={item.heroImageUrl || item.imageUrl} alt={item.name} width={560} height={320} sizes="(max-width: 768px) 100vw, 560px" />
                 ) : (
                   <span>Chưa có ảnh</span>
                 )}

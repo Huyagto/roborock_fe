@@ -21,7 +21,7 @@ import {
   useDeferredRefresh,
 } from "./contentSectionShared";
 
-export default function ContentPageSectionsSection({ user, onPreviewChange, refreshToken }) {
+export default function ContentPageSectionsSection({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
   const [selectedKey, setSelectedKey] = useState(SECTION_OPTIONS[0].value);
   const [form, setForm] = useState(SECTION_EMPTY);
@@ -62,7 +62,7 @@ export default function ContentPageSectionsSection({ user, onPreviewChange, refr
     }
   }, []);
 
-  const refreshList = useCallback(() => loadList(), [loadList, refreshToken]);
+  const refreshList = useCallback(() => loadList(), [loadList]);
   const refreshDetail = useCallback(() => loadDetail(selectedKey), [loadDetail, selectedKey]);
 
   useDeferredRefresh(refreshList);

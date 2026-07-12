@@ -1,0 +1,257 @@
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { permissionsApi } from "@/features/permissions/api/permissionsApi";
+import { useAuth } from "@/features/auth/components/AuthContext";
+
+export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION }) {
+  const { user, logout } = useAuth();
+  const [activeId, setActiveId] = useState("users");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [loginLogs, setLoginLogs] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [errorLogs, setErrorLogs] = useState([]);
+  const [userForm, setUserForm] = useState(EMPTY_USER_FORM);
+  const [userEdit, setUserEdit] = useState(EMPTY_USER_EDIT);
+  const [branchForm, setBranchForm] = useState(EMPTY_BRANCH_FORM);
+  const [loginLogPage, setLoginLogPage] = useState(1);
+  const [activityLogPage, setActivityLogPage] = useState(1);
+  const [errorLogPage, setErrorLogPage] = useState(1);
+  const [loginLogPagination, setLoginLogPagination] = useState(EMPTY_PAGINATION);
+  const [activityLogPagination, setActivityLogPagination] = useState(EMPTY_PAGINATION);
+  const [errorLogPagination, setErrorLogPagination] = useState(EMPTY_PAGINATION);
+
+  const pageTitle = useMemo(
+    () => SYSTEM_ITEMS.find((item) => item.id === activeId)?.label || "System Admin",
+    [activeId, SYSTEM_ITEMS],
+  );
+
+  const managerOptions = useMemo(
+    () => users.filter((item) => item.role?.name !== "CUSTOMER"),
+    [users],
+  );
+  const assignableRoles = useMemo(
+    () => roles.filter((item) => item.name !== "SYSTEM_ADMIN"),
+    [roles],
+  );
+
+  function canAssignBranchesForRole(roleId) {
+    const roleName = roles.find((item) => String(item.id) === String(roleId))?.name || "";
+    return ["POS_STAFF", "CUSTOMER_SERVICE_STAFF", "WAREHOUSE_STAFF", "TECHNICAL_STAFF", "STORE_SUPERVISOR"].includes(roleName);
+  }
+
+  async function loadBaseData() {
+    const [nextUsers, nextRoles, nextBranches] = await Promise.all([
+      permissionsApi.listUsers({ scope: "backoffice" }),
+      permissionsApi.listRoles(),
+      permissionsApi.listBranches(),
+    ]);
+
+    setUsers(nextUsers || []);
+    setRoles(nextRoles || []);
+    setBranches(nextBranches || []);
+  }
+
+  async function loadLogs() {
+    const [nextLoginLogs, nextActivityLogs, nextErrorLogs] = await Promise.all([
+      permissionsApi.listLoginLogs({ limit: 20, page: loginLogPage }),
+      permissionsApi.listActivityLogs({ limit: 20, page: activityLogPage }),
+      permissionsApi.listErrorLogs({ limit: 20, page: errorLogPage }),
+    ]);
+
+    setLoginLogs(nextLoginLogs?.items || []);
+    setActivityLogs(nextActivityLogs?.items || []);
+    setErrorLogs(nextErrorLogs?.items || []);
+    setLoginLogPagination(nextLoginLogs?.pagination || EMPTY_PAGINATION);
+    setActivityLogPagination(nextActivityLogs?.pagination || EMPTY_PAGINATION);
+    setErrorLogPagination(nextErrorLogs?.pagination || EMPTY_PAGINATION);
+  }
+
+  async function loadData() {
+    setLoading(true);
+    setError("");
+    try {
+      await loadBaseData();
+      await loadLogs();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  const loadDataEvent = useEffectEvent(loadData);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadDataEvent();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loginLogPage, activityLogPage, errorLogPage]);
+
+  function startUserEdit(row) {
+    setUserEdit({
+      userId: String(row.id),
+      fullName: row.fullName || "",
+      email: row.email || "",
+      password: "",
+      roleId: String(row.role?.id || ""),
+      status: row.status || "ACTIVE",
+      branchIds: row.branches?.slice(0, 1).map((branch) => Number(branch.id)) || [],
+    });
+  }
+
+  function cancelUserEdit() {
+    setUserEdit(EMPTY_USER_EDIT);
+  }
+
+  function toggleUserBranch(branchId) {
+    setUserEdit((current) => ({
+      ...current,
+      branchIds: branchId ? [Number(branchId)] : [],
+    }));
+  }
+
+  async function saveUserEdit() {
+    if (!userEdit.userId || !userEdit.roleId) return;
+    if (canAssignBranchesForRole(userEdit.roleId) && userEdit.branchIds.length !== 1) {
+      setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
+      return;
+    }
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      await permissionsApi.updateUser(userEdit.userId, {
+        fullName: userEdit.fullName,
+        email: userEdit.email,
+        status: userEdit.status,
+        ...(userEdit.password ? { password: userEdit.password } : {}),
+      });
+      await permissionsApi.updateUserRole(userEdit.userId, Number(userEdit.roleId));
+      await permissionsApi.replaceUserBranches(
+        userEdit.userId,
+        canAssignBranchesForRole(userEdit.roleId) ? userEdit.branchIds : [],
+      );
+      setMessage("Đã cập nhật tài khoản người dùng.");
+      cancelUserEdit();
+      await loadData();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function toggleUserStatus(row) {
+    const nextStatus = row.status === "ACTIVE" ? "BANNED" : "ACTIVE";
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      await permissionsApi.updateUser(row.id, { status: nextStatus });
+      setMessage(nextStatus === "ACTIVE" ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
+      await loadData();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitUserCreate() {
+    if (!userForm.roleId) return;
+    if (canAssignBranchesForRole(userForm.roleId) && userForm.branchIds.length !== 1) {
+      setError("Mỗi staff hoặc store supervisor phải được gán đúng 1 chi nhánh.");
+      return;
+    }
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      await permissionsApi.createUser({
+        ...userForm,
+        roleId: Number(userForm.roleId),
+        branchIds: canAssignBranchesForRole(userForm.roleId) ? userForm.branchIds : [],
+      });
+      setUserForm(EMPTY_USER_FORM);
+      setMessage("Đã tạo tài khoản người dùng.");
+      await loadData();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitBranch() {
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      const payload = {
+        name: branchForm.name,
+        address: branchForm.address,
+        city: branchForm.city,
+        district: branchForm.district,
+        phone: branchForm.phone,
+        email: branchForm.email,
+        openingHours: branchForm.openingHours,
+        managerId: branchForm.managerId ? Number(branchForm.managerId) : undefined,
+        sortOrder: Number(branchForm.sortOrder || 0),
+        status: branchForm.status,
+      };
+
+      if (branchForm.id) {
+        await permissionsApi.updateBranch(branchForm.id, payload);
+        setMessage("Đã cập nhật chi nhánh.");
+      } else {
+        await permissionsApi.createBranch(payload);
+        setMessage("Đã tạo chi nhánh mới.");
+      }
+
+      setBranchForm(EMPTY_BRANCH_FORM);
+      await loadData();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startBranchEdit(branch) {
+    setBranchForm({
+      id: String(branch.id),
+      name: branch.name || "",
+      address: branch.address || "",
+      city: branch.city || "",
+      district: branch.district || "",
+      phone: branch.phone || "",
+      email: branch.email || "",
+      openingHours: branch.openingHours || "",
+      managerId: String(branch.manager?.id || ""),
+      sortOrder: String(branch.sortOrder || 0),
+      status: branch.status || "ACTIVE",
+    });
+  }
+
+  async function toggleBranchStatus(branch) {
+    const nextStatus = branch.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      await permissionsApi.updateBranch(branch.id, { status: nextStatus });
+      setMessage(nextStatus === "ACTIVE" ? "Đã mở lại chi nhánh." : "Đã tạm ngừng chi nhánh.");
+      await loadData();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return { user, logout, activeId, setActiveId, loading, message, error, pageTitle, managerOptions, assignableRoles, canAssignBranchesForRole, branches, users, userForm, setUserForm, userEdit, setUserEdit, branchForm, setBranchForm, loginLogs, activityLogs, errorLogs, loginLogPagination, activityLogPagination, errorLogPagination, setLoginLogPage, setActivityLogPage, setErrorLogPage, submitUserCreate, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus, submitBranch, startBranchEdit, toggleBranchStatus };
+}

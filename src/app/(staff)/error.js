@@ -1,6 +1,6 @@
 "use client";
 
-import AppRouteError from "@/components/loading/AppRouteError";
+import AppRouteError from "@/shared/ui/feedback/AppRouteError";
 
 export default function Error({ error, reset }) {
   return <AppRouteError error={error} reset={reset} variant="staff" />;

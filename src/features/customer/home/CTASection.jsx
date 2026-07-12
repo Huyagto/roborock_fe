@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useProducts } from '@/features/customer/api/customerData';
 
 const CTA_THUMB_COLLAPSED_COUNT = 5;
@@ -48,7 +49,7 @@ export default function CTASection({ initialProduct = null }) {
                     onClick={() => setActiveIndex(i)}
                     aria-label={img.alt || product.name}
                   >
-                    <img src={img.url} alt={img.alt || product.name} className="gallery-thumb-img" />
+                    <Image src={img.url} alt={img.alt || product.name} className="gallery-thumb-img" width={96} height={96} sizes="96px" />
                   </button>
                 ))}
               </div>
@@ -74,7 +75,7 @@ export default function CTASection({ initialProduct = null }) {
             </div>
 
             <div className="gallery-main">
-              <img src={activeImage.url} alt={activeImage.alt || product.name} className="gallery-main-img" />
+              <Image src={activeImage.url} alt={activeImage.alt || product.name} className="gallery-main-img" width={960} height={960} sizes="(max-width: 768px) 100vw, 55vw" />
             </div>
           </div>
         </div>

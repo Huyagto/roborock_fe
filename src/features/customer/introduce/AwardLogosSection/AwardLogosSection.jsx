@@ -1,6 +1,7 @@
 "use client";
 
 import { useSections } from "@/features/customer/api/customerData";
+import Image from "next/image";
 import styles from "./AwardLogosSection.module.css";
 
 export default function AwardLogosSection({ section: initialSection = null }) {
@@ -28,7 +29,7 @@ export default function AwardLogosSection({ section: initialSection = null }) {
         <div className={styles.marqueeTrack}>
           {[...logos, ...logos].map((logo, index) => (
             <div key={index} className={styles.logoItem}>
-              <img
+              <Image
                 src={logo.src}
                 alt={logo.alt}
                 width={logo.size}

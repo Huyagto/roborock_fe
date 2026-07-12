@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import AppRouteLoading from "@/components/loading/AppRouteLoading";
-import { useAuth } from "@/components/login/AuthContext";
+import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { formatPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 

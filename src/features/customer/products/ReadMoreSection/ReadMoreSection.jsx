@@ -1,10 +1,11 @@
 "use client";
 
 import styles from "./ReadMoreSection.module.css";
+import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 
 
-export default function ReadMoreSection({ slug, initialSection = null } = {}) {
+export default function ReadMoreSection({ initialSection = null } = {}) {
   const { data: fetchedSection, status } = useSection(initialSection ? "" : "products.read-more", initialSection);
   const section = initialSection || fetchedSection;
 
@@ -34,7 +35,7 @@ export default function ReadMoreSection({ slug, initialSection = null } = {}) {
               </p>
             ))}
 
-            {image ? <img src={image} alt={section.title || ""} className={styles.featuredImage} /> : null}
+            {image ? <Image src={image} alt={section.title || ""} className={styles.featuredImage} width={1200} height={720} sizes="(max-width: 768px) 100vw, 900px" /> : null}
           </div>
 
           <a href={section.ctaHref || "#product-grid"} className={styles.readMoreLink}>

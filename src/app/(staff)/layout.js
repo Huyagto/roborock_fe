@@ -1,6 +1,6 @@
 import { Geist_Mono, Noto_Sans } from "next/font/google";
 import "./globals.css";
-import AuthGuard from "@/components/login/AuthGuard";
+import AuthGuard from "@/features/auth/components/AuthGuard";
 
 const staffSans = Noto_Sans({
   variable: "--font-staff-sans",
@@ -26,7 +26,7 @@ export default function RootLayout({ children }) {
       className={`${staffSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthGuard loginTitle="Đăng nhập nhân viên">{children}</AuthGuard>
+        <AuthGuard>{children}</AuthGuard>
       </body>
     </html>
   );

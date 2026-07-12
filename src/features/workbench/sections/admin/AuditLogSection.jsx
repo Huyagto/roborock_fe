@@ -1,0 +1,80 @@
+import { useMemo, useState } from "react";
+import { PaginationControls } from "@/features/workbench/components/WorkbenchPrimitives";
+import { formatAuditPrimitive, getAuditChanges } from "@/features/workbench/utils/auditLogHelpers";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
+
+function AuditDetails({ auditLog, dateTime, onClose }) {
+  const changes = useMemo(
+    () => getAuditChanges(auditLog.oldValue, auditLog.newValue),
+    [auditLog.newValue, auditLog.oldValue],
+  );
+
+  return (
+    <div className={styles.auditLogModalOverlay} onClick={onClose}>
+      <section className={styles.auditLogModal} onClick={(event) => event.stopPropagation()}>
+        <div className={styles.panelHeader}>
+          <div><h2>Chi tiết nhật ký</h2><p>Thông tin đầy đủ của bản ghi đang được chọn.</p></div>
+          <button type="button" className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`} onClick={onClose}>×</button>
+        </div>
+
+        <div className={styles.auditLogDetail}>
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}><span>Module</span><strong>{auditLog.module || "-"}</strong><p>{auditLog.action || "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Người thao tác</span><strong>{auditLog.user?.fullName || auditLog.user?.email || "-"}</strong><p>{auditLog.user?.email || "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Thời gian</span><strong>{dateTime(auditLog.createdAt)}</strong><p>ID: #{auditLog.id}</p></div>
+          </div>
+          <div className={styles.auditLogDetailBlock}><span>Mô tả</span><p>{auditLog.description || "Không có mô tả."}</p></div>
+          <div className={styles.auditLogDetailBlock}>
+            <span>Thay đổi</span>
+            {changes.length ? (
+              <div className={styles.auditChangeList}>
+                {changes.map((change) => (
+                  <div key={change.key} className={styles.auditChangeRow}>
+                    <strong>{change.label}</strong>
+                    <div><span>Cũ</span><p>{formatAuditPrimitive(change.oldValue)}</p></div>
+                    <div><span>Mới</span><p>{formatAuditPrimitive(change.newValue)}</p></div>
+                  </div>
+                ))}
+              </div>
+            ) : <div className={styles.emptyBox}>Không có field đơn giản nào thay đổi.</div>}
+          </div>
+          <details className={styles.auditRawDetails}>
+            <summary>Xem dữ liệu gốc</summary>
+            <div className={styles.auditRawGrid}>
+              <div className={styles.auditLogDetailBlock}><span>Giá trị cũ</span><pre className={styles.auditLogCode}>{auditLog.oldValue ? JSON.stringify(auditLog.oldValue, null, 2) : "Không có"}</pre></div>
+              <div className={styles.auditLogDetailBlock}><span>Giá trị mới</span><pre className={styles.auditLogCode}>{auditLog.newValue ? JSON.stringify(auditLog.newValue, null, 2) : "Không có"}</pre></div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function AuditLogSection({ auditLogs, pagination, onPageChange, dateTime }) {
+  const [selectedAuditId, setSelectedAuditId] = useState("");
+  const selectedAuditLog = auditLogs.find((item) => String(item.id) === selectedAuditId) || null;
+
+  return (
+    <>
+      <section className={styles.stack}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}><div><h2>Nhật ký hệ thống</h2><p>Chọn một dòng để xem chi tiết thay đổi.</p></div></div>
+          <div className={styles.auditLogList}>
+            {auditLogs.map((item) => (
+              <button key={item.id} type="button" className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`} onClick={() => setSelectedAuditId(String(item.id))}>
+                <div className={styles.auditLogRowTop}><strong>{item.module || "-"}</strong><span>{item.action || "-"}</span></div>
+                <p>{item.description || "Audit event"}</p>
+                <div className={styles.ticketMeta}><span>{item.user?.email || "-"}</span><span>{dateTime(item.createdAt)}</span></div>
+                <div className={styles.ticketActions}><span className={styles.secondaryActionButton}>Xem chi tiết</span></div>
+              </button>
+            ))}
+            {!auditLogs.length ? <div className={styles.emptyBox}>Chưa có nhật ký hệ thống.</div> : null}
+          </div>
+          <PaginationControls page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.total} pageSize={pagination.limit} onPageChange={onPageChange} />
+        </section>
+      </section>
+      {selectedAuditLog ? <AuditDetails auditLog={selectedAuditLog} dateTime={dateTime} onClose={() => setSelectedAuditId("")} /> : null}
+    </>
+  );
+}

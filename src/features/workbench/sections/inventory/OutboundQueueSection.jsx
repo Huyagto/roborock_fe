@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import { useMemo, useState } from "react";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getPickRequestTimestamp(item) {
   const value = item?.createdAt || item?.requestedAt || item?.updatedAt || item?.order?.createdAt || "";
@@ -23,21 +23,10 @@ export default function OutboundQueueSection({
     [pickRequests],
   );
 
-  useEffect(() => {
-    if (!sortedPickRequests.length) {
-      setSelectedPickKey("");
-      return;
-    }
-
-    setSelectedPickKey((current) => {
-      if (current && sortedPickRequests.some((item) => `${item.type}-${item.id}` === current)) {
-        return current;
-      }
-      return `${sortedPickRequests[0].type}-${sortedPickRequests[0].id}`;
-    });
-  }, [sortedPickRequests]);
-
-  const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === selectedPickKey) || sortedPickRequests[0] || null;
+  const effectivePickKey = sortedPickRequests.some((item) => `${item.type}-${item.id}` === selectedPickKey)
+    ? selectedPickKey
+    : sortedPickRequests[0] ? `${sortedPickRequests[0].type}-${sortedPickRequests[0].id}` : "";
+  const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === effectivePickKey) || null;
 
   return (
     <section className={styles.stack}>
@@ -53,7 +42,7 @@ export default function OutboundQueueSection({
           <div className={styles.listCards}>
             {sortedPickRequests.map((item) => {
               const pickKey = `${item.type}-${item.id}`;
-              const isSelected = pickKey === selectedPickKey;
+              const isSelected = pickKey === effectivePickKey;
 
               return (
                 <article key={pickKey} className={styles.ticketCard}>
@@ -127,7 +116,7 @@ export default function OutboundQueueSection({
               {selectedPickRequest.items?.length ? (
                 <div className={styles.queueItemList}>
                   {selectedPickRequest.items.map((item, index) => (
-                    <div key={`${selectedPickKey}-item-${index}`} className={styles.queueItemRow}>
+                    <div key={`${effectivePickKey}-item-${index}`} className={styles.queueItemRow}>
                       <strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong>
                       <span>SKU: {item.product?.sku || "-"}</span>
                       <span>SL: {item.quantity || 0}</span>

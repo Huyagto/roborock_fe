@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 
 export function usePermissions() {
   const { user, refreshUser } = useAuth();

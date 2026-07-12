@@ -1,6 +1,7 @@
 "use client";
 
 import { useSection } from "@/features/customer/api/customerData";
+import Image from "next/image";
 import styles from "./IntroBannerSection.module.css";
 
 export default function IntroBannerSection({ section: initialSection = null }) {
@@ -14,10 +15,14 @@ export default function IntroBannerSection({ section: initialSection = null }) {
   return (
     <section className={styles.bannerSection}>
       {image ? (
-        <img
+        <Image
           src={image}
           alt={section.title || "Gioi Thieu Roborock"}
           className={styles.bannerImage}
+          width={1920}
+          height={720}
+          sizes="100vw"
+          priority
         />
       ) : null}
       <div className={styles.pageWidth}>

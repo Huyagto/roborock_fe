@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { CheckCircle2, ShoppingCart, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -40,7 +41,7 @@ export default function CartToastProvider({ children }) {
               <CheckCircle2 size={20} strokeWidth={2.2} />
             </div>
             {toast.image ? (
-              <img className={styles.productImage} src={toast.image} alt="" aria-hidden="true" />
+              <Image className={styles.productImage} src={toast.image} alt="" width={48} height={48} sizes="48px" aria-hidden="true" />
             ) : (
               <div className={styles.productImageFallback}>
                 <ShoppingCart size={18} strokeWidth={1.8} />

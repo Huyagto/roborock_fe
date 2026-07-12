@@ -1,0 +1,277 @@
+:root {
+  --login-bg: #fafafa;
+  --login-text: #171717;
+  --login-placeholder: rgba(0, 0, 0, 0.5);
+  --login-border: rgba(0, 0, 0, 0.08);
+  --login-btn-border: #ebebeb;
+  --login-link-blue: #0072f5;
+  --login-footer-text: #a8a8a8;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--login-bg);
+  font-family: Geist, -apple-system, Roboto, Helvetica, sans-serif;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  min-height: 64px;
+  background: var(--login-bg);
+  position: relative;
+}
+
+.headerLogo {
+  display: flex;
+  align-items: center;
+}
+
+.logoImg {
+  width: 150px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+/* ── Main ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 48px 0;
+  background: var(--login-bg);
+}
+
+.formWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 320px;
+}
+
+.heading {
+  color: var(--login-text);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 40px;
+  letter-spacing: -0.96px;
+  text-align: center;
+  margin: 0;
+}
+
+/* ── Form card ── */
+.formCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+.emailForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inputWrapper {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--login-border);
+  overflow: hidden;
+}
+
+.emailInput {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  background: #fff;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--login-text);
+  box-sizing: border-box;
+}
+
+.emailInput::placeholder {
+  color: var(--login-placeholder);
+}
+
+.primaryBtn {
+  display: flex;
+  height: 48px;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--login-text);
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.primaryBtn:hover {
+  background: #333;
+}
+
+.formError {
+  color: #b42318;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  margin: -2px 0 0;
+}
+
+.formSuccess {
+  color: #18794e;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  margin: -2px 0 0;
+}
+
+.divider {
+  height: 1px;
+  background: var(--login-border);
+  margin: 4px 0;
+}
+
+/* ── OAuth buttons ── */
+.oauthGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.googleLoginButton,
+.googleLoginButton > div,
+.googleLoginButton iframe {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+.oauthBtn {
+  display: flex;
+  height: 48px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--login-btn-border);
+  border: none;
+  cursor: pointer;
+  gap: 0;
+}
+
+.oauthBtn:hover {
+  background: #f5f5f5;
+}
+
+.oauthIconWrapper {
+  display: flex;
+  min-width: 22px;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.oauthLabel {
+  padding: 0 6px;
+  color: var(--login-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.otherOptionsBtn {
+  display: flex;
+  height: 48px;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--login-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.otherOptionsBtn:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* ── Sign-up prompt ── */
+.signUpPrompt {
+  color: var(--login-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  margin: 0;
+}
+
+.signUpLink {
+  color: var(--login-link-blue);
+  text-decoration: none;
+}
+
+.signUpLink:hover {
+  text-decoration: underline;
+}
+
+/* ── Footer ── */
+.footer {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.footerLinks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footerLink {
+  color: var(--login-footer-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.footerLink:hover {
+  text-decoration: underline;
+}
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .formWrapper {
+    width: calc(100% - 48px);
+  }
+
+  .heading {
+    font-size: 24px;
+    letter-spacing: -0.5px;
+  }
+}
+

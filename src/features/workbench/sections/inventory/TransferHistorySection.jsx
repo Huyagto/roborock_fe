@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import { useMemo, useState } from "react";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 const TRANSFER_HISTORY_PAGE_SIZE = 10;
 
@@ -24,21 +24,10 @@ export default function TransferHistorySection({
   const safePage = Math.min(page, totalPages);
   const pagedTransfers = visibleTransfers.slice((safePage - 1) * TRANSFER_HISTORY_PAGE_SIZE, safePage * TRANSFER_HISTORY_PAGE_SIZE);
 
-  useEffect(() => {
-    if (!visibleTransfers.length) {
-      setSelectedTransferId("");
-      return;
-    }
-
-    setSelectedTransferId((current) => {
-      if (current && visibleTransfers.some((item) => String(item.id) === String(current))) {
-        return current;
-      }
-      return String(visibleTransfers[0].id);
-    });
-  }, [visibleTransfers]);
-
-  const selectedTransfer = visibleTransfers.find((item) => String(item.id) === String(selectedTransferId)) || null;
+  const effectiveTransferId = visibleTransfers.some((item) => String(item.id) === String(selectedTransferId))
+    ? selectedTransferId
+    : visibleTransfers[0]?.id || "";
+  const selectedTransfer = visibleTransfers.find((item) => String(item.id) === String(effectiveTransferId)) || null;
 
   return (
     <section className={styles.stack}>

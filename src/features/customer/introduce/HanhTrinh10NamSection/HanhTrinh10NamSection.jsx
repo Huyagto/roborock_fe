@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 import styles from "./HanhTrinh10NamSection.module.css";
@@ -22,7 +22,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
         titleBold: index > 0,
       }))
       .filter((item) => item.year && item.title && item.description);
-  }, [section?.items]);
+  }, [section]);
   const [current, setCurrent] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -32,15 +32,11 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
     offset: 0,
   });
 
-  useEffect(() => {
-    if (!milestones.length) return;
-    setCurrent((value) => Math.min(value, milestones.length - 1));
-  }, [milestones]);
-
   if (status === "ready" && !section) return null;
   if (!section || !milestones.length) return null;
 
-  const prev = () => setCurrent((i) => Math.max(0, i - 1));
+  const safeCurrent = Math.min(current, milestones.length - 1);
+  const prev = () => setCurrent((i) => Math.max(0, Math.min(i, milestones.length - 1) - 1));
   const next = () => setCurrent((i) => Math.min(milestones.length - 1, i + 1));
   const dragThreshold = 90;
 
@@ -69,9 +65,9 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
     if (dragStateRef.current.pointerId !== event.pointerId) return;
 
     const offset = dragStateRef.current.offset;
-    if (offset <= -dragThreshold && current < milestones.length - 1) {
+    if (offset <= -dragThreshold && safeCurrent < milestones.length - 1) {
       setCurrent((value) => Math.min(value + 1, milestones.length - 1));
-    } else if (offset >= dragThreshold && current > 0) {
+    } else if (offset >= dragThreshold && safeCurrent > 0) {
       setCurrent((value) => Math.max(value - 1, 0));
     }
 
@@ -105,7 +101,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
             type="button"
             className={styles.navBtn}
             onClick={prev}
-            disabled={current === 0}
+            disabled={safeCurrent === 0}
             aria-label="Trang truoc"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -116,7 +112,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
             type="button"
             className={styles.navBtn}
             onClick={next}
-            disabled={current === milestones.length - 1}
+            disabled={safeCurrent === milestones.length - 1}
             aria-label="Trang sau"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -135,7 +131,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
       >
         <div
           className={`${styles.sliderTrack} ${isDragging ? styles.sliderTrackDragging : ""}`}
-          style={{ transform: `translateX(calc(-${current} * 100% + ${dragOffset}px))` }}
+          style={{ transform: `translateX(calc(-${safeCurrent} * 100% + ${dragOffset}px))` }}
         >
           {milestones.map((item) => (
             <div key={item.id} className={styles.milestoneCard}>
@@ -167,7 +163,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
           <button
             key={item.id}
             type="button"
-            className={`${styles.timelineYear} ${index === current ? styles.timelineYearActive : ""}`}
+            className={`${styles.timelineYear} ${index === safeCurrent ? styles.timelineYearActive : ""}`}
             onClick={() => setCurrent(index)}
           >
             {item.year}

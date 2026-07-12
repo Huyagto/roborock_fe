@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { customerApi } from "@/features/customer/api/customerApi";
-import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
+import { normalizeWorkbenchData } from "@/shared/lib/textNormalization";
 
 import OrderItemsCard from "../components/OrderItemsCard/OrderItemsCard";
 import {

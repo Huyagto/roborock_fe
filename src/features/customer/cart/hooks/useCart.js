@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { getToken } from "@/shared/api/client";
 import {
   addToCart,
@@ -105,13 +105,13 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
 
   useEffect(() => {
     if (authLoading) {
-      setIsReady(false);
+      queueMicrotask(() => setIsReady(false));
       return;
     }
     let cancelled = false;
 
     if (isAuthenticated) {
-      setIsReady(false);
+      queueMicrotask(() => setIsReady(false));
       syncAuthenticatedCart({ mergeGuest: true })
         .then((nextItems) => {
           if (!cancelled) {

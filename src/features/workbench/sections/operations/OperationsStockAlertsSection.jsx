@@ -1,4 +1,4 @@
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function OperationsStockAlertsSection({ lowStockRows, operationsSlowMovingRows, Table, dateTime }) {
   return (

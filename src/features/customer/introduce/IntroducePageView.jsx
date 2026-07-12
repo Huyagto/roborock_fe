@@ -2,15 +2,15 @@
 
 import { useMemo } from "react";
 import { useSections } from "@/features/customer/api/customerData";
-import IntroBannerSection from "@/features/customer/introduce/IntroBannerSection";
-import KhamPhaRoborockSection from "@/features/customer/introduce/KhamPhaRoborockSection";
-import TamNhinSuMenhSection from "@/features/customer/introduce/TamNhinSuMenhSection";
-import GiaTriCotLoiSection from "@/features/customer/introduce/GiaTriCotLoiSection";
-import TrichDanSection from "@/features/customer/introduce/TrichDanSection";
-import HanhTrinh10NamSection from "@/features/customer/introduce/HanhTrinh10NamSection";
-import GiaiThuongSection from "@/features/customer/introduce/GiaiThuongSection";
-import AwardLogosSection from "@/features/customer/introduce/AwardLogosSection";
-import KetNoiIntroSection from "@/features/customer/introduce/KetNoiIntroSection";
+import IntroBannerSection from "@/features/customer/introduce/IntroBannerSection/IntroBannerSection";
+import KhamPhaRoborockSection from "@/features/customer/introduce/KhamPhaRoborockSection/KhamPhaRoborockSection";
+import TamNhinSuMenhSection from "@/features/customer/introduce/TamNhinSuMenhSection/TamNhinSuMenhSection";
+import GiaTriCotLoiSection from "@/features/customer/introduce/GiaTriCotLoiSection/GiaTriCotLoiSection";
+import TrichDanSection from "@/features/customer/introduce/TrichDanSection/TrichDanSection";
+import HanhTrinh10NamSection from "@/features/customer/introduce/HanhTrinh10NamSection/HanhTrinh10NamSection";
+import GiaiThuongSection from "@/features/customer/introduce/GiaiThuongSection/GiaiThuongSection";
+import AwardLogosSection from "@/features/customer/introduce/AwardLogosSection/AwardLogosSection";
+import KetNoiIntroSection from "@/features/customer/introduce/KetNoiIntroSection/KetNoiIntroSection";
 
 export default function IntroducePageView({ initialSections = null }) {
   const { data: fetchedSections = [] } = useSections(initialSections ? {} : { pageKey: "introduce" }, initialSections);

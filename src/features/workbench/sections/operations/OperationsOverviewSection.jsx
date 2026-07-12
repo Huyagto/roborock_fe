@@ -1,17 +1,29 @@
 import { useMemo, useState } from "react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
-function buildRevenueSummary(operationsBranchRevenueRows) {
-  return operationsBranchRevenueRows.reduce(
-    (accumulator, row) => {
-      accumulator.posRevenue += Number(row.posRevenue || 0);
-      accumulator.onlineRevenue += Number(row.onlineRevenue || 0);
-      accumulator.totalRevenue += Number(row.totalRevenue || 0);
-      accumulator.totalOrders += Number(row.totalOrders || 0);
-      return accumulator;
-    },
+function buildRevenueSummary(rows) {
+  return rows.reduce(
+    (summary, row) => ({
+      posRevenue: summary.posRevenue + Number(row.posRevenue || 0),
+      onlineRevenue: summary.onlineRevenue + Number(row.onlineRevenue || 0),
+      totalRevenue: summary.totalRevenue + Number(row.totalRevenue || 0),
+      totalOrders: summary.totalOrders + Number(row.totalOrders || 0),
+    }),
     { posRevenue: 0, onlineRevenue: 0, totalRevenue: 0, totalOrders: 0 },
   );
+}
+
+function buildPagedConfig(rows, page, pageSize) {
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    rows: rows.slice(start, start + pageSize),
+    totalItems: rows.length,
+    totalPages,
+    safePage,
+  };
 }
 
 export default function OperationsOverviewSection({
@@ -29,13 +41,20 @@ export default function OperationsOverviewSection({
   operationsProcurementRows,
   money,
   Table,
+  PaginationControls,
   reportRevenueByDayRows,
   reportRevenueByMonthRows,
   reportRevenueByYearRows,
 }) {
-  const pendingTransferRows = transfers.filter((row) => String(row.status || "") === "APPROVED");
+  const [dayPage, setDayPage] = useState(1);
+  const [monthPage, setMonthPage] = useState(1);
+  const [yearPage, setYearPage] = useState(1);
+  const pageSize = 6;
+
+  const pendingTransferRows = transfers.filter((row) => String(row.status || "").toUpperCase() === "APPROVED");
   const unreadNotifications = notifications.filter((item) => !item.readAt && item.isRead !== true);
   const revenueSummary = buildRevenueSummary(operationsBranchRevenueRows);
+
   const normalizedOverview = {
     ...(overview || {}),
     posRevenue: revenueSummary.posRevenue,
@@ -43,77 +62,81 @@ export default function OperationsOverviewSection({
     totalRevenue: revenueSummary.totalRevenue,
   };
 
+  const dayConfig = useMemo(
+    () => buildPagedConfig(reportRevenueByDayRows, dayPage, pageSize),
+    [dayPage, reportRevenueByDayRows],
+  );
+  const monthConfig = useMemo(
+    () => buildPagedConfig(reportRevenueByMonthRows, monthPage, pageSize),
+    [monthPage, reportRevenueByMonthRows],
+  );
+  const yearConfig = useMemo(
+    () => buildPagedConfig(reportRevenueByYearRows, yearPage, pageSize),
+    [yearPage, reportRevenueByYearRows],
+  );
+
+  const reportColumns = [
+    { key: "periodLabel", label: "Mốc thời gian" },
+    { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
+    { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
+    { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
+    { key: "totalOrders", label: "Tổng đơn" },
+  ];
+
   if (activeId === "reports") {
     return (
       <section className={styles.stack}>
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>BÃ¡o cÃ¡o váº­n hÃ nh</h2>
-              <p>Giá»¯ láº¡i pháº§n doanh thu quan trá»ng nháº¥t theo ngÃ y, thÃ¡ng vÃ  nÄƒm Ä‘á»ƒ Ä‘á»c nhanh.</p>
+        <section className={styles.reportGrid}>
+          <article className={`${styles.panel} ${styles.reportPanel}`}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Doanh thu theo ngày</h2>
+                <p>Các mốc gần nhất trên toàn hệ thống.</p>
+              </div>
             </div>
-          </div>
-          {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>ChÆ°a cÃ³ tá»•ng quan váº­n hÃ nh.</div>}
-        </section>
+            <Table rows={dayConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo ngày." />
+            <PaginationControls
+              page={dayConfig.safePage}
+              totalPages={dayConfig.totalPages}
+              totalItems={dayConfig.totalItems}
+              pageSize={pageSize}
+              onPageChange={setDayPage}
+            />
+          </article>
 
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Doanh thu theo ngÃ y</h2>
-              <p>14 ngÃ y gáº§n nháº¥t trÃªn toÃ n pháº¡m vi váº­n hÃ nh hiá»‡n táº¡i.</p>
+          <article className={`${styles.panel} ${styles.reportPanel}`}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Doanh thu theo tháng</h2>
+                <p>Theo dõi xu hướng doanh thu theo từng tháng.</p>
+              </div>
             </div>
-          </div>
-          <Table
-            rows={reportRevenueByDayRows}
-            columns={[
-              { key: "periodLabel", label: "NgÃ y" },
-              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
-              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
-              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
-              { key: "totalOrders", label: "Tá»•ng Ä‘Æ¡n" },
-            ]}
-            emptyText="ChÆ°a cÃ³ doanh thu theo ngÃ y."
-          />
-        </section>
+            <Table rows={monthConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo tháng." />
+            <PaginationControls
+              page={monthConfig.safePage}
+              totalPages={monthConfig.totalPages}
+              totalItems={monthConfig.totalItems}
+              pageSize={pageSize}
+              onPageChange={setMonthPage}
+            />
+          </article>
 
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Doanh thu theo thÃ¡ng</h2>
-              <p>12 thÃ¡ng gáº§n nháº¥t Ä‘á»ƒ nhÃ¬n xu hÆ°á»›ng tÄƒng giáº£m.</p>
+          <article className={`${styles.panel} ${styles.reportPanel}`}>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2>Doanh thu theo năm</h2>
+                <p>Tóm tắt xu hướng doanh thu dài hạn.</p>
+              </div>
             </div>
-          </div>
-          <Table
-            rows={reportRevenueByMonthRows}
-            columns={[
-              { key: "periodLabel", label: "ThÃ¡ng" },
-              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
-              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
-              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
-              { key: "totalOrders", label: "Tá»•ng Ä‘Æ¡n" },
-            ]}
-            emptyText="ChÆ°a cÃ³ doanh thu theo thÃ¡ng."
-          />
-        </section>
-
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Doanh thu theo nÄƒm</h2>
-              <p>TÃ³m táº¯t doanh thu dÃ i háº¡n toÃ n há»‡ thá»‘ng.</p>
-            </div>
-          </div>
-          <Table
-            rows={reportRevenueByYearRows}
-            columns={[
-              { key: "periodLabel", label: "NÄƒm" },
-              { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
-              { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
-              { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
-              { key: "totalOrders", label: "Tá»•ng Ä‘Æ¡n" },
-            ]}
-            emptyText="ChÆ°a cÃ³ doanh thu theo nÄƒm."
-          />
+            <Table rows={yearConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo năm." />
+            <PaginationControls
+              page={yearConfig.safePage}
+              totalPages={yearConfig.totalPages}
+              totalItems={yearConfig.totalItems}
+              pageSize={pageSize}
+              onPageChange={setYearPage}
+            />
+          </article>
         </section>
       </section>
     );
@@ -124,23 +147,23 @@ export default function OperationsOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Dashboard váº­n hÃ nh</h2>
-            <p>Theo dÃµi doanh thu toÃ n há»‡ thá»‘ng, hiá»‡u suáº¥t chi nhÃ¡nh, sá»‘ Ä‘Æ¡n vÃ  tÃ­n hiá»‡u Ä‘iá»u phá»‘i tá»“n kho.</p>
+            <h2>Dashboard vận hành</h2>
+            <p>Theo dõi nhanh doanh thu, tín hiệu tồn kho và các đầu việc đang chờ OPS xử lý.</p>
           </div>
         </div>
-        {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>ChÆ°a cÃ³ tá»•ng quan váº­n hÃ nh.</div>}
+        {overview ? <MetricGrid overview={normalizedOverview} /> : <div className={styles.emptyBox}>Chưa có tổng quan vận hành.</div>}
       </section>
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>TÃ³m táº¯t cÃ¹ng nguá»“n sá»‘ liá»‡u</h2>
-            <p>CÃ¡c chá»‰ sá»‘ dÆ°á»›i Ä‘Ã¢y dÃ¹ng cÃ¹ng dá»¯ liá»‡u vá»›i báº£ng bÃ¡o cÃ¡o doanh thu Ä‘á»ƒ trÃ¡nh lá»‡ch sá»‘ trong cÃ¹ng trang.</p>
+            <h2>Tóm tắt cùng nguồn dữ liệu</h2>
+            <p>Các chỉ số dưới đây dùng cùng nguồn với báo cáo doanh thu để tránh lệch số.</p>
           </div>
         </div>
         <div className={styles.metricGrid}>
           <article className={styles.metricCard}>
-            <span>Tá»•ng doanh thu</span>
+            <span>Tổng doanh thu</span>
             <strong>{money(revenueSummary.totalRevenue)}</strong>
           </article>
           <article className={styles.metricCard}>
@@ -152,7 +175,7 @@ export default function OperationsOverviewSection({
             <strong>{money(revenueSummary.onlineRevenue)}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Tá»•ng Ä‘Æ¡n hÃ ng</span>
+            <span>Tổng đơn hàng</span>
             <strong>{revenueSummary.totalOrders}</strong>
           </article>
         </div>
@@ -161,25 +184,25 @@ export default function OperationsOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>TÃ³m táº¯t váº­n hÃ nh</h2>
-            <p>Giá»¯ láº¡i cÃ¡c tÃ­n hiá»‡u chÃ­nh Ä‘á»ƒ tá»« bÃ¡o cÃ¡o cÃ³ thá»ƒ Ä‘i nhanh sang Ä‘Ãºng mÃ n nghiá»‡p vá»¥ cáº§n xá»­ lÃ½.</p>
+            <h2>Tóm tắt tác vụ</h2>
+            <p>Giữ lại các tín hiệu chính để chuyển nhanh sang đúng màn hình thao tác.</p>
           </div>
         </div>
         <div className={styles.metricGrid}>
           <article className={styles.metricCard}>
-            <span>Chi nhÃ¡nh cÃ³ doanh thu</span>
+            <span>Chi nhánh có doanh thu</span>
             <strong>{operationsBranchRevenueRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Tráº¡ng thÃ¡i Ä‘Æ¡n Ä‘ang theo dÃµi</span>
+            <span>Trạng thái đơn đang theo dõi</span>
             <strong>{operationsOrderStatusRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Transfer chá» hoÃ n táº¥t</span>
+            <span>Transfer chờ hoàn tất</span>
             <strong>{pendingTransferRows.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>ThÃ´ng bÃ¡o chÆ°a Ä‘á»c</span>
+            <span>Thông báo chưa đọc</span>
             <strong>{unreadNotifications.length}</strong>
           </article>
         </div>
@@ -188,31 +211,39 @@ export default function OperationsOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Lá»‘i táº¯t thao tÃ¡c</h2>
-            <p>Tá»« bÃ¡o cÃ¡o cÃ³ thá»ƒ chuyá»ƒn ngay sang Ä‘Ãºng khu xá»­ lÃ½ thay vÃ¬ cuá»™n trong má»™t mÃ n quÃ¡ dÃ i.</p>
+            <h2>Lối tắt thao tác</h2>
+            <p>Từ dashboard có thể đi ngay sang đúng màn hình xử lý thay vì cuộn quá dài.</p>
           </div>
         </div>
         <div className={styles.hubActionGrid}>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("stockAlerts")}>
             <div className={styles.hubActionHead}>
-              <strong>Cáº£nh bÃ¡o tá»“n</strong>
-              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>{formatCountBadge(lowStockRows.length + operationsSlowMovingRows.length) || "0"}</span>
+              <strong>Cảnh báo tồn</strong>
+              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>
+                {formatCountBadge(lowStockRows.length + operationsSlowMovingRows.length) || "0"}
+              </span>
             </div>
-            <span>Má»Ÿ danh sÃ¡ch SKU sáº¯p háº¿t vÃ  SKU cháº­m luÃ¢n chuyá»ƒn.</span>
+            <span>Xem SKU sắp hết và SKU chậm luân chuyển.</span>
           </button>
+
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("procurementOps")}>
             <div className={styles.hubActionHead}>
-              <strong>YÃªu cáº§u nháº­p</strong>
-              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(operationsProcurementRows.length) || "0"}</span>
+              <strong>Yêu cầu nhập</strong>
+              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>
+                {formatCountBadge(operationsProcurementRows.length) || "0"}
+              </span>
             </div>
-            <span>Äi tá»›i khu duyá»‡t yÃªu cáº§u nháº­p vÃ  táº¡o Ä‘á» xuáº¥t gá»­i BOD.</span>
+            <span>Xử lý yêu cầu nhập từ supervisor và chuyển tiếp lên BOD khi cần.</span>
           </button>
+
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("approvals")}>
             <div className={styles.hubActionHead}>
-              <strong>PhÃª duyá»‡t</strong>
-              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(pendingTransferRows.length + unreadNotifications.length) || "0"}</span>
+              <strong>Phê duyệt</strong>
+              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>
+                {formatCountBadge(pendingTransferRows.length + unreadNotifications.length) || "0"}
+              </span>
             </div>
-            <span>Má»Ÿ trung tÃ¢m cÃ¡c viá»‡c Ä‘ang chá» ops xÃ¡c nháº­n hoáº·c pháº£n há»“i.</span>
+            <span>Mở trung tâm các việc đang chờ OPS xác nhận hoặc phản hồi.</span>
           </button>
         </div>
       </section>
@@ -220,19 +251,19 @@ export default function OperationsOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Xem nhanh sá»‘ liá»‡u</h2>
-            <p>Preview ngáº¯n Ä‘á»ƒ nhÃ¬n nhanh top chi nhÃ¡nh trÆ°á»›c khi vÃ o mÃ n chi tiáº¿t.</p>
+            <h2>Xem nhanh doanh thu chi nhánh</h2>
+            <p>Preview ngắn trước khi đi vào các báo cáo chi tiết.</p>
           </div>
         </div>
         <Table
           rows={operationsBranchRevenueRows.slice(0, 5)}
           columns={[
-            { key: "branchName", label: "Chi nhÃ¡nh" },
-            { key: "totalRevenue", label: "Tá»•ng doanh thu", render: (row) => money(row.totalRevenue) },
-            { key: "totalOrders", label: "Tá»•ng Ä‘Æ¡n" },
-            { key: "avgOrderValue", label: "TB / Ä‘Æ¡n", render: (row) => money(row.avgOrderValue) },
+            { key: "branchName", label: "Chi nhánh" },
+            { key: "totalRevenue", label: "Tổng doanh thu", render: (row) => money(row.totalRevenue) },
+            { key: "totalOrders", label: "Tổng đơn" },
+            { key: "avgOrderValue", label: "TB / đơn", render: (row) => money(row.avgOrderValue) },
           ]}
-          emptyText="ChÆ°a cÃ³ dá»¯ liá»‡u doanh thu theo chi nhÃ¡nh."
+          emptyText="Chưa có dữ liệu doanh thu theo chi nhánh."
         />
       </section>
     </section>

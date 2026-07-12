@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 
 const INFO_LINKS = [
@@ -39,7 +40,7 @@ export default function CustomerFooter({ initialSection = null }) {
           <div className="footer-logo-wrap">
             <Link href="/" aria-label="Roborock Vietnam">
               {logoUrl ? (
-                <img src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="footer-logo" width={80} height={80} />
+                <Image src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="footer-logo" width={80} height={80} />
               ) : (
                 <span className="footer-logo-text">Roborock</span>
               )}

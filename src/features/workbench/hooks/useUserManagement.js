@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { permissionsApi } from "@/features/permissions/api";
+import { permissionsApi } from "@/features/permissions/api/permissionsApi";
 import { MANAGEABLE_STAFF_ROLE_NAMES, normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 
 const EMPTY_EMPLOYEE_EDIT = {
@@ -133,7 +133,7 @@ export default function useUserManagement({
   async function submitUserCreate() {
     if (!can("user.update")) return;
     if (!userCreateForm.fullName.trim() || !userCreateForm.email.trim() || !userCreateForm.password.trim() || !userCreateForm.roleId) {
-      setError("Vui long nhap day du ho ten, email, mat khau va role cho nhan vien.");
+      setError("Vui lòng nhập đầy đủ họ tên, email, mật khẩu và vai trò cho nhân viên.");
       return;
     }
     if (userCreateForm.branchIds.length !== 1) {

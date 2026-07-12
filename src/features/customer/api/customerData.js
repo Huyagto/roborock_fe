@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { customerApi } from "./customerApi";
 import {
@@ -31,6 +31,8 @@ export function useCustomerResource(loader, deps = [], initialData = null, cache
 
     return { data: initialData, status: "loading" };
   });
+  const loadResource = useEffectEvent(loader);
+  const depsKey = JSON.stringify(deps);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +41,9 @@ export function useCustomerResource(loader, deps = [], initialData = null, cache
       if (cacheKey && !resourceCache.has(cacheKey)) {
         resourceCache.set(cacheKey, { status: "ready", data: initialData });
       }
-      setState({ data: initialData, status: "ready" });
+      queueMicrotask(() => {
+        if (!cancelled) setState({ data: initialData, status: "ready" });
+      });
       return () => {
         cancelled = true;
       };
@@ -48,7 +52,9 @@ export function useCustomerResource(loader, deps = [], initialData = null, cache
     const activeCache = cacheKey ? resourceCache.get(cacheKey) : null;
 
     if (activeCache?.status === "ready") {
-      setState({ data: activeCache.data ?? initialData, status: "ready" });
+      queueMicrotask(() => {
+        if (!cancelled) setState({ data: activeCache.data ?? initialData, status: "ready" });
+      });
       return () => {
         cancelled = true;
       };
@@ -57,7 +63,7 @@ export function useCustomerResource(loader, deps = [], initialData = null, cache
     const promise =
       activeCache?.promise ||
       Promise.resolve()
-        .then(loader)
+        .then(loadResource)
         .then((data) => {
           if (cacheKey) {
             resourceCache.set(cacheKey, { status: "ready", data });
@@ -87,7 +93,7 @@ export function useCustomerResource(loader, deps = [], initialData = null, cache
     return () => {
       cancelled = true;
     };
-  }, deps);
+  }, [cacheKey, depsKey, initialData]);
 
   return state;
 }

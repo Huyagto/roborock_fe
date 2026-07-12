@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { getAdminRoleKey, getStaffRoleKey, getUserRoleValue } from "@/components/dashboard/roleAccess";
+import { getAdminRoleKey, getStaffRoleKey, getUserRoleValue } from "@/features/auth/domain/roleAccess";
 import {
   ADMIN_MODULES,
   BOD_MODULES,

@@ -1,6 +1,6 @@
 import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import PaymentSuccessPage from "@/features/customer/payment-success/PaymentSuccessPage";
+import PaymentSuccessPage from "@/features/customer/payment-success/PaymentSuccessPage/PaymentSuccessPage";
 
 export const metadata = {
   title: "Thanh toán thành công | RoboPremium",

@@ -21,8 +21,6 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
 
   useEffect(() => {
     if (initialStores.length) {
-      setStores(initialStores);
-      setActiveStore((current) => current || initialStores[0] || null);
       return undefined;
     }
 
@@ -34,13 +32,11 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
         if (cancelled) return;
         const mapped = branches.map(mapBranchToStore);
         setStores(mapped);
-        setActiveStore(mapped[0] || null);
       })
       .catch((error) => {
         console.error("Failed to load customer branches", error);
         if (!cancelled) {
           setStores([]);
-          setActiveStore(null);
         }
       });
 
@@ -75,22 +71,11 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
     });
   }, [search, selectedCity, selectedDistrict, stores]);
 
-  useEffect(() => {
-    if (!filteredStores.length) {
-      setActiveStore(null);
-      return;
-    }
+  const effectiveActiveStore = activeStore && filteredStores.some((store) => store.name === activeStore.name)
+    ? activeStore
+    : filteredStores[0] || null;
 
-    setActiveStore((current) => {
-      if (current && filteredStores.some((store) => store.name === current.name)) {
-        return current;
-      }
-
-      return filteredStores[0];
-    });
-  }, [filteredStores]);
-
-  if (!activeStore) return null;
+  if (!effectiveActiveStore) return null;
 
   return (
     <section className={styles.locatorSection}>
@@ -144,7 +129,7 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
             {filteredStores.map((store) => (
               <div
                 key={`${store.name}-${store.address}`}
-                className={`${styles.storeItem} ${activeStore.name === store.name ? styles.storeItemActive : ""}`}
+                className={`${styles.storeItem} ${effectiveActiveStore.name === store.name ? styles.storeItemActive : ""}`}
                 onClick={() => setActiveStore(store)}
               >
                 <p className={styles.storeName}>{store.name}</p>
@@ -189,8 +174,8 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
 
           <div className={styles.mapWrapper}>
             <iframe
-              src={activeStore.mapSrc}
-              title={`Bản đồ ${activeStore.name}`}
+              src={effectiveActiveStore.mapSrc}
+              title={`Bản đồ ${effectiveActiveStore.name}`}
               className={styles.mapFrame}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

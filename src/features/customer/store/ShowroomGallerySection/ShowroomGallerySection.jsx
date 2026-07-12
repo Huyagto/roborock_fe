@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 import { customerApi } from "@/features/customer/api/customerApi";
 
@@ -16,14 +17,6 @@ function getInitialSlides(initialBranches = []) {
 export default function ShowroomGallerySection({ initialBranches = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [gallerySlides, setGallerySlides] = useState(() => getInitialSlides(initialBranches));
-
-  useEffect(() => {
-    const nextSlides = getInitialSlides(initialBranches);
-    if (!nextSlides.length) return;
-
-    setGallerySlides(nextSlides);
-    setActiveIndex(0);
-  }, [initialBranches]);
 
   useEffect(() => {
     if (gallerySlides.length) return undefined;
@@ -71,10 +64,13 @@ export default function ShowroomGallerySection({ initialBranches = [] }) {
           </button>
 
           <div className={styles.mainSlide}>
-            <img
+            <Image
               src={gallerySlides[activeIndex].src}
               alt={gallerySlides[activeIndex].alt}
               className={styles.mainSlideImage}
+              width={1400}
+              height={900}
+              sizes="(max-width: 768px) 100vw, 80vw"
             />
           </div>
 
@@ -95,10 +91,13 @@ export default function ShowroomGallerySection({ initialBranches = [] }) {
               onClick={() => setActiveIndex(index)}
               aria-label={slide.alt}
             >
-              <img
+              <Image
                 src={slide.thumb || slide.src}
                 alt={slide.alt}
                 className={styles.thumbImage}
+                width={160}
+                height={100}
+                sizes="160px"
               />
             </button>
           ))}

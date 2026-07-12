@@ -63,6 +63,16 @@ export const API_ENDPOINTS = {
     supportAssistantAnalyze: "/client/support-assistant/analyze",
     supportAssistantTickets: "/client/support-assistant/tickets",
   },
+  chat: {
+    sessions: "/chat/sessions",
+    messages: "/chat/messages",
+    sessionMessages: (id) => `/chat/sessions/${id}/messages`,
+  },
+  knowledge: {
+    articles: "/knowledge/articles",
+    articleDetail: (id) => `/knowledge/articles/${id}`,
+    articleReindex: (id) => `/knowledge/articles/${id}/reindex`,
+  },
   accessManagement: {
     users: "/access-management/users",
     userDetail: (id) => `/access-management/users/${id}`,

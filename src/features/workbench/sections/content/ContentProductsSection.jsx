@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   buildProductForm,
   CMS_TABLE_PAGE_SIZE,
@@ -14,8 +15,6 @@ import {
   parseSpecificationLines,
   PRODUCT_EMPTY,
   PRODUCT_STATUS_OPTIONS,
-  ProductImagesManager,
-  ProductVariantsManager,
   SelectField,
   slugify,
   StatusPill,
@@ -25,8 +24,9 @@ import {
   contentApi,
   hasPermission,
 } from "./contentSectionShared";
+import { ProductImagesManager, ProductVariantsManager } from "./ContentProductManagers";
 
-export default function ContentProductsSection({ user, onPreviewChange, refreshToken, setActiveId }) {
+export default function ContentProductsSection({ user, onPreviewChange, setActiveId }) {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [query, setQuery] = useState("");
@@ -76,7 +76,7 @@ export default function ContentProductsSection({ user, onPreviewChange, refreshT
     }
   }, [includeDeleted, query, status]);
 
-  const refreshList = useCallback(() => load(), [load, refreshToken]);
+  const refreshList = useCallback(() => load(), [load]);
 
   useDeferredRefresh(refreshList);
 
@@ -220,7 +220,7 @@ export default function ContentProductsSection({ user, onPreviewChange, refreshT
               <tr key={item.id}>
                 <td>
                   <div className={styles.nameCell}>
-                    {item.thumbnail ? <img className={styles.thumb} src={item.thumbnail} alt={item.name} /> : <div className={styles.thumbPlaceholder}>No image</div>}
+                    {item.thumbnail ? <Image className={styles.thumb} src={item.thumbnail} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}
                     <div>
                       <strong>{item.name}</strong>
                       <span>{item.shortDescription || item.slug}</span>

@@ -303,4 +303,16 @@ export const customerApi = {
   createTicketWithAssistant(body) {
     return apiResource.post(API_ENDPOINTS.client.supportAssistantTickets, body);
   },
+
+  createChatSession(body = {}) {
+    return apiResource.post(API_ENDPOINTS.chat.sessions, body);
+  },
+
+  sendChatMessage(body = {}) {
+    return apiResource.post(API_ENDPOINTS.chat.messages, body);
+  },
+
+  getChatSessionMessages(sessionId) {
+    return apiResource.get(API_ENDPOINTS.chat.sessionMessages(sessionId));
+  },
 };

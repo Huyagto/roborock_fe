@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useCategories } from "@/features/customer/api/customerData";
 
 import styles from "./RobotHutBuiSection.module.css";
@@ -69,7 +70,7 @@ export default function RobotHutBuiSection({ collection, initialCategories = nul
     <section className={styles.section} id={hero.slug}>
       <div className={styles.banner}>
         <div className={styles.bannerMedia}>
-          <img className={styles.bannerImage} src={hero.heroImage} alt={hero.heroAlt} />
+          <Image className={styles.bannerImage} src={hero.heroImage} alt={hero.heroAlt} width={1920} height={640} sizes="100vw" priority />
         </div>
         <div className={styles.pageWidth}>
           <div className={styles.bannerContent}>

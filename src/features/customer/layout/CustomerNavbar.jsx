@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Bell, LogOut, ReceiptText, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { useSection } from "@/features/customer/api/customerData";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
 import MegaMenu from "./MegaMenu";
@@ -111,7 +112,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
       <div className="header-inner">
         <Link href="/" className="header-logo" aria-label="Roborock Vietnam" onFocus={closeMenus}>
           {logoUrl ? (
-            <img src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="logo-img" width={200} height={64} />
+            <Image src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="logo-img" width={200} height={64} priority />
           ) : (
             <span className="header-logo-text">Roborock</span>
           )}

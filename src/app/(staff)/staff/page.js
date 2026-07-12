@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import LoginPage from "@/components/login/LoginPage";
-import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/components/dashboard/roleAccess";
-import { useAuth } from "@/components/login/AuthContext";
+import LoginPage from "@/features/auth/components/LoginPage";
+import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/features/auth/domain/roleAccess";
+import { useAuth } from "@/features/auth/components/AuthContext";
 
 export default function StaffPage() {
   const { isAuthenticated, loading, user } = useAuth();
@@ -22,6 +22,6 @@ export default function StaffPage() {
   }, [canAccessStaff, loading, router, user]);
 
   if (loading) return null;
-  if (!canAccessStaff) return <LoginPage title="Dang nhap noi bo" />;
+  if (!canAccessStaff) return <LoginPage title="Đăng nhập nội bộ" />;
   return null;
 }

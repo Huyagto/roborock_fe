@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import OrderCard from "../components/OrderCard/OrderCard";

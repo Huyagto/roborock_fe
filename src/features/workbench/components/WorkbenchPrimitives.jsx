@@ -1,4 +1,4 @@
-import styles from "@/features/workbench/views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { money } from "@/features/workbench/utils/workbenchShared";
 
 export function Table({ columns, rows, emptyText = "Chưa có dữ liệu." }) {

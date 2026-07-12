@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   UserCheck,
 } from "lucide-react";
+import Image from "next/image";
 import {
   POS_PRODUCT_PAGE_SIZE,
   POS_PROMOTION_PRESETS,
@@ -20,7 +21,7 @@ import {
   money,
   moneyInput,
 } from "@/features/workbench/utils/workbenchShared";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function PosCheckoutSection(props) {
   const {
@@ -149,7 +150,7 @@ export default function PosCheckoutSection(props) {
                   onClick={() => setSelectedProductId(String(row.id))}
                 >
                   <span className={styles.productMedia}>
-                    {imageSrc ? <img src={imageSrc} alt={product.name} /> : <span className={styles.productImageFallback}>{product.name}</span>}
+                    {imageSrc ? <Image src={imageSrc} alt={product.name} width={180} height={180} sizes="180px" /> : <span className={styles.productImageFallback}>{product.name}</span>}
                     {isOutOfStock ? <em>HẾT HÀNG</em> : null}
                   </span>
                   <span className={styles.productSku}>{product.sku}</span>
@@ -206,7 +207,7 @@ export default function PosCheckoutSection(props) {
               <div className={styles.productInspectorGrid}>
                 <div className={styles.productInspectorVisual}>
                   {(selectedProductRow.product.thumbnail || selectedProductRow.product.imageUrl || selectedProductRow.product.primaryImageUrl || selectedProductRow.product.images?.[0]?.url)
-                    ? <img src={selectedProductRow.product.thumbnail || selectedProductRow.product.imageUrl || selectedProductRow.product.primaryImageUrl || selectedProductRow.product.images?.[0]?.url} alt={selectedProductRow.product.name} />
+                    ? <Image src={selectedProductRow.product.thumbnail || selectedProductRow.product.imageUrl || selectedProductRow.product.primaryImageUrl || selectedProductRow.product.images?.[0]?.url} alt={selectedProductRow.product.name} width={480} height={480} sizes="(max-width: 768px) 100vw, 480px" />
                     : <span>{selectedProductRow.product.name}</span>}
                 </div>
                 <div className={styles.productInspectorContent}>
@@ -276,7 +277,7 @@ export default function PosCheckoutSection(props) {
             {posCart.map((item) => (
               <div key={item.productId} className={styles.cartLine}>
                 <div className={styles.cartThumb}>
-                  {item.imageSrc ? <img src={item.imageSrc} alt={item.name} /> : <span>{item.name}</span>}
+                  {item.imageSrc ? <Image src={item.imageSrc} alt={item.name} width={64} height={64} sizes="64px" /> : <span>{item.name}</span>}
                 </div>
                 <div className={styles.cartInfo}>
                   <strong>{item.name}</strong>

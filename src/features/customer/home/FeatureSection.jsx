@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 
 import { motion, useReducedMotion } from "motion/react";
 
@@ -137,12 +138,13 @@ export default function FeatureSection({ initialProducts = null }) {
               }
             >
               <div className="collection-card__media">
-                <img
+                <Image
                   className="collection-card__image"
                   src={item.image}
                   alt={item.title}
                   width={438}
                   height={438}
+                  sizes="(max-width: 768px) 80vw, 438px"
                 />
               </div>
               <div className="collection-card__content">

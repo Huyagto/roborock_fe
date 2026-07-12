@@ -1,4 +1,4 @@
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function buildRevenueSummary(operationsBranchRevenueRows) {
   return operationsBranchRevenueRows.reduce(

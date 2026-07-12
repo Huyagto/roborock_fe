@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import styles from "./PaymentErrorCard.module.css";
+import Image from "next/image";
 import { useSection } from "@/features/customer/api/customerData";
 
 function WarningTriangleIcon() {
@@ -45,7 +46,7 @@ export default function PaymentErrorCard({ onRetry, onCancel }) {
       <div className={styles.visualPanel}>
         <div className={styles.visualGradientOverlay} />
         <div className={styles.cardImageWrapper}>
-          {image ? <img className={styles.cardImage} src={image} alt={section?.title || "Thẻ thanh toán"} /> : null}
+          {image ? <Image className={styles.cardImage} src={image} alt={section?.title || "Thẻ thanh toán"} width={900} height={600} sizes="(max-width: 768px) 100vw, 50vw" /> : null}
           <div className={styles.warningOverlay}>
             <div className={styles.warningIconBox}>
               <WarningTriangleIcon />

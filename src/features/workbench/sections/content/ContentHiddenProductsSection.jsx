@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   CMS_TABLE_PAGE_SIZE,
   FilterBar,
@@ -26,7 +27,7 @@ function getDeletionMeta(item) {
   return { daysLeft, isWarning: daysLeft <= DELETION_WARNING_DAYS };
 }
 
-export default function ContentHiddenProductsSection({ user, onPreviewChange, refreshToken }) {
+export default function ContentHiddenProductsSection({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,7 +74,7 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange, re
     }
   }, [query]);
 
-  const refreshList = useCallback(() => load(), [load, refreshToken]);
+  const refreshList = useCallback(() => load(), [load]);
 
   useDeferredRefresh(refreshList);
 
@@ -145,7 +146,7 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange, re
               const deletionMeta = getDeletionMeta(item);
               return (
                 <tr key={item.id}>
-                  <td><div className={styles.nameCell}>{item.thumbnail ? <img className={styles.thumb} src={item.thumbnail} alt={item.name} /> : <div className={styles.thumbPlaceholder}>No image</div>}<div><strong>{item.name}</strong><span>{item.shortDescription || item.slug}</span></div></div></td>
+                  <td><div className={styles.nameCell}>{item.thumbnail ? <Image className={styles.thumb} src={item.thumbnail} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}<div><strong>{item.name}</strong><span>{item.shortDescription || item.slug}</span></div></div></td>
                   <td>{item.sku || "-"}</td>
                   <td>{formatMoney(item.priceOnline)}</td>
                   <td><StatusPill value={item.deletedAt ? "SOFT_DELETED" : (item.status || item.displayStatus)} /></td>

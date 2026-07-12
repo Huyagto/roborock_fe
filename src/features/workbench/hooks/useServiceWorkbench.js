@@ -1,0 +1,165 @@
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+
+const EMPTY_CUSTOMER_FORM = { id: "", fullName: "", phone: "", email: "", loyaltyTier: "", note: "" };
+
+export default function useServiceWorkbench({
+  can,
+  canUseServiceViews,
+  canUseSupervisorViews,
+  customerForm,
+  getTicketTypeLabel,
+  myPosOrders,
+  onlineOrders,
+  parseShippingAddress,
+  selectedOnlineOrder,
+  selectedOrder,
+  serviceOrderForm,
+  setCustomerTickets,
+  setCustomerForm,
+  setCustomers,
+  setError,
+  setLoading,
+  setMessage,
+  setOnlineOrders,
+  setSelectedOnlineOrderId,
+  setSelectedCustomerId,
+  setTicketForm,
+  syncServiceOrderForm,
+  ticketForm,
+}) {
+  function startCustomerCreate() {
+    setSelectedCustomerId("");
+    setCustomerForm(EMPTY_CUSTOMER_FORM);
+  }
+
+  function startCustomerEdit(customer) {
+    setCustomerForm({
+      id: String(customer?.id || ""),
+      fullName: customer?.fullName || customer?.name || "",
+      phone: customer?.phone || "",
+      email: customer?.email || "",
+      loyaltyTier: customer?.loyaltyTier || customer?.tier || "",
+      note: customer?.note || "",
+    });
+  }
+
+  async function submitCustomerForm() {
+    if (!customerForm.fullName.trim()) { setError("Vui lòng nhập tên khách hàng."); return; }
+    if (!customerForm.email.trim()) { setError("Vui lòng nhập email khách hàng để tạo hồ sơ POS."); return; }
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const payload = {
+        fullName: customerForm.fullName.trim(), phone: customerForm.phone.trim(),
+        email: customerForm.email.trim(), loyaltyTier: customerForm.loyaltyTier.trim(),
+        note: customerForm.note.trim(),
+      };
+      if (customerForm.id) {
+        const updated = await workbenchApi.updateCustomer(customerForm.id, payload);
+        setCustomers((current) => current.map((item) => (String(item.id) === String(updated.id) ? updated : item)));
+        setSelectedCustomerId(String(updated.id));
+        setMessage("Đã cập nhật thông tin khách hàng.");
+      } else {
+        const created = await workbenchApi.createCustomer(payload);
+        setCustomers((current) => [created, ...current]);
+        setSelectedCustomerId(String(created.id));
+        setCustomerForm(EMPTY_CUSTOMER_FORM);
+        setMessage("Đã tạo khách hàng mới cho đơn POS.");
+      }
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  async function submitCustomerTicket() {
+    if (!ticketForm.orderId) { setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu."); return; }
+    if (!ticketForm.reason.trim()) { setError("Vui lòng nhập lý do đổi trả hoặc bảo hành."); return; }
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const isOnline = canUseServiceViews && !canUseSupervisorViews;
+      const sourceOrder = isOnline
+        ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
+        : myPosOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOrder;
+      const productId = sourceOrder?.items?.length === 1 ? Number(sourceOrder.items[0]?.product?.id || sourceOrder.items[0]?.productId || 0) : undefined;
+      await workbenchApi.createCustomerTicket({
+        orderId: Number(ticketForm.orderId), branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
+        customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
+        ...(productId ? { productId } : {}), type: ticketForm.type,
+        subject: ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành",
+        message: [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n"),
+        reason: ticketForm.reason.trim(), note: ticketForm.note.trim(),
+      });
+      const refreshed = await workbenchApi.listCustomerTickets();
+      setCustomerTickets(Array.isArray(refreshed) ? refreshed : []);
+      setTicketForm((current) => ({ ...current, reason: "", note: "" }));
+      setMessage(`Đã tạo yêu cầu ${getTicketTypeLabel(ticketForm.type).toLowerCase()}.`);
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  async function updateOnlineOrderStatus(id, status) {
+    if (!can("customer.read") && !can("workflow.approve")) return;
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const updated = await workbenchApi.updateOnlineOrderStatus(id, { status });
+      setOnlineOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setMessage("Đã cập nhật đơn online.");
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  async function createShippingOrder(id) {
+    if (!can("customer.read") && !can("workflow.approve")) return;
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const created = await workbenchApi.createShippingOrder(id);
+      setOnlineOrders((await workbenchApi.listOnlineOrders()) || []);
+      setSelectedOnlineOrderId(String(created.id)); syncServiceOrderForm(created);
+      setMessage(created.warning || `Đã tạo vận đơn ${created.shippingOrderCode}.`);
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  async function simulateShippingDelivered(order) {
+    if (!order?.shippingOrderCode) return;
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const updated = await workbenchApi.sendMockShippingWebhook({ shippingOrderCode: order.shippingOrderCode, status: "DELIVERED" });
+      setOnlineOrders((await workbenchApi.listOnlineOrders()) || []);
+      setSelectedOnlineOrderId(String(updated.id)); syncServiceOrderForm(updated);
+      setMessage(`Đã giả lập giao thành công vận đơn ${order.shippingOrderCode}.`);
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  async function submitOnlineOrderUpdate() {
+    if (!selectedOnlineOrder) { setError("Vui lòng chọn đơn online cần cập nhật."); return; }
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const shipping = parseShippingAddress(selectedOnlineOrder.shippingAddress);
+      const values = {
+        customerName: serviceOrderForm.customerName.trim(), customerPhone: serviceOrderForm.customerPhone.trim(),
+        customerEmail: serviceOrderForm.customerEmail.trim(), shippingAddressLine: serviceOrderForm.shippingAddressLine.trim(),
+        note: serviceOrderForm.note.trim(), branchId: serviceOrderForm.branchId ? Number(serviceOrderForm.branchId) : undefined,
+      };
+      const payload = {
+        ...(values.customerName && values.customerName !== String(shipping.name || selectedOnlineOrder.customer?.fullName || "").trim() ? { customerName: values.customerName } : {}),
+        ...(values.customerPhone && values.customerPhone !== String(shipping.phone || selectedOnlineOrder.customer?.phone || "").trim() ? { customerPhone: values.customerPhone } : {}),
+        ...(values.customerEmail && values.customerEmail !== String(shipping.email || selectedOnlineOrder.customer?.email || "").trim() ? { customerEmail: values.customerEmail } : {}),
+        ...(values.shippingAddressLine && values.shippingAddressLine !== String(shipping.address || "").trim() ? { shippingAddressLine: values.shippingAddressLine } : {}),
+        ...(values.note !== String(selectedOnlineOrder.note || "").trim() ? { note: values.note } : {}),
+        ...(values.branchId && values.branchId !== Number(selectedOnlineOrder.branch?.id || 0) ? { branchId: values.branchId } : {}),
+      };
+      if (!Object.keys(payload).length) { setMessage(`Không có thay đổi nào để lưu cho đơn #${selectedOnlineOrder.id}.`); return; }
+      const updated = await workbenchApi.updateOnlineOrderDetails(selectedOnlineOrder.id, payload);
+      setOnlineOrders((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      syncServiceOrderForm(updated); setMessage(`Đã cập nhật thông tin đơn online #${selectedOnlineOrder.id}.`);
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  const requestWarehouseForOnlineOrder = (id) => updateOnlineOrderStatus(id, "PREPARING");
+
+  async function updateCustomerTicketStatusAction(id, status, successMessage) {
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const updated = await workbenchApi.updateCustomerTicketStatus(id, { status });
+      setCustomerTickets((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage(successMessage);
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+
+  return { createShippingOrder, requestWarehouseForOnlineOrder, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, submitCustomerForm, submitCustomerTicket, submitOnlineOrderUpdate, updateCustomerTicketStatusAction, updateOnlineOrderStatus };
+}

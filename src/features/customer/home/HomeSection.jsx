@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 
 import { customerApi } from "@/features/customer/api/customerApi";
 
@@ -29,21 +30,16 @@ export default function HomeSection({ initialSection = null, initialVideo = null
   );
   const [heroMedia, setHeroMedia] = useState(initialPayload.media);
   const [heroContent, setHeroContent] = useState(initialPayload.content);
-  const [heroLoading, setHeroLoading] = useState(!initialPayload.media);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     if (initialSection || initialVideo) {
-      setHeroMedia(initialPayload.media);
-      setHeroContent(initialPayload.content);
-      setHeroLoading(false);
       return undefined;
     }
 
     let cancelled = false;
 
     async function loadHeroMedia() {
-      setHeroLoading(true);
       setVideoReady(false);
 
       try {
@@ -58,14 +54,12 @@ export default function HomeSection({ initialSection = null, initialVideo = null
           setHeroContent(payload.content);
           setHeroMedia(payload.media);
           if (!payload.media?.videoUrl) {
-            setHeroLoading(false);
             setVideoReady(Boolean(payload.media?.posterUrl));
           }
         }
       } catch (error) {
         console.error("Failed to load home hero media", error);
         if (!cancelled) {
-          setHeroLoading(false);
         }
       }
     }
@@ -127,21 +121,22 @@ export default function HomeSection({ initialSection = null, initialVideo = null
 
   const handleVideoReady = () => {
     setVideoReady(true);
-    setHeroLoading(false);
   };
 
   const handleVideoError = () => {
     setVideoReady(false);
-    setHeroLoading(false);
   };
 
   return (
     <section ref={sectionRef} className="hero-section" id="hero">
       {heroMedia?.posterUrl ? (
-        <img
+        <Image
           className={`hero-bg-poster${videoReady ? " hero-bg-poster--hidden" : ""}`}
           src={heroMedia.posterUrl}
           alt=""
+          fill
+          sizes="100vw"
+          priority
           aria-hidden="true"
         />
       ) : null}

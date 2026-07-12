@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import styles from "../../views/RoleWorkbenchPage.module.css";
+import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function SupervisorOverviewSection({
   activeId,

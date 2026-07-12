@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import styles from "./BrandSlideshow.module.css";
 import { useSections } from "@/features/customer/api/customerData";
 
@@ -32,7 +33,7 @@ function NextArrowIcon() {
   );
 }
 
-export default function BrandSlideshow({ slug, initialSections = null } = {}) {
+export default function BrandSlideshow({ initialSections = null } = {}) {
   const { data: fetchedSections = [], status } = useSections(initialSections ? {} : { pageKey: "product" }, initialSections);
   const sections = initialSections || fetchedSections;
   const slides = sections
@@ -72,7 +73,7 @@ export default function BrandSlideshow({ slug, initialSections = null } = {}) {
           >
             {slides.map((slide, i) => (
               <div key={i} className={styles.slide}>
-                <img src={slide.src} alt={slide.alt} className={styles.slideImage} />
+                <Image src={slide.src} alt={slide.alt} className={styles.slideImage} width={1600} height={900} sizes="(max-width: 768px) 95vw, 80vw" />
               </div>
             ))}
           </div>

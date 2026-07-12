@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MessageSquareWarning, Play, Wrench } from "lucide-react";
 
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./SupportPage.module.css";

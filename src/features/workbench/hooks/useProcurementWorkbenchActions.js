@@ -1,0 +1,35 @@
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { createImportLine } from "@/features/workbench/utils/workbenchShared";
+import { findSelectedProcurementOption, getProcurementProductId } from "@/features/workbench/utils/procurementOptionHelpers";
+
+export default function useProcurementWorkbenchActions({
+  importForm, procurementProductOptionMap, procurementProductOptions,
+  setError, setImportForm, setLoading, setMessage, setProcurementRequests,
+}) {
+  async function submitProcurementRequest(successMessage) {
+    if (!importForm.warehouseId) { setError("Vui lòng chọn kho cần nhập."); return; }
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const items = (importForm.items || []).length > 1
+        ? importForm.items.filter((item) => item.productId && Number(item.quantity) > 0).map((item) => ({ productId: Number(item.productId), quantity: Number(item.quantity) }))
+        : [{ productId: Number(importForm.productId || importForm.items?.[0]?.productId), quantity: Number(importForm.quantity || importForm.items?.[0]?.quantity || 1) }];
+      if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
+        setError("Vui lòng chọn sản phẩm hợp lệ và nhập số lượng lớn hơn 0."); return;
+      }
+      const supplierIds = [...new Set(items.map((item) => findSelectedProcurementOption({
+        productId: item.productId, procurementProductOptions, procurementProductOptionMap,
+      })?.supplierId || "").filter(Boolean))];
+      if (supplierIds.length > 1) { setError("Một yêu cầu gửi BOD chỉ nên gom các sản phẩm cùng một nhà cung cấp."); return; }
+      const created = await workbenchApi.createProcurementRequest({
+        warehouseId: Number(importForm.warehouseId), ...(supplierIds[0] ? { supplierId: Number(supplierIds[0]) } : {}),
+        note: importForm.note, items,
+      });
+      setProcurementRequests((current) => [created, ...current]);
+      const firstProductId = getProcurementProductId(procurementProductOptions[0]);
+      setImportForm((current) => ({ ...current, supplierId: "", productId: firstProductId, quantity: "1", importPrice: "", note: "", items: [createImportLine(firstProductId)] }));
+      setMessage(successMessage || "Đã tạo yêu cầu nhập hàng.");
+    } catch (error) { setError(error.message); } finally { setLoading(false); }
+  }
+  const submitSupervisorProcurementRequest = () => submitProcurementRequest("Đã tạo yêu cầu nhập kho gửi supervisor.");
+  return { submitProcurementRequest, submitSupervisorProcurementRequest };
+}

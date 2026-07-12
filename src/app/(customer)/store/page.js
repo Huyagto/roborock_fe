@@ -3,10 +3,10 @@ import {
   getServerBranches,
 } from "@/features/customer/api/customerServerData";
 import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import StoreIntroSection from "@/features/customer/store/StoreIntroSection";
-import ShowroomGallerySection from "@/features/customer/store/ShowroomGallerySection";
-import StoreLocatorSection from "@/features/customer/store/StoreLocatorSection";
-import StoreSupportSection from "@/features/customer/store/StoreSupportSection";
+import StoreIntroSection from "@/features/customer/store/StoreIntroSection/StoreIntroSection";
+import ShowroomGallerySection from "@/features/customer/store/ShowroomGallerySection/ShowroomGallerySection";
+import StoreLocatorSection from "@/features/customer/store/StoreLocatorSection/StoreLocatorSection";
+import StoreSupportSection from "@/features/customer/store/StoreSupportSection/StoreSupportSection";
 
 import styles from "./page.module.css";
 

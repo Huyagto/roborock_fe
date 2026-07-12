@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 
-import { useAuth } from "@/components/login/AuthContext";
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./page.module.css";
@@ -17,7 +17,7 @@ export default function NotificationsPageClient() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setLoading(false);
+      queueMicrotask(() => setLoading(false));
       return undefined;
     }
 
