@@ -123,7 +123,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     activeId,
     selectSection: handleActiveIdChange,
     setActiveId,
-  } = useWorkbenchSectionState({ items, pathname, router, searchParams, setError, setMessage });
+  } = useWorkbenchSectionState({ items, pathname, searchParams, setError, setMessage });
 
   const {
     transferForm, setTransferForm, importForm, setImportForm, faultyForm, setFaultyForm,

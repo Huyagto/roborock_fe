@@ -23,6 +23,8 @@
 .shellBlocking {
   padding: 0;
   place-items: stretch;
+  opacity: 0;
+  animation: loadingReveal 1ms step-end 180ms forwards;
   background:
     radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.99), transparent 28%),
     linear-gradient(180deg, #f3efe7 0%, #f8f7f4 48%, #ffffff 100%);
@@ -51,7 +53,7 @@
   border-radius: 999px;
   background:
     radial-gradient(circle, rgba(230, 0, 18, 0.18) 0%, rgba(230, 0, 18, 0.06) 45%, rgba(230, 0, 18, 0) 72%);
-  animation: logoPulse 2.2s ease-in-out infinite;
+  opacity: 0.72;
 }
 
 .blockingLogoBadge {
@@ -94,12 +96,17 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -36%;
-  width: 36%;
+  left: 0;
+  width: 42%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--loading-accent, #2f3136), #6f7682, var(--loading-accent, #2f3136));
   box-shadow: 0 8px 20px rgba(47, 49, 54, 0.18);
-  animation: routeProgress 1.15s ease-in-out infinite;
+}
+
+@keyframes loadingReveal {
+  to {
+    opacity: 1;
+  }
 }
 
 .card {
@@ -351,30 +358,12 @@
   }
 }
 
-@keyframes routeProgress {
-  0% {
-    left: -36%;
-  }
-
-  100% {
-    left: 100%;
-  }
-}
-
-@keyframes logoPulse {
-  0%,
-  100% {
-    transform: scale(0.96);
-    opacity: 0.72;
-  }
-
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .shellBlocking {
+    opacity: 1;
+    animation: none;
+  }
+
   .pulseDot,
   .skeleton,
   .blockingLogoHalo,

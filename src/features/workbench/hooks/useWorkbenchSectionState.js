@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export default function useWorkbenchSectionState({ items, pathname, router, searchParams, setError, setMessage }) {
+function replaceWorkbenchUrl(pathname, params) {
+  const query = params.toString();
+  const nextUrl = query ? `${pathname}?${query}` : pathname;
+  window.history.replaceState(window.history.state, "", nextUrl);
+}
+
+export default function useWorkbenchSectionState({ items, pathname, searchParams, setError, setMessage }) {
   const [activeId, setActiveId] = useState(items[0]?.id || "empty");
   const previousVisibleItemIdsRef = useRef(items.map((item) => item.id));
   const sectionQueryString = searchParams.toString();
@@ -38,8 +44,8 @@ export default function useWorkbenchSectionState({ items, pathname, router, sear
     if (currentSection === activeId || (currentSection && items.some((item) => item.id === currentSection))) return;
     const nextParams = new URLSearchParams(sectionQueryString);
     nextParams.set("section", activeId);
-    router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
-  }, [activeId, items, pathname, router, searchParams, sectionQueryString]);
+    replaceWorkbenchUrl(pathname, nextParams);
+  }, [activeId, items, pathname, searchParams, sectionQueryString]);
 
   const selectSection = useCallback((nextId, options = {}) => {
     if (!nextId || nextId === activeId) return;
@@ -50,8 +56,8 @@ export default function useWorkbenchSectionState({ items, pathname, router, sear
     nextParams.delete("view");
     if (nextId === "workflowCenter" && options.domain) nextParams.set("domain", options.domain);
     else nextParams.delete("domain");
-    router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
-  }, [activeId, items, pathname, router, sectionQueryString]);
+    replaceWorkbenchUrl(pathname, nextParams);
+  }, [activeId, items, pathname, sectionQueryString]);
 
   return { activeId, selectSection, setActiveId };
 }

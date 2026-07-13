@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSection } from "@/features/customer/api/customerData";
 
 export default function KhamPhaSection({ initialSection = null }) {
@@ -42,7 +43,7 @@ export default function KhamPhaSection({ initialSection = null }) {
             <p className="khampha-paragraph">{content.description || content.subtitle || ""}</p>
           </div>
 
-          <a href={content.ctaHref || "/introduce"} className="khampha-btn">
+          <Link href={content.ctaHref || "/introduce"} className="khampha-btn">
             <span>{content.ctaLabel || "Xem thêm"}</span>
             <svg
               width="20"
@@ -60,7 +61,7 @@ export default function KhamPhaSection({ initialSection = null }) {
                 strokeLinejoin="round"
               />
             </svg>
-          </a>
+          </Link>
         </div>
       </div>
     </section>

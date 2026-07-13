@@ -156,23 +156,23 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
         <nav className="header-nav" aria-label="Main navigation">
           {NAV_ITEMS.map((item) =>
             item.menu ? (
-              <button
+              <Link
                 key={item.label}
-                type="button"
                 className={`nav-link nav-link--button${activeMenu === item.menu ? " nav-link--active" : ""}`}
+                href={item.href}
                 aria-expanded={activeMenu === item.menu}
                 aria-controls={`${item.menu}-mega-menu`}
                 onMouseEnter={() => setActiveMenu(item.menu)}
                 onFocus={() => setActiveMenu(item.menu)}
                 onClick={() => {
                   setSearchOpen(false);
-                  window.location.href = item.href;
+                  closeMenus();
                 }}
               >
                 {item.label}
-              </button>
+              </Link>
             ) : (
-              <a
+              <Link
                 key={item.label}
                 href={item.href}
                 className="nav-link"
@@ -180,7 +180,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
                 onFocus={closeMenus}
               >
                 {item.label}
-              </a>
+              </Link>
             )
           )}
         </nav>
@@ -284,14 +284,14 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
 
       <nav className={`mobile-nav${mobileOpen ? " mobile-nav--open" : ""}`} aria-label="Mobile navigation">
         {NAV_ITEMS.map((item) => (
-          <a
+          <Link
             key={item.label}
             href={item.href}
             className="mobile-nav-link"
             onClick={() => setMobileOpen(false)}
           >
             {item.label}
-          </a>
+          </Link>
         ))}
         <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Giỏ hàng{cartQuantity ? ` (${cartBadgeLabel})` : ""}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useProducts } from '@/features/customer/api/customerData';
 
 const CTA_THUMB_COLLAPSED_COUNT = 5;
@@ -114,7 +115,7 @@ export default function CTASection({ initialProduct = null }) {
             <p>{product.description || 'Thông tin sản phẩm được quản lý từ hệ thống CMS.'}</p>
           </div>
 
-          <a href={product.href} className="product-detail-link">
+          <Link href={product.href} className="product-detail-link">
             <span>Xem chi tiết</span>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path
@@ -125,7 +126,7 @@ export default function CTASection({ initialProduct = null }) {
                 strokeLinejoin="round"
               />
             </svg>
-          </a>
+          </Link>
 
           <div className="product-share">
             <span className="product-share-label">Share:</span>

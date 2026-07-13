@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
@@ -226,7 +227,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
               >
                 {visibleProducts.map((product) => (
                   <div className="shop-look-slide" key={product.id}>
-                    <a href={product.href} className="shop-look-card">
+                    <Link href={product.href} className="shop-look-card">
                       <div className="shop-look-card-media">
                         {product.image ? (
                           <Image className="shop-look-card-img" src={product.image} alt={product.name} width={480} height={480} sizes="(max-width: 768px) 70vw, 30vw" />
@@ -256,7 +257,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
                           ))}
                         </div>
                       </div>
-                    </a>
+                    </Link>
                   </div>
                 ))}
               </motion.div>

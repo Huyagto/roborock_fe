@@ -133,8 +133,10 @@ export default function useWorkbenchInitialLoad({
           );
         }
 
-        if (can("customer.read") || can("user.read") || can("workflow.approve")) {
+        if (can("online_order.read")) {
           queueTask("đơn online", () => workbenchApi.listOnlineOrders().then((data) => mounted && setOnlineOrders(normalizeWorkbenchData(data || []))));
+        } else {
+          setOnlineOrders([]);
         }
 
         if (canUseServiceViews || can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {

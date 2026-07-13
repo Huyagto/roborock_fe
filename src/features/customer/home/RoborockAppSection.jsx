@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 import { useSection } from "@/features/customer/api/customerData";
 
@@ -64,7 +65,7 @@ export default function RoborockAppSection({ initialSection = null }) {
             </p>
           </div>
 
-          <a href={section.ctaHref || "#"} className="app-cta-btn">
+          <Link href={section.ctaHref || "#"} className="app-cta-btn">
             <span>{section.ctaLabel || "Trải nghiệm thử"}</span>
             <svg
               width="20"
@@ -82,7 +83,7 @@ export default function RoborockAppSection({ initialSection = null }) {
                 strokeLinejoin="round"
               />
             </svg>
-          </a>
+          </Link>
         </div>
 
         <div className="app-photo-grid">
