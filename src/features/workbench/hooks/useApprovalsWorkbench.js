@@ -65,16 +65,17 @@ export default function useApprovalsWorkbench({
     }
   }, [setError, setLoading, setMessage, setNotifications]);
 
-  const approveStocktakingReport = useCallback(async (id) => {
+  const approveStocktakingReport = useCallback(async (id, currentStatus = "SUBMITTED") => {
     if (!can("workflow.approve")) return;
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      const updated = normalizeWorkbenchData(await workbenchApi.updateStocktakingStatus(id, { status: "CONFIRMED" }));
+      const targetStatus = currentStatus === "SUBMITTED" ? "STORE_REVIEWING" : currentStatus === "STORE_REVIEWING" ? "CONFIRMED" : "POSTED";
+      const updated = normalizeWorkbenchData(await workbenchApi.updateStocktakingStatus(id, { status: targetStatus }));
       setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-      setMessage(`Đã duyệt báo cáo kiểm kê #${id}.`);
+      setMessage(targetStatus === "POSTED" ? `Đã post điều chỉnh tồn từ kiểm kê #${id}.` : `Đã chuyển kiểm kê #${id} sang ${targetStatus}.`);
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -105,7 +106,8 @@ export default function useApprovalsWorkbench({
     setError("");
 
     try {
-      const updated = normalizeWorkbenchData(await workbenchApi.updateProcurementRequestStatus(id, { status }));
+      const workflowEvidence = status === "WAITING_BOD_APPROVAL" ? { sourcingDecision: "NO_INTERNAL_STOCK", shortageRequestIds: [] } : {};
+      const updated = normalizeWorkbenchData(await workbenchApi.updateProcurementRequestStatus(id, { status, ...workflowEvidence }));
       setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(successMessage);
     } catch (nextError) {

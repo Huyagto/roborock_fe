@@ -1424,17 +1424,6 @@
   white-space: nowrap;
 }
 
-.reportGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.reportPanel {
-  min-width: 0;
-  overflow: hidden;
-}
-
 .posCustomerLayout {
   display: grid;
   grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
@@ -1455,6 +1444,22 @@
 .notificationListPanel {
   display: grid;
   gap: 10px;
+}
+
+.notificationPagePanel > .segmented {
+  margin: 14px 16px 0;
+}
+
+.notificationPagePanel > .notificationListPanel {
+  margin: 0 16px 16px;
+}
+
+.notificationRefreshButton {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
 }
 
 .customerCardList {
@@ -1510,8 +1515,8 @@
 }
 
 .notificationCardUnread {
-  border-color: #fda4af;
-  background: #fffafb;
+  border-color: #cbd5e1;
+  background: #f8fafc;
 }
 
 .notificationCardHeader {
@@ -1749,6 +1754,9 @@
 .formGrid input,
 .formGrid select,
 .formGrid textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -2171,8 +2179,7 @@
   .orderDetailGrid,
   .ticketCompactRow,
   .posCustomerLayout,
-  .productInspectorGrid,
-  .reportGrid {
+  .productInspectorGrid {
     grid-template-columns: 1fr;
   }
 
@@ -2375,14 +2382,75 @@
 
 .tableCard {
   overflow: auto;
-  border-radius: 18px;
+  border-radius: 8px;
+}
+
+.compactToolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.searchField {
+  display: grid;
+  width: min(420px, 100%);
+  gap: 6px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.searchField input {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  color: #0f172a;
+  font: inherit;
+}
+
+.resultCount,
+.protectedLabel {
+  color: #526071;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.truncatedCell {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mutedText {
+  margin: 10px 0 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .nameCell {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
+}
+
+.nameCell span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #64748b;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .thumb,
@@ -2396,9 +2464,10 @@
 }
 
 .thumb {
-  width: 60px;
-  height: 60px;
+  width: 48px;
+  height: 48px;
   border: 1px solid #e2e8f0;
+  border-radius: 6px;
 }
 
 .thumbPlaceholder {
@@ -2736,4 +2805,203 @@
   .drawer {
     width: 100vw;
   }
+}
+
+summary.sectionTitleRow {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary.sectionTitleRow::-webkit-details-marker {
+  display: none;
+}
+
+summary.sectionTitleRow::after {
+  content: "Mở";
+  color: #526071;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+details[open] > summary.sectionTitleRow {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+details[open] > summary.sectionTitleRow::after {
+  content: "Thu gọn";
+}
+
+/* Calm operations surface: flat hierarchy for long working sessions. */
+.panel {
+  border-color: #dfe4ea;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.panelHeader {
+  padding: 14px 16px;
+}
+
+.panelHeader p {
+  max-width: 72ch;
+  color: #526071;
+}
+
+.sectionEyebrow {
+  margin-bottom: 6px;
+  color: #526071;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.metricGrid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  padding: 0 16px 16px;
+}
+
+.metricCard {
+  gap: 4px;
+  padding: 14px 12px;
+  border: 0;
+  border-right: 1px solid #e5e7eb;
+  border-radius: 0;
+  background: transparent;
+}
+
+.metricCard:last-child {
+  border-right: 0;
+}
+
+.metricCard strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hubActionGrid {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+}
+
+.hubActionCard {
+  min-height: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 0;
+  background: #fff;
+  transition: background-color 160ms ease-out;
+}
+
+.hubActionCard:last-child {
+  border-bottom: 0;
+}
+
+.hubActionCard:hover {
+  border-color: #e5e7eb;
+  background: #f8fafc;
+  box-shadow: none;
+  transform: none;
+}
+
+.tableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0 0 8px 8px;
+}
+
+.page,
+.stack,
+.panel {
+  min-width: 0;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  color: #475569;
+  text-transform: none;
+}
+
+.table th,
+.table td {
+  padding: 10px 14px;
+}
+
+.table tbody tr:hover {
+  background: #f8fafc;
+}
+
+@media (max-width: 720px) {
+  .table {
+    min-width: 720px;
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metricCard:nth-child(2n) {
+    border-right: 0;
+  }
+}
+
+/* Final canonical layer: legacy definitions above must not reintroduce
+   showcase cards into long-session Admin/Staff workbenches. */
+.heroPanel,
+.categoryCard,
+.mediaCard,
+.sectionCard,
+.statTile,
+.tableCard,
+.detailEditor,
+.summaryCard,
+.filterBar,
+.formSection,
+.subPanel,
+.listCard,
+.placeholderBox,
+.previewFrame {
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.summaryCard {
+  min-height: 0;
+  padding: 14px 16px;
+  background-image: none;
+}
+
+.drawer { box-shadow: -8px 0 16px rgba(15, 23, 42, 0.14); }
+.drawerHeader,
+.formSection,
+.subPanel,
+.detailEditor { padding: 16px; }
+
+.input,
+.select,
+.textarea,
+.panel button,
+.rowActions button,
+.ticketActions button,
+.inlineActions button {
+  min-height: 40px;
+  border-radius: 8px;
+}
+
+.sectionPage,
+.kicker,
+.sectionEyebrow {
+  color: #526071;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: none;
 }

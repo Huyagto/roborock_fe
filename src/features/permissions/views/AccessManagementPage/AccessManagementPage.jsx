@@ -15,7 +15,13 @@ import AccessAuditView from "./AccessAuditView";
 import AccessRolesView from "./AccessRolesView";
 import styles from "./AccessManagementPage.module.css";
 
-export default function AccessManagementPage({ initialView = "roles", userGroup = "all", hideLogout = false }) {
+export default function AccessManagementPage({
+  initialView = "roles",
+  userGroup = "all",
+  hideLogout = false,
+  embedded = false,
+  showAuditView = true,
+}) {
   const { user, logout } = useAuth();
   const { can, canAny, refreshPermissions } = usePermissions();
   const [activeView, setActiveView] = useState(initialView);
@@ -38,7 +44,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
   const [loading, setLoading] = useState(false);
 
   const canManageAccess = canAny(["role.read", "permission.assign", "user.read"]);
-  const canViewAudit = can("audit_log.read");
+  const canViewAudit = showAuditView && can("audit_log.read");
 
   const selectedRole = useMemo(
     () => roles.find((role) => String(role.id) === String(selectedRoleId)) || null,
@@ -51,9 +57,11 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
     () => filterPermissionModules(permissionTree, permissionSearch),
     [permissionSearch, permissionTree],
   );
+  const protectedRole = selectedRole?.name === "SYSTEM_ADMIN";
 
   const filteredUsers = useMemo(
-    () => filterUsers(users, { search: userSearch, roleName: userRoleFilter, userGroup }),
+    () => filterUsers(users, { search: userSearch, roleName: userRoleFilter, userGroup })
+      .filter((item) => item.role?.name !== "SYSTEM_ADMIN"),
     [userGroup, userRoleFilter, userSearch, users],
   );
 
@@ -185,6 +193,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
   };
 
   const togglePermission = (permissionKey) => {
+    if (protectedRole) return;
     setSelectedPermissions((current) =>
       current.includes(permissionKey)
         ? current.filter((item) => item !== permissionKey)
@@ -193,6 +202,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
   };
 
   const toggleModulePermissions = (module) => {
+    if (protectedRole) return;
     const moduleKeys = module.permissions.map((permission) => permission.key || permission.code);
     const allSelected = moduleKeys.every((key) => selectedPermissions.includes(key));
 
@@ -206,7 +216,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
   };
 
   const savePermissions = async () => {
-    if (!selectedRoleId || !can("permission.assign")) return;
+    if (!selectedRoleId || !can("permission.assign") || protectedRole) return;
 
     setLoading(true);
     setMessage("");
@@ -219,7 +229,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
       if (String(user?.role || "") === String(role?.name || "")) {
         await refreshPermissions();
       }
-      setMessage("Đã cập nhật permission cho role.");
+      setMessage("Đã cập nhật quyền cho vai trò.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -240,7 +250,7 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
       if (Number(updatedUser?.id) === Number(user?.id)) {
         await refreshPermissions();
       }
-      setMessage("Đã cập nhật role cho user.");
+      setMessage("Đã cập nhật vai trò cho người dùng.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -254,21 +264,23 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
     return (
       <main className={styles.page}>
         <section className={styles.emptyState}>
-          <span>Access denied</span>
+          <span>Không được phép truy cập</span>
           <h1>Không có quyền xem trang này</h1>
-          <p>Tài khoản hiện tại chưa có permission phù hợp để vào khu vực System Admin.</p>
+          <p>Tài khoản hiện tại chưa có quyền phù hợp để vào khu vực quản trị hệ thống.</p>
         </section>
       </main>
     );
   }
 
+  const PageElement = embedded ? "section" : "main";
+
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <PageElement className={`${styles.page} ${embedded ? styles.embeddedPage : ""}`}>
+      {!embedded ? <header className={styles.header}>
         <div>
-          <span>System Admin</span>
-          <h1>Access và audit</h1>
-          <p>Quản lý role catalog chuẩn, permission tree, gán role cho user và theo dõi audit log.</p>
+          <span>Quản trị hệ thống</span>
+          <h1>Phân quyền và nhật ký</h1>
+          <p>Quản lý vai trò, quyền truy cập, phân vai trò cho người dùng và theo dõi nhật ký hệ thống.</p>
         </div>
         {!hideLogout ? (
           <button type="button" className={styles.logoutButton} onClick={logout}>
@@ -276,16 +288,16 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
             Đăng xuất
           </button>
         ) : null}
-      </header>
+      </header> : null}
 
-      <div className={styles.viewTabs}>
+      {showAuditView ? <div className={styles.viewTabs}>
         {canManageAccess && (
           <button
             type="button"
             className={activeView === "roles" ? styles.viewTabActive : styles.viewTab}
             onClick={() => setActiveView("roles")}
           >
-            Access control
+            Phân quyền
           </button>
         )}
         {canViewAudit && (
@@ -294,17 +306,17 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
             className={activeView === "audit" ? styles.viewTabActive : styles.viewTab}
             onClick={() => setActiveView("audit")}
           >
-            Audit log
+            Nhật ký hệ thống
           </button>
         )}
-      </div>
+      </div> : null}
 
       {message && <div className={styles.successBox}>{message}</div>}
       {error && <div className={styles.errorBox}>{error}</div>}
 
       {activeView === "roles" && canManageAccess && (
         <AccessRolesView
-          access={{ can, loading }}
+          access={{ can, loading, protectedRole }}
           actions={{ savePermissions, saveUserRole, selectRole, selectUser, toggleModulePermissions, togglePermission }}
           permissionState={{ filteredPermissionModules, permissionSearch, selectedPermissions, selectedRole, setPermissionSearch }}
           roleState={{ filteredRoles, roleSearch, roles, selectedRoleId, setRoleSearch }}
@@ -321,6 +333,6 @@ export default function AccessManagementPage({ initialView = "roles", userGroup 
           setAuditQuery={setAuditQuery}
         />
       )}
-    </main>
+    </PageElement>
   );
 }

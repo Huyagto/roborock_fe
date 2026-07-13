@@ -72,6 +72,8 @@ function getRegistryForRoleScope(roleScope) {
 export default function useWorkbenchCapabilities({ user, roleScope, pathname, can }) {
   const resolvedRoleScope = roleScope || inferWorkbenchRoleScope(user);
   const isBodRoleScope = resolvedRoleScope === "bod";
+  const isOperationsRoleScope = resolvedRoleScope === "operations";
+  const isSystemAdminRoleScope = resolvedRoleScope === "system-admin";
   const isSupervisorRoleScope = resolvedRoleScope === "supervisor";
   const isTechRoleScope = resolvedRoleScope === "tech-staff";
   const isWarehouseRoleScope = resolvedRoleScope === "warehouse-staff";
@@ -92,7 +94,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const canUpdateRepairs = can("repair.update");
   const canReadRepairParts = can("repair.part.read");
   const canDiagnoseRepairs = can("repair.diagnose");
-  const canReadAppointments = can("appointment.read");
   const canReadQuality = can("quality.read");
   const canReadStocktake = can("stocktake.read");
   const canCreateInbound = can("inventory.inbound.create");
@@ -107,10 +108,10 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const isBranchWorkbench = isBranchRoleScope;
   const canUseSupervisorViews = isSupervisorRoleScope || (canManageBranches && canReadUsers);
   const canUseServiceViews = canReadRepairs && can("customer.read");
-  const canUseTechViews = isTechRoleScope || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadAppointments || canReadQuality;
+  const canUseTechViews = isTechRoleScope || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadQuality;
   const canUseWarehouseViews = isWarehouseRoleScope;
-  const canUseOperationsViews = canReadInventory && (canReadAnalytics || canApproveWorkflow || canCreateInbound || canCreateOutbound);
-  const canUseExecutiveViews = canReadInventory && canReadAnalytics;
+  const canUseOperationsViews = isOperationsRoleScope || isSystemAdminRoleScope;
+  const canUseExecutiveViews = isOperationsRoleScope || isBodRoleScope || isSystemAdminRoleScope;
   const canUseBodViews = isBodRoleScope;
 
   const unifiedRegistry = useMemo(
@@ -144,7 +145,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     canUpdateRepairs,
     canReadRepairParts,
     canDiagnoseRepairs,
-    canReadAppointments,
     canReadQuality,
     canReadStocktake,
     canCreateInbound,

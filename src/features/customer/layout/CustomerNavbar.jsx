@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Bell, LogOut, ReceiptText, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { customerApi } from "@/features/customer/api/customerApi";
 import { useSection } from "@/features/customer/api/customerData";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
 import MegaMenu from "./MegaMenu";
@@ -29,6 +30,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
+  const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
   const { data: fetchedSection } = useSection(initialSection ? "" : "layout.customer-navbar", initialSection);
   const logoSection = initialSection || fetchedSection;
   const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
@@ -71,6 +73,34 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
     updateHeader();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUnreadNotifications() {
+      if (!isAuthenticated) {
+        setHasUnreadNotifications(false);
+        return;
+      }
+
+      try {
+        const notifications = await customerApi.listNotifications({ limit: 1, unreadOnly: true });
+        if (!cancelled) {
+          setHasUnreadNotifications(notifications.some((notification) => !notification.isRead));
+        }
+      } catch {
+        if (!cancelled) setHasUnreadNotifications(false);
+      }
+    }
+
+    loadUnreadNotifications();
+    window.addEventListener("customer-notifications-changed", loadUnreadNotifications);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("customer-notifications-changed", loadUnreadNotifications);
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -158,7 +188,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
             onMouseEnter={closeMenus}
           >
             <Bell size={20} strokeWidth={1.7} />
-            <span className="notification-dot" aria-hidden="true" />
+            {hasUnreadNotifications ? <span className="notification-dot" aria-hidden="true" /> : null}
           </Link>
 
           <Link

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { AdminReportGrid } from "@/shared/ui/admin/AdminLayout";
 
 export default function SupervisorOverviewSection({
   activeId,
@@ -21,7 +22,7 @@ export default function SupervisorOverviewSection({
   const [dayPage, setDayPage] = useState(1);
   const [monthPage, setMonthPage] = useState(1);
   const [yearPage, setYearPage] = useState(1);
-  const pageSize = 6;
+  const pageSize = 12;
 
   const buildPagedConfig = (rows, page) => {
     const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -61,8 +62,8 @@ export default function SupervisorOverviewSection({
           {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan chi nhánh.</div>}
         </section>
 
-        <section className={styles.reportGrid}>
-          <article className={`${styles.panel} ${styles.reportPanel}`}>
+        <AdminReportGrid>
+          <article className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo ngày</h2>
@@ -73,7 +74,7 @@ export default function SupervisorOverviewSection({
             <PaginationControls page={dayConfig.safePage} totalPages={dayConfig.totalPages} totalItems={dayConfig.totalItems} pageSize={pageSize} onPageChange={setDayPage} />
           </article>
 
-          <article className={`${styles.panel} ${styles.reportPanel}`}>
+          <article className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo tháng</h2>
@@ -84,7 +85,7 @@ export default function SupervisorOverviewSection({
             <PaginationControls page={monthConfig.safePage} totalPages={monthConfig.totalPages} totalItems={monthConfig.totalItems} pageSize={pageSize} onPageChange={setMonthPage} />
           </article>
 
-          <article className={`${styles.panel} ${styles.reportPanel}`}>
+          <article className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo năm</h2>
@@ -94,7 +95,7 @@ export default function SupervisorOverviewSection({
             <Table rows={yearConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo năm." />
             <PaginationControls page={yearConfig.safePage} totalPages={yearConfig.totalPages} totalItems={yearConfig.totalItems} pageSize={pageSize} onPageChange={setYearPage} />
           </article>
-        </section>
+        </AdminReportGrid>
 
         <section className={styles.panel}>
           <div className={styles.panelHeader}>

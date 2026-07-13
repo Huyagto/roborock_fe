@@ -1,9 +1,19 @@
+import { useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
   getProcurementSupplierName,
 } from "../../utils/procurementOptionHelpers";
+import SourcingSnapshotSummary from "../procurement/SourcingSnapshotSummary";
+import {
+  getOpsProcurementWaitingLabel,
+  getProcurementStatusLabel,
+} from "../../domain/procurementLabels";
+import supplyStyles from "./SupplyWorkspace.module.css";
+
+const ACTIONABLE_STATUSES = new Set(["SUPERVISOR_APPROVED", "OPS_REVIEWING"]);
 
 function getSelectableOptions(options, selectedIds, currentProductId) {
   return options.filter((option) => {
@@ -52,6 +62,10 @@ export default function OperationsProcurementSection({
   removeImportItem,
   updateImportItem,
 }) {
+  const [view, setView] = useTaskView(["list", "create"]);
+  const [showHistory, setShowHistory] = useState(false);
+  const actionableRows = operationsProcurementRows.filter((row) => ACTIONABLE_STATUSES.has(String(row.status || "").toUpperCase()));
+  const visibleRows = showHistory ? operationsProcurementRows : actionableRows;
   const selectedIds = new Set(
     (importForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -60,31 +74,51 @@ export default function OperationsProcurementSection({
 
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Yêu cầu nhập từ supervisor</h2>
-            <p>OPS xem đủ thông tin của từng yêu cầu, quyết định điều phối nội bộ hoặc trình BOD khi cần nhập mới.</p>
+            <h2>Yêu cầu nhập cần xử lý</h2>
+            <p>{actionableRows.length} yêu cầu cần OPS quyết định · {operationsProcurementRows.length - actionableRows.length} yêu cầu trong lịch sử.</p>
+          </div>
+          <div className={supplyStyles.headerActions}>
+            {operationsProcurementRows.length > actionableRows.length ? (
+              <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory((current) => !current)}>
+                {showHistory ? "Chỉ xem cần xử lý" : "Xem cả lịch sử"}
+              </button>
+            ) : null}
+            <button type="button" onClick={() => setView("create")}>Tạo yêu cầu gửi BOD</button>
           </div>
         </div>
         <Table
-          rows={operationsProcurementRows}
+          rows={visibleRows}
           columns={[
-            { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+            {
+              key: "id",
+              label: "Yêu cầu",
+              render: (row) => (
+                <div className={supplyStyles.requestCell}>
+                  <strong>#{row.id}</strong>
+                  <span>{row.requester?.fullName || "-"}</span>
+                </div>
+              ),
+            },
             {
               key: "warehouse",
               label: "Kho yêu cầu",
               render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}`,
             },
-            { key: "requester", label: "Người tạo", render: (row) => row.requester?.fullName || "-" },
             {
-              key: "supplier",
-              label: "Nhà cung cấp",
-              render: (row) => getRequestSupplierName(row, procurementProductOptions, procurementProductOptionMap),
+              key: "summary",
+              label: "Hàng hóa",
+              render: (row) => (
+                <div className={supplyStyles.requestCell}>
+                  <strong>{renderRequestSummary(row)}</strong>
+                  <small>NCC: {getRequestSupplierName(row, procurementProductOptions, procurementProductOptionMap)}</small>
+                </div>
+              ),
             },
-            { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
-            { key: "summary", label: "Chi tiết", render: (row) => renderRequestSummary(row) },
-            { key: "status", label: "Trạng thái" },
+            { key: "sourcing", label: "Kiểm tra nguồn", render: (row) => <SourcingSnapshotSummary request={row} /> },
+            { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
             {
               key: "actions",
               label: "Thao tác",
@@ -133,21 +167,24 @@ export default function OperationsProcurementSection({
                         </button>
                       </>
                     ) : null}
+                    {!(["SUPERVISOR_APPROVED", "OPS_REVIEWING"].includes(normalizedStatus)) ? (
+                      <span className={styles.fieldHint}>{getOpsProcurementWaitingLabel(normalizedStatus)}</span>
+                    ) : null}
                   </div>
                 );
               },
             },
           ]}
-          emptyText="Chưa có yêu cầu nhập hàng nào cần OPS xử lý."
+          emptyText={showHistory ? "Chưa có yêu cầu nhập hàng." : "Không có yêu cầu nhập nào cần OPS xử lý."}
         />
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "create" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Tạo yêu cầu nhập gửi BOD</h2>
             <p>Dùng khi OPS đã kiểm tra và xác nhận không thể điều phối nội bộ giữa các chi nhánh.</p>
-          </div>
+          </div><button type="button" onClick={() => setView("list")}>Quay lại danh sách</button>
         </div>
 
         <div className={styles.formGrid}>
@@ -267,7 +304,7 @@ export default function OperationsProcurementSection({
             </button>
           </div>
         </div>
-      </section>
+      </section> : null}
     </section>
   );
 }

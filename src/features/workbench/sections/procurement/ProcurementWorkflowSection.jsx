@@ -2,15 +2,10 @@ import { useState } from "react";
 import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import BodProcurementApprovalSection from "./BodProcurementApprovalSection";
-import ProcurementInboundSection from "./ProcurementInboundSection";
 import SupervisorApprovalsSection from "./SupervisorApprovalsSection";
 
 export default function ProcurementWorkflowSection(props) {
   const [selectedBodProcurementId, setSelectedBodProcurementId] = useState("");
-
-  if (props.activeId === "inbound") {
-    return <ProcurementInboundSection {...props} />;
-  }
 
   if (props.canUseOperationsViews && !props.canUseBodViews) {
     return <OperationsApprovalsSection {...props} />;

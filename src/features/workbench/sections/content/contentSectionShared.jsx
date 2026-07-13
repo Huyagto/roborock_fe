@@ -3,8 +3,25 @@
 import { contentApi } from "@/features/workbench/api/contentApi";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
+const STATUS_LABELS = {
+  ACTIVE: "Đang hiển thị",
+  INACTIVE: "Tạm ẩn",
+  OUT_OF_STOCK: "Tạm hết hàng",
+  DRAFT: "Bản nháp",
+  PENDING_REVIEW: "Chờ duyệt",
+  TEMPORARILY_HIDDEN: "Tạm ẩn",
+  DISCONTINUED: "Ngừng kinh doanh",
+  PUBLISHED: "Đang xuất bản",
+  ARCHIVED: "Đã lưu trữ",
+};
+
+export function getContentStatusLabel(value) {
+  return STATUS_LABELS[value] || value || "Chưa xác định";
+}
+
 export function StatusPill({ status, value }) {
-  return <span className={styles.posInfoChip}>{status || value || "N/A"}</span>;
+  const current = status || value;
+  return <span className={styles.posInfoChip}>{getContentStatusLabel(current)}</span>;
 }
 
 export function PanelHeader({ kicker, title, description, actions, actionLabel, onAction }) {
@@ -144,7 +161,7 @@ export function FilterBar({
           <option value="">Tất cả</option>
           {statusOptions.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {STATUS_LABELS[option] || option}
             </option>
           ))}
         </select>

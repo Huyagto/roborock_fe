@@ -6,6 +6,12 @@
   font-family: Inter, system-ui, sans-serif;
 }
 
+.embeddedPage {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
 .header {
   display: flex;
   align-items: flex-start;
@@ -136,7 +142,7 @@
 }
 
 .panelHeader button {
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid #111827;
   border-radius: 8px;
@@ -243,6 +249,40 @@
   padding: 10px 12px;
   border-bottom: 1px solid #e2e8f0;
   background: #f8fafc;
+  cursor: pointer;
+  list-style: none;
+}
+
+.moduleHeader::-webkit-details-marker {
+  display: none;
+}
+
+.moduleHeader::after {
+  content: "Mở";
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.permissionModule[open] .moduleHeader::after {
+  content: "Thu gọn";
+}
+
+.moduleHeader > span {
+  display: grid;
+  gap: 3px;
+}
+
+.moduleActions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 12px 0;
+}
+
+.protectedNotice {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .moduleHeader strong {

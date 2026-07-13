@@ -45,6 +45,7 @@ export default function NotificationsPageClient() {
     try {
       const updated = await customerApi.markNotificationRead(notification.id);
       setItems((current) => current.map((item) => (item.id === notification.id ? updated : item)));
+      window.dispatchEvent(new Event("customer-notifications-changed"));
     } catch (nextError) {
       setError(nextError.message || "Không thể cập nhật thông báo.");
     }

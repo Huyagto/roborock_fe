@@ -245,11 +245,17 @@ export const customerApi = {
   },
 
   createZaloPayPayment(body) {
-    return apiResource.post(API_ENDPOINTS.payment.createZaloPay, body, { requestSchema: paymentRequestSchema });
+    return apiResource.post(API_ENDPOINTS.payment.createZaloPay, body, {
+      requestSchema: paymentRequestSchema,
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
   },
 
   createVnpayPayment(body) {
-    return apiResource.post(API_ENDPOINTS.payment.createVnpay, body, { requestSchema: paymentRequestSchema });
+    return apiResource.post(API_ENDPOINTS.payment.createVnpay, body, {
+      requestSchema: paymentRequestSchema,
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
   },
 
   getOnlineOrder(id) {
@@ -274,11 +280,12 @@ export const customerApi = {
   },
 
   async listTickets(params = {}) {
-    return normalizeListResponse(
-      await apiResource.get(API_ENDPOINTS.client.tickets, {
-        query: params,
-      }),
-    );
+    const data = await apiResource.get(API_ENDPOINTS.client.tickets, {
+      query: params,
+    });
+    const items = extractOrderItems(data);
+    const total = extractOrderTotal(data, items);
+    return { items, total };
   },
 
   markNotificationRead(id) {
@@ -303,6 +310,22 @@ export const customerApi = {
 
   createTicketWithAssistant(body) {
     return apiResource.post(API_ENDPOINTS.client.supportAssistantTickets, body);
+  },
+
+  listAfterSalesCases(params = {}) {
+    return apiResource.get(API_ENDPOINTS.afterSales.myCases, { query: params });
+  },
+
+  listWarrantyItems() {
+    return apiResource.get(API_ENDPOINTS.afterSales.myWarrantyItems);
+  },
+
+  createAfterSalesCase(body) {
+    return apiResource.post(API_ENDPOINTS.afterSales.myCases, body);
+  },
+
+  addAfterSalesEvidence(id, body) {
+    return apiResource.post(API_ENDPOINTS.afterSales.myEvidence(id), body);
   },
 
   createChatSession(body = {}) {

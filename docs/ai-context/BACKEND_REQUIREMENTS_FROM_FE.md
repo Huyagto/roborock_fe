@@ -116,7 +116,7 @@
 | `/workbench/faulty-products`, `/faulty-products/:id/status`, `/faulty-products/escalations` | `GET/POST/PATCH` | faulty case and escalation payloads | faulty case data | needed |
 | `/workbench/pos-orders`, `/pos-orders/:id/status`, `/pos-sales` | `GET/POST/PATCH` | POS order/sale payloads | order and sale data | needed |
 | `/workbench/warehouse-pick-requests`, `/warehouse-pick-requests/:type/:id/complete` | `GET/PATCH` | type/id driven completion | pick request list / completion result | needed |
-| `/workbench/import-receipts` | `GET/POST` | import receipt payload | FE may expect both `items` and `suppliers` | needed |
+| `/workbench/import-receipts` | `GET` | legacy receipt history | read-only `items` and `suppliers`; creation uses purchase-order receipt workflow | needed |
 | `/workbench/online-orders`, `/online-orders/:id/status`, `/online-orders/:id/details` | `GET/PATCH` | status/details update payloads | online order data and status/history | needed |
 | `/workbench/customers` | `GET/POST/PATCH` | customer CRUD-ish payloads | customer records | needed |
 | `/workbench/customer-tickets`, `/customer-tickets/:id/status` | `GET/POST/PATCH` | ticket payloads | ticket data | needed |
@@ -127,7 +127,6 @@
 
 | Endpoint | Method | FE request expects | FE response expects | Backend verification |
 | --- | --- | --- | --- | --- |
-| `/tech/appointments` | `GET` | list query | appointment rows | needed |
 | `/tech/diagnostics` | `GET/POST` | diagnostics list/save payload | diagnostic list or `{ diagnostic, faultyProduct }` | needed |
 | `/tech/escalations` | `POST` | escalation payload | optional `notifiedCount` | needed |
 | `/tech/parts` | `GET` | list query | parts list | needed |
@@ -173,7 +172,7 @@
 - `/payment/vnpay/create`
   - FE cần chính xác field `paymentUrl`.
 - `/workbench/import-receipts`
-  - FE có chỗ kỳ vọng response chứa cả `items` và `suppliers`.
+  - Chỉ đọc lịch sử cũ; không được tạo phiếu nhập trực tiếp ngoài purchase order và QC.
 - `/tech/diagnostics`
   - FE chấp nhận response là diagnostic object hoặc `{ diagnostic, faultyProduct }`.
 
@@ -225,6 +224,6 @@
 - `/client/branches` nhận `items` dưới dạng gì: JSON string query, repeated params, hay cấu trúc khác?
 - `/client/orders` create có luôn trả `id` không?
 - Payment endpoints có field chính xác là `orderUrl` và `paymentUrl` không?
-- `/workbench/import-receipts` response có nên chứa `suppliers` cùng list không?
+- `/workbench/import-receipts` GET phải giữ dữ liệu lịch sử; mọi mutation nhập kho phải qua purchase order receipt.
 - `/tech/diagnostics` save trả về diagnostic object hay wrapper object?
 - Role names và permission keys nào là canonical, có đảm bảo stable không?

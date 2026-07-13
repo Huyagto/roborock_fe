@@ -5,6 +5,89 @@
   color: #0f172a;
 }
 
+/* Flat, low-fatigue workbench shell. */
+.sidebar {
+  background: #f7f8fa;
+}
+
+.navList {
+  gap: 2px;
+}
+
+.navItem {
+  min-height: 40px;
+  border-radius: 6px;
+}
+
+.navItem:hover {
+  background: #e2e8f0;
+}
+
+.navItemActive {
+  background: #e5e7eb;
+}
+
+.scopeBox {
+  padding: 10px 4px;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.topNav {
+  background: #fff;
+  backdrop-filter: none;
+}
+
+.branchBadge {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    padding: 12px;
+  }
+
+  .logoSection {
+    padding-bottom: 12px;
+  }
+
+  .navList {
+    padding: 10px 0;
+  }
+
+  .scopeBox {
+    display: none;
+  }
+
+  .userSection {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+  }
+
+  .logoutButton {
+    width: auto;
+    min-width: 112px;
+    padding: 0 14px;
+  }
+
+  .topNav {
+    height: 56px;
+    padding: 0 16px;
+  }
+
+  .dashboardCanvas {
+    padding: 16px;
+  }
+}
+
 .sidebar {
   display: flex;
   width: 248px;
@@ -56,8 +139,8 @@
   gap: 6px;
   margin: 14px 0 0;
   padding: 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -110,7 +193,7 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #94a3b8;
+  background: #cbd5e1;
 }
 
 .navItemActive .navDot {
@@ -140,8 +223,8 @@
 .scopeBox {
   margin: 0 0 16px;
   padding: 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -185,23 +268,30 @@
 }
 
 .userName {
-  color: #334155;
+  color: #475569;
   font: 600 13px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .userRole {
-  color: #64748b;
-  font: 700 10px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  color: #475569;
+  font: 650 12px/1.25 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .logoutButton {
-  height: 34px;
+  height: 40px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #fff;
-  color: #334155;
+  color: #475569;
   cursor: pointer;
   font: 700 12px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+}
+
+/* Canonical low-fatigue shell tokens. Keep operational labels readable. */
+.branchCard span,
+.branchBadge span {
+  font-size: 11px;
+  text-transform: none;
 }
 
 .mainArea {
@@ -243,8 +333,8 @@
   gap: 2px;
   max-width: 320px;
   padding: 8px 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -276,20 +366,98 @@
   .sidebar {
     width: 100%;
     min-height: auto;
+    padding: 12px;
     border-right: 0;
     border-bottom: 1px solid #e2e8f0;
   }
 
+  .logoSection {
+    padding-bottom: 12px;
+  }
+
   .navList {
     flex-direction: row;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 10px 0 12px;
   }
 
   .navItem {
+    width: auto;
+    flex: 1 1 160px;
     min-width: max-content;
   }
 
   .branchBadge {
     display: none;
   }
+
+  .scopeBox {
+    display: none;
+  }
+
+  .userSection {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+  }
+
+  .logoutButton {
+    width: auto;
+    min-width: 112px;
+    padding: 0 14px;
+  }
+
+  .topNav {
+    height: 56px;
+    padding: 0 16px;
+  }
+
+  .dashboardCanvas {
+    padding: 16px;
+  }
+}
+
+/* Flat, low-fatigue workbench shell. */
+.sidebar {
+  background: #f7f8fa;
+}
+
+.navList {
+  gap: 2px;
+}
+
+.navItem {
+  min-height: 40px;
+  border-radius: 6px;
+}
+
+.navItem:hover {
+  background: #e2e8f0;
+}
+
+.navItemActive {
+  background: #e5e7eb;
+}
+
+.scopeBox {
+  padding: 10px 4px;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.topNav {
+  background: #fff;
+  backdrop-filter: none;
+}
+
+.branchBadge {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
 }

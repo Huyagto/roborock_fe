@@ -84,9 +84,13 @@ export default function ProductDetailPage({ productSlug, initialProduct = null, 
   const displayedPrice = formatPrice(
     selectedVariant?.priceOnline ?? product.rawPrice ?? product.source?.priceOnline ?? 0,
   );
-  const featurePreview = Array.isArray(product.features)
-    ? product.features.filter(Boolean).slice(0, 3)
-    : [];
+  const warrantyLabel = Number(product.warrantyMonths) > 0
+    ? `Bảo hành chính hãng ${product.warrantyMonths} tháng`
+    : "Sản phẩm không áp dụng bảo hành";
+  const featurePreview = [
+    warrantyLabel,
+    ...(Array.isArray(product.features) ? product.features.filter(Boolean) : []),
+  ].slice(0, 3);
   const detailStoryBlocks = (product.detailImages || []).map((image, index) =>
     buildFeatureStory(image, product.features?.[index], product.name),
   );

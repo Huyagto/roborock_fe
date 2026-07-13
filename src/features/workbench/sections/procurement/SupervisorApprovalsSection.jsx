@@ -1,5 +1,7 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { ProcurementProductFields } from "./ProcurementInboundSection";
+import { getProcurementStatusLabel } from "@/features/workbench/domain/procurementLabels";
+import { getTransferStatusLabel, getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
 
 export default function SupervisorApprovalsSection({
   importForm,
@@ -24,7 +26,7 @@ export default function SupervisorApprovalsSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Phê duyệt yêu cầu</h2>
-            <p>Duyệt, từ chối hoặc hoàn tất transfer giữa các kho.</p>
+            <p>Duyệt hoặc từ chối yêu cầu chuyển hàng xuất phát từ chi nhánh đang quản lý.</p>
           </div>
         </div>
         <Table
@@ -32,8 +34,8 @@ export default function SupervisorApprovalsSection({
           columns={[
             { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse.branch.name} -> ${row.toWarehouse.branch.name}` },
-            { key: "status", label: "Trạng thái" },
-            { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} item` },
+            { key: "status", label: "Trạng thái", render: (row) => getTransferStatusLabel(row.status) },
+            { key: "items", label: "Mặt hàng", render: (row) => `${row.items.length} dòng` },
             { key: "note", label: "Ghi chú", render: (row) => normalizeVietnameseText(row.note) || "-" },
             {
               key: "actions",
@@ -41,7 +43,6 @@ export default function SupervisorApprovalsSection({
               render: (row) => {
                 const normalizedStatus = String(row.status || "").toUpperCase();
                 const canApproveTransfer = ["PENDING", "PENDING_SUPERVISOR_APPROVAL", "WAITING_SUPERVISOR_APPROVAL", "REQUESTED"].includes(normalizedStatus);
-                const canCompleteTransfer = ["APPROVED", "READY_TO_TRANSFER", "IN_TRANSIT"].includes(normalizedStatus);
 
                 return (
                   <div className={styles.inlineActions}>
@@ -55,12 +56,7 @@ export default function SupervisorApprovalsSection({
                         </button>
                       </>
                     ) : null}
-                    {canCompleteTransfer ? (
-                      <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>
-                        Hoàn tất
-                      </button>
-                    ) : null}
-                    {!canApproveTransfer && !canCompleteTransfer ? <span>{normalizedStatus || "-"}</span> : null}
+                    {!canApproveTransfer ? <span>{getTransferStatusLabel(normalizedStatus)}</span> : null}
                   </div>
                 );
               },
@@ -82,7 +78,7 @@ export default function SupervisorApprovalsSection({
           columns={[
             { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "status", label: "Trạng thái" },
+            { key: "status", label: "Trạng thái", render: (row) => getWorkflowStatusLabel(row.status) },
             { key: "items", label: "Sai lệch", render: (row) => row.items?.filter((item) => Number(item.actualQuantity) !== Number(item.systemQuantity)).length || 0 },
             {
               key: "actions",
@@ -124,7 +120,7 @@ export default function SupervisorApprovalsSection({
           columns={[
             { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "status", label: "Trạng thái" },
+            { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
             { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
             {
               key: "actions",
@@ -140,7 +136,7 @@ export default function SupervisorApprovalsSection({
                     </button>
                   </div>
                 ) : (
-                  row.status
+                  getProcurementStatusLabel(row.status)
                 ),
             },
           ]}

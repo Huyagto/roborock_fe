@@ -82,7 +82,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
         <div className={styles.trustBadges}>
           <div className={styles.trustBadgeRow}>
             <ShieldCheck size={18} strokeWidth={1.8} />
-            <span>Bảo hành chính hãng 24 tháng</span>
+            <span>Bảo hành chính hãng theo từng sản phẩm</span>
           </div>
           <div className={styles.trustBadgeRow}>
             <Truck size={18} strokeWidth={1.8} />

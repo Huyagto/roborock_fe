@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const PRODUCT_MANAGER_PATH = "/admin/product-manager";
-
 export default function useWorkbenchSectionState({ items, pathname, router, searchParams, setError, setMessage }) {
   const [activeId, setActiveId] = useState(items[0]?.id || "empty");
   const previousVisibleItemIdsRef = useRef(items.map((item) => item.id));
@@ -29,14 +27,13 @@ export default function useWorkbenchSectionState({ items, pathname, router, sear
   }, [activeId, items, setError, setMessage]);
 
   useEffect(() => {
-    if (!pathname.startsWith(PRODUCT_MANAGER_PATH)) return undefined;
     if (!requestedSection || !items.some((item) => item.id === requestedSection) || requestedSection === activeId) return undefined;
     const timer = window.setTimeout(() => setActiveId(requestedSection), 0);
     return () => window.clearTimeout(timer);
   }, [activeId, items, pathname, requestedSection]);
 
   useEffect(() => {
-    if (!pathname.startsWith(PRODUCT_MANAGER_PATH) || !items.some((item) => item.id === activeId)) return;
+    if (!items.some((item) => item.id === activeId)) return;
     const currentSection = searchParams.get("section") || "";
     if (currentSection === activeId || (currentSection && items.some((item) => item.id === currentSection))) return;
     const nextParams = new URLSearchParams(sectionQueryString);
@@ -44,12 +41,15 @@ export default function useWorkbenchSectionState({ items, pathname, router, sear
     router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
   }, [activeId, items, pathname, router, searchParams, sectionQueryString]);
 
-  const selectSection = useCallback((nextId) => {
+  const selectSection = useCallback((nextId, options = {}) => {
     if (!nextId || nextId === activeId) return;
     setActiveId(nextId);
-    if (!pathname.startsWith(PRODUCT_MANAGER_PATH) || !items.some((item) => item.id === nextId)) return;
+    if (!items.some((item) => item.id === nextId)) return;
     const nextParams = new URLSearchParams(sectionQueryString);
     nextParams.set("section", nextId);
+    nextParams.delete("view");
+    if (nextId === "workflowCenter" && options.domain) nextParams.set("domain", options.domain);
+    else nextParams.delete("domain");
     router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
   }, [activeId, items, pathname, router, sectionQueryString]);
 

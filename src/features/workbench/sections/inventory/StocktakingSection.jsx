@@ -1,4 +1,5 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 
 export default function StocktakingSection({
   canCreateStocktake,
@@ -18,15 +19,16 @@ export default function StocktakingSection({
   removeStocktakingItem,
   updateStocktakingItem,
 }) {
+  const [view, setView] = useTaskView(["list", "create"]);
   return (
     <section className={styles.stack}>
-      {canCreateStocktake ? (
+      {canCreateStocktake && view === "create" ? (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Tạo đợt kiểm kê</h2>
               <p>Chọn kho, hệ thống tự lấy tồn hiện tại, bạn chỉ cần nhập tồn thực tế.</p>
-            </div>
+            </div><button type="button" onClick={() => setView("list")}>Quay lại danh sách</button>
           </div>
           <div className={styles.formGrid}>
             <label>
@@ -85,12 +87,12 @@ export default function StocktakingSection({
         </section>
       ) : null}
 
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Kiểm kê</h2>
             <p>Danh sách đợt kiểm kê và trạng thái xác nhận.</p>
-          </div>
+          </div>{canCreateStocktake ? <button type="button" onClick={() => setView("create")}>Tạo đợt kiểm kê</button> : null}
         </div>
         <Table
           rows={stocktakings}
@@ -105,19 +107,19 @@ export default function StocktakingSection({
               label: "Báo cáo",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  {row.status === "DRAFT" ? (
+                  {["DRAFT", "RECOUNT_REQUIRED"].includes(row.status) ? (
                     <button type="button" onClick={() => submitStocktakingReport(row.id)} disabled={loading}>Gửi supervisor</button>
                   ) : null}
-                  {canApproveStocktaking && row.status === "SUBMITTED" ? (
-                    <button type="button" onClick={() => approveStocktakingReport(row.id)} disabled={loading}>Xác nhận cập nhật tồn</button>
+                  {canApproveStocktaking && ["SUBMITTED", "STORE_REVIEWING", "CONFIRMED"].includes(row.status) ? (
+                    <button type="button" onClick={() => approveStocktakingReport(row.id, row.status)} disabled={loading}>{row.status === "SUBMITTED" ? "Bắt đầu review" : row.status === "STORE_REVIEWING" ? "Xác nhận số kiểm kê" : "Post điều chỉnh tồn"}</button>
                   ) : null}
-                  {row.status === "CONFIRMED" ? "Đã xác nhận" : null}
+                  {row.status === "POSTED" ? "Đã post tồn kho" : null}
                 </div>
               ),
             },
           ]}
         />
-      </section>
+      </section> : null}
     </section>
   );
 }

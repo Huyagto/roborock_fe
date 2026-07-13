@@ -28,16 +28,19 @@ export default function OrdersPage() {
   const [error, setError] = useState("");
 
   const setActiveTab = useCallback((tab) => {
+    setLoading(true);
     setActiveTabState(tab);
     setPage(1);
   }, []);
 
   const setSearch = useCallback((value) => {
+    setLoading(true);
     setSearchState(value);
     setPage(1);
   }, []);
 
   const setDateRange = useCallback((value) => {
+    setLoading(true);
     setDateRangeState(value);
     setPage(1);
   }, []);
@@ -147,7 +150,7 @@ export default function OrdersPage() {
             {error ? <p className={styles.errorText}>{error}</p> : null}
 
             <div className={styles.orderList}>
-              {cards.map((order) => (
+              {!loading && cards.map((order) => (
                 <OrderCard key={order.id} order={order} onViewDetail={handleViewDetail} />
               ))}
 
@@ -162,7 +165,7 @@ export default function OrdersPage() {
               ) : null}
             </div>
 
-            {cards.length ? (
+            {!loading && cards.length ? (
               <div className={styles.loadMoreArea}>
                 <div className={styles.pagination}>
                   <p className={styles.paginationText}>

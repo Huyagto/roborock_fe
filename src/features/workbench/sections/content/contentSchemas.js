@@ -8,7 +8,7 @@ export const contentProductSchema = z.object({
   categoryId: z.coerce.number().int().positive("Vui lòng chọn danh mục."),
   priceOnline: z.coerce.number().nonnegative("Giá bán không hợp lệ."),
   pricePos: optionalNumber,
-  warrantyMonths: z.union([z.literal(""), z.coerce.number().int().min(0).max(120)]),
+  warrantyMonths: z.coerce.number().int().min(0, "Thời hạn bảo hành không hợp lệ.").max(120),
   sortOrder: z.coerce.number().int(),
   displayStatus: z.string().min(1),
 }).passthrough();

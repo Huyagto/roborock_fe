@@ -6,7 +6,6 @@ import {
   getLatestDiagnosticByFaultyId,
   getReturnWarrantyRows,
   getSelectedTechTicket,
-  getTechFaultyReportRows,
   getTechFaultyRows,
   getTechHistoryRows,
   getTechWarrantyTickets,
@@ -40,7 +39,6 @@ export default function useTechWorkbench({
     [selectedTechTicketId, techWarrantyTickets],
   );
   const techHistoryRows = useMemo(() => getTechHistoryRows(techFaultyRows), [techFaultyRows]);
-  const techFaultyReportRows = useMemo(() => getTechFaultyReportRows(techFaultyRows), [techFaultyRows]);
 
   function preloadTechDiagnostic(item) {
     const latest = latestDiagnosticByFaultyId[String(item.id)] || null;
@@ -49,7 +47,7 @@ export default function useTechWorkbench({
       issue: latest?.issue || item.reason || "", inspectionResult: latest?.inspectionResult || "",
       classification: latest?.classification || "TECHNICAL_ERROR", recommendation: latest?.recommendation || "REPAIR",
       evidenceUrls: (latest?.evidenceUrls || []).join("\n"), inspectionFormCode: latest?.inspectionFormCode || `KT-${item.id}`,
-      status: latest?.status || "COMPLETED",
+      status: latest?.status || "IN_PROGRESS",
       faultyStatus: latest?.faultyStatus || (item.status === "PENDING" ? "REPAIRING" : item.status || "REPAIRING"),
       escalationTarget: latest?.escalationTarget || "STORE_SUPERVISOR", escalationNote: latest?.escalationNote || "",
     });
@@ -66,7 +64,7 @@ export default function useTechWorkbench({
     } catch (error) { setError(error.message); } finally { setLoading(false); }
   }
 
-  async function saveTechDiagnostic() {
+  async function saveTechDiagnostic(evidenceFiles = []) {
     if (!can("repair.diagnose")) return;
     const validation = techDiagnosticSchema.safeParse(techForm);
     if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu kỹ thuật không hợp lệ."); return; }
@@ -79,16 +77,28 @@ export default function useTechWorkbench({
         diagnosticId: techForm.diagnosticId ? Number(techForm.diagnosticId) : undefined,
         faultyProductId: Number(techForm.faultyProductId), issue: techForm.issue.trim(),
         inspectionResult: techForm.inspectionResult.trim(), classification: techForm.classification,
-        recommendation: techForm.recommendation, evidenceUrls: techForm.evidenceUrls,
+        recommendation: techForm.recommendation,
+        evidenceUrls: String(techForm.evidenceUrls || "").split("\n").map((item) => item.trim()).filter(Boolean),
         inspectionFormCode: techForm.inspectionFormCode.trim() || undefined,
         status: techForm.status, faultyStatus: techForm.faultyStatus,
       });
-      const saved = response?.diagnostic || response;
+      let saved = response?.diagnostic || response;
+      if (saved?.id && evidenceFiles.length) {
+        const assets = await techApi.uploadDiagnosticEvidence(saved.id, evidenceFiles);
+        saved = {
+          ...saved,
+          evidenceUrls: [
+            ...(saved.evidenceUrls || []),
+            ...(assets || []).map((asset) => asset.cloudinaryUrl || asset.publicPath).filter(Boolean),
+          ],
+        };
+      }
       if (saved?.id) setDiagnostics((current) => [saved, ...current.filter((item) => Number(item.id) !== Number(saved.id))]);
       if (response?.faultyProduct?.id) setFaultyProducts((current) => current.map((item) => (Number(item.id) === Number(response.faultyProduct.id) ? response.faultyProduct : item)));
       setTechForm((current) => ({ ...current, diagnosticId: String(saved?.id || current.diagnosticId || "") }));
       setMessage("Đã lưu phiếu kiểm tra kỹ thuật.");
-    } catch (error) { setError(error.message); } finally { setLoading(false); }
+      return true;
+    } catch (error) { setError(error.message); return false; } finally { setLoading(false); }
   }
 
   async function escalateTechCase() {
@@ -96,10 +106,10 @@ export default function useTechWorkbench({
     if (!techForm.faultyProductId) { setError("Vui lòng chọn case lỗi trước khi gửi yêu cầu xử lý."); return; }
     setLoading(true); setMessage(""); setError("");
     try {
-      const result = await techApi.escalateCase({ faultyProductId: Number(techForm.faultyProductId), targetRole: techForm.escalationTarget, note: techForm.escalationNote.trim() });
-      setMessage(`Đã gửi yêu cầu xử lý lên ${techForm.escalationTarget}. Thông báo: ${result?.notifiedCount || 0} người.`);
+      const result = await techApi.escalateCase({ faultyProductId: Number(techForm.faultyProductId), targetRole: "STORE_SUPERVISOR", note: techForm.escalationNote.trim() });
+      setMessage(`Đã chuyển case cho quản lý chi nhánh. Đã thông báo ${result?.notifiedCount || 0} người.`);
     } catch (error) { setError(error.message); } finally { setLoading(false); }
   }
 
-  return { acceptTechTicket, escalateTechCase, preloadTechDiagnostic, returnWarrantyRows, saveTechDiagnostic, selectedTechTicket, techFaultyReportRows, techFaultyRows, techHistoryRows, techWarrantyTickets };
+  return { acceptTechTicket, escalateTechCase, preloadTechDiagnostic, returnWarrantyRows, saveTechDiagnostic, selectedTechTicket, techFaultyRows, techHistoryRows, techWarrantyTickets };
 }

@@ -77,7 +77,6 @@
 
 ### 5. Response envelope normalization
 - Chuẩn hóa nhóm `tech/*` về `{ success, message, data }`
-  - `/tech/appointments`
   - `/tech/diagnostics`
   - `/tech/escalations`
   - `/tech/parts`

@@ -9,6 +9,7 @@ import {
   contentApi,
   Field,
   FileField,
+  getContentStatusLabel,
   hasPermission,
   normalizeItems,
   PanelHeader,
@@ -202,7 +203,7 @@ export default function ContentCategoriesSection({ user, onPreviewChange, refres
             <SelectField
               label="Trạng thái"
               value={form.status}
-              options={CATEGORY_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
+              options={CATEGORY_STATUS_OPTIONS.map((value) => ({ value, label: getContentStatusLabel(value) }))}
               onChange={(value) => setForm((current) => ({ ...current, status: value }))}
             />
             <FileField label="Ảnh danh mục" onChange={(file) => setForm((current) => ({ ...current, image: file }))} />

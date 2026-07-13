@@ -19,6 +19,21 @@ export const SERVICE_TICKET_STATUS_OPTIONS = [
   "CANCELLED",
 ];
 
+const SERVICE_TICKET_STATUS_LABELS = {
+  OPEN: "Mới tiếp nhận",
+  SERVICE_REVIEWING: "CSKH đang xử lý",
+  ESCALATED_TO_TECH: "Đã chuyển kỹ thuật",
+  TECH_REVIEWING: "Kỹ thuật đang xử lý",
+  WAITING_CUSTOMER: "Chờ khách hàng",
+  RESOLVED: "Đã xử lý",
+  CLOSED: "Đã đóng",
+  CANCELLED: "Đã hủy",
+};
+
+export function getServiceTicketStatusLabel(status) {
+  return SERVICE_TICKET_STATUS_LABELS[String(status || "").toUpperCase()] || status || "Chưa xác định";
+}
+
 export function filterOrdersByLookup(orders, lookup, getCustomerLabel) {
   const normalizedLookup = String(lookup || "").trim().toLowerCase();
   if (!normalizedLookup) return orders;

@@ -12,6 +12,18 @@ const BRANCH_ROLE_NAMES = new Set([
   "STORE_SUPERVISOR",
 ]);
 
+const ROLE_LABELS = {
+  SYSTEM_ADMIN: "Quản trị hệ thống",
+  PRODUCT_MANAGER: "Quản lý sản phẩm",
+  OPERATIONS_MANAGER: "Quản lý vận hành",
+  BOD: "Ban điều hành",
+  STORE_SUPERVISOR: "Giám sát chi nhánh",
+  POS_STAFF: "Nhân viên bán hàng",
+  CUSTOMER_SERVICE_STAFF: "Chăm sóc khách hàng",
+  WAREHOUSE_STAFF: "Nhân viên kho",
+  TECHNICAL_STAFF: "Kỹ thuật viên",
+};
+
 function getInitials(user) {
   const source = user?.fullName || user?.email || "AD";
   return (
@@ -76,7 +88,7 @@ export default function AdminWorkbenchShell({
             <span className={styles.logoName}>RoboPremium</span>
           </div>
           <p className={styles.logoSubcopy}>
-            {hasBranchContext ? "Vận hành chi nhánh và bán hàng tại quầy" : "Quản trị hệ thống và nghiệp vụ back-office"}
+            {hasBranchContext ? "Công việc tại chi nhánh" : "Quản trị và vận hành hệ thống"}
           </p>
         </div>
 
@@ -101,8 +113,8 @@ export default function AdminWorkbenchShell({
           <span className={styles.scopeLabel}>Phạm vi quản lý</span>
           <p>
             {hasBranchContext
-              ? "Module hiển thị theo role và chi nhánh được phân công."
-              : "Module hiển thị theo permission của role và có audit cho các thay đổi quan trọng."}
+              ? "Chỉ hiển thị công việc thuộc chi nhánh được phân công."
+              : "Chỉ hiển thị công việc thuộc phạm vi được giao."}
           </p>
         </div>
 
@@ -111,7 +123,7 @@ export default function AdminWorkbenchShell({
             <div className={styles.userAvatar}>{getInitials(user)}</div>
             <div className={styles.userText}>
               <span className={styles.userName}>{displayName}</span>
-              <span className={styles.userRole}>{roleName}</span>
+              <span className={styles.userRole}>{ROLE_LABELS[roleName] || roleName}</span>
             </div>
           </div>
           <button type="button" className={styles.logoutButton} onClick={onLogout}>

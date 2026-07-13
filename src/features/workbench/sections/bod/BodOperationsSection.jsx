@@ -1,4 +1,5 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { getFaultyStatusLabel } from "@/features/workbench/domain/statusLabels";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
@@ -234,7 +235,7 @@ export default function BodOperationsSection({
             { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
             { key: "quantity", label: "SL" },
-            { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getFaultyStatusLabel(row.status) },
             { key: "reporter", label: "Báo cáo bởi", render: (row) => row.reporter?.fullName || "-" },
             {
               key: "actions",

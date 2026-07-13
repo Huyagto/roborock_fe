@@ -52,6 +52,7 @@ export function mapProduct(product) {
     categorySlug,
     categoryName: product.category?.name || product.categoryName || "",
     description: product.shortDescription || product.description || "",
+    warrantyMonths: Number(product.warrantyMonths ?? 24),
     image: images[0]?.url || "",
     images,
     href: `/products/${categorySlug}/${productSlug}`,

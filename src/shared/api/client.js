@@ -31,19 +31,15 @@ export function queryString(params = {}) {
   return value ? `?${value}` : "";
 }
 
-function getRefreshToken() {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
 function setAccessToken(accessToken) {
   if (typeof window === "undefined" || !accessToken) return;
+  clearApiCache();
   localStorage.setItem(TOKEN_KEY, accessToken);
 }
 
-function setRefreshToken(refreshToken) {
-  if (typeof window === "undefined" || !refreshToken) return;
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+export function clearApiCache() {
+  pendingGetRequests.clear();
+  getResponseCache.clear();
 }
 
 function clearAuthStorage() {
@@ -51,6 +47,7 @@ function clearAuthStorage() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem("auth_user");
+  clearApiCache();
 }
 
 function withQuery(path, query) {
@@ -61,10 +58,10 @@ function getRequestMethod(options) {
   return String(options.method || "GET").toUpperCase();
 }
 
-function buildGetCacheKey(requestPath, options) {
-  const headers = new Headers(options.headers);
+function buildGetCacheKey(requestPath, options, headers) {
   const locale = headers.get("Accept-Language") || "";
-  return `${requestPath}::${options.credentials || "include"}::${locale}`;
+  const identity = headers.get("Authorization") || "anonymous";
+  return `${requestPath}::${options.credentials || "include"}::${locale}::${identity}`;
 }
 
 function readCachedGetResponse(cacheKey) {
@@ -92,13 +89,11 @@ function unwrapApiPayload(payload) {
 }
 
 async function refreshAccessToken() {
-  const refreshToken = getRefreshToken();
-
   const response = await fetch(`${API_BASE}${API_ENDPOINTS.auth.refresh}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
+    body: JSON.stringify({}),
   });
   const payload = await response.json().catch(() => ({}));
 
@@ -111,7 +106,6 @@ async function refreshAccessToken() {
   }
 
   if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
-  if (payload.data?.refreshToken) setRefreshToken(payload.data.refreshToken);
   if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
 
   return payload.data?.accessToken || null;
@@ -142,7 +136,7 @@ export async function apiRequest(path, options = {}) {
   const shouldCacheGetResponse =
     isGetRequest && !hasAuthorization && options.cache !== "no-store" && !options.disableCache;
   const shouldDedupeGetRequest = isGetRequest && !options.disableDedupe;
-  const cacheKey = isGetRequest ? buildGetCacheKey(requestPath, options) : "";
+  const cacheKey = isGetRequest ? buildGetCacheKey(requestPath, options, headers) : "";
 
   if (shouldCacheGetResponse) {
     const cachedData = readCachedGetResponse(cacheKey);

@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { BranchReportCards } from "./ProcurementInboundSection";
+import SourcingSnapshotSummary from "./SourcingSnapshotSummary";
 
 export default function BodProcurementApprovalSection({
   procurementRequests,
   auditLogs,
   selectedBodProcurementId,
   setSelectedBodProcurementId,
-  setImportForm,
   setActiveId,
   loading,
   updateProcurementStatusAction,
@@ -67,10 +67,11 @@ export default function BodProcurementApprovalSection({
             <div className={styles.panelHeader}>
               <div>
                 <h2>Chi tiết yêu cầu #{selectedBodProcurement.id}</h2>
-                <p>Sau khi kiểm tra xong, có thể từ chối hoặc chuyển sang bước tạo phiếu nhập NCC đã điền sẵn dữ liệu.</p>
+                <p>Sau khi duyệt, hệ thống tự tạo đơn mua NCC từ toàn bộ mặt hàng trong yêu cầu.</p>
               </div>
             </div>
             <div className={styles.auditLogDetail}>
+              <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Kiểm tra nguồn nội bộ</strong></div><SourcingSnapshotSummary request={selectedBodProcurement} /></div>
               <div className={styles.orderDetailGrid}>
                 <div className={styles.orderDetailBlock}>
                   <span>Kho yêu cầu</span>
@@ -128,16 +129,7 @@ export default function BodProcurementApprovalSection({
                       "BOD_APPROVED",
                       `Đã duyệt yêu cầu nhập #${selectedBodProcurement.id}.`,
                     );
-                    const firstItem = selectedBodProcurement.items?.[0];
-                    setImportForm((current) => ({
-                      ...current,
-                      warehouseId: String(selectedBodProcurement.warehouse?.id || current.warehouseId || ""),
-                      supplierId: String(selectedBodProcurement.supplier?.id || current.supplierId || ""),
-                      productId: String(firstItem?.product?.id || current.productId || ""),
-                      quantity: String(firstItem?.quantity || current.quantity || "1"),
-                      note: selectedBodProcurement.note || current.note || "",
-                    }));
-                    setActiveId("operations");
+                    setActiveId("workflowCenter", { domain: "purchaseOrders" });
                   }}
                   disabled={loading}
                 >
@@ -145,7 +137,7 @@ export default function BodProcurementApprovalSection({
                 </button>
               </div>
               <div className={styles.emptyBox}>
-                Bước tiếp theo: sau khi bấm &quot;Duyệt và tạo đơn NCC&quot;, hệ thống chuyển sang màn tạo phiếu nhập NCC với dữ liệu đã điền sẵn để tiếp tục xử lý.
+                Bước tiếp theo: hệ thống tự tạo đơn mua NCC ở trạng thái nháp và mở đúng danh sách đơn mua để BOD kiểm tra trước khi gửi nhà cung cấp.
               </div>
             </div>
           </section>
@@ -196,4 +188,3 @@ export default function BodProcurementApprovalSection({
     </section>
   );
 }
-

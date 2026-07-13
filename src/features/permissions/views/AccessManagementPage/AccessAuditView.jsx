@@ -7,8 +7,8 @@ export default function AccessAuditView({ auditLogs, auditModules, auditPaginati
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Audit filters</h2>
-                <p className={styles.panelSubtext}>Lọc theo module, action hoặc nội dung mô tả.</p>
+                <h2>Bộ lọc nhật ký</h2>
+                <p className={styles.panelSubtext}>Lọc theo nhóm chức năng, hành động hoặc nội dung mô tả.</p>
               </div>
             </div>
             <div className={styles.auditFilters}>
@@ -17,7 +17,7 @@ export default function AccessAuditView({ auditLogs, auditModules, auditPaginati
                 <input
                   value={auditQuery.search}
                   onChange={(event) => setAuditQuery((current) => ({ ...current, page: 1, search: event.target.value }))}
-                  placeholder="Tìm mô tả, module, action, email..."
+                  placeholder="Tìm mô tả, nhóm chức năng, hành động hoặc email..."
                 />
               </label>
               <label>
@@ -26,7 +26,7 @@ export default function AccessAuditView({ auditLogs, auditModules, auditPaginati
                   value={auditQuery.module}
                   onChange={(event) => setAuditQuery((current) => ({ ...current, page: 1, module: event.target.value }))}
                 >
-                  <option value="">Tất cả module</option>
+                  <option value="">Tất cả nhóm chức năng</option>
                   {auditModules.map((item) => (
                     <option key={item} value={item}>
                       {item}
@@ -48,7 +48,7 @@ export default function AccessAuditView({ auditLogs, auditModules, auditPaginati
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Audit log</h2>
+                <h2>Nhật ký hệ thống</h2>
                 <p className={styles.panelSubtext}>{auditPagination.total || 0} bản ghi</p>
               </div>
               <div className={styles.pagination}>
@@ -91,7 +91,7 @@ export default function AccessAuditView({ auditLogs, auditModules, auditPaginati
                     </div>
                     <time>{formatDateTime(log.createdAt)}</time>
                   </div>
-                  <strong className={styles.auditTitle}>{log.description || "Audit event"}</strong>
+                  <strong className={styles.auditTitle}>{log.description || "Sự kiện hệ thống"}</strong>
                   <div className={styles.auditMeta}>
                     <span>{log.user?.fullName || "Unknown user"}</span>
                     <span>{log.user?.email || "-"}</span>

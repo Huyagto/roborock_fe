@@ -1,32 +1,59 @@
+import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
+
+const STATUS_LABELS = {
+  ACTIVE: "Đang hoạt động",
+  INACTIVE: "Tạm ngưng",
+  BANNED: "Đã khóa",
+};
+
+const ROLE_LABELS = {
+  SYSTEM_ADMIN: "Quản trị hệ thống",
+  PRODUCT_MANAGER: "Quản lý sản phẩm",
+  OPERATIONS_MANAGER: "Quản lý vận hành",
+  BOD: "Ban điều hành",
+  STORE_SUPERVISOR: "Giám sát chi nhánh",
+  POS_STAFF: "Nhân viên bán hàng",
+  CUSTOMER_SERVICE_STAFF: "Chăm sóc khách hàng",
+  TECHNICAL_STAFF: "Kỹ thuật viên",
+  WAREHOUSE_STAFF: "Nhân viên kho",
+};
 
 export default function SystemUsersSection({ Table, userForm, setUserForm, assignableRoles, canAssignBranchesForRole, branches, submitUserCreate, loading, users, userEdit, setUserEdit, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus }) {
+  const [view, setView] = useTaskView(["list", "create"]);
+  const [search, setSearch] = useState("");
+  const visibleUsers = useMemo(() => {
+    const keyword = search.trim().toLocaleLowerCase("vi");
+    if (!keyword) return users;
+    return users.filter((item) => [item.fullName, item.email, ROLE_LABELS[item.role?.name]]
+      .filter(Boolean)
+      .some((value) => String(value).toLocaleLowerCase("vi").includes(keyword)));
+  }, [search, users]);
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      {view === "create" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Tạo tài khoản người dùng</h2>
-            <p>System Admin có thể tạo, sửa, khóa và gán role/chi nhánh cho tài khoản backoffice.</p>
-          </div>
+            <p>Tạo tài khoản nội bộ và gán đúng vai trò, chi nhánh làm việc.</p>
+          </div><button type="button" onClick={() => setView("list")}>Quay lại danh sách</button>
         </div>
         <div className={styles.formGrid}>
           <label>Họ tên<input value={userForm.fullName} onChange={(event) => setUserForm((current) => ({ ...current, fullName: event.target.value }))} /></label>
           <label>Email<input value={userForm.email} onChange={(event) => setUserForm((current) => ({ ...current, email: event.target.value }))} /></label>
           <label>Mật khẩu<input type="password" value={userForm.password} onChange={(event) => setUserForm((current) => ({ ...current, password: event.target.value }))} /></label>
           <label>
-            Role
+            Vai trò
             <select value={userForm.roleId} onChange={(event) => setUserForm((current) => ({ ...current, roleId: event.target.value, branchIds: [] }))}>
-              <option value="">Chọn role</option>
-              {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+              <option value="">Chọn vai trò</option>
+              {assignableRoles.map((role) => <option key={role.id} value={role.id}>{ROLE_LABELS[role.name] || role.name}</option>)}
             </select>
           </label>
           <label>
             Trạng thái
             <select value={userForm.status} onChange={(event) => setUserForm((current) => ({ ...current, status: event.target.value }))}>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
-              <option value="BANNED">BANNED</option>
+              {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
           {canAssignBranchesForRole(userForm.roleId) ? (
@@ -48,17 +75,24 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
             <button type="button" onClick={submitUserCreate} disabled={loading}>Tạo tài khoản</button>
           </div>
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Quản lý tài khoản người dùng</h2>
-            <p>Chỉnh sửa hồ sơ, role, trạng thái và chi nhánh của toàn bộ user backoffice.</p>
-          </div>
+            <p>Chỉnh sửa vai trò, trạng thái và chi nhánh của tài khoản nội bộ.</p>
+          </div><button type="button" onClick={() => setView("create")}>Tạo tài khoản</button>
+        </div>
+        <div className={styles.compactToolbar}>
+          <label className={styles.searchField}>
+            <span>Tìm tài khoản</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tên, email hoặc vai trò…" />
+          </label>
+          <span className={styles.resultCount}>{visibleUsers.length}/{users.length} tài khoản</span>
         </div>
         <Table
-          rows={users}
+          rows={visibleUsers}
           columns={[
             {
               key: "fullName",
@@ -76,14 +110,14 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
             },
             {
               key: "role",
-              label: "Role",
+              label: "Vai trò",
               render: (row) => String(row.id) === String(userEdit.userId)
                 ? (
                   <select className={styles.inlineSelect} value={userEdit.roleId} onChange={(event) => setUserEdit((current) => ({ ...current, roleId: event.target.value, branchIds: [] }))}>
-                    {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+                    {assignableRoles.map((role) => <option key={role.id} value={role.id}>{ROLE_LABELS[role.name] || role.name}</option>)}
                   </select>
                 )
-                : row.role?.name || "-",
+                : ROLE_LABELS[row.role?.name] || row.role?.name || "-",
             },
             {
               key: "status",
@@ -91,12 +125,10 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
               render: (row) => String(row.id) === String(userEdit.userId)
                 ? (
                   <select className={styles.inlineSelect} value={userEdit.status} onChange={(event) => setUserEdit((current) => ({ ...current, status: event.target.value }))}>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                    <option value="BANNED">BANNED</option>
+                    {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 )
-                : row.status,
+                : STATUS_LABELS[row.status] || row.status,
             },
             {
               key: "branches",
@@ -115,24 +147,25 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
+                  {row.role?.name === "SYSTEM_ADMIN" ? <span className={styles.protectedLabel}>Được bảo vệ</span> : null}
                   {String(row.id) === String(userEdit.userId) ? (
                     <>
                       <button type="button" onClick={saveUserEdit} disabled={loading}>Lưu</button>
                       <button type="button" onClick={cancelUserEdit} disabled={loading}>Hủy</button>
                     </>
-                  ) : (
+                  ) : row.role?.name !== "SYSTEM_ADMIN" ? (
                     <>
                       <button type="button" onClick={() => startUserEdit(row)} disabled={loading}>Sửa</button>
                       <button type="button" onClick={() => toggleUserStatus(row)} disabled={loading}>{row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}</button>
                     </>
-                  )}
+                  ) : null}
                 </div>
               ),
             },
           ]}
           emptyText="Chưa có tài khoản nào."
         />
-      </section>
+      </section> : null}
     </section>
   );
 }

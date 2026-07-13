@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useEffect } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccessManagementPage from "@/features/permissions/views/AccessManagementPage/AccessManagementPage";
 import SystemLogsSection from "@/features/system-admin/sections/SystemLogsSection";
 import SystemUsersSection from "@/features/system-admin/sections/SystemUsersSection";
@@ -7,12 +9,13 @@ import SystemBranchesSection from "@/features/system-admin/sections/SystemBranch
 import useSystemAdminController from "@/features/system-admin/hooks/useSystemAdminController";
 import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { Table, PaginationControls } from "@/features/workbench/components/WorkbenchPrimitives";
 
 const SYSTEM_ITEMS = [
   { id: "users", label: "Người dùng", permissions: ["user.read", "user.update"] },
-  { id: "access", label: "Role & permission", permissions: ["role.read", "permission.assign"] },
+  { id: "access", label: "Vai trò và phân quyền", permissions: ["role.read", "permission.assign"] },
   { id: "branches", label: "Chi nhánh", permissions: ["branch.read", "branch.create", "branch.update"] },
-  { id: "logs", label: "System log", permissions: ["audit_log.read"] },
+  { id: "logs", label: "Nhật ký hệ thống", permissions: ["audit_log.read"] },
 ];
 
 const EMPTY_USER_FORM = {
@@ -49,6 +52,7 @@ const EMPTY_BRANCH_FORM = {
 };
 
 const EMPTY_PAGINATION = { page: 1, limit: 20, total: 0, totalPages: 1 };
+const ServerTable = (props) => <Table {...props} paginate={false} />;
 
 function dateTime(value) {
   if (!value) return "-";
@@ -61,54 +65,10 @@ function dateTime(value) {
   }).format(new Date(value));
 }
 
-function Table({ columns, rows, emptyText = "Chưa có dữ liệu." }) {
-  if (!rows.length) return <div className={styles.emptyBox}>{emptyText}</div>;
-
-  return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key}>{column.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id || JSON.stringify(row)}>
-              {columns.map((column) => (
-                <td key={column.key}>{column.render ? column.render(row) : row[column.key] ?? "-"}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function PaginationControls({ page, totalPages, totalItems, pageSize, onPageChange }) {
-  if (totalItems <= pageSize) return null;
-
-  const firstItem = (page - 1) * pageSize + 1;
-  const lastItem = Math.min(page * pageSize, totalItems);
-
-  return (
-    <div className={styles.paginationBar}>
-      <span>{firstItem}-{lastItem} / {totalItems}</span>
-      <div className={styles.paginationActions}>
-        <button type="button" onClick={() => onPageChange(1)} disabled={page === 1}>Đầu</button>
-        <button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1}>Trước</button>
-        <strong>{page} / {totalPages}</strong>
-        <button type="button" onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={page === totalPages}>Sau</button>
-        <button type="button" onClick={() => onPageChange(totalPages)} disabled={page === totalPages}>Cuối</button>
-      </div>
-    </div>
-  );
-}
-
 export default function SystemAdminPage() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     user, logout, activeId, setActiveId, loading, message, error, pageTitle,
     managerOptions, assignableRoles, canAssignBranchesForRole, branches, users,
@@ -120,12 +80,28 @@ export default function SystemAdminPage() {
   } = useSystemAdminController({
     SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION,
   });
+  const requestedSection = searchParams.get("section");
+
+  useEffect(() => {
+    if (requestedSection && SYSTEM_ITEMS.some((item) => item.id === requestedSection) && requestedSection !== activeId) {
+      setActiveId(requestedSection);
+    }
+  }, [activeId, requestedSection, setActiveId]);
+
+  const selectSection = useCallback((nextId) => {
+    setActiveId(nextId);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("section", nextId);
+    params.delete("view");
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams, setActiveId]);
+
   return (
     <AdminWorkbenchShell
       user={user}
       items={SYSTEM_ITEMS}
       activeId={activeId}
-      onSelect={setActiveId}
+      onSelect={selectSection}
       onLogout={logout}
       pageTitle={pageTitle}
       renderContent={() => (
@@ -133,9 +109,9 @@ export default function SystemAdminPage() {
           {message ? <div className={styles.successBox}>{message}</div> : null}
           {error ? <div className={styles.errorBox}>{error}</div> : null}
           {activeId === "users" ? <SystemUsersSection Table={Table} userForm={userForm} setUserForm={setUserForm} assignableRoles={assignableRoles} canAssignBranchesForRole={canAssignBranchesForRole} branches={branches} submitUserCreate={submitUserCreate} loading={loading} users={users} userEdit={userEdit} setUserEdit={setUserEdit} toggleUserBranch={toggleUserBranch} saveUserEdit={saveUserEdit} cancelUserEdit={cancelUserEdit} startUserEdit={startUserEdit} toggleUserStatus={toggleUserStatus} /> : null}
-          {activeId === "access" ? <AccessManagementPage initialView="roles" userGroup="all" hideLogout /> : null}
+          {activeId === "access" ? <AccessManagementPage initialView="roles" userGroup="all" hideLogout embedded showAuditView={false} /> : null}
           {activeId === "branches" ? <SystemBranchesSection Table={Table} branchForm={branchForm} setBranchForm={setBranchForm} managerOptions={managerOptions} submitBranch={submitBranch} loading={loading} branches={branches} startBranchEdit={startBranchEdit} toggleBranchStatus={toggleBranchStatus} /> : null}
-          {activeId === "logs" ? <SystemLogsSection Table={Table} PaginationControls={PaginationControls} dateTime={dateTime} loginLogs={loginLogs} loginLogPagination={loginLogPagination} setLoginLogPage={setLoginLogPage} activityLogs={activityLogs} activityLogPagination={activityLogPagination} setActivityLogPage={setActivityLogPage} errorLogs={errorLogs} errorLogPagination={errorLogPagination} setErrorLogPage={setErrorLogPage} /> : null}
+          {activeId === "logs" ? <SystemLogsSection Table={ServerTable} PaginationControls={PaginationControls} dateTime={dateTime} loginLogs={loginLogs} loginLogPagination={loginLogPagination} setLoginLogPage={setLoginLogPage} activityLogs={activityLogs} activityLogPagination={activityLogPagination} setActivityLogPage={setActivityLogPage} errorLogs={errorLogs} errorLogPagination={errorLogPagination} setErrorLogPage={setErrorLogPage} /> : null}
         </section>
       )}
     />

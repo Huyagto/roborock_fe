@@ -3,12 +3,10 @@ import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPa
 import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection/RobotHutBuiSection";
 import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection/ProductCatalogSection";
 import BrandSlideshow from "@/features/customer/products/BrandSlideshow/BrandSlideshow";
-import ReadMoreSection from "@/features/customer/products/ReadMoreSection/ReadMoreSection";
 import {
   getCustomerPublicLayoutData,
   getServerCategories,
   getServerRawProducts,
-  getServerSection,
   getServerSections,
 } from "@/features/customer/api/customerServerData";
 
@@ -41,11 +39,10 @@ export default async function ProductCollectionPage({ params }) {
     notFound();
   }
 
-  const [layoutData, categories, productSections, readMoreSection] = await Promise.all([
+  const [layoutData, categories, productSections] = await Promise.all([
     getCustomerPublicLayoutData(),
     getServerCategories({}, {}, false),
     getServerSections({ pageKey: "product" }),
-    getServerSection("products.read-more"),
   ]);
   const initialProducts = await getServerRawProducts({ limit: 100, status: "ACTIVE" });
 
@@ -54,7 +51,6 @@ export default async function ProductCollectionPage({ params }) {
       <RobotHutBuiSection collection={{ slug }} initialCategories={categories} />
       <ProductCatalogSection categorySlug={slug} productSlug={slug} initialProducts={initialProducts} />
       <BrandSlideshow initialSections={productSections} />
-      <ReadMoreSection initialSection={readMoreSection} />
     </CustomerPublicPageShell>
   );
 }

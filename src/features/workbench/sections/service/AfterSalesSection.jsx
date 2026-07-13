@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import { filterOrdersByLookup, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
+import { filterOrdersByLookup, getServiceTicketStatusLabel, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
+import AfterSalesIntakeFields from "./AfterSalesIntakeFields";
 
 const COMPLETED_ONLINE_ORDER_STATUSES = new Set(["DELIVERED"]);
 
@@ -135,7 +136,7 @@ export default function AfterSalesSection({
             </div>
             <div className={styles.formGrid}>
               <label className={styles.fullSpan}>
-                Khach hang
+                Khách hàng
                 <select value={selectedServiceCustomerId} onChange={(event) => {
                   const nextCustomerId = event.target.value;
                   setSelectedCustomerId?.(nextCustomerId);
@@ -148,7 +149,7 @@ export default function AfterSalesSection({
                     reason: "",
                   }));
                 }}>
-                  <option value="">Chon khach hang</option>
+                  <option value="">Chọn khách hàng</option>
                   {(filteredCustomers || customers || []).map((customer) => (
                     <option key={customer.id} value={customer.id}>{getCustomerLabel(customer)}</option>
                   ))}
@@ -188,7 +189,8 @@ export default function AfterSalesSection({
                 <label>
                   Loại yêu cầu
                   <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
-                    <option value="RETURN">Đổi trả</option>
+                    <option value="RETURN">Trả hàng / hoàn tiền ngoại lệ</option>
+                    <option value="EXCHANGE">Đổi mới trong 15 ngày</option>
                     <option value="WARRANTY">Bảo hành</option>
                   </select>
                 </label>
@@ -196,23 +198,23 @@ export default function AfterSalesSection({
               {selectedOnlineTicketOrder ? (
                 <div className={`${styles.fullSpan} ${styles.posTicketOrderCard}`}>
                   <div>
-                    <span>Ma don</span>
+                    <span>Mã đơn</span>
                     <strong>#{selectedOnlineTicketOrder.id}</strong>
                   </div>
                   <div>
-                    <span>Trang thai</span>
+                    <span>Trạng thái</span>
                     <strong>{selectedOnlineTicketOrder.status || "-"}</strong>
                   </div>
                   <div>
-                    <span>Ngay mua</span>
+                    <span>Ngày mua</span>
                     <strong>{dateTime(selectedOnlineTicketOrder.createdAt)}</strong>
                   </div>
                   <div>
-                    <span>Chi nhanh</span>
+                    <span>Chi nhánh</span>
                     <strong>{selectedOnlineTicketOrder.branch?.name || "-"}</strong>
                   </div>
                   <div>
-                    <span>Tong tien</span>
+                    <span>Tổng tiền</span>
                     <strong>{money ? money(selectedOnlineTicketOrder.totalAmount) : Number(selectedOnlineTicketOrder.totalAmount || 0).toLocaleString("vi-VN")}</strong>
                   </div>
                 </div>
@@ -236,7 +238,7 @@ export default function AfterSalesSection({
                           }))}
                         />
                         <span className={styles.posTicketProductMedia}>
-                          {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>No image</em>}
+                          {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>Không có ảnh</em>}
                         </span>
                         <span>
                           <strong>{product.name || "-"}</strong>
@@ -249,6 +251,11 @@ export default function AfterSalesSection({
                   })}
                 </div>
               ) : null}
+              <AfterSalesIntakeFields
+                form={ticketForm}
+                setForm={setTicketForm}
+                maxQuantity={selectedOnlineTicketOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId))?.quantity || 1}
+              />
               <label className={styles.fullSpan}>
                 Lý do
                 <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả tình trạng đơn, sản phẩm hoặc yêu cầu của khách" />
@@ -264,28 +271,6 @@ export default function AfterSalesSection({
             {selectedServiceCustomerId && normalizedOrderLookup && !filteredCustomerOnlineOrderOptions.length ? <div className={styles.emptyBox}>Không tìm thấy đơn online phù hợp.</div> : null}
           </section>
 
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Danh sách hậu mãi đã tạo</h2>
-                <p>Theo dõi trạng thái đổi trả và bảo hành của khách online.</p>
-              </div>
-            </div>
-            <Table
-              rows={returnWarrantyRows}
-              columns={[
-                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
-                { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-                { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.orderId || "-"}` },
-                { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
-                { key: "status", label: "Trạng thái" },
-                { key: "subject", label: "Nội dung", render: renderTicketSubject },
-                { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
-                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
-              ]}
-              emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành nào."
-            />
-          </section>
         </section>
       );
     }
@@ -301,7 +286,7 @@ export default function AfterSalesSection({
           </div>
           <div className={styles.formGrid}>
             <label className={styles.fullSpan}>
-              Khach hang
+              Khách hàng
               <select value={ticketForm.customerId || selectedCustomerId || ""} onChange={async (event) => {
                 const nextCustomerId = event.target.value;
                 setSelectedCustomerId?.(nextCustomerId);
@@ -315,7 +300,7 @@ export default function AfterSalesSection({
                 }));
                 await loadCustomerHistory?.(nextCustomerId);
               }}>
-                <option value="">Chon khach hang</option>
+                <option value="">Chọn khách hàng</option>
                 {(filteredCustomers || customers || []).map((customer) => (
                   <option key={customer.id} value={customer.id}>{getCustomerLabel(customer)}</option>
                 ))}
@@ -348,7 +333,8 @@ export default function AfterSalesSection({
               <label>
                 Loại yêu cầu
                 <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
-                  <option value="RETURN">Đổi trả</option>
+                  <option value="RETURN">Trả hàng / hoàn tiền ngoại lệ</option>
+                  <option value="EXCHANGE">Đổi mới trong 15 ngày</option>
                   <option value="WARRANTY">Bảo hành</option>
                 </select>
               </label>
@@ -356,23 +342,23 @@ export default function AfterSalesSection({
             {selectedPosOrder ? (
               <div className={`${styles.fullSpan} ${styles.posTicketOrderCard}`}>
                 <div>
-                  <span>Ma don</span>
+                  <span>Mã đơn</span>
                   <strong>#{selectedPosOrder.id}</strong>
                 </div>
                 <div>
-                  <span>Trang thai</span>
+                  <span>Trạng thái</span>
                   <strong>{selectedPosOrder.status || "-"}</strong>
                 </div>
                 <div>
-                  <span>Ngay mua</span>
+                  <span>Ngày mua</span>
                   <strong>{dateTime(selectedPosOrder.createdAt)}</strong>
                 </div>
                 <div>
-                  <span>Chi nhanh</span>
+                  <span>Chi nhánh</span>
                   <strong>{selectedPosOrder.branch?.name || "-"}</strong>
                 </div>
                 <div>
-                  <span>Tong tien</span>
+                  <span>Tổng tiền</span>
                   <strong>{money ? money(selectedPosOrder.totalAmount) : Number(selectedPosOrder.totalAmount || 0).toLocaleString("vi-VN")}</strong>
                 </div>
               </div>
@@ -396,7 +382,7 @@ export default function AfterSalesSection({
                         }))}
                       />
                       <span className={styles.posTicketProductMedia}>
-                        {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>No image</em>}
+                        {imageUrl ? <Image src={imageUrl} alt={product.name || ""} width={56} height={56} unoptimized /> : <em>Không có ảnh</em>}
                       </span>
                       <span>
                         <strong>{product.name || "-"}</strong>
@@ -409,6 +395,11 @@ export default function AfterSalesSection({
                 })}
               </div>
             ) : null}
+            <AfterSalesIntakeFields
+              form={ticketForm}
+              setForm={setTicketForm}
+              maxQuantity={selectedPosOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId))?.quantity || 1}
+            />
             <label className={styles.fullSpan}>
               Lý do
               <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả lỗi, tình trạng máy hoặc mong muốn đổi trả của khách" />
@@ -438,7 +429,7 @@ export default function AfterSalesSection({
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
               { key: "order", label: "Đơn", render: (row) => `#${row.order?.id || row.posOrder?.id || row.orderId || row.posOrderId || "-"}` },
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
-              { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "reason", label: "Nội dung", render: renderTicketSubject },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
             ]}
@@ -465,7 +456,7 @@ export default function AfterSalesSection({
               <select value={ticketStatusFilter} onChange={(event) => setTicketStatusFilter(event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
                 {SERVICE_TICKET_STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>{status}</option>
+                  <option key={status} value={status}>{getServiceTicketStatusLabel(status)}</option>
                 ))}
               </select>
             </label>
@@ -477,7 +468,7 @@ export default function AfterSalesSection({
               { key: "customer", label: "Khách hàng", render: (row) => getCustomerLabel(row.customer) },
               { key: "order", label: "Đơn online", render: (row) => row.order?.id ? `#${row.order.id}` : "-" },
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-              { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
                 { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
@@ -505,7 +496,7 @@ export default function AfterSalesSection({
               { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
               { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-              { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
                 { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
@@ -546,7 +537,7 @@ export default function AfterSalesSection({
               { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || "-" },
               { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
               { key: "quantity", label: "SL" },
-              { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
             ]}
             emptyText="Chưa có hàng lỗi trong chi nhánh."

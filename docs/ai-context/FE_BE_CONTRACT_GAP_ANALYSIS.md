@@ -82,7 +82,6 @@
   - `tech` controller uses direct `res.json(...)`
   - not `success(res, ..., data)`
 - Same pattern appears in:
-  - `/tech/appointments`
   - `/tech/diagnostics`
   - `/tech/escalations`
   - `/tech/parts`
@@ -193,7 +192,6 @@
 
 | Endpoint | FE needs | BE current | Status | Notes |
 |---|---|---|---|---|
-| `/tech/appointments` GET | list query | exists | Partial | response is raw array, not standard success envelope |
 | `/tech/diagnostics` GET/POST | list/save payload | exists | Match | POST returns `{ diagnostic, faultyProduct }`, GET returns raw array |
 | `/tech/escalations` POST | escalation payload, optional `notifiedCount` | exists | Match | raw JSON response |
 | `/tech/parts` GET | list query | exists | Partial | raw array response |

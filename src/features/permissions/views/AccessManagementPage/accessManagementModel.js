@@ -7,6 +7,24 @@ export const STAFF_ROLE_NAMES = new Set([
   "TECHNICAL_STAFF",
 ]);
 
+const ROLE_LABELS = {
+  SYSTEM_ADMIN: "Quản trị hệ thống",
+  BOD: "Ban điều hành",
+  PRODUCT_MANAGER: "Quản lý sản phẩm",
+  OPERATIONS_MANAGER: "Quản lý vận hành",
+  STORE_SUPERVISOR: "Giám sát chi nhánh",
+  POS_STAFF: "Nhân viên bán hàng",
+  CUSTOMER_SERVICE_STAFF: "Chăm sóc khách hàng",
+  TECHNICAL_STAFF: "Kỹ thuật viên",
+  WAREHOUSE_STAFF: "Nhân viên kho",
+};
+
+const USER_STATUS_LABELS = {
+  ACTIVE: "Đang hoạt động",
+  INACTIVE: "Tạm ngưng",
+  BANNED: "Đã khóa",
+};
+
 export function formatDateTime(value) {
   if (!value) return "-";
   const date = new Date(value);
@@ -21,10 +39,14 @@ export function formatDateTime(value) {
 }
 
 export function formatRoleLabel(roleName = "") {
-  return roleName
+  return ROLE_LABELS[roleName] || roleName
     .split("_")
     .map((chunk) => chunk.charAt(0) + chunk.slice(1).toLowerCase())
     .join(" ");
+}
+
+export function formatUserStatusLabel(status = "") {
+  return USER_STATUS_LABELS[status] || status;
 }
 
 export function formatModuleLabel(moduleName = "") {

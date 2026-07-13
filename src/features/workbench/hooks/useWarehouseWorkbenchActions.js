@@ -1,16 +1,14 @@
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import useWarehouseLineActions from "./useWarehouseLineActions";
-import { createImportLine, createStocktakingLine, dateTime, normalizeVietnameseText } from "@/features/workbench/utils/workbenchShared";
-import { findSelectedProcurementOption, getProcurementProductId } from "@/features/workbench/utils/procurementOptionHelpers";
-import { normalizeImportReceiptsResponse } from "@/features/workbench/utils/productSupplierHelpers";
-import { faultyProductSchema, stocktakingSchema, warehouseImportSchema, warehouseTransferSchema } from "@/features/workbench/validation/workbenchFormSchemas";
+import { createStocktakingLine, dateTime, normalizeVietnameseText } from "@/features/workbench/utils/workbenchShared";
+import { faultyProductSchema, stocktakingSchema, warehouseTransferSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 export default function useWarehouseWorkbenchActions({
   can, canCreateOutbound, canUseSupervisorViews, faultyForm, getInventorySystemQuantity,
   importForm, inventory, procurementProductOptionMap, procurementProductOptions,
-  procurementReceiveForm, setError, setFaultyProducts, setImportForm, setImportReceipts,
-  setInventory, setLoading, setMessage, setPickRequests, setPosOrders, setProcurementRequests,
-  setStocktakingForm, setStocktakings, setSuppliers, setTransferForm, setTransfers, stocktakingForm,
+  setError, setFaultyProducts, setImportForm,
+  setInventory, setLoading, setMessage, setPickRequests, setPosOrders,
+  setStocktakingForm, setStocktakings, setTransferForm, setTransfers, stocktakingForm,
   stocktakings, transferForm, transferSourceProductOptionMap, transferSourceProductOptions,
 }) {
   const { addImportItem, addStocktakingItem, addTransferItem, removeImportItem, removeStocktakingItem, removeTransferItem, updateImportItem, updateStocktakingItem, updateTransferItem } = useWarehouseLineActions({ getInventorySystemQuantity, importForm, procurementProductOptionMap, procurementProductOptions, setImportForm, setStocktakingForm, setTransferForm, transferForm, transferSourceProductOptions });
@@ -75,75 +73,17 @@ export default function useWarehouseWorkbenchActions({
     }
   }
 
-  async function updateTransferStatus(id, status) {
-    if (!can("workflow.approve")) return;
+  async function updateTransferStatus(id, status, items) {
+    if (!can("workflow.approve") && !can("transfer.update")) return;
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      const updated = await workbenchApi.updateTransferStatus(id, { status });
+      const physical = ["PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RECEIVED", "DISCREPANCY_REPORTED", "COMPLETED"].includes(status);
+      const updated = await workbenchApi.updateTransferStatus(id, { status, items, idempotencyKey: physical ? crypto.randomUUID() : undefined });
       setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật transfer.");
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function submitImportReceipt() {
-    if (!can("inventory.inbound.create")) return;
-    if (!importForm.warehouseId) {
-      setError("Vui lòng chọn kho nhập.");
-      return;
-    }
-
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const primaryLine = importForm.items?.[0];
-      const items = [{
-        productId: Number(importForm.productId || primaryLine?.productId),
-        quantity: Number(importForm.quantity || primaryLine?.quantity || 1),
-        importPrice: 0,
-      }];
-
-      const validation = warehouseImportSchema.safeParse({ ...importForm, items });
-      if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu nhập kho không hợp lệ."); return; }
-
-      if (!items.length || items.some((item) => !item.productId || item.quantity <= 0)) {
-        setError("Vui lòng chọn sản phẩm và nhập số lượng hợp lệ cho phiếu nhập.");
-        return;
-      }
-
-      const selectedProductMeta = findSelectedProcurementOption({
-        productId: items[0]?.productId || importForm.productId,
-        procurementProductOptions,
-        procurementProductOptionMap,
-      });
-
-      const created = await workbenchApi.createImportReceipt({
-        warehouseId: Number(importForm.warehouseId),
-        supplierId: selectedProductMeta?.supplierId
-          ? Number(selectedProductMeta.supplierId)
-          : (importForm.supplierId ? Number(importForm.supplierId) : undefined),
-        note: importForm.note,
-        items,
-      });
-      setImportReceipts((current) => [created, ...current]);
-      setImportForm((current) => ({
-        ...current,
-        supplierId: "",
-        productId: getProcurementProductId(procurementProductOptions[0]),
-        quantity: "1",
-        importPrice: "0",
-        note: "",
-        items: [createImportLine(getProcurementProductId(procurementProductOptions[0]))],
-      }));
-      setMessage("Đã tạo phiếu nhập kho.");
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -239,6 +179,10 @@ export default function useWarehouseWorkbenchActions({
     setError("");
 
     try {
+      let current = stocktaking;
+      if (["DRAFT", "RECOUNT_REQUIRED"].includes(current.status)) {
+        current = await workbenchApi.updateStocktakingStatus(id, { status: "COUNTING" });
+      }
       const updated = await workbenchApi.updateStocktakingStatus(id, {
         status: "SUBMITTED",
         items: (stocktaking.items || []).map((item) => ({
@@ -248,38 +192,6 @@ export default function useWarehouseWorkbenchActions({
       });
       setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(`Đã gửi báo cáo kiểm kê #${id} cho supervisor.`);
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function confirmProcurementReceipt(request) {
-    if (!can("inventory.inbound.create")) return;
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const updated = await workbenchApi.updateProcurementRequestStatus(request.id, {
-        status: "COMPLETED",
-        items: (request.items || []).map((item, index) => ({
-          productId: Number(item.product?.id || item.productId),
-          quantity: index === 0
-            ? Math.max(1, Number(procurementReceiveForm.quantity || item.quantity || 0))
-            : Number(item.quantity || 0),
-          estimatedImportPrice: index === 0
-            ? 0
-            : Number(item.estimatedImportPrice || 0),
-        })),
-      });
-      setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-      const receipts = await workbenchApi.listImportReceipts();
-      const normalizedReceipts = normalizeImportReceiptsResponse(receipts);
-      setImportReceipts(normalizedReceipts.items);
-      setSuppliers(normalizedReceipts.suppliers);
-      setMessage(`Đã xác nhận nhập kho cho yêu cầu #${request.id}.`);
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -340,9 +252,9 @@ export default function useWarehouseWorkbenchActions({
 
 
   return {
-    addImportItem, addStocktakingItem, addTransferItem, completePickRequest, confirmProcurementReceipt,
+    addImportItem, addStocktakingItem, addTransferItem, completePickRequest,
     exportTransferSlip, removeImportItem, removeStocktakingItem, removeTransferItem,
-    submitFaultyProduct, submitImportReceipt, submitStocktaking, submitStocktakingReport,
+    submitFaultyProduct, submitStocktaking, submitStocktakingReport,
     submitTransfer, updateImportItem, updateStocktakingItem, updateTransferItem, updateTransferStatus,
   };
 }

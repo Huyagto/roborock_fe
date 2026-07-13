@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MessageSquareWarning, Play, Wrench } from "lucide-react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 import styles from "./SupportPage.module.css";
+
+const PAGE_SIZE = 6;
+const TICKET_FETCH_LIMIT = 20;
 
 function formatTicketReference(ticket) {
   return ticket?.code || ticket?.ticketCode || ticket?.referenceCode || `#${ticket?.id || "-"}`;
@@ -126,6 +129,8 @@ function getTicketBadges(ticket) {
 export default function SupportPage() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [tickets, setTickets] = useState([]);
+  const [page, setPage] = useState(1);
+  const [sortDirection, setSortDirection] = useState("desc");
   const [loading, setLoading] = useState(true);
 
   const loginRedirectHref = `/login?redirect=${encodeURIComponent("/support")}`;
@@ -146,12 +151,14 @@ export default function SupportPage() {
 
       setLoading(true);
       try {
-        const ticketData = await customerApi.listTickets({ limit: 20 });
+        const { items } = await customerApi.listTickets({ limit: TICKET_FETCH_LIMIT });
         if (!cancelled) {
-          setTickets(Array.isArray(ticketData) ? ticketData : []);
+          setTickets(items);
         }
       } catch {
-        if (!cancelled) setTickets([]);
+        if (!cancelled) {
+          setTickets([]);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -162,6 +169,27 @@ export default function SupportPage() {
       cancelled = true;
     };
   }, [authLoading, isAuthenticated]);
+
+  const sortedTickets = useMemo(() => [...tickets].sort((left, right) => {
+    const leftTime = new Date(left.createdAt || 0).getTime();
+    const rightTime = new Date(right.createdAt || 0).getTime();
+    return sortDirection === "asc" ? leftTime - rightTime : rightTime - leftTime;
+  }), [sortDirection, tickets]);
+  const total = sortedTickets.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const visibleTickets = sortedTickets.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visibleStart = visibleTickets.length ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const visibleEnd = visibleTickets.length ? visibleStart + visibleTickets.length - 1 : 0;
+
+  function changePage(nextPage) {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+  }
+
+  function changeSort(event) {
+    setSortDirection(event.target.value);
+    setPage(1);
+  }
 
   return (
     <main className={styles.supportPage}>
@@ -175,8 +203,8 @@ export default function SupportPage() {
         </div>
         <div className={styles.heroAside}>
           <div className={styles.heroStat}>
-            <strong>{tickets.length}</strong>
-            <span>Ticket gần đây</span>
+            <strong>{total}</strong>
+            <span>Tổng ticket</span>
           </div>
           <div className={styles.heroStat}>
             <strong>AI</strong>
@@ -195,6 +223,13 @@ export default function SupportPage() {
             </p>
           </div>
           <div className={styles.headerActions}>
+            <label className={styles.sortControl}>
+              <span>Sắp xếp</span>
+              <select value={sortDirection} onChange={changeSort}>
+                <option value="desc">Mới nhất</option>
+                <option value="asc">Cũ nhất</option>
+              </select>
+            </label>
             <Link href="/support/new" className={styles.secondaryButtonLink}>
               Form thủ công
             </Link>
@@ -212,8 +247,8 @@ export default function SupportPage() {
                 Đăng nhập
               </Link>
             </div>
-          ) : tickets.length ? (
-            tickets.map((ticket) => {
+          ) : visibleTickets.length ? (
+            visibleTickets.map((ticket) => {
               const badges = getTicketBadges(ticket);
               return (
                 <article key={ticket.id} className={styles.requestCard}>
@@ -322,6 +357,33 @@ export default function SupportPage() {
             </div>
           )}
         </div>
+
+        {!authLoading && !loading && isAuthenticated && visibleTickets.length ? (
+          <nav className={styles.pagination} aria-label="Phân trang ticket">
+            <p className={styles.paginationText}>
+              Hiển thị {visibleStart}-{visibleEnd} trên tổng {total} ticket
+            </p>
+            <div className={styles.paginationControls}>
+              <button
+                type="button"
+                className={styles.paginationButton}
+                onClick={() => changePage(page - 1)}
+                disabled={page === 1}
+              >
+                Trang trước
+              </button>
+              <span className={styles.pageIndicator}>Trang {page}/{totalPages}</span>
+              <button
+                type="button"
+                className={styles.paginationButton}
+                onClick={() => changePage(page + 1)}
+                disabled={page === totalPages}
+              >
+                Trang sau
+              </button>
+            </div>
+          </nav>
+        ) : null}
       </section>
     </main>
   );

@@ -1,4 +1,5 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
@@ -34,6 +35,7 @@ export default function WarehouseProcurementRequestSection({
   dateTime,
   loading,
 }) {
+  const [view, setView] = useTaskView(["list", "create"]);
   const selectedIds = new Set(
     (importForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -42,12 +44,12 @@ export default function WarehouseProcurementRequestSection({
 
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      {view === "create" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập kho</h2>
             <p>Warehouse gửi yêu cầu bổ sung hàng cho kho chi nhánh. Supervisor duyệt trước, sau đó Operations quyết định điều chuyển nội bộ hay trình BOD nhập hàng.</p>
-          </div>
+          </div><button type="button" onClick={() => setView("list")}>Quay lại lịch sử</button>
         </div>
         <div className={styles.formGrid}>
           <label>
@@ -138,14 +140,14 @@ export default function WarehouseProcurementRequestSection({
             </button>
           </div>
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Lịch sử yêu cầu nhập kho</h2>
             <p>Theo dõi từng yêu cầu để biết đang ở bước supervisor, Operations hay đã trình BOD.</p>
-          </div>
+          </div><button type="button" onClick={() => setView("create")}>Tạo yêu cầu nhập</button>
         </div>
         <Table
           rows={procurementRequests}
@@ -159,7 +161,7 @@ export default function WarehouseProcurementRequestSection({
           ]}
           emptyText="Chưa có yêu cầu nhập kho nào."
         />
-      </section>
+      </section> : null}
     </section>
   );
 }

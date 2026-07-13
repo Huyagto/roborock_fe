@@ -216,38 +216,8 @@ export default function CheckoutPage() {
     setSubmitError("");
 
     try {
-      if (selectedPayment === "ZALOPAY") {
-        const payment = await customerApi.createZaloPayPayment({
-          orderId: `checkout-temp-${Date.now()}`,
-          amount: totals.total,
-          description: "Thanh toán đơn hàng Roborock",
-        });
-
-        if (!payment?.orderUrl) {
-          throw getContractMismatchError("Contract mismatch: ZaloPay phải trả về `data.orderUrl`.");
-        }
-
-        window.location.href = payment.orderUrl;
-        return;
-      }
-
-      if (selectedPayment === "VNPAY") {
-        const payment = await customerApi.createVnpayPayment({
-          orderId: `checkout_${Date.now()}`,
-          amount: totals.total,
-          description: "Thanh toán đơn hàng Roborock",
-        });
-
-        if (!payment?.paymentUrl) {
-          throw getContractMismatchError("Contract mismatch: VNPAY phải trả về `data.paymentUrl`.");
-        }
-
-        window.location.href = payment.paymentUrl;
-        return;
-      }
-
       const order = await customerApi.createOnlineOrder({
-        paymentMethod: "COD",
+        paymentMethod: selectedPayment,
         shipping: buildOrderShippingPayload(shipping),
         items: items.map((item) => ({
           productId: item.id,
@@ -257,6 +227,38 @@ export default function CheckoutPage() {
 
       if (!order?.id) {
         throw getContractMismatchError("Contract mismatch: `/client/orders` phải trả về order có `id`.");
+      }
+
+      if (selectedPayment === "ZALOPAY") {
+        const payment = await customerApi.createZaloPayPayment({
+          orderId: order.id,
+          amount: order.totalAmount,
+          description: "Thanh toán đơn hàng Roborock",
+        });
+
+        if (!payment?.orderUrl) {
+          throw getContractMismatchError("Contract mismatch: ZaloPay phải trả về `data.orderUrl`.");
+        }
+
+        clearCart();
+        window.location.assign(payment.orderUrl);
+        return;
+      }
+
+      if (selectedPayment === "VNPAY") {
+        const payment = await customerApi.createVnpayPayment({
+          orderId: order.id,
+          amount: order.totalAmount,
+          description: "Thanh toán đơn hàng Roborock",
+        });
+
+        if (!payment?.paymentUrl) {
+          throw getContractMismatchError("Contract mismatch: VNPAY phải trả về `data.paymentUrl`.");
+        }
+
+        clearCart();
+        window.location.assign(payment.paymentUrl);
+        return;
       }
 
       clearCart();

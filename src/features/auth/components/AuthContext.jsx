@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiRequest, clearAuthStorage } from "@/shared/api/client";
+import { apiRequest, clearApiCache, clearAuthStorage } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { createRealtimeConnection } from "@/features/realtime/client/realtimeClient";
 import { authUserSchema } from "@/features/auth/domain/authSchemas";
@@ -12,9 +12,10 @@ export const AUTH_USER_KEY = "auth_user";
 export const AUTH_ACCESS_TOKEN_KEY = "auth_access_token";
 export const AUTH_REFRESH_TOKEN_KEY = "auth_refresh_token";
 
-function persistSession({ accessToken, refreshToken, user }) {
+function persistSession({ accessToken, user }) {
+  clearApiCache();
   if (accessToken) localStorage.setItem(AUTH_ACCESS_TOKEN_KEY, accessToken);
-  if (refreshToken) localStorage.setItem(AUTH_REFRESH_TOKEN_KEY, refreshToken);
+  localStorage.removeItem(AUTH_REFRESH_TOKEN_KEY);
   if (user) writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, user);
   if (typeof sessionStorage !== "undefined") {
     sessionStorage.setItem("auth:last_login_at", String(Date.now()));

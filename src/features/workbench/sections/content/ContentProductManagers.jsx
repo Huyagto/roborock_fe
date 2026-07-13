@@ -26,8 +26,7 @@ export function ProductVariantsManager({ productId, canEdit }) {
 
   useDeferredRefresh(loadItems, [loadItems]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function handleSubmit() {
     if (!canEdit || !productId) return;
     const validation = productVariantSchema.safeParse(form);
     if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu biến thể không hợp lệ.");
@@ -77,13 +76,13 @@ export function ProductVariantsManager({ productId, canEdit }) {
       <h3>Biến thể sản phẩm</h3>
       {message ? <p className={styles.successBox}>{message}</p> : null}
       {error ? <p className={styles.errorBox}>{error}</p> : null}
-      <form className={styles.inlineForm} onSubmit={handleSubmit}>
+      <div className={styles.inlineForm}>
         <input className={styles.input} placeholder="Tên biến thể" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
         <input className={styles.input} placeholder="SKU" value={form.sku} onChange={(event) => setForm((current) => ({ ...current, sku: event.target.value }))} />
         <input className={styles.input} placeholder="Giá" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} />
         <input className={styles.input} placeholder="Tồn kho" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} />
-        <button type="submit" disabled={!canEdit}>{form.id ? "Cập nhật" : "Thêm"}</button>
-      </form>
+        <button type="button" onClick={handleSubmit} disabled={!canEdit}>{form.id ? "Cập nhật" : "Thêm"}</button>
+      </div>
       <div className={styles.customerCardList}>
         {items.map((item) => (
           <article key={item.id} className={styles.customerCard}>

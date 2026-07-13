@@ -8,6 +8,7 @@ import {
   Field,
   FilterBar,
   formatMoney,
+  getContentStatusLabel,
   normalizeItems,
   PaginationControls,
   PanelHeader,
@@ -32,7 +33,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
   const [categories, setCategories] = useState([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
-  const [includeDeleted, setIncludeDeleted] = useState(true);
+  const [includeDeleted, setIncludeDeleted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -128,7 +129,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
         categoryId: Number(form.categoryId),
         priceOnline: Number(form.priceOnline || 0),
         pricePos: form.pricePos === "" ? undefined : Number(form.pricePos),
-        warrantyMonths: form.warrantyMonths === "" ? undefined : Number(form.warrantyMonths),
+        warrantyMonths: Number(form.warrantyMonths),
         metaTitle: form.metaTitle || undefined,
         metaDescription: form.metaDescription || undefined,
         displayStatus: form.displayStatus,
@@ -176,7 +177,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
   return (
     <section className={styles.panel}>
       <PanelHeader
-        kicker="Product workspace"
+        kicker="Quản lý danh mục"
         title="Danh sách sản phẩm"
         description="Quản lý sản phẩm đang hiển thị. Sản phẩm ngừng bán sẽ chuyển qua trang Sản phẩm ẩn."
         actions={(
@@ -199,7 +200,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
       <div className={styles.filterBar}>
         <label className={styles.checkField}>
           <input type="checkbox" checked={includeDeleted} onChange={(event) => setIncludeDeleted(event.target.checked)} />
-          Nạp cả sản phẩm ẩn/xóa mềm để đối chiếu
+          Hiển thị cả sản phẩm đã ẩn
         </label>
       </div>
       {error && <div className={styles.errorBox}>{error}</div>}
@@ -276,7 +277,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                   <Field label="Thương hiệu" value={form.brand} onChange={(value) => setForm((current) => ({ ...current, brand: value }))} />
                   <Field label="Badge / nhãn KM" value={form.badge} onChange={(value) => setForm((current) => ({ ...current, badge: value }))} />
                   <SelectField label="Danh mục" value={form.categoryId} required options={categories.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Chọn danh mục" onChange={(value) => setForm((current) => ({ ...current, categoryId: value }))} />
-                  <Field label="Bảo hành (tháng)" type="number" value={form.warrantyMonths} onChange={(value) => setForm((current) => ({ ...current, warrantyMonths: value }))} />
+                  <Field label="Bảo hành (tháng)" type="number" min="0" max="120" required value={form.warrantyMonths} onChange={(value) => setForm((current) => ({ ...current, warrantyMonths: value }))} />
                   <TextAreaField label="Mô tả ngắn" value={form.shortDescription} onChange={(value) => setForm((current) => ({ ...current, shortDescription: value }))} rows={3} />
                   <TextAreaField label="Mô tả chi tiết" value={form.description} onChange={(value) => setForm((current) => ({ ...current, description: value }))} rows={7} />
                 </div>
@@ -286,7 +287,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                 <div className={styles.formGrid}>
                   <Field label="Giá online / khuyến mại" type="number" value={form.priceOnline} required onChange={(value) => setForm((current) => ({ ...current, priceOnline: value }))} />
                   <Field label="Giá POS" type="number" value={form.pricePos} onChange={(value) => setForm((current) => ({ ...current, pricePos: value }))} />
-                  <SelectField label="Trạng thái hiển thị" value={form.displayStatus} options={PRODUCT_STATUS_OPTIONS.map((value) => ({ value, label: value }))} onChange={(value) => setForm((current) => ({ ...current, displayStatus: value }))} />
+                  <SelectField label="Trạng thái hiển thị" value={form.displayStatus} options={PRODUCT_STATUS_OPTIONS.map((value) => ({ value, label: getContentStatusLabel(value) }))} onChange={(value) => setForm((current) => ({ ...current, displayStatus: value }))} />
                   <Field label="Thứ tự hiển thị" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
                   <Field label="Meta title" value={form.metaTitle} onChange={(value) => setForm((current) => ({ ...current, metaTitle: value }))} />
                   <TextAreaField label="Meta description" value={form.metaDescription} onChange={(value) => setForm((current) => ({ ...current, metaDescription: value }))} rows={3} />
@@ -300,14 +301,14 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                   <TextAreaField label="Thông số kỹ thuật" value={form.specificationsText} onChange={(value) => setForm((current) => ({ ...current, specificationsText: value }))} rows={6} />
                 </div>
               </section>
-              <section className={styles.formSection}>
-                <div className={styles.sectionTitleRow}><h4>SKU / biến thể</h4><span>{selected?.id ? "Quản lý màu sắc, SKU, giá và trạng thái của từng biến thể." : "Lưu sản phẩm trước để thêm biến thể."}</span></div>
+              <details className={styles.formSection}>
+                <summary className={styles.sectionTitleRow}><h4>SKU / biến thể</h4><span>{selected?.id ? "Mở để quản lý SKU và giá từng biến thể." : "Lưu sản phẩm trước để thêm biến thể."}</span></summary>
                 {selected?.id ? <ProductVariantsManager productId={selected.id} canEdit={canUpdate} /> : <div className={styles.placeholderBox}>Biến thể sẽ khả dụng sau khi sản phẩm được tạo.</div>}
-              </section>
-              <section className={styles.formSection}>
-                <div className={styles.sectionTitleRow}><h4>Bộ ảnh sản phẩm</h4><span>{selected?.id ? "Upload, xóa, sắp xếp và đổi ảnh chính tại đây." : "Lưu sản phẩm trước để thêm ảnh."}</span></div>
+              </details>
+              <details className={styles.formSection}>
+                <summary className={styles.sectionTitleRow}><h4>Bộ ảnh sản phẩm</h4><span>{selected?.id ? "Mở để quản lý ảnh và ảnh đại diện." : "Lưu sản phẩm trước để thêm ảnh."}</span></summary>
                 {selected?.id ? <ProductImagesManager productId={selected.id} canEdit={hasPermission(user, "product_image.create") || hasPermission(user, "product_image.update") || hasPermission(user, "product_image.delete")} /> : <div className={styles.placeholderBox}>Thông tin ảnh sẽ hiện sau khi sản phẩm được tạo.</div>}
-              </section>
+              </details>
               <div className={styles.stickyActions}>
                 <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
                 <button type="submit" className={styles.primaryButton} disabled={loading}>{selected ? "Lưu thay đổi" : "Tạo sản phẩm"}</button>

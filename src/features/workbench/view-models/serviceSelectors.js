@@ -93,50 +93,6 @@ export function getTechHistoryRows(techFaultyRows) {
     }));
 }
 
-export function getTechFaultyReportRows(techFaultyRows) {
-  const grouped = techFaultyRows.reduce((accumulator, item) => {
-    const key = String(item.product?.id || item.id);
-    if (!accumulator[key]) {
-      accumulator[key] = {
-        id: key,
-        productName: item.product?.name || "-",
-        sku: item.product?.sku || "-",
-        totalCases: 0,
-        pendingCases: 0,
-        resolvedCases: 0,
-        userErrorCount: 0,
-        technicalErrorCount: 0,
-        manufacturerErrorCount: 0,
-      };
-    }
-
-    accumulator[key].totalCases += Number(item.quantity || 1);
-    if (item.status === "RESOLVED") {
-      accumulator[key].resolvedCases += Number(item.quantity || 1);
-    } else {
-      accumulator[key].pendingCases += Number(item.quantity || 1);
-    }
-
-    switch (String(item.latestDiagnostic?.classification || "").toUpperCase()) {
-      case "USER_ERROR":
-        accumulator[key].userErrorCount += Number(item.quantity || 1);
-        break;
-      case "TECHNICAL_ERROR":
-        accumulator[key].technicalErrorCount += Number(item.quantity || 1);
-        break;
-      case "MANUFACTURER_ERROR":
-        accumulator[key].manufacturerErrorCount += Number(item.quantity || 1);
-        break;
-      default:
-        break;
-    }
-
-    return accumulator;
-  }, {});
-
-  return Object.values(grouped).sort((left, right) => right.totalCases - left.totalCases);
-}
-
 export function getSelectedOnlineOrderHistory({ filteredServiceTickets, selectedOnlineOrder }) {
   if (!selectedOnlineOrder) return [];
   return filteredServiceTickets.filter((ticket) => (

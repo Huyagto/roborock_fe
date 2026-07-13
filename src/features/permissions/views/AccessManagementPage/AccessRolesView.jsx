@@ -1,8 +1,8 @@
-import { formatModuleLabel, formatRoleLabel } from "./accessManagementModel";
+import { formatModuleLabel, formatRoleLabel, formatUserStatusLabel } from "./accessManagementModel";
 import styles from "./AccessManagementPage.module.css";
 
 export default function AccessRolesView({ access, actions, permissionState, roleState, userState }) {
-  const { can, loading } = access;
+  const { can, loading, protectedRole } = access;
   const { savePermissions, saveUserRole, selectRole, selectUser, toggleModulePermissions, togglePermission } = actions;
   const { filteredPermissionModules, permissionSearch, selectedPermissions, selectedRole, setPermissionSearch } = permissionState;
   const { filteredRoles, roleSearch, roles, selectedRoleId, setRoleSearch } = roleState;
@@ -12,8 +12,8 @@ export default function AccessRolesView({ access, actions, permissionState, role
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Role catalog</h2>
-                <p className={styles.panelSubtext}>Chỉ hiển thị role chuẩn theo nghiệp vụ mới.</p>
+                <h2>Danh sách vai trò</h2>
+                <p className={styles.panelSubtext}>Các vai trò chuẩn đang được sử dụng trong hệ thống.</p>
               </div>
               <span>{roles.length}</span>
             </div>
@@ -22,7 +22,7 @@ export default function AccessRolesView({ access, actions, permissionState, role
                 className={styles.toolbarInput}
                 value={roleSearch}
                 onChange={(event) => setRoleSearch(event.target.value)}
-                placeholder="Tìm role..."
+                placeholder="Tìm vai trò..."
               />
             </div>
             <div className={styles.list}>
@@ -37,36 +37,40 @@ export default function AccessRolesView({ access, actions, permissionState, role
                     <strong>{formatRoleLabel(role.name)}</strong>
                     <span className={styles.roleBadge}>{role.roleGroupLabel || role.category}</span>
                   </div>
-                  <small>{role.permissions?.length || 0} permissions</small>
+                  <small>{role.permissions?.length || 0} quyền</small>
                 </button>
               ))}
 
-              {!filteredRoles.length && <div className={styles.emptyRow}>Không tìm thấy role phù hợp.</div>}
+              {!filteredRoles.length && <div className={styles.emptyRow}>Không tìm thấy vai trò phù hợp.</div>}
             </div>
           </div>
 
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Permission tree</h2>
+                <h2>Danh sách quyền</h2>
                 <p className={styles.panelSubtext}>
-                  {selectedRole ? `Đang chỉnh role ${formatRoleLabel(selectedRole.name)}` : "Chọn role để gán permission."}
+                  {selectedRole ? `Đang chỉnh vai trò ${formatRoleLabel(selectedRole.name)}` : "Chọn vai trò để gán quyền."}
                 </p>
               </div>
-              <button type="button" onClick={savePermissions} disabled={loading || !can("permission.assign")}>
-                Save role permissions
-              </button>
+              {protectedRole ? (
+                <span className={styles.protectedNotice}>Vai trò hệ thống được bảo vệ</span>
+              ) : (
+                <button type="button" onClick={savePermissions} disabled={loading || !can("permission.assign")}>
+                  Lưu quyền cho vai trò
+                </button>
+              )}
             </div>
             <div className={styles.panelBody}>
               <input
                 className={styles.toolbarInput}
                 value={permissionSearch}
                 onChange={(event) => setPermissionSearch(event.target.value)}
-                placeholder="Tìm permission, module, action..."
+                placeholder="Tìm quyền, nhóm chức năng hoặc hành động..."
               />
               <div className={styles.permissionSummary}>
-                <span>{selectedPermissions.length} permission đang chọn</span>
-                <span>{filteredPermissionModules.length} module</span>
+                <span>{selectedPermissions.length} quyền đang chọn</span>
+                <span>{filteredPermissionModules.length} nhóm chức năng</span>
               </div>
             </div>
             <div className={styles.permissionModules}>
@@ -76,21 +80,23 @@ export default function AccessRolesView({ access, actions, permissionState, role
                 const allSelected = moduleKeys.length > 0 && selectedCount === moduleKeys.length;
 
                 return (
-                  <section key={module.key} className={styles.permissionModule}>
-                    <div className={styles.moduleHeader}>
-                      <div>
+                  <details key={module.key} className={styles.permissionModule} open={permissionSearch ? true : undefined}>
+                    <summary className={styles.moduleHeader}>
+                      <span>
                         <strong>{formatModuleLabel(module.name)}</strong>
                         <small>
-                          {selectedCount}/{module.permissions.length} permission
+                          {selectedCount}/{module.permissions.length} quyền
                         </small>
-                      </div>
+                      </span>
+                    </summary>
+                    <div className={styles.moduleActions}>
                       <button
                         type="button"
                         className={styles.inlineAction}
-                        disabled={!can("permission.assign") || !module.permissions.length}
+                        disabled={protectedRole || !can("permission.assign") || !module.permissions.length}
                         onClick={() => toggleModulePermissions(module)}
                       >
-                        {allSelected ? "Bỏ chọn module" : "Chọn cả module"}
+                        {allSelected ? "Bỏ chọn nhóm" : "Chọn cả nhóm"}
                       </button>
                     </div>
                     <div className={styles.permissionGrid}>
@@ -101,7 +107,7 @@ export default function AccessRolesView({ access, actions, permissionState, role
                             <input
                               type="checkbox"
                               checked={selectedPermissions.includes(key)}
-                              disabled={!can("permission.assign")}
+                              disabled={protectedRole || !can("permission.assign")}
                               onChange={() => togglePermission(key)}
                             />
                             <span>
@@ -113,12 +119,12 @@ export default function AccessRolesView({ access, actions, permissionState, role
                         );
                       })}
                     </div>
-                  </section>
+                  </details>
                 );
               })}
 
               {!filteredPermissionModules.length && (
-                <div className={styles.emptyRow}>{loading ? "Đang tải permission tree..." : "Không có permission phù hợp."}</div>
+                <div className={styles.emptyRow}>{loading ? "Đang tải danh sách quyền..." : "Không có quyền phù hợp."}</div>
               )}
             </div>
           </div>
@@ -126,27 +132,27 @@ export default function AccessRolesView({ access, actions, permissionState, role
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>User role assignment</h2>
-                <p className={styles.panelSubtext}>Gán user vào role chuẩn của hệ thống, không sinh thêm role mới.</p>
+                <h2>Phân vai trò cho người dùng</h2>
+                <p className={styles.panelSubtext}>Gán người dùng vào vai trò chuẩn, không tạo thêm vai trò ngoài quy trình.</p>
               </div>
               <button type="button" onClick={saveUserRole} disabled={loading || !can("user.update")}>
-                Save user role
+                Lưu vai trò người dùng
               </button>
             </div>
             <div className={styles.formStack}>
               <div className={styles.formRow}>
                 <label>
-                  Tìm user
+                  Tìm người dùng
                   <input
                     value={userSearch}
                     onChange={(event) => setUserSearch(event.target.value)}
-                    placeholder="Tìm theo tên, email..."
+                    placeholder="Tìm theo tên hoặc email..."
                   />
                 </label>
                 <label>
-                  Lọc role
+                  Lọc theo vai trò
                   <select value={userRoleFilter} onChange={(event) => setUserRoleFilter(event.target.value)}>
-                    <option value="">Tất cả role</option>
+                    <option value="">Tất cả vai trò</option>
                     {roles.map((role) => (
                       <option key={role.id} value={role.name}>
                         {formatRoleLabel(role.name)}
@@ -157,9 +163,9 @@ export default function AccessRolesView({ access, actions, permissionState, role
               </div>
               <div className={styles.formRow}>
                 <label>
-                  User
+                  Người dùng
                   <select value={selectedUserId} onChange={(event) => selectUser(event.target.value)}>
-                    <option value="">Chọn user</option>
+                    <option value="">Chọn người dùng</option>
                     {filteredUsers.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.fullName} - {item.email}
@@ -168,9 +174,9 @@ export default function AccessRolesView({ access, actions, permissionState, role
                   </select>
                 </label>
                 <label>
-                  Role
+                  Vai trò
                   <select value={selectedUserRoleId} onChange={(event) => setSelectedUserRoleId(event.target.value)}>
-                    <option value="">Chọn role</option>
+                    <option value="">Chọn vai trò</option>
                     {assignableRoles.map((role) => (
                       <option key={role.id} value={role.id}>
                         {formatRoleLabel(role.name)}
@@ -191,11 +197,11 @@ export default function AccessRolesView({ access, actions, permissionState, role
                     <small>{item.email}</small>
                     <span>
                       {formatRoleLabel(item.role?.name || "")}
-                      {item.status ? ` · ${item.status}` : ""}
+                      {item.status ? ` · ${formatUserStatusLabel(item.status)}` : ""}
                     </span>
                   </button>
                 ))}
-                {!filteredUsers.length && <div className={styles.emptyRow}>Không tìm thấy user phù hợp.</div>}
+                {!filteredUsers.length && <div className={styles.emptyRow}>Không tìm thấy người dùng phù hợp.</div>}
               </div>
             </div>
           </div>

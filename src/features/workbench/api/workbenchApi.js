@@ -2,6 +2,12 @@ import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
 
 export const workbenchApi = {
+  reconcilePayments(body = { limit: 50 }) {
+    return apiResource.post(API_ENDPOINTS.payment.reconcile, body);
+  },
+  listPaymentReconciliationRuns(params = {}) {
+    return apiResource.get(API_ENDPOINTS.payment.reconciliationRuns, { query: params });
+  },
   getOverview() {
     return apiResource.get(API_ENDPOINTS.workbench.overview);
   },
@@ -78,10 +84,6 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.importReceipts, { query: params });
   },
 
-  createImportReceipt(body) {
-    return apiResource.post(API_ENDPOINTS.workbench.importReceipts, body);
-  },
-
   createStocktaking(body) {
     return apiResource.post(API_ENDPOINTS.workbench.stocktakingCreate, body);
   },
@@ -96,6 +98,18 @@ export const workbenchApi = {
 
   updateTransferStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.transferStatus(id), body);
+  },
+
+  resolveTransferDiscrepancy(id, discrepancyId, body) {
+    return apiResource.post(API_ENDPOINTS.workbench.transferDiscrepancyResolve(id, discrepancyId), body);
+  },
+
+  listInventoryAllocations(params = {}) {
+    return apiResource.get(API_ENDPOINTS.workbench.inventoryAllocations, { query: params });
+  },
+
+  actOnInventoryAllocation(id, body) {
+    return apiResource.post(API_ENDPOINTS.workbench.inventoryAllocationAction(id), body);
   },
 
   listOnlineOrders(params = {}) {
@@ -165,6 +179,28 @@ export const workbenchApi = {
   sendBranchReport(body) {
     return apiResource.post(API_ENDPOINTS.workbench.sendBranchReport, body);
   },
+  listStockShortages(params = {}) { return apiResource.get(API_ENDPOINTS.stockReplenishment.shortages, { query: params }); },
+  createStockShortage(body) { return apiResource.post(API_ENDPOINTS.stockReplenishment.shortages, body); },
+  updateStockShortage(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.stockReplenishment.shortageAction(id, action), body); },
+  getStockSourceOptions(id) { return apiResource.get(API_ENDPOINTS.stockReplenishment.sourceOptions(id)); },
+  listPurchaseOrders(params = {}) { return apiResource.get(API_ENDPOINTS.purchaseOrders.list, { query: params }); },
+  getPurchaseOrder(id) { return apiResource.get(API_ENDPOINTS.purchaseOrders.detail(id)); },
+  updatePurchaseOrder(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.purchaseOrders.action(id, action), body); },
+  receivePurchaseOrder(id, body, idempotencyKey = crypto.randomUUID()) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receipts(id), body, { headers: { "Idempotency-Key": idempotencyKey } }); },
+  updatePurchaseOrderReceipt(id, receiptId, action) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptAction(id, receiptId, action), {}); },
+  addPurchaseOrderReceiptEvidence(id, receiptId, body) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptEvidence(id, receiptId), body); },
+  listAfterSalesCases(params = {}) { return apiResource.get(API_ENDPOINTS.afterSales.cases, { query: params }); },
+  getAfterSalesCase(id) { return apiResource.get(API_ENDPOINTS.afterSales.detail(id)); },
+  createAfterSalesCase(body) { return apiResource.post(API_ENDPOINTS.afterSales.cases, body); },
+  updateAfterSalesCase(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.afterSales.action(id, action), body); },
+  addAfterSalesEvidence(id, body) { return apiResource.post(API_ENDPOINTS.afterSales.evidence(id), body); },
+  createAfterSalesReplacement(id, body = {}) { return apiResource.post(API_ENDPOINTS.afterSales.action(id, "create-replacement"), body); },
+  refundAfterSalesCase(id, body, idempotencyKey) { return apiResource.post(API_ENDPOINTS.afterSales.action(id, "refund"), body, { headers: { "Idempotency-Key": idempotencyKey } }); },
+  listSupplierReturns(params = {}) { return apiResource.get(API_ENDPOINTS.supplierReturns.list, { query: params }); },
+  getSupplierReturn(id) { return apiResource.get(API_ENDPOINTS.supplierReturns.detail(id)); },
+  createSupplierReturn(body) { return apiResource.post(API_ENDPOINTS.supplierReturns.list, body); },
+  updateSupplierReturn(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.supplierReturns.action(id, action), body); },
+  addSupplierReturnEvidence(id, body) { return apiResource.post(API_ENDPOINTS.supplierReturns.evidence(id), body); },
 };
 
 export default workbenchApi;

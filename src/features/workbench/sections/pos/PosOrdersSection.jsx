@@ -6,14 +6,18 @@ export default function PosOrdersSection({
   canUseSupervisorViews,
   orderSearch,
   setOrderSearch,
-  posOrderRows,
+  posOrderRows = [],
   getCustomerLabel,
   getPosOrderStatusLabel,
   money,
   dateTime,
   setSelectedOrderId,
-  posOrders,
-  myPosOrders,
+  setSelectedCustomerId,
+  setTicketForm,
+  setActiveId,
+  loadCustomerHistory,
+  posOrders = [],
+  myPosOrders = [],
   printInvoice,
   exportInvoice,
   cancelPosOrder,
@@ -22,7 +26,7 @@ export default function PosOrdersSection({
   PaginationControls,
   selectedBranchOrder,
   getCustomerContact,
-  branches,
+  branches = [],
 }) {
   const [page, setPage] = useState(1);
   const pageSize = 8;
@@ -33,6 +37,23 @@ export default function PosOrdersSection({
     const start = (safePage - 1) * pageSize;
     return posOrderRows.slice(start, start + pageSize);
   }, [posOrderRows, safePage]);
+
+  async function openAfterSalesRequest(order) {
+    const customerId = String(order.customer?.id || order.customerId || "");
+    if (!customerId) return;
+    setSelectedCustomerId(customerId);
+    setTicketForm((current) => ({
+      ...current,
+      customerId,
+      posOrderId: String(order.id),
+      orderId: "",
+      orderItemId: "",
+      productId: "",
+      reason: "",
+    }));
+    await loadCustomerHistory(customerId);
+    setActiveId("warranty");
+  }
 
   return (
     <section className={styles.stack}>
@@ -91,9 +112,9 @@ export default function PosOrdersSection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => setSelectedOrderId(String(row.orderId || row.id))}><Eye size={14} strokeWidth={2} /></button>
-                  <button type="button" onClick={() => printInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><Printer size={14} strokeWidth={2} /></button>
-                  <button type="button" onClick={() => exportInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><FileText size={14} strokeWidth={2} /></button>
+                  <button type="button" aria-label="Xem chi tiết đơn" title="Xem chi tiết" onClick={() => setSelectedOrderId(String(row.orderId || row.id))}><Eye size={14} strokeWidth={2} /></button>
+                  <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><Printer size={14} strokeWidth={2} /></button>
+                  <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><FileText size={14} strokeWidth={2} /></button>
                   {["PENDING_PAYMENT", "PAID"].includes(row.status) ? <button type="button" onClick={() => cancelPosOrder(row.orderId || row.id)} disabled={loading}>Hủy</button> : null}
                 </div>
               ),
@@ -118,8 +139,13 @@ export default function PosOrdersSection({
               <p>{getCustomerLabel(selectedBranchOrder.customer)} • {getPosOrderStatusLabel(selectedBranchOrder.status)}</p>
             </div>
             <div className={styles.inlineActions}>
-              <button type="button" onClick={() => printInvoice(selectedBranchOrder)}><Printer size={14} strokeWidth={2} /></button>
-              <button type="button" onClick={() => exportInvoice(selectedBranchOrder)}><FileText size={14} strokeWidth={2} /></button>
+              {selectedBranchOrder.status === "COMPLETED" ? (
+                <button type="button" onClick={() => openAfterSalesRequest(selectedBranchOrder)}>
+                  Tạo yêu cầu hậu mãi
+                </button>
+              ) : null}
+              <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice(selectedBranchOrder)}><Printer size={14} strokeWidth={2} /></button>
+              <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice(selectedBranchOrder)}><FileText size={14} strokeWidth={2} /></button>
             </div>
           </div>
           <div className={styles.orderDetailGrid}>

@@ -88,7 +88,7 @@ export default function InventorySection({
                 setInventoryPage(1);
               }}
             >
-              <option value="">Tổng kho toàn hệ thống</option>
+              {isOperationsTotal ? <option value="">Tổng kho toàn hệ thống</option> : null}
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>
                   {branch.name}

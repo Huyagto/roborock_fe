@@ -1,4 +1,5 @@
 import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import WorkbenchSectionRenderer from "@/features/workbench/views/WorkbenchSectionRenderer";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
@@ -14,12 +15,28 @@ export default function RoleWorkbenchView({
   rendererContract,
   user,
 }) {
+  const activeItem = items.find((item) => item.id === activeId);
+  const parentItem = activeItem?.hidden
+    ? items.find((item) => item.id === activeItem.parentId)
+    : null;
+  const shellActiveId = parentItem?.id || activeId;
+  const pageTitle = parentItem?.label || activeItem?.label || "Workbench";
+  const groupRoot = parentItem || activeItem;
+  const groupedItems = groupRoot?.groupTabs
+    ? [
+        { id: groupRoot.id, label: groupRoot.tabLabel || groupRoot.label },
+        ...items
+          .filter((item) => item.parentId === groupRoot.id)
+          .map((item) => ({ id: item.id, label: item.tabLabel || item.label })),
+      ]
+    : [];
+
   return (
     <AdminWorkbenchShell
       user={user}
-      pageTitle={items.find((item) => item.id === activeId)?.label || "Workbench"}
-      items={items}
-      activeId={activeId}
+      pageTitle={pageTitle}
+      items={items.filter((item) => !item.hidden)}
+      activeId={shellActiveId}
       assignedBranches={assignedBranches}
       currentBranchId={currentBranchId}
       onSelect={onSelect}
@@ -28,6 +45,14 @@ export default function RoleWorkbenchView({
         <section className={styles.page}>
           {message ? <div className={styles.successBox}>{message}</div> : null}
           {error ? <div className={styles.errorBox}>{error}</div> : null}
+          {groupedItems.length > 1 ? (
+            <WorkbenchSubnav
+              ariaLabel={groupRoot.label}
+              items={groupedItems}
+              activeId={activeId}
+              onSelect={onSelect}
+            />
+          ) : null}
           <WorkbenchSectionRenderer {...rendererContract} />
         </section>
       )}

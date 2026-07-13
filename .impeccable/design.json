@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-12T00:00:00.000Z",
+  "title": "Design System: RoboPremium Operations Console",
+  "extensions": {
+    "colorMeta": {
+      "accent-red": { "role": "primary", "displayName": "Robo Red", "canonical": "#ef233c" },
+      "ink": { "role": "neutral", "displayName": "Operational Ink", "canonical": "#0f172a" },
+      "canvas": { "role": "neutral", "displayName": "Quiet Canvas", "canonical": "#f8fafc" }
+    },
+    "shadows": [{ "name": "overlay-only", "value": "0 8px 24px rgba(15,23,42,0.16)", "purpose": "Drawers, popovers and dialogs only." }],
+    "motion": [{ "name": "state-change", "value": "180ms cubic-bezier(0.22,1,0.36,1)", "purpose": "State feedback only." }],
+    "breakpoints": [{ "name": "mobile", "value": "640px" }, { "name": "compact", "value": "900px" }]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "The Operations Desk",
+    "overview": "A calm, flat-by-default operations interface optimized for long sessions and fast decisions.",
+    "keyCharacteristics": ["clear", "professional", "calm", "low-friction"],
+    "rules": [{ "name": "Flat by default", "body": "Use tonal layers and dividers before elevation.", "section": "elevation" }],
+    "dos": ["Put the next valid action near the current status."],
+    "donts": ["Do not overuse cards, large radii, gradients, glass or decorative motion."]
+  }
+}

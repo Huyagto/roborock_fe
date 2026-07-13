@@ -1,41 +1,15 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { getTechStatusLabel } from "./techStatusLabels";
 
-export default function TechReadOnlyViews({ activeId, appointments, dateTime, getTechClassificationLabel, getTechRecommendationLabel, money, parts, Table, techFaultyReportRows, techHistoryRows }) {
-  if (activeId === "appointments") {
-    return (
-      <section className={styles.stack}>
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Lịch hẹn kỹ thuật</h2>
-              <p>Theo dõi lịch hẹn khách hàng liên quan đến bảo hành và kiểm tra thiết bị.</p>
-            </div>
-          </div>
-          <Table
-            rows={appointments}
-            columns={[
-              { key: "id", label: "Mã", render: (row) => `#${row.id}` },
-              { key: "customer", label: "Khách", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
-              { key: "serviceType", label: "Dịch vụ" },
-              { key: "scheduleAt", label: "Lịch hẹn", render: (row) => dateTime(row.scheduleAt) },
-              { key: "status", label: "Trạng thái" },
-              { key: "notes", label: "Ghi chú" },
-            ]}
-            emptyText="Chưa có lịch hẹn kỹ thuật nào."
-          />
-        </section>
-      </section>
-    );
-  }
-
+export default function TechReadOnlyViews({ activeId, dateTime, getTechClassificationLabel, getTechRecommendationLabel, money, parts, Table, techHistoryRows }) {
   if (activeId === "parts") {
     return (
       <section className={styles.stack}>
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Kho linh kiện kỹ thuật</h2>
-              <p>Theo dõi linh kiện phục vụ sửa chữa để đối chiếu với đề xuất xử lý.</p>
+              <h2>Tra cứu linh kiện</h2>
+              <p>Tham khảo tồn linh kiện khi lập phương án sửa chữa. Việc xuất kho do bộ phận kho xác nhận.</p>
             </div>
           </div>
           <Table
@@ -60,8 +34,8 @@ export default function TechReadOnlyViews({ activeId, appointments, dateTime, ge
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Lịch sử xử lý bảo hành</h2>
-              <p>Xem lại các phiếu kiểm tra và kết quả xử lý gần đây của kỹ thuật.</p>
+              <h2>Lịch sử công việc kỹ thuật</h2>
+              <p>Tra cứu các phiếu kiểm tra và kết quả xử lý gần đây.</p>
             </div>
           </div>
           <Table
@@ -71,7 +45,7 @@ export default function TechReadOnlyViews({ activeId, appointments, dateTime, ge
               { key: "productName", label: "Sản phẩm" },
               { key: "sku", label: "SKU" },
               { key: "branchName", label: "Chi nhánh" },
-              { key: "faultyStatus", label: "Trạng thái" },
+              { key: "faultyStatus", label: "Trạng thái", render: (row) => getTechStatusLabel(row.faultyStatus) },
               { key: "classification", label: "Phân loại", render: (row) => getTechClassificationLabel(row.classification) },
               { key: "recommendation", label: "Đề xuất", render: (row) => getTechRecommendationLabel(row.recommendation) },
               { key: "inspectionFormCode", label: "Phiếu KT" },
@@ -81,28 +55,6 @@ export default function TechReadOnlyViews({ activeId, appointments, dateTime, ge
           />
         </section>
 
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Báo cáo số lượng lỗi theo sản phẩm</h2>
-              <p>Tổng hợp nhanh số case lỗi, trạng thái xử lý và phân loại lỗi theo từng SKU.</p>
-            </div>
-          </div>
-          <Table
-            rows={techFaultyReportRows}
-            columns={[
-              { key: "productName", label: "Sản phẩm" },
-              { key: "sku", label: "SKU" },
-              { key: "totalCases", label: "Tổng lỗi" },
-              { key: "pendingCases", label: "Đang mở" },
-              { key: "resolvedCases", label: "Đã xử lý" },
-              { key: "userErrorCount", label: "Lỗi người dùng" },
-              { key: "technicalErrorCount", label: "Lỗi kỹ thuật" },
-              { key: "manufacturerErrorCount", label: "Lỗi NSX" },
-            ]}
-            emptyText="Chưa có dữ liệu báo cáo lỗi theo sản phẩm."
-          />
-        </section>
       </section>
     );
   }

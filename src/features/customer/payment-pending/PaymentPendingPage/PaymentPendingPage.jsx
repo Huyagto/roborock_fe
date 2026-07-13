@@ -13,14 +13,7 @@ function formatVnd(value) {
   return `${Number(value || 0).toLocaleString("vi-VN")} VND`;
 }
 
-const REDIRECTABLE_STATUSES = new Set([
-  "PENDING_CONFIRMATION",
-  "CONFIRMED",
-  "PREPARING",
-  "READY_TO_SHIP",
-  "SHIPPING",
-  "DELIVERED",
-]);
+const SUCCESSFUL_PAYMENT_STATUSES = new Set(["SUCCEEDED", "PARTIALLY_REFUNDED", "REFUNDED"]);
 
 export default function PaymentPendingPage({ initialOrderId = "" }) {
   const router = useRouter();
@@ -33,21 +26,24 @@ export default function PaymentPendingPage({ initialOrderId = "" }) {
     if (!orderId) return undefined;
 
     let cancelled = false;
+    let refreshTimer;
 
     async function loadOrder() {
-      setStatus("loading");
+      if (!order) setStatus("loading");
       setError("");
 
       try {
         const data = await customerApi.getOnlineOrder(orderId);
         if (!cancelled) {
-          if (REDIRECTABLE_STATUSES.has(data?.status)) {
+          const payments = Array.isArray(data?.payments) ? data.payments : [];
+          if (payments.some((payment) => SUCCESSFUL_PAYMENT_STATUSES.has(payment.status))) {
             router.replace(`/payment-success?orderId=${data?.id || orderId}`);
             return;
           }
 
           setOrder(data);
           setStatus("ready");
+          refreshTimer = window.setTimeout(loadOrder, 3_000);
         }
       } catch (nextError) {
         if (!cancelled) {
@@ -60,8 +56,9 @@ export default function PaymentPendingPage({ initialOrderId = "" }) {
     loadOrder();
     return () => {
       cancelled = true;
+      window.clearTimeout(refreshTimer);
     };
-  }, [orderId, router]);
+  }, [orderId, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleViewOrder() {
     router.push("/notifications");

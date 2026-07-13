@@ -1,0 +1,9 @@
+import { getSourcingDecisionLabel } from "../../domain/procurementLabels";
+
+export default function SourcingSnapshotSummary({ request }) {
+  const snapshot = request.sourcingSnapshot;
+  if (!snapshot) return <span>Chưa chụp tồn toàn hệ thống</span>;
+  const options = Array.isArray(snapshot.availability) ? snapshot.availability : [];
+  const transferable = options.reduce((sum, item) => sum + Number(item.transferableQuantity || 0), 0);
+  return <div><strong>{getSourcingDecisionLabel(request.sourcingDecision)}</strong><br /><span>{options.length} nguồn · {transferable} sản phẩm có thể điều phối</span>{request.sourcingJustification ? <><br /><small>{request.sourcingJustification}</small></> : null}</div>;
+}

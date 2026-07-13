@@ -84,7 +84,9 @@ export function getNotificationBody(item) {
 export function getTicketTypeLabel(type) {
   switch (String(type || "").toUpperCase()) {
     case "RETURN":
-      return "Đổi trả";
+      return "Trả hàng";
+    case "EXCHANGE":
+      return "Đổi mới";
     case "WARRANTY":
       return "Bảo hành";
     case "ORDER_SUPPORT":
@@ -136,15 +138,18 @@ export function getUserStatusLabel(value) {
 }
 
 export function parseShippingAddress(value) {
-  const [name = "", phone = "", email = "", ...rest] = String(value || "")
+  const parts = String(value || "")
     .split("|")
     .map((part) => part.trim());
+  const [name = "", phone = ""] = parts;
+  const thirdPart = parts[2] || "";
+  const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(thirdPart);
 
   return {
     name,
     phone,
-    email,
-    address: rest.join(" | "),
+    email: hasEmail ? thirdPart : "",
+    address: parts.slice(hasEmail ? 3 : 2).join(" | "),
   };
 }
 

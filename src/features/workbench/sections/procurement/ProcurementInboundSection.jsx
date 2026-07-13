@@ -117,17 +117,7 @@ export function BranchReportCards({ auditLogs, dateTime }) {
 }
 
 export default function ProcurementInboundSection({
-  importForm,
-  setImportForm,
-  warehouses,
-  procurementProductOptions,
-  procurementProductOptionMap,
-  submitImportReceipt,
-  loading,
   approvedProcurementRows,
-  procurementReceiveForm,
-  setProcurementReceiveForm,
-  confirmProcurementReceipt,
   importReceipts,
   Table,
   dateTime,
@@ -137,41 +127,12 @@ export default function ProcurementInboundSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Tạo phiếu nhập kho</h2>
-            <p>Nhập hàng từ nhà cung cấp vào kho chi nhánh.</p>
-          </div>
-        </div>
-        <div className={styles.formGrid}>
-          <ProcurementProductFields
-            importForm={importForm}
-            setImportForm={setImportForm}
-            warehouses={warehouses}
-            procurementProductOptions={procurementProductOptions}
-            procurementProductOptionMap={procurementProductOptionMap}
-          />
-          {!procurementProductOptions.length ? (
-            <div className={styles.emptyBox}>Chưa có sản phẩm khả dụng để tạo phiếu nhập. Cần dữ liệu sản phẩm từ tồn kho hoặc procurement đã có sẵn.</div>
-          ) : null}
-          <div className={styles.formActions}>
-            <button type="button" onClick={submitImportReceipt} disabled={loading || !procurementProductOptions.length}>
-              Tạo phiếu nhập
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
             <h2>Yêu cầu nhập đã được duyệt</h2>
             <p>Xác nhận nhập kho cho các procurement request đã được phê duyệt.</p>
           </div>
         </div>
         <div className={styles.listCards}>
           {approvedProcurementRows.map((request) => {
-            const firstItem = request.items?.[0];
-            const isSelected = String(procurementReceiveForm.requestId) === String(request.id);
-
             return (
               <article key={request.id} className={styles.ticketCard}>
                 <div className={styles.ticketTop}>
@@ -185,34 +146,8 @@ export default function ProcurementInboundSection({
                   <span>{request.supplier?.name || "Chưa gắn NCC"}</span>
                   <span>{dateTime(request.bodApprovedAt || request.createdAt)}</span>
                 </div>
-                <div className={styles.formGrid}>
-                  <label>
-                    Số lượng thực nhập
-                    <input
-                      type="number"
-                      min="1"
-                      value={isSelected ? procurementReceiveForm.quantity : firstItem?.quantity || 1}
-                      onFocus={() =>
-                        setProcurementReceiveForm({
-                          requestId: String(request.id),
-                          quantity: String(firstItem?.quantity || 1),
-                          importPrice: String(firstItem?.estimatedImportPrice || 0),
-                        })
-                      }
-                      onChange={(event) =>
-                        setProcurementReceiveForm((current) => ({
-                          ...current,
-                          requestId: String(request.id),
-                          quantity: event.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <div className={styles.formActions}>
-                    <button type="button" onClick={() => confirmProcurementReceipt(request)} disabled={loading}>
-                      Xác nhận nhập kho
-                    </button>
-                  </div>
+                <div className={styles.emptyBox}>
+                  Đơn mua nhà cung cấp đã được tạo. Tiếp tục tại Trung tâm quy trình → Đơn mua &amp; nhận hàng để ghi số thực nhận, kiểm tra chất lượng rồi mới ghi sổ tồn kho.
                 </div>
               </article>
             );
@@ -225,7 +160,7 @@ export default function ProcurementInboundSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Lịch sử nhập kho</h2>
-            <p>Các phiếu nhập trong phạm vi của bạn.</p>
+            <p>Dữ liệu lịch sử chỉ dùng để tra cứu. Nhập hàng mới phải đi qua đơn mua, kiểm đếm và QC.</p>
           </div>
         </div>
         <Table

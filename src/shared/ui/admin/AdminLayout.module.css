@@ -1,0 +1,176 @@
+.stack {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.header h2,
+.header h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 16px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.header p {
+  max-width: 72ch;
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.body {
+  min-width: 0;
+  padding: 16px;
+}
+
+.bodyFlush {
+  padding: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.empty {
+  padding: 24px 16px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.actionList {
+  display: grid;
+}
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.actionButton {
+  display: grid;
+  gap: 5px;
+  min-height: 0;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.actionButton:last-child {
+  border-bottom: 0;
+}
+
+.actionButton:hover,
+.actionButton:focus-visible {
+  background: #f8fafc;
+}
+
+.actionButton:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.actionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.actionHeading strong {
+  font-size: 14px;
+}
+
+.actionDescription {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.countBadge {
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.countBadge_attention {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.countBadge_critical {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.countBadge_info {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}

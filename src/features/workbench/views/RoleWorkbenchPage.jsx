@@ -82,6 +82,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     posCart, setPosCart, posSearch, setPosSearch, posCategory, setPosCategory, posPage, setPosPage,
     cashReceived, setCashReceived, promoCode, setPromoCode, promoInput, setPromoInput,
     selectedCustomerId, setSelectedCustomerId, selectedProductId, setSelectedProductId,
+    selectedCustomerHistory, setSelectedCustomerHistory, loadingCustomerHistory, setLoadingCustomerHistory,
     selectedOrderId, setSelectedOrderId, selectedOnlineOrderId, setSelectedOnlineOrderId,
     selectedTechTicketId, setSelectedTechTicketId, orderSearch, setOrderSearch,
     onlineOrderSearch, setOnlineOrderSearch, onlineOrderStatusFilter, setOnlineOrderStatusFilter,
@@ -108,7 +109,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     onlineOrders, setOnlineOrders, customers, setCustomers, bodSummary,
     users, setUsers, roles, auditLogs,
     auditLogPagination, partners, campaigns,
-    leads, contracts, appointments,
+    leads, contracts,
     diagnostics, setDiagnostics, parts, notifications, setNotifications,
     customerTickets, setCustomerTickets,
   } = workbenchData;
@@ -270,7 +271,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     } finally {
       setLoadingCustomerHistory(false);
     }
-  }, [setError]);
+  }, [setError, setLoadingCustomerHistory, setSelectedCustomerHistory]);
 
   const filteredCustomers = useMemo(
     () => getFilteredCustomers({ customerSearch, customers }),
@@ -368,10 +369,10 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
 
   const {
     acceptTechTicket, escalateTechCase, preloadTechDiagnostic, returnWarrantyRows,
-    saveTechDiagnostic, selectedTechTicket, techFaultyReportRows, techFaultyRows,
+    saveTechDiagnostic, selectedTechTicket, techFaultyRows,
     techHistoryRows, techWarrantyTickets,
   } = useTechWorkbench({
-    can, customerTickets, diagnostics, faultyProducts, selectedTechTicketId, setActiveId,
+    can, customerTickets, diagnostics, faultyProducts, selectedTechTicketId, setActiveId: handleActiveIdChange,
     setCustomerTickets, setDiagnostics, setError, setFaultyProducts, setLoading, setMessage,
     setTechForm, techForm,
   });
@@ -458,12 +459,12 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     myPosOrders, onlineOrders, parseShippingAddress, selectedOnlineOrder, selectedOrder,
     serviceOrderForm, setCustomerForm, setCustomers, setCustomerTickets, setError,
     setLoading, setMessage, setOnlineOrders, setSelectedCustomerId, setSelectedOnlineOrderId,
-    setTicketForm, syncServiceOrderForm, ticketForm,
+    setTicketForm, syncServiceOrderForm, ticketForm, setActiveSection: handleActiveIdChange,
   });
   const {
     addImportItem, addStocktakingItem, addTransferItem, completePickRequest,
     confirmProcurementReceipt, exportTransferSlip, removeImportItem, removeStocktakingItem,
-    removeTransferItem, submitFaultyProduct, submitImportReceipt, submitStocktaking,
+    removeTransferItem, submitFaultyProduct, submitStocktaking,
     submitStocktakingReport, submitTransfer, updateImportItem, updateStocktakingItem,
     updateTransferItem, updateTransferStatus,
   } = useWarehouseWorkbenchActions({
@@ -498,14 +499,13 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     procurementRequests,
     lowStockCount: lowStockRows.length,
     operationsFaultyCount: operationsFaultyRows.length,
-    notifications,
-    importReceiptCount: importReceipts.length,
     pendingPickCount: pickRequests.length,
+    notifications,
   });
 
   const sectionRendererProps = createWorkbenchRendererContract({
     acceptTechTicket, activeId, addImportItem, addProductToCart, addStocktakingItem, addTransferItem, appliedPromotion, applyPromoCode,
-    appointments, approvedProcurementRows, approveStocktakingReport, auditLogPagination, auditLogs, bodSummary, branches, branchReportNote,
+    approvedProcurementRows, approveStocktakingReport, auditLogPagination, auditLogs, bodSummary, branches, branchReportNote,
     campaigns, can, cancelEmployeeEdit, cancelPosOrder, canCreateOutbound, canCreatePosSale, canUseBodViews, canUseOperationsViews,
     canUseServiceViews, canUseSupervisorViews, canUseTechViews, cashChange, cashReceived, cashShortage, completePickRequest, confirmProcurementReceipt,
     contracts, createShippingOrder, currentInventoryProducts, customerForm, customers, customerSearch, dateTime, employeeEdit,
@@ -514,23 +514,23 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     getTechClassificationLabel, getTechRecommendationLabel, getTicketTypeLabel, getUserStatusLabel, getWarehousePickRequestStatusLabel, handleActiveIdChange, importForm, importReceipts,
     inventory, inventoryBranchId, inventoryHistoryRows, inventoryScopeLabel, inventorySearch, inventorySummaryRows, inventoryTotalPages, inventoryWarehouseId,
     inventoryWarehouseOptions, isBranchWorkbench, lastInvoiceOrderId, leads, loading, lowStockRows, markNotificationRead, money,
-    loadCustomerHistory, myPosOrders, normalizeVietnameseText, notifications, onlineOrders, onlineOrderSearch, onlineOrderStatusFilter, operationsBranchInventoryRows, operationsBranchRevenueRows,
+    loadCustomerHistory, loadingCustomerHistory, myPosOrders, normalizeVietnameseText, notifications, onlineOrders, onlineOrderSearch, onlineOrderStatusFilter, operationsBranchInventoryRows, operationsBranchRevenueRows,
     operationsFaultyRows, operationsOrderStatusRows, operationsProcurementRows, operationsSlowMovingRows, operationsTransferAvailabilityRows, opsFaultyEscalation, orderSearch, overview,
     pagedInventoryRows, pagedPosInventory, partners, parts, pendingPosPickOrders, pendingStocktakingApprovals, pickRequests, posCart,
     posCartSubtotal, posCartTotal, posCategories, posCategory, posInventoryRows, posOrders, posSaleForm, posSaleHistoryRows,
     posSearch, posTotalPages, preloadTechDiagnostic, printInvoice, procurementProductOptionMap, procurementProductOptions, procurementReceiveForm, procurementRequests,
     promoCode, promoDiscount, promoInput, refreshNotifications, removeImportItem, removeStocktakingItem, removeTransferItem, reportRevenueByDayRows,
     reportRevenueByMonthRows, reportRevenueByYearRows, requestWarehouseForOnlineOrder, requestWarehouseForPosProduct, returnWarrantyRows, roles, safeInventoryPage, safePosPage,
-    saveEmployeeEdit, saveTechDiagnostic, scopedUsers, selectedCustomer, selectedCustomerId, selectedInventoryId, selectedInventoryRow, selectedOnlineOrder,
+    saveEmployeeEdit, saveTechDiagnostic, scopedUsers, selectedCustomer, selectedCustomerHistory, selectedCustomerId, selectedInventoryId, selectedInventoryRow, selectedOnlineOrder,
     selectedOnlineOrderHistory, selectedOnlineOrderId, selectedOrder, selectedOrderId, selectedProductId, selectedProductRow, selectedTechTicket, serviceOrderForm,
     setAuditLogPage, setBranchReportNote, setCustomerForm, setCustomerSearch, setEmployeeEdit, setFaultyForm, setImportForm, setInventoryBranchId,
     setInventoryPage, setInventorySearch, setInventoryWarehouseId, setOnlineOrderSearch, setOnlineOrderStatusFilter, setOpsFaultyEscalation, setOrderSearch, setPosCategory,
     setPosPage, setPosSaleForm, setPosSearch, setProcurementReceiveForm, setPromoCode, setPromoInput, setSelectedCustomerId, setSelectedInventoryId,
-    setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
+    setActiveId, setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
     setTransferForm, setUserBranchFilter, setUserCreateForm, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
-    stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitImportReceipt, submitOnlineOrderUpdate,
+    stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitOnlineOrderUpdate,
     submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitTransfer, submitUserCreate,
-    supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyReportRows, techFaultyRows, techForm,
+    supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyRows, techForm,
     techHistoryRows, techWarrantyTickets, ticketForm, ticketStatusFilter, toggleEmployeeBranch, toggleEmployeeStatus, transferDestinationWarehouses, transferForm,
     transfers, transferSourceProductOptionMap, transferSourceProductOptions, unreadNotificationsCount, updateCartQuantity, updateCashReceived, updateCustomerTicketStatusAction, updateFaultyStatus,
     updateImportItem, updateOnlineOrderStatus, updateProcurementStatusAction, updateStocktakingItem, updateTransferItem, updateTransferStatus, user, userBranchFilter,

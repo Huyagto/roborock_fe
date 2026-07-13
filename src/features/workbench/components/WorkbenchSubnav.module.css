@@ -1,0 +1,5 @@
+.nav { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
+.nav button { min-height: 38px; flex: 0 0 auto; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #475569; font: 650 13px/1 system-ui, sans-serif; cursor: pointer; }
+.nav button:hover { color: #111827; }
+.nav button:focus-visible { outline: 3px solid rgba(17, 24, 39, .28); outline-offset: -3px; }
+.nav .active { border-bottom-color: #111827; color: #111827; }

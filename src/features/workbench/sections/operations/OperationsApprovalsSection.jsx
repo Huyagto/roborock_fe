@@ -44,7 +44,7 @@ export default function OperationsApprovalsSection({
   markNotificationRead,
 }) {
   const pendingTransferRows = transfers.filter((row) =>
-    ["APPROVED", "READY_TO_TRANSFER", "IN_TRANSIT"].includes(String(row.status || "").toUpperCase()),
+    ["APPROVED", "SOURCE_WAREHOUSE_PICKING", "IN_TRANSIT", "DISCREPANCY_REPORTED"].includes(String(row.status || "").toUpperCase()),
   );
 
   const actionableProcurementRows = operationsProcurementRows.filter((row) =>
@@ -106,9 +106,8 @@ export default function OperationsApprovalsSection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>
-                    Xác nhận hoàn tất
-                  </button>
+                  {["APPROVED", "SOURCE_WAREHOUSE_PICKING"].includes(row.status) ? <button type="button" onClick={() => updateTransferStatus(row.id, "CANCELLED")} disabled={loading}>Hủy và trả tồn giữ</button> : null}
+                  <button type="button" onClick={() => setActiveId("transferHub")}>Mở điều phối</button>
                 </div>
               ),
             },
@@ -288,4 +287,3 @@ export default function OperationsApprovalsSection({
     </section>
   );
 }
-

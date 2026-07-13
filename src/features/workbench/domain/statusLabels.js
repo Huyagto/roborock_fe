@@ -43,3 +43,100 @@ export function getWarehousePickRequestStatusLabel(item) {
 
   return getOnlineOrderStatusLabel(item?.status);
 }
+
+const WORKFLOW_STATUS_LABELS = {
+  DRAFT: "Bản nháp",
+  SUBMITTED: "Đã gửi",
+  PENDING: "Chờ duyệt",
+  WAITING_STORE_APPROVAL: "Chờ cửa hàng duyệt",
+  STORE_APPROVED: "Cửa hàng đã duyệt",
+  OPS_REVIEWING: "OPS đang xử lý",
+  SOURCING: "Đang tìm nguồn hàng",
+  WAITING_BOD_APPROVAL: "Chờ BOD duyệt",
+  BOD_APPROVED: "BOD đã duyệt",
+  REJECTED: "Đã từ chối",
+  CANCELLED: "Đã hủy",
+  SENT_TO_SUPPLIER: "Đã gửi nhà cung cấp",
+  SUPPLIER_CONFIRMED: "Nhà cung cấp đã xác nhận",
+  DELAYED: "Nhà cung cấp báo trễ",
+  PARTIALLY_RECEIVED: "Đã nhận một phần",
+  FULLY_RECEIVED: "Đã nhận đủ",
+  CLOSED: "Đã đóng",
+  SERVICE_REVIEWING: "Dịch vụ đang tiếp nhận",
+  APPROVED_FOR_RECEIPT: "Được phép nhận sản phẩm",
+  WAITING_CUSTOMER: "Chờ khách hàng",
+  PRODUCT_RECEIVED: "Đã nhận sản phẩm",
+  INSPECTING: "Đang kiểm tra",
+  RETURN_APPROVED: "Đã duyệt trả hàng",
+  EXCHANGE_APPROVED: "Đã duyệt đổi hàng",
+  REPAIR_APPROVED: "Đã duyệt sửa chữa",
+  REPAIRING: "Đang sửa chữa",
+  WARRANTY: "Đang xử lý bảo hành",
+  DISPOSAL: "Chờ phê duyệt tiêu hủy",
+  DESTROYED: "Đã tiêu hủy",
+  QUALITY_CHECK: "Đang kiểm định",
+  READY_FOR_HANDOVER: "Sẵn sàng bàn giao",
+  COMPLETED: "Hoàn tất",
+  SUBMITTED_TO_OPS: "Đã gửi OPS",
+  WAITING_SUPPLIER_RMA: "Chờ mã RMA từ NCC",
+  READY_TO_PACK: "Sẵn sàng đóng gói",
+  PACKED: "Đã đóng gói",
+  SHIPPED: "Đã gửi nhà cung cấp",
+  SUPPLIER_RECEIVED: "Nhà cung cấp đã nhận",
+  PARTIALLY_SETTLED: "Đối soát một phần",
+  WAITING_SUPPLIER_RESOLUTION: "Chờ nhà cung cấp xử lý",
+  SETTLED: "Đã đối soát",
+};
+
+const TRANSFER_STATUS_LABELS = {
+  PENDING: "Chờ chi nhánh nguồn duyệt",
+  APPROVED: "Đã duyệt, chờ kho nguồn lấy hàng",
+  SOURCE_WAREHOUSE_PICKING: "Kho nguồn đang lấy hàng",
+  PARTIALLY_DISPATCHED: "Đã xuất một phần",
+  DISPATCHED: "Đã xuất kho",
+  IN_TRANSIT: "Đang vận chuyển",
+  DESTINATION_RECEIVING: "Kho đích đang nhận",
+  PARTIALLY_RECEIVED: "Đã nhận một phần",
+  DISCREPANCY_REPORTED: "Có chênh lệch giao nhận",
+  COMPLETED: "Đã hoàn tất",
+  REJECTED: "Đã từ chối",
+  CANCELLED: "Đã hủy",
+};
+
+const FAULTY_STATUS_LABELS = {
+  PENDING: "Chờ kỹ thuật kiểm tra",
+  INSPECTING: "Đang kiểm tra",
+  REPAIRING: "Đang sửa chữa",
+  WAITING_PARTS: "Chờ linh kiện",
+  READY_FOR_QC: "Chờ kiểm định",
+  RESOLVED: "Đã xử lý",
+  RETURN_TO_SUPPLIER: "Đề xuất trả nhà cung cấp",
+  SCRAPPED: "Đã tiêu hủy",
+};
+
+const WORKFLOW_TYPE_LABELS = {
+  RETURN: "Trả hàng",
+  EXCHANGE: "Đổi hàng",
+  WARRANTY: "Bảo hành",
+  SHORTAGE: "Thiếu hàng",
+};
+
+export function getWorkflowStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return WORKFLOW_STATUS_LABELS[key] || status || "Chưa rõ";
+}
+
+export function getTransferStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return TRANSFER_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
+}
+
+export function getFaultyStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return FAULTY_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
+}
+
+export function getWorkflowTypeLabel(type, fallback = "Hồ sơ nghiệp vụ") {
+  const key = String(type || "").toUpperCase();
+  return WORKFLOW_TYPE_LABELS[key] || type || fallback;
+}

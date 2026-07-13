@@ -1,15 +1,10 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { AdminPanel, AdminPanelHeader, AdminStack } from "@/shared/ui/admin/AdminLayout";
 
 export default function OperationsStockAlertsSection({ lowStockRows, operationsSlowMovingRows, Table, dateTime }) {
   return (
-    <section className={styles.stack}>
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Cảnh báo sắp hết hàng</h2>
-            <p>Tách riêng danh sách SKU còn ít hơn hoặc bằng 5 đơn vị để ops xử lý nhanh.</p>
-          </div>
-        </div>
+    <AdminStack>
+      <AdminPanel>
+        <AdminPanelHeader title="Cảnh báo sắp hết hàng" description="Tách riêng danh sách SKU còn ít hơn hoặc bằng 5 đơn vị để ops xử lý nhanh." />
         <Table
           rows={lowStockRows}
           columns={[
@@ -20,15 +15,10 @@ export default function OperationsStockAlertsSection({ lowStockRows, operationsS
           ]}
           emptyText="Chưa có cảnh báo sắp hết hàng."
         />
-      </section>
+      </AdminPanel>
 
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Báo cáo tồn kho chậm luân chuyển</h2>
-            <p>Các SKU đứng kho lâu được tách riêng để ops lên phương án xả hoặc điều phối.</p>
-          </div>
-        </div>
+      <AdminPanel>
+        <AdminPanelHeader title="Báo cáo tồn kho chậm luân chuyển" description="Các SKU đứng kho lâu được tách riêng để ops lên phương án xả hoặc điều phối." />
         <Table
           rows={operationsSlowMovingRows}
           columns={[
@@ -40,8 +30,8 @@ export default function OperationsStockAlertsSection({ lowStockRows, operationsS
           ]}
           emptyText="Chưa có SKU chậm luân chuyển trong phạm vi đang xem."
         />
-      </section>
-    </section>
+      </AdminPanel>
+    </AdminStack>
   );
 }
 

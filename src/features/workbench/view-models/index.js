@@ -18,7 +18,6 @@ export {
   getSelectedOnlineOrder,
   getSelectedOnlineOrderHistory,
   getSelectedTechTicket,
-  getTechFaultyReportRows,
   getTechFaultyRows,
   getTechHistoryRows,
   getTechWarrantyTickets,

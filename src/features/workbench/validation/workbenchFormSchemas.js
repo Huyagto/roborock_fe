@@ -27,7 +27,12 @@ export const serviceCustomerSchema = z.object({
 }).passthrough();
 
 export const serviceTicketSchema = z.object({
-  orderId: idSchema,
+  customerId: idSchema,
+  productId: idSchema,
+  orderItemId: idSchema,
+  requestedQuantity: z.coerce.number().int().positive(),
+  type: z.enum(["RETURN", "EXCHANGE", "WARRANTY"]),
+  componentType: z.enum(["MAIN_DEVICE", "BATTERY", "ACCESSORY"]),
   reason: z.string().trim().min(5, "Vui lòng nhập lý do chi tiết hơn."),
 }).passthrough();
 

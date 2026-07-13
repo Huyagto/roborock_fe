@@ -1,30 +1,55 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { money } from "@/features/workbench/utils/workbenchShared";
+import { AdminEmptyState } from "@/shared/ui/admin/AdminLayout";
 
-export function Table({ columns, rows, emptyText = "Chưa có dữ liệu." }) {
-  if (!rows.length) return <div className={styles.emptyBox}>{emptyText}</div>;
+export const DEFAULT_LIST_PAGE_SIZE = 12;
+
+export function useClientPagination(items, pageSize = DEFAULT_LIST_PAGE_SIZE) {
+  const [page, setPage] = useState(1);
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const pagedItems = useMemo(
+    () => items.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [items, pageSize, safePage],
+  );
+
+  return { page: safePage, setPage, totalItems, totalPages, pagedItems, pageSize };
+}
+
+export function Table({ columns, rows, emptyText = "Chưa có dữ liệu.", pageSize = DEFAULT_LIST_PAGE_SIZE, paginate = true }) {
+  const pagination = useClientPagination(rows, pageSize);
+  const visibleRows = paginate ? pagination.pagedItems : rows;
+  if (!rows.length) return <AdminEmptyState>{emptyText}</AdminEmptyState>;
 
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key}>{column.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={row.id || index}>
+    <>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
               {columns.map((column) => (
-                <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>
+                <th key={column.key}>{column.label}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {visibleRows.map((row, index) => (
+              <tr key={row.id || index}>
+                {columns.map((column) => (
+                  <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {paginate ? <PaginationControls {...pagination} onPageChange={pagination.setPage} /> : null}
+    </>
   );
 }
 
@@ -54,8 +79,8 @@ export function MetricGrid({ overview }) {
     { label: "SKU tồn kho", value: overview.inventorySkuCount || 0 },
     { label: "Đơn vị khả dụng", value: overview.availableUnits || 0 },
     { label: "Đơn vị lỗi", value: overview.faultyUnits || 0 },
-    { label: "Transfer pending", value: overview.pendingTransfers || 0 },
-    { label: "Kiểm kê draft", value: overview.stocktakingDrafts || 0 },
+    { label: "Chuyển kho chờ xử lý", value: overview.pendingTransfers || 0 },
+    { label: "Kiểm kê chưa gửi", value: overview.stocktakingDrafts || 0 },
     { label: "Đơn online trễ", value: overview.pendingOrders || 0 },
   ];
 

@@ -75,8 +75,18 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
     setLoading(true);
     setError("");
     try {
-      await loadBaseData();
-      await loadLogs();
+      if (activeId === "users") {
+        await loadBaseData();
+      } else if (activeId === "branches") {
+        const [nextUsers, nextBranches] = await Promise.all([
+          permissionsApi.listUsers({ scope: "backoffice" }),
+          permissionsApi.listBranches(),
+        ]);
+        setUsers(nextUsers || []);
+        setBranches(nextBranches || []);
+      } else if (activeId === "logs") {
+        await loadLogs();
+      }
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -90,9 +100,13 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
       void loadDataEvent();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [loginLogPage, activityLogPage, errorLogPage]);
+  }, [activeId, loginLogPage, activityLogPage, errorLogPage]);
 
   function startUserEdit(row) {
+    if (row.role?.name === "SYSTEM_ADMIN") {
+      setError("Tài khoản System Admin được bảo vệ và không chỉnh sửa tại màn này.");
+      return;
+    }
     setUserEdit({
       userId: String(row.id),
       fullName: row.fullName || "",
@@ -149,6 +163,10 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
   }
 
   async function toggleUserStatus(row) {
+    if (row.role?.name === "SYSTEM_ADMIN" || Number(row.id) === Number(user?.id)) {
+      setError("Không thể khóa tài khoản System Admin đang được bảo vệ.");
+      return;
+    }
     const nextStatus = row.status === "ACTIVE" ? "BANNED" : "ACTIVE";
     setLoading(true);
     setMessage("");

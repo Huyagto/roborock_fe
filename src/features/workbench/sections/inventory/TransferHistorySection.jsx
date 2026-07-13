@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import TransferMovementTimeline from "./transfers/TransferMovementTimeline";
+import AllocationHistoryPanel from "./transfers/AllocationHistoryPanel";
+import AllocationQueuePanel from "./transfers/AllocationQueuePanel";
+import TransferExecutionPanel from "./transfers/TransferExecutionPanel";
 
 const TRANSFER_HISTORY_PAGE_SIZE = 10;
 
@@ -60,9 +64,8 @@ export default function TransferHistorySection({
                       <button type="button" onClick={() => updateTransferStatus(row.id, "REJECTED")} disabled={loading}>Từ chối</button>
                     </>
                   ) : null}
-                  {canApproveTransfer && row.status === "APPROVED" ? (
-                    <button type="button" onClick={() => updateTransferStatus(row.id, "COMPLETED")} disabled={loading}>Nhận hàng</button>
-                  ) : null}
+                  {canApproveTransfer && row.status === "DISPATCHED" ? <button type="button" onClick={() => updateTransferStatus(row.id, "IN_TRANSIT")} disabled={loading}>Đang vận chuyển</button> : null}
+                  {canApproveTransfer && ["APPROVED", "SOURCE_WAREHOUSE_PICKING"].includes(row.status) ? <button type="button" onClick={() => updateTransferStatus(row.id, "CANCELLED")} disabled={loading}>Hủy và trả tồn giữ</button> : null}
                 </div>
               ),
             },
@@ -128,6 +131,8 @@ export default function TransferHistorySection({
               <p>{selectedTransfer.note || "Không có ghi chú."}</p>
             </div>
 
+            <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Lịch sử giao nhận vật lý</strong></div><TransferMovementTimeline movements={selectedTransfer.movements} dateTime={dateTime} /></div>
+
             <div className={styles.ticketCard}>
               <div className={styles.ticketTop}>
                 <strong>Danh sách sản phẩm</strong>
@@ -157,6 +162,9 @@ export default function TransferHistorySection({
           <div className={styles.emptyBox}>Chọn một transfer để xem chi tiết.</div>
         )}
       </section>
+      <AllocationHistoryPanel dateTime={dateTime} />
+      <TransferExecutionPanel transfers={transfers} canPickOutbound loading={loading} onUpdate={updateTransferStatus} />
+      <AllocationQueuePanel enabled refreshKey={transfers} />
     </section>
   );
 }

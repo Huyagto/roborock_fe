@@ -1,4 +1,5 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { AdminReportGrid } from "@/shared/ui/admin/AdminLayout";
 
 function buildRevenueSummary(operationsBranchRevenueRows) {
   return operationsBranchRevenueRows.reduce(
@@ -45,8 +46,8 @@ export default function BodOverviewSection({
   if (activeId === "reports") {
     return (
       <section className={styles.stack}>
-        <section className={styles.reportGrid}>
-          <section className={`${styles.panel} ${styles.reportPanel}`}>
+        <AdminReportGrid>
+          <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo ngày</h2>
@@ -66,7 +67,7 @@ export default function BodOverviewSection({
             />
           </section>
 
-          <section className={`${styles.panel} ${styles.reportPanel}`}>
+          <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo tháng</h2>
@@ -86,7 +87,7 @@ export default function BodOverviewSection({
             />
           </section>
 
-          <section className={`${styles.panel} ${styles.reportPanel}`}>
+          <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <h2>Doanh thu theo năm</h2>
@@ -105,7 +106,7 @@ export default function BodOverviewSection({
               emptyText="Chưa có doanh thu theo năm."
             />
           </section>
-        </section>
+        </AdminReportGrid>
 
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
@@ -152,33 +153,6 @@ export default function BodOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Tóm tắt cùng nguồn số liệu</h2>
-            <p>Các KPI doanh thu ở đây dùng cùng dữ liệu với bảng doanh thu theo chi nhánh để tránh lệch thông tin trong trang tổng quan.</p>
-          </div>
-        </div>
-        <div className={styles.metricGrid}>
-          <article className={styles.metricCard}>
-            <span>Tổng doanh thu</span>
-            <strong>{money(revenueSummary.totalRevenue)}</strong>
-          </article>
-          <article className={styles.metricCard}>
-            <span>Doanh thu POS</span>
-            <strong>{money(revenueSummary.posRevenue)}</strong>
-          </article>
-          <article className={styles.metricCard}>
-            <span>Doanh thu online</span>
-            <strong>{money(revenueSummary.onlineRevenue)}</strong>
-          </article>
-          <article className={styles.metricCard}>
-            <span>Tổng đơn hàng</span>
-            <strong>{revenueSummary.totalOrders}</strong>
-          </article>
-        </div>
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
             <h2>Lối tắt vận hành</h2>
             <p>Gộp phần Trung tâm vận hành vào ngay trong tổng quan để đi thẳng tới đúng khu xử lý mà không cần một menu trung gian riêng.</p>
           </div>
@@ -192,12 +166,12 @@ export default function BodOverviewSection({
             <span>Theo dõi toàn bộ yêu cầu procurement, nhà cung cấp và trạng thái ở cấp điều hành.</span>
           </button>
 
-          <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodImports")}>
+          <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("workflowCenter", { domain: "purchaseOrders" })}>
             <div className={styles.hubActionHead}>
-              <strong>Phiếu nhập NCC</strong>
+              <strong>Đơn mua và nhận hàng</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeCool}`}>{formatCountBadge(importReceipts.length) || "0"}</span>
             </div>
-            <span>Tạo phiếu nhập hàng từ nhà cung cấp và mở lịch sử các phiếu nhập đã phát sinh.</span>
+            <span>Theo dõi đơn mua NCC; Warehouse xác nhận số lượng thực nhận tại đây.</span>
           </button>
 
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodFaulty")}>

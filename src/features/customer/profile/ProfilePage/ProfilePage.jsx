@@ -27,7 +27,6 @@ const NAV_ITEMS = [
   { key: "personal", label: "Thông tin cá nhân", icon: User },
   { key: "address", label: "Địa chỉ đã lưu", icon: MapPin },
   { key: "security", label: "Bảo mật", icon: ShieldCheck },
-  { key: "notifications", label: "Cài đặt thông báo", icon: Bell },
 ];
 
 function displayName(user) {
@@ -42,7 +41,6 @@ export default function ProfilePage({ redirectTo = "" }) {
   const [editingId, setEditingId] = useState(null);
   const [activeNav, setActiveNav] = useState("personal");
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [notifications, setNotifications] = useState({ promotions: true, orderStatus: true, deviceUpdates: false });
   const redirectTarget = redirectTo;
 
   function goToSection(key) {
@@ -222,10 +220,8 @@ export default function ProfilePage({ redirectTo = "" }) {
               </section>
 
               <div
-                className={`${styles.splitGrid} ${
-                  activeNav === "security" || activeNav === "notifications" ? styles.splitGridSingle : ""
-                }`}
-                hidden={activeNav !== "security" && activeNav !== "notifications"}
+                className={`${styles.splitGrid} ${styles.splitGridSingle}`}
+                hidden={activeNav !== "security"}
               >
                 <section
                   className={styles.card}
@@ -250,39 +246,6 @@ export default function ProfilePage({ redirectTo = "" }) {
                   </div>
                 </section>
 
-                <section
-                  className={styles.card}
-                  aria-labelledby="notifications-title"
-                  hidden={activeNav !== "notifications"}
-                >
-                  <h2 id="notifications-title">Thông báo</h2>
-                  <div className={styles.settingsList}>
-                    <div className={styles.settingsRow}>
-                      <p className={styles.settingsTitle}>Khuyến mãi & Ưu đãi</p>
-                      <ToggleSwitch
-                        checked={notifications.promotions}
-                        onChange={(value) => setNotifications((current) => ({ ...current, promotions: value }))}
-                        label="Khuyến mãi & Ưu đãi"
-                      />
-                    </div>
-                    <div className={styles.settingsRow}>
-                      <p className={styles.settingsTitle}>Trạng thái đơn hàng</p>
-                      <ToggleSwitch
-                        checked={notifications.orderStatus}
-                        onChange={(value) => setNotifications((current) => ({ ...current, orderStatus: value }))}
-                        label="Trạng thái đơn hàng"
-                      />
-                    </div>
-                    <div className={styles.settingsRow}>
-                      <p className={styles.settingsTitle}>Cập nhật thiết bị</p>
-                      <ToggleSwitch
-                        checked={notifications.deviceUpdates}
-                        onChange={(value) => setNotifications((current) => ({ ...current, deviceUpdates: value }))}
-                        label="Cập nhật thiết bị"
-                      />
-                    </div>
-                  </div>
-                </section>
               </div>
             </div>
           </div>

@@ -18,7 +18,6 @@ export default function useWorkbenchInitialLoad({
   canUseOperationsViews,
   canUseServiceViews,
   canUseTechViews,
-  setAppointments,
   setAuditLogPagination,
   setAuditLogs,
   setBodSummary,
@@ -147,7 +146,7 @@ export default function useWorkbenchInitialLoad({
           );
         }
 
-        if (can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read")) {
+        if (can("notification.read") || can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read")) {
           queueTask("thông báo", () =>
             workbenchApi
               .listNotifications()
@@ -183,7 +182,6 @@ export default function useWorkbenchInitialLoad({
         }
 
         if (can("repair.read")) {
-          queueTask("lịch hẹn kỹ thuật", () => techApi.getAppointments().then((data) => mounted && setAppointments(data || [])));
           queueTask("chẩn đoán kỹ thuật", () => techApi.getDiagnostics().then((data) => mounted && setDiagnostics(data || [])));
         }
 
@@ -220,7 +218,6 @@ export default function useWorkbenchInitialLoad({
     canUseOperationsViews,
     canUseServiceViews,
     canUseTechViews,
-    setAppointments,
     setAuditLogPagination,
     setAuditLogs,
     setBodSummary,

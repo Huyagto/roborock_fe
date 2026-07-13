@@ -3,16 +3,18 @@ import { apiResource } from "@/shared/api/resource";
 const TECH_BASE_URL = "/tech";
 
 export const techApi = {
-  getAppointments: async (params = {}) => {
-    return apiResource.get(`${TECH_BASE_URL}/appointments`, { query: params });
-  },
-
   getDiagnostics: async (params = {}) => {
     return apiResource.get(`${TECH_BASE_URL}/diagnostics`, { query: params });
   },
 
   saveDiagnostic: async (body = {}) => {
     return apiResource.post(`${TECH_BASE_URL}/diagnostics`, body);
+  },
+
+  uploadDiagnosticEvidence: async (diagnosticId, files = []) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append("files", file));
+    return apiResource.upload(`${TECH_BASE_URL}/diagnostics/${diagnosticId}/evidence`, formData);
   },
 
   escalateCase: async (body = {}) => {

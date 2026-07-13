@@ -24,6 +24,7 @@ export default function useServiceWorkbench({
   setOnlineOrders,
   setSelectedOnlineOrderId,
   setSelectedCustomerId,
+  setActiveSection,
   setTicketForm,
   syncServiceOrderForm,
   ticketForm,
@@ -74,32 +75,48 @@ export default function useServiceWorkbench({
   async function submitCustomerTicket() {
     const validation = serviceTicketSchema.safeParse(ticketForm);
     if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu yêu cầu không hợp lệ."); return; }
-    if (!ticketForm.orderId) { setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu."); return; }
+    const isOnline = canUseServiceViews && !canUseSupervisorViews;
+    const sourceOrderId = isOnline ? ticketForm.orderId : (ticketForm.posOrderId || ticketForm.orderId);
+    if (!sourceOrderId) { setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu."); return; }
+    if (!ticketForm.orderItemId || !ticketForm.productId) { setError("Vui lòng chọn sản phẩm cần hậu mãi."); return; }
+    if (["WARRANTY", "EXCHANGE"].includes(ticketForm.type) && ticketForm.componentType === "MAIN_DEVICE" && !ticketForm.serialNumber.trim()) {
+      setError("Vui lòng nhập serial thân máy để xác thực bảo hành hoặc đổi mới."); return;
+    }
+    if (ticketForm.type === "EXCHANGE" && !ticketForm.originalBoxIntact) {
+      setError("Đổi mới yêu cầu sản phẩm còn nguyên hộp và phụ kiện."); return;
+    }
     if (!ticketForm.reason.trim()) { setError("Vui lòng nhập lý do đổi trả hoặc bảo hành."); return; }
     setLoading(true); setMessage(""); setError("");
     try {
-      const isOnline = canUseServiceViews && !canUseSupervisorViews;
       const sourceOrder = isOnline
-        ? onlineOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOnlineOrder
-        : myPosOrders.find((order) => String(order.id) === String(ticketForm.orderId)) || selectedOrder;
-      const productId = sourceOrder?.items?.length === 1 ? Number(sourceOrder.items[0]?.product?.id || sourceOrder.items[0]?.productId || 0) : undefined;
-      await workbenchApi.createCustomerTicket({
-        orderId: Number(ticketForm.orderId), branchId: sourceOrder?.branch?.id ? Number(sourceOrder.branch.id) : undefined,
-        customerId: sourceOrder?.customer?.id ? Number(sourceOrder.customer.id) : undefined,
-        ...(productId ? { productId } : {}), type: ticketForm.type,
-        subject: ticketForm.type === "RETURN" ? "Đổi trả đơn hàng" : "Yêu cầu bảo hành",
-        message: [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n"),
-        reason: ticketForm.reason.trim(), note: ticketForm.note.trim(),
+        ? onlineOrders.find((order) => String(order.id) === String(sourceOrderId)) || selectedOnlineOrder
+        : myPosOrders.find((order) => String(order.id) === String(sourceOrderId)) || selectedOrder;
+      const sourceItem = sourceOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId));
+      if (!sourceOrder || !sourceItem) throw new Error("Đơn hàng hoặc sản phẩm đã chọn không còn hợp lệ.");
+
+      await workbenchApi.createAfterSalesCase({
+        customerId: Number(ticketForm.customerId || sourceOrder.customer?.id),
+        ...(isOnline
+          ? { orderId: Number(sourceOrder.id), orderItemId: Number(sourceItem.id) }
+          : { posOrderId: Number(sourceOrder.id), posOrderItemId: Number(sourceItem.id) }),
+        productId: Number(ticketForm.productId),
+        type: ticketForm.type,
+        componentType: ticketForm.componentType,
+        requestedQuantity: Number(ticketForm.requestedQuantity || 1),
+        ...(ticketForm.serialNumber.trim() ? { serialNumber: ticketForm.serialNumber.trim() } : {}),
+        originalBoxIntact: Boolean(ticketForm.originalBoxIntact),
+        sealIntact: Boolean(ticketForm.sealIntact),
+        unauthorizedRepair: Boolean(ticketForm.unauthorizedRepair),
+        reason: [ticketForm.reason.trim(), ticketForm.note.trim()].filter(Boolean).join("\n\n"),
       });
-      const refreshed = await workbenchApi.listCustomerTickets();
-      setCustomerTickets(Array.isArray(refreshed) ? refreshed : []);
-      setTicketForm((current) => ({ ...current, reason: "", note: "" }));
-      setMessage(`Đã tạo yêu cầu ${getTicketTypeLabel(ticketForm.type).toLowerCase()}.`);
+      setTicketForm((current) => ({ ...current, reason: "", note: "", serialNumber: "", originalBoxIntact: false }));
+      setMessage(`Đã tạo hồ sơ ${getTicketTypeLabel(ticketForm.type).toLowerCase()} trong hàng đợi hậu mãi.`);
+      if (canUseServiceViews && can("after_sales.read")) setActiveSection?.("workflowCenter", { domain: "afterSales" });
     } catch (error) { setError(error.message); } finally { setLoading(false); }
   }
 
   async function updateOnlineOrderStatus(id, status) {
-    if (!can("customer.read") && !can("workflow.approve")) return;
+    if (!can("online_order.update")) return;
     setLoading(true); setMessage(""); setError("");
     try {
       const updated = await workbenchApi.updateOnlineOrderStatus(id, { status });
@@ -109,7 +126,7 @@ export default function useServiceWorkbench({
   }
 
   async function createShippingOrder(id) {
-    if (!can("customer.read") && !can("workflow.approve")) return;
+    if (!can("online_order.update")) return;
     setLoading(true); setMessage(""); setError("");
     try {
       const created = await workbenchApi.createShippingOrder(id);

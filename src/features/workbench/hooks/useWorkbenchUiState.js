@@ -15,6 +15,8 @@ export default function useWorkbenchUiState({ canCreatePosSale, user }) {
   const [promoCode, setPromoCode] = useState("");
   const [promoInput, setPromoInput] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [selectedCustomerHistory, setSelectedCustomerHistory] = useState(null);
+  const [loadingCustomerHistory, setLoadingCustomerHistory] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [selectedOnlineOrderId, setSelectedOnlineOrderId] = useState("");
@@ -58,6 +60,7 @@ export default function useWorkbenchUiState({ canCreatePosSale, user }) {
     posCart, setPosCart, posSearch, setPosSearch, posCategory, setPosCategory, posPage, setPosPage,
     cashReceived, setCashReceived, promoCode, setPromoCode, promoInput, setPromoInput,
     selectedCustomerId, setSelectedCustomerId, selectedProductId, setSelectedProductId,
+    selectedCustomerHistory, setSelectedCustomerHistory, loadingCustomerHistory, setLoadingCustomerHistory,
     selectedOrderId, setSelectedOrderId, selectedOnlineOrderId, setSelectedOnlineOrderId,
     selectedTechTicketId, setSelectedTechTicketId, orderSearch, setOrderSearch,
     onlineOrderSearch, setOnlineOrderSearch, onlineOrderStatusFilter, setOnlineOrderStatusFilter,

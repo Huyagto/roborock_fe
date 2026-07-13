@@ -104,7 +104,7 @@
 | `/workbench/faulty-products`, `/faulty-products/:id/status`, `/faulty-products/escalations` | `GET`, `POST`, `PATCH` | faulty/tech flows | faulty case payloads |
 | `/workbench/pos-orders`, `/pos-orders/:id/status`, `/pos-sales` | `GET`, `POST`, `PATCH` | POS views | order and sale payloads |
 | `/workbench/warehouse-pick-requests`, `/warehouse-pick-requests/:type/:id/complete` | `GET`, `PATCH` | warehouse flows | pick request list / completion |
-| `/workbench/import-receipts` | `GET`, `POST` | operations/warehouse flows | FE also expects `suppliers` alongside `items` in some responses |
+| `/workbench/import-receipts` | `GET` | operations/warehouse history | Read-only legacy receipt history; new receipts use purchase-order goods receipt count/QC/post |
 | `/workbench/online-orders`, `/online-orders/:id/status`, `/online-orders/:id/details` | `GET`, `PATCH` | service/supervisor flows | online order data and status history |
 | `/workbench/customers` | `GET`, `POST`, `PATCH` | POS/service flows | customer records |
 | `/workbench/customer-tickets`, `/customer-tickets/:id/status` | `GET`, `POST`, `PATCH` | service/tech flows | ticket data |
@@ -115,7 +115,6 @@
 
 | Endpoint | Method | FE callers | Response FE expects |
 | --- | --- | --- | --- |
-| `/tech/appointments` | `GET` | `techApi.js` | appointment rows |
 | `/tech/diagnostics` | `GET`, `POST` | `techApi.js` | diagnostic list or save result; FE may accept `{ diagnostic, faultyProduct }` |
 | `/tech/escalations` | `POST` | `techApi.js` | FE expects `notifiedCount` optionally |
 | `/tech/parts` | `GET` | `techApi.js` | parts list |

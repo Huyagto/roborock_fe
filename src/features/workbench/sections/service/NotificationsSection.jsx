@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { BellDot, RefreshCcw } from "lucide-react";
+import { PaginationControls, useClientPagination } from "@/features/workbench/components/WorkbenchPrimitives";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function isNotificationRead(item) {
@@ -33,10 +34,16 @@ export default function NotificationsSection({
       return true;
     });
   }, [notifications, readFilter]);
+  const pagination = useClientPagination(filteredNotifications);
+
+  const selectFilter = (nextFilter) => {
+    setReadFilter(nextFilter);
+    pagination.setPage(1);
+  };
 
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      <section className={`${styles.panel} ${styles.notificationPagePanel}`}>
         <div className={styles.panelHeader}>
           <div>
             <h2>{title}</h2>
@@ -44,7 +51,7 @@ export default function NotificationsSection({
           </div>
           {onRefresh ? (
             <div className={styles.inlineActions}>
-              <button type="button" onClick={onRefresh} disabled={loading}>
+              <button className={styles.notificationRefreshButton} type="button" onClick={onRefresh} disabled={loading} aria-label="Làm mới thông báo" title="Làm mới thông báo">
                 <RefreshCcw size={14} strokeWidth={2} />
               </button>
             </div>
@@ -55,28 +62,28 @@ export default function NotificationsSection({
           <button
             type="button"
             className={readFilter === "all" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => setReadFilter("all")}
+            onClick={() => selectFilter("all")}
           >
             Tất cả ({notifications.length})
           </button>
           <button
             type="button"
             className={readFilter === "unread" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => setReadFilter("unread")}
+            onClick={() => selectFilter("unread")}
           >
             Chưa đọc ({unreadCount})
           </button>
           <button
             type="button"
             className={readFilter === "read" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => setReadFilter("read")}
+            onClick={() => selectFilter("read")}
           >
             Đã đọc ({readCount})
           </button>
         </div>
 
         <div className={styles.notificationListPanel}>
-          {filteredNotifications.map((item) => {
+          {pagination.pagedItems.map((item) => {
             const read = isNotificationRead(item);
 
             return (
@@ -104,6 +111,7 @@ export default function NotificationsSection({
           })}
           {!filteredNotifications.length ? <div className={styles.emptyBox}>Không có thông báo phù hợp với bộ lọc.</div> : null}
         </div>
+        <PaginationControls {...pagination} onPageChange={pagination.setPage} />
       </section>
     </section>
   );
