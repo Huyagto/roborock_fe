@@ -33,10 +33,16 @@ export default function useWorkbenchSectionState({ items, pathname, searchParams
   }, [activeId, items, setError, setMessage]);
 
   useEffect(() => {
-    if (!requestedSection || !items.some((item) => item.id === requestedSection) || requestedSection === activeId) return undefined;
-    const timer = window.setTimeout(() => setActiveId(requestedSection), 0);
+    if (!requestedSection || !items.some((item) => item.id === requestedSection)) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setActiveId((currentActiveId) => (
+        currentActiveId === requestedSection ? currentActiveId : requestedSection
+      ));
+    }, 0);
+
     return () => window.clearTimeout(timer);
-  }, [activeId, items, pathname, requestedSection]);
+  }, [items, requestedSection]);
 
   useEffect(() => {
     if (!items.some((item) => item.id === activeId)) return;

@@ -24,6 +24,7 @@
   padding: 0;
   place-items: stretch;
   opacity: 0;
+  pointer-events: none;
   animation: loadingReveal 1ms step-end 180ms forwards;
   background:
     radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.99), transparent 28%),
@@ -106,6 +107,7 @@
 @keyframes loadingReveal {
   to {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -361,6 +363,7 @@
 @media (prefers-reduced-motion: reduce) {
   .shellBlocking {
     opacity: 1;
+    pointer-events: auto;
     animation: none;
   }
 
