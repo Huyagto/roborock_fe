@@ -1,5 +1,84 @@
+import { useEffect, useState } from "react";
 import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import approvalStyles from "./SupervisorApprovalsSection.module.css";
+
+function ProcurementRequestDetails({ request, Table, onClose }) {
+  const items = Array.isArray(request.items) ? request.items : [];
+  const totalQuantity = items.reduce((total, item) => total + Number(item.quantity || 0), 0);
+
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className={styles.auditLogModalOverlay} onClick={onClose} role="presentation">
+      <section
+        className={styles.auditLogModal}
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="procurement-request-detail-title"
+      >
+        <div className={styles.panelHeader}>
+          <div>
+            <h2 id="procurement-request-detail-title">Chi tiết yêu cầu nhập #{request.id}</h2>
+            <p>Kiểm tra mặt hàng, số lượng và ghi chú trước khi phê duyệt.</p>
+          </div>
+          <button
+            type="button"
+            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+            onClick={onClose}
+            aria-label="Đóng chi tiết yêu cầu nhập"
+            autoFocus
+          >
+            ×
+          </button>
+        </div>
+
+        <div className={styles.auditLogDetail}>
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}>
+              <span>Kho yêu cầu</span>
+              <strong>{request.warehouse?.name || "-"}</strong>
+              <p>{request.warehouse?.branch?.name || "Chưa có thông tin chi nhánh"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Mặt hàng</span>
+              <strong>{items.length}</strong>
+              <p>Số dòng sản phẩm trong yêu cầu</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Tổng số lượng</span>
+              <strong>{totalQuantity}</strong>
+              <p>Tổng số sản phẩm cần bổ sung</p>
+            </div>
+          </div>
+
+          <Table
+            rows={items}
+            columns={[
+              { key: "product", label: "Sản phẩm", render: (item) => item.product?.name || item.productName || "Sản phẩm chưa xác định" },
+              { key: "sku", label: "SKU", render: (item) => item.product?.sku || item.sku || "-" },
+              { key: "quantity", label: "Số lượng", render: (item) => Number(item.quantity || 0) },
+            ]}
+            emptyText="Yêu cầu chưa có mặt hàng."
+          />
+
+          <div className={styles.auditLogDetailBlock}>
+            <span>Ghi chú</span>
+            <p>{String(request.note || "").trim() || "Không có ghi chú."}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function SupervisorWarehouseApprovalsSection({
   procurementRequests,
@@ -9,12 +88,15 @@ export default function SupervisorWarehouseApprovalsSection({
   updateProcurementStatusAction,
   Table,
 }) {
+  const [selectedRequestId, setSelectedRequestId] = useState("");
   const pendingProcurementRows = procurementRequests.filter(
     (row) => String(row.status || "").toUpperCase() === "PENDING_SUPERVISOR_APPROVAL",
   );
+  const selectedRequest = procurementRequests.find((row) => String(row.id) === selectedRequestId) || null;
 
   return (
-    <section className={styles.stack}>
+    <>
+      <section className={styles.stack}>
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
@@ -33,6 +115,13 @@ export default function SupervisorWarehouseApprovalsSection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
+                  <button
+                    type="button"
+                    className={`${styles.secondaryActionButton} ${approvalStyles.detailButton}`}
+                    onClick={() => setSelectedRequestId(String(row.id))}
+                  >
+                    Xem chi tiết
+                  </button>
                   <button
                     type="button"
                     onClick={() => updateProcurementStatusAction(row.id, "SUPERVISOR_APPROVED", `Đã duyệt và gửi yêu cầu nhập #${row.id} tới Operations.`)}
@@ -82,6 +171,15 @@ export default function SupervisorWarehouseApprovalsSection({
           emptyText="Không có báo cáo kiểm kê nào đang chờ duyệt."
         />
       </section>
-    </section>
+      </section>
+
+      {selectedRequest ? (
+        <ProcurementRequestDetails
+          request={selectedRequest}
+          Table={Table}
+          onClose={() => setSelectedRequestId("")}
+        />
+      ) : null}
+    </>
   );
 }

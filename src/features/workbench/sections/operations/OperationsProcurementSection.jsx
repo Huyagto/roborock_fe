@@ -26,9 +26,13 @@ function renderRequestSummary(row) {
   return (
     (row.items || [])
       .slice(0, 2)
-      .map((item) => `${item.product?.name || "Sản phẩm"} x${item.quantity || 0}`)
+      .map((item) => item.product?.name || "Sản phẩm")
       .join(", ") || "-"
   );
+}
+
+function getRequestQuantity(row) {
+  return (row.items || []).reduce((total, item) => total + Number(item.quantity || 0), 0);
 }
 
 function getRequestSupplierName(request, procurementProductOptions, procurementProductOptionMap) {
@@ -117,6 +121,7 @@ export default function OperationsProcurementSection({
                 </div>
               ),
             },
+            { key: "quantity", label: "Số lượng", render: (row) => getRequestQuantity(row) },
             { key: "sourcing", label: "Kiểm tra nguồn", render: (row) => <SourcingSnapshotSummary request={row} /> },
             { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
             {

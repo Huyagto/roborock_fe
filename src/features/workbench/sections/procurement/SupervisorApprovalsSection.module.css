@@ -37,6 +37,17 @@
   font-size: 14px;
 }
 
+.detailButton.detailButton {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.detailButton.detailButton:hover {
+  border-color: #111827;
+  color: #111827;
+}
+
 @media (max-width: 720px) {
   .header {
     display: grid;
