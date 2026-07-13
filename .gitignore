@@ -25,6 +25,7 @@
 # misc
 .DS_Store
 *.pem
+/.builder/tmp/
 
 # debug
 npm-debug.log*

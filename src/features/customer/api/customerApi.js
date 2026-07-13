@@ -304,14 +304,6 @@ export const customerApi = {
     return apiResource.upload(API_ENDPOINTS.client.ticketAttachments(ticketId), formData);
   },
 
-  analyzeSupportRequest(body) {
-    return apiResource.post(API_ENDPOINTS.client.supportAssistantAnalyze, body);
-  },
-
-  createTicketWithAssistant(body) {
-    return apiResource.post(API_ENDPOINTS.client.supportAssistantTickets, body);
-  },
-
   listAfterSalesCases(params = {}) {
     return apiResource.get(API_ENDPOINTS.afterSales.myCases, { query: params });
   },

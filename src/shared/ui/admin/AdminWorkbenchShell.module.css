@@ -322,12 +322,6 @@
   line-height: 1.2;
 }
 
-.pageMeta {
-  margin: 4px 0 0;
-  color: #64748b;
-  font: 600 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
 .branchBadge {
   display: grid;
   gap: 2px;

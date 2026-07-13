@@ -238,70 +238,6 @@
   opacity: 0.7;
 }
 
-/* Promo banner */
-.promoBanner {
-  border: 1px solid rgba(52, 53, 56, 0.12);
-  border-radius: 8px;
-  background: #f7f8fa;
-  padding: 25px;
-}
-
-.promoInner {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.promoIcon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: #343538;
-}
-
-.promoContent {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.promoTitle {
-  font-size: 18px;
-  font-weight: 700;
-  color: #343538;
-  line-height: 24px;
-}
-
-.promoText {
-  font-size: 14px;
-  font-weight: 400;
-  color: #6b7280;
-  line-height: 1.5;
-}
-
-.promoBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 8px;
-  padding: 9px 24px;
-  border: 1px solid rgba(52, 53, 56, 0.18);
-  border-radius: 4px;
-  background: transparent;
-  color: #343538;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background var(--transition-base), color var(--transition-base);
-  align-self: flex-start;
-}
-
-.promoBtn:hover {
-  background: #343538;
-  color: #fff;
-}
-
 /* Order summary */
 .orderSummary {
   width: 400px;
@@ -495,10 +431,6 @@
   .itemBottomRow {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .promoInner {
-    gap: 12px;
   }
 
   .orderSummary {

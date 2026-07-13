@@ -152,10 +152,6 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.customerTickets, { query: params });
   },
 
-  createCustomerTicket(body) {
-    return apiResource.post(API_ENDPOINTS.workbench.customerTickets, body);
-  },
-
   updateCustomerTicketStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.customerTicketStatus(id), body);
   },
@@ -170,10 +166,6 @@ export const workbenchApi = {
 
   updateProcurementRequestStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.procurementRequestStatus(id), body);
-  },
-
-  getBodSummary() {
-    return apiResource.get(API_ENDPOINTS.workbench.bodSummary);
   },
 
   sendBranchReport(body) {

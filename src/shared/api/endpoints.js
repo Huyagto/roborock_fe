@@ -62,8 +62,6 @@ export const API_ENDPOINTS = {
     notificationRead: (id) => `/client/notifications/${id}/read`,
     tickets: "/client/tickets",
     ticketAttachments: (id) => `/client/tickets/${id}/attachments`,
-    supportAssistantAnalyze: "/client/support-assistant/analyze",
-    supportAssistantTickets: "/client/support-assistant/tickets",
   },
   chat: {
     sessions: "/chat/sessions",
@@ -128,7 +126,6 @@ export const API_ENDPOINTS = {
     customerTicketStatus: (id) => `/workbench/customer-tickets/${id}/status`,
     procurementRequests: "/workbench/procurement-requests",
     procurementRequestStatus: (id) => `/workbench/procurement-requests/${id}/status`,
-    bodSummary: "/workbench/bod-summary",
     sendBranchReport: "/workbench/branch-reports/send",
   },
   stockReplenishment: {
