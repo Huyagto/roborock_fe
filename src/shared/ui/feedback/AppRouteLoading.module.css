@@ -102,6 +102,23 @@
   border-radius: 999px;
   background: linear-gradient(90deg, var(--loading-accent, #2f3136), #6f7682, var(--loading-accent, #2f3136));
   box-shadow: 0 8px 20px rgba(47, 49, 54, 0.18);
+  transform: translateX(-115%);
+  animation: blockingProgress 1.25s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes blockingProgress {
+  0% {
+    transform: translateX(-115%);
+  }
+
+  55% {
+    transform: translateX(85%);
+  }
+
+  100% {
+    transform: translateX(240%);
+  }
 }
 
 @keyframes loadingReveal {
@@ -372,6 +389,7 @@
   .blockingLogoHalo,
   .blockingProgressBar {
     animation: none;
+    transform: none;
   }
 }
 

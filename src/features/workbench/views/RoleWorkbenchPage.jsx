@@ -476,7 +476,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     stocktakings, transferForm, transferSourceProductOptionMap, transferSourceProductOptions,
   });
 
-  const { submitProcurementRequest, submitSupervisorProcurementRequest } = useProcurementWorkbenchActions({
+  const { submitProcurementRequest, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest } = useProcurementWorkbenchActions({
     importForm, procurementProductOptionMap, procurementProductOptions, setError, setImportForm,
     setLoading, setMessage, setProcurementRequests,
   });
@@ -529,7 +529,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setActiveId, setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
     setTransferForm, setUserBranchFilter, setUserCreateForm, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
     stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitOnlineOrderUpdate,
-    submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitTransfer, submitUserCreate,
+    submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest, submitTransfer, submitUserCreate,
     supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyRows, techForm,
     techHistoryRows, techWarrantyTickets, ticketForm, ticketStatusFilter, toggleEmployeeBranch, toggleEmployeeStatus, transferDestinationWarehouses, transferForm,
     transfers, transferSourceProductOptionMap, transferSourceProductOptions, unreadNotificationsCount, updateCartQuantity, updateCashReceived, updateCustomerTicketStatusAction, updateFaultyStatus,

@@ -253,6 +253,7 @@ export default function createWorkbenchRendererContract(scope) {
     updateProcurementStatusAction: scope.updateProcurementStatusAction,
     submitOpsFaultyEscalation: scope.submitOpsFaultyEscalation,
     submitSupervisorProcurementRequest: scope.submitSupervisorProcurementRequest,
+    submitSupervisorOpsProcurementRequest: scope.submitSupervisorOpsProcurementRequest,
     money: scope.money,
     formatCountBadge: scope.formatCountBadge,
     getCustomerLabel: scope.getCustomerLabel,

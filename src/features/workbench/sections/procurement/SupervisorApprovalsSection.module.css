@@ -1,0 +1,48 @@
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 2px 0 4px;
+}
+
+.header h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 18px;
+}
+
+.header p {
+  max-width: 68ch;
+  margin: 5px 0 0;
+  color: #526071;
+  font-size: 13px;
+}
+
+.queueSummary {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 16px;
+  color: #526071;
+  font-size: 12px;
+}
+
+.queueSummary span {
+  white-space: nowrap;
+}
+
+.queueSummary strong {
+  margin-right: 4px;
+  color: #111827;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .header {
+    display: grid;
+  }
+
+  .queueSummary {
+    justify-content: space-between;
+  }
+}
