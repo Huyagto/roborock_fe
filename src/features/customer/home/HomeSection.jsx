@@ -6,17 +6,15 @@ import Image from "next/image";
 import { customerApi } from "@/features/customer/api/customerApi";
 
 function buildHeroPayload(section, video) {
-  const videoUrl = video?.videoUrl || section?.videoUrl || "";
-  const posterUrl = video?.posterUrl || section?.posterUrl || section?.imageUrl || "";
+  const sectionMedia = Array.isArray(section?.media) ? section.media : [];
+  const sectionVideo = sectionMedia.find((item) => item?.mediaType === "VIDEO" || item?.role === "video");
+  const sectionPoster = sectionMedia.find((item) => item?.role === "background" || item?.mediaType === "IMAGE");
+  const videoUrl = video?.videoUrl || section?.videoUrl || sectionVideo?.url || "";
+  const posterUrl = videoUrl
+    ? video?.posterUrl || ""
+    : section?.posterUrl || section?.imageUrl || sectionPoster?.url || "";
 
   return {
-    content: {
-      eyebrow: section?.subtitle || "",
-      title: section?.title || video?.title || "",
-      description: section?.description || video?.description || "",
-      ctaLabel: section?.ctaLabel || "",
-      ctaHref: section?.ctaHref || "",
-    },
     media: videoUrl || posterUrl ? { videoUrl, posterUrl } : null,
   };
 }
@@ -29,7 +27,6 @@ export default function HomeSection({ initialSection = null, initialVideo = null
     [initialSection, initialVideo],
   );
   const [heroMedia, setHeroMedia] = useState(initialPayload.media);
-  const [heroContent, setHeroContent] = useState(initialPayload.content);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
@@ -51,7 +48,6 @@ export default function HomeSection({ initialSection = null, initialVideo = null
         const payload = buildHeroPayload(section, video);
 
         if (!cancelled) {
-          setHeroContent(payload.content);
           setHeroMedia(payload.media);
           if (!payload.media?.videoUrl) {
             setVideoReady(Boolean(payload.media?.posterUrl));
@@ -68,7 +64,7 @@ export default function HomeSection({ initialSection = null, initialVideo = null
     return () => {
       cancelled = true;
     };
-  }, [initialPayload.content, initialPayload.media, initialSection, initialVideo]);
+  }, [initialPayload.media, initialSection, initialVideo]);
 
   useEffect(() => {
     if (!heroMedia?.videoUrl) return;
@@ -148,27 +144,19 @@ export default function HomeSection({ initialSection = null, initialVideo = null
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
+          src={heroMedia.videoUrl}
           poster={heroMedia.posterUrl || undefined}
+          onLoadedMetadata={() => {
+            videoRef.current?.play().catch(() => undefined);
+          }}
           onLoadedData={handleVideoReady}
           onCanPlay={handleVideoReady}
           onError={handleVideoError}
           aria-hidden="true"
-        >
-          <source src={heroMedia.videoUrl} type="video/mp4" />
-        </video>
+        />
       ) : null}
       <div className="hero-overlay" />
-      <div className="hero-content">
-        {heroContent.eyebrow ? <span className="hero-eyebrow">{heroContent.eyebrow}</span> : null}
-        {heroContent.ctaHref && heroContent.ctaLabel ? (
-          <div className="hero-cta-row">
-            <a href={heroContent.ctaHref} className="btn-primary">
-              {heroContent.ctaLabel}
-            </a>
-          </div>
-        ) : null}
-      </div>
     </section>
   );
 }

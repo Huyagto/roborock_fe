@@ -52,7 +52,9 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
         const slug = getSectionProductSlug(item);
         const matchedProduct = productMap.get(slug);
 
-        if (!matchedProduct && !item?.imageUrl && !item?.title) return null;
+        // A content item is only actionable when it resolves to a real catalog
+        // product. Never keep a stale CMS href that can lead customers to 404.
+        if (!matchedProduct) return null;
 
         return {
           id: item.id || slug || index,
@@ -66,7 +68,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
             "Roborock Vietnam",
           price: item?.metadata?.priceLabel || matchedProduct?.price || "",
           badge: item?.badge || matchedProduct?.badge || "",
-          href: matchedProduct?.href || item?.href || "#",
+          href: matchedProduct.href,
           image: item?.imageUrl || item?.thumbUrl || matchedProduct?.image || "",
           thumb: item?.thumbUrl || item?.imageUrl || matchedProduct?.image || "",
           colors:

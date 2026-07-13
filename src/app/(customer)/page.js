@@ -18,7 +18,7 @@ export default async function CustomerPage() {
     getCustomerPublicLayoutData(),
     getServerSections({ pageKey: "home" }),
     getServerVideos({ sectionKey: "home.hero", limit: 1 }),
-    getServerProducts({ limit: 12 }),
+    getServerProducts({ limit: 100 }),
   ]);
   const homeSectionMap = new Map(homeSections.map((section) => [String(section.key || `${section.pageKey}.${section.sectionKey}`), section]));
 

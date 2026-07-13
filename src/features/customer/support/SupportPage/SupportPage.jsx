@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { MessageSquareWarning, Play, Wrench } from "lucide-react";
+import { Headphones, MessageSquareWarning, Play, ShieldCheck, Wrench } from "lucide-react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
@@ -62,7 +62,7 @@ function getTicketStatusLabel(status) {
     case "TECH_REVIEWING":
       return "Kỹ thuật đang xử lý";
     case "SERVICE_REVIEWING":
-      return "Service đang xử lý";
+      return "Đang được xử lý";
     case "WAITING_CUSTOMER":
       return "Đang chờ phản hồi";
     case "RESOLVED":
@@ -101,8 +101,8 @@ function getDepartmentLabel(ticket) {
   ).toUpperCase();
 
   if (department.includes("TECH")) return "Kỹ thuật";
-  if (department.includes("SERVICE")) return "Service";
-  return "Service";
+  if (department.includes("SERVICE")) return "Chăm sóc khách hàng";
+  return "Chăm sóc khách hàng";
 }
 
 function getAttachmentSummary(attachments = []) {
@@ -115,23 +115,13 @@ function getAttachmentSummary(attachments = []) {
   return parts.join(" • ");
 }
 
-function getTicketBadges(ticket) {
-  const badges = [];
-  if (String(ticket?.source || "").toUpperCase().startsWith("AI_ASSISTANT")) {
-    badges.push({ label: "AI tạo", tone: "dark" });
-  }
-  if (ticket?.metadata?.aiSuggestedDepartment === "TECHNICAL_STAFF") {
-    badges.push({ label: "Gợi ý chuyển kỹ thuật", tone: "soft" });
-  }
-  return badges;
-}
-
 export default function SupportPage() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [tickets, setTickets] = useState([]);
   const [page, setPage] = useState(1);
   const [sortDirection, setSortDirection] = useState("desc");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const loginRedirectHref = `/login?redirect=${encodeURIComponent("/support")}`;
 
@@ -144,12 +134,14 @@ export default function SupportPage() {
       if (!isAuthenticated) {
         if (!cancelled) {
           setTickets([]);
+          setLoadError(false);
           setLoading(false);
         }
         return;
       }
 
       setLoading(true);
+      setLoadError(false);
       try {
         const { items } = await customerApi.listTickets({ limit: TICKET_FETCH_LIMIT });
         if (!cancelled) {
@@ -158,6 +150,7 @@ export default function SupportPage() {
       } catch {
         if (!cancelled) {
           setTickets([]);
+          setLoadError(true);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -195,62 +188,83 @@ export default function SupportPage() {
     <main className={styles.supportPage}>
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>TRUNG TÂM HỖ TRỢ THÔNG MINH</span>
-          <h1 className={styles.pageTitle}>Trung tâm bảo hành & hỗ trợ</h1>
+          <p className={styles.contextLabel}>Hỗ trợ khách hàng Roborock</p>
+          <h1 className={styles.pageTitle}>Chúng tôi có thể hỗ trợ gì cho bạn?</h1>
           <p className={styles.pageDescription}>
-            Theo dõi ticket đã gửi tại đây. Trợ lý AI Roborock giờ đã được tách thành widget riêng của toàn website, bạn có thể hỏi và tạo ticket ở bất kỳ trang nào.
+            Gửi yêu cầu về sản phẩm, đơn hàng hoặc bảo hành. Mọi tiến trình xử lý sẽ được cập nhật tại đây để bạn dễ dàng theo dõi.
           </p>
+          <div className={styles.heroActions}>
+            <Link href="/support/new" className={styles.primaryButton}>
+              <Headphones size={18} aria-hidden="true" />
+              Gửi yêu cầu hỗ trợ
+            </Link>
+            <Link href="/support/warranty-check" className={styles.secondaryButtonLink}>
+              <ShieldCheck size={18} aria-hidden="true" />
+              Kiểm tra bảo hành
+            </Link>
+          </div>
         </div>
-        <div className={styles.heroAside}>
-          <div className={styles.heroStat}>
-            <strong>{total}</strong>
-            <span>Tổng ticket</span>
-          </div>
-          <div className={styles.heroStat}>
-            <strong>AI</strong>
-            <span>Widget hỗ trợ toàn site</span>
-          </div>
+        <div className={styles.supportNote}>
+          <strong>Hỗ trợ rõ ràng, theo dõi thuận tiện</strong>
+          <p>Mỗi yêu cầu có mã tham chiếu và trạng thái riêng. Bạn có thể quay lại trang này bất cứ lúc nào để xem cập nhật mới nhất.</p>
         </div>
       </section>
 
       <section className={styles.historyPanel}>
         <div className={styles.sectionHeader}>
           <div>
-            <span className={styles.eyebrow}>LỊCH SỬ TICKET</span>
-            <h2 className={styles.sectionTitle}>Các ticket bạn đã gửi</h2>
+            <h2 className={styles.sectionTitle}>Yêu cầu của bạn</h2>
             <p className={styles.sectionDescription}>
-              Bạn có thể mở trợ lý AI ở góc phải dưới để tạo ticket mới, rồi quay lại đây theo dõi tiến độ xử lý.
+              {authLoading || loading
+                ? "Đang tải lịch sử yêu cầu của bạn..."
+                : loadError
+                  ? "Không thể cập nhật lịch sử yêu cầu ở thời điểm hiện tại."
+                : isAuthenticated
+                  ? `${total} yêu cầu trong tài khoản. Chọn một yêu cầu để xem thông tin và trạng thái xử lý.`
+                  : "Đăng nhập để xem lại các yêu cầu hỗ trợ và bảo hành đã gửi."}
             </p>
           </div>
           <div className={styles.headerActions}>
-            <label className={styles.sortControl}>
-              <span>Sắp xếp</span>
-              <select value={sortDirection} onChange={changeSort}>
-                <option value="desc">Mới nhất</option>
-                <option value="asc">Cũ nhất</option>
-              </select>
-            </label>
-            <Link href="/support/new" className={styles.secondaryButtonLink}>
-              Form thủ công
-            </Link>
+            {isAuthenticated && total > 1 ? (
+              <label className={styles.sortControl}>
+                <span>Sắp xếp</span>
+                <select value={sortDirection} onChange={changeSort}>
+                  <option value="desc">Mới nhất</option>
+                  <option value="asc">Cũ nhất</option>
+                </select>
+              </label>
+            ) : null}
+            <Link href="/support/new" className={styles.newRequestLink}>Gửi yêu cầu mới</Link>
           </div>
         </div>
 
         <div className={styles.requestList}>
           {authLoading || loading ? (
             [0, 1, 2].map((index) => <div key={index} className={styles.loadingCard} />)
+          ) : loadError ? (
+            <div className={styles.emptyState} role="status">
+              <div className={styles.emptyStateIcon}><MessageSquareWarning size={24} aria-hidden="true" /></div>
+              <div className={styles.emptyStateCopy}>
+                <h3>Chưa thể tải danh sách yêu cầu</h3>
+                <p>Đã có lỗi kết nối. Vui lòng kiểm tra mạng và thử lại.</p>
+              </div>
+              <button type="button" className={styles.secondaryButtonLink} onClick={() => window.location.reload()}>
+                Thử lại
+              </button>
+            </div>
           ) : !isAuthenticated ? (
             <div className={styles.emptyState}>
-              <h3>Đăng nhập để xem ticket đã gửi</h3>
-              <p>Lịch sử hỗ trợ và bảo hành chỉ hiển thị khi bạn đăng nhập vào tài khoản đã tạo ticket.</p>
+              <div className={styles.emptyStateIcon}><Headphones size={24} aria-hidden="true" /></div>
+              <div className={styles.emptyStateCopy}>
+                <h3>Đăng nhập để xem yêu cầu đã gửi</h3>
+                <p>Lịch sử hỗ trợ và bảo hành được lưu theo tài khoản của bạn.</p>
+              </div>
               <Link href={loginRedirectHref} className={styles.primaryButton}>
                 Đăng nhập
               </Link>
             </div>
           ) : visibleTickets.length ? (
-            visibleTickets.map((ticket) => {
-              const badges = getTicketBadges(ticket);
-              return (
+            visibleTickets.map((ticket) => (
                 <article key={ticket.id} className={styles.requestCard}>
                   <div className={styles.requestTop}>
                     <div className={styles.requestIcon}>
@@ -271,18 +285,6 @@ export default function SupportPage() {
                           </div>
                           <h3 className={styles.requestTitle}>{ticket.subject || "Yêu cầu hỗ trợ khách hàng"}</h3>
                         </div>
-                        {badges.length ? (
-                          <div className={styles.badgeRow}>
-                            {badges.map((badge) => (
-                              <span
-                                key={`${ticket.id}-${badge.label}`}
-                                className={`${styles.infoBadge} ${badge.tone === "dark" ? styles.infoBadgeDark : styles.infoBadgeSoft}`}
-                              >
-                                {badge.label}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
                       </div>
 
                       <div className={styles.requestInfoGrid}>
@@ -297,7 +299,7 @@ export default function SupportPage() {
                           ? `${ticket.product.name}${ticket.order?.code ? ` • Đơn ${ticket.order.code}` : ""}`
                           : ticket.order?.code
                             ? `Liên quan đơn ${ticket.order.code}`
-                            : ticket.branch?.name || "Service sẽ tiếp nhận và cập nhật thêm"}
+                            : ticket.branch?.name || "Bộ phận hỗ trợ sẽ tiếp nhận và cập nhật thêm"}
                       </p>
 
                       {ticket.message ? <p className={styles.requestMessage}>{ticket.message}</p> : null}
@@ -345,23 +347,25 @@ export default function SupportPage() {
                     </div>
                   </div>
                 </article>
-              );
-            })
+            ))
           ) : (
             <div className={styles.emptyState}>
-              <h3>Bạn chưa có ticket nào</h3>
-              <p>Mở trợ lý AI Roborock ở góc phải dưới để hỏi đáp, tạo ticket mới và gửi yêu cầu cho Service từ bất kỳ trang nào.</p>
-              <Link href="/support/new" className={styles.secondaryButtonLink}>
-                Hoặc dùng form thủ công
+              <div className={styles.emptyStateIcon}><MessageSquareWarning size={24} aria-hidden="true" /></div>
+              <div className={styles.emptyStateCopy}>
+                <h3>Bạn chưa có yêu cầu nào</h3>
+                <p>Khi cần hỗ trợ về sản phẩm, đơn hàng hoặc bảo hành, hãy gửi thông tin để bộ phận phụ trách tiếp nhận.</p>
+              </div>
+              <Link href="/support/new" className={styles.primaryButton}>
+                Gửi yêu cầu đầu tiên
               </Link>
             </div>
           )}
         </div>
 
         {!authLoading && !loading && isAuthenticated && visibleTickets.length ? (
-          <nav className={styles.pagination} aria-label="Phân trang ticket">
+          <nav className={styles.pagination} aria-label="Phân trang yêu cầu hỗ trợ">
             <p className={styles.paginationText}>
-              Hiển thị {visibleStart}-{visibleEnd} trên tổng {total} ticket
+              Hiển thị {visibleStart}-{visibleEnd} trên tổng {total} yêu cầu
             </p>
             <div className={styles.paginationControls}>
               <button

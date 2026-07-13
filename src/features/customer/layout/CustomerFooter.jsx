@@ -31,7 +31,12 @@ const POLICY_LINKS = [
 export default function CustomerFooter({ initialSection = null }) {
   const { data: fetchedSection } = useSection(initialSection ? "" : "layout.customer-footer", initialSection);
   const logoSection = initialSection || fetchedSection;
-  const logoUrl = logoSection?.imageUrl || logoSection?.desktopImageUrl || logoSection?.heroImageUrl || "";
+  const logoUrl =
+    logoSection?.imageUrl ||
+    logoSection?.desktopImageUrl ||
+    logoSection?.heroImageUrl ||
+    logoSection?.media?.find((item) => item?.role === "logo")?.url ||
+    "https://roborock.com.vn/cdn/shop/files/logo.png?v=1724140218";
 
   return (
     <footer className="site-footer" id="tin-tuc">

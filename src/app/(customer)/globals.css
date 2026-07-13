@@ -1067,7 +1067,10 @@ a {
 }
 
 .hero-bg-video {
-  opacity: 0;
+  /* Keep the media visible while the browser buffers the first frame. The
+     hero intentionally has no poster, so hiding the video would leave a
+     blank gradient instead of showing the actual video surface. */
+  opacity: 1;
   transition: opacity 0.45s ease;
 }
 
