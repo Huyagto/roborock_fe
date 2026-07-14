@@ -101,11 +101,10 @@ export default function SourcingDecisionPanel({
             >
               {loading ? "Đang tạo…" : "Tạo yêu cầu chuyển kho"}
             </button>
-          ) : (
-            <button type="button" className={styles.primary} disabled={loading} onClick={onSubmitProcurement}>
-              {loading ? "Đang gửi…" : "Gửi yêu cầu nhập đến BOD"}
-            </button>
-          )}
+          ) : null}
+          <button type="button" className={hasSufficientSource ? "" : styles.primary} disabled={loading} onClick={onSubmitProcurement}>
+            {loading ? "Đang gửi…" : "Gửi BOD mua từ nhà cung cấp"}
+          </button>
         </footer>
       </section>
     </div>

@@ -40,6 +40,10 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.transfers, { query: params });
   },
 
+  getTransfer(id) {
+    return apiResource.get(`${API_ENDPOINTS.workbench.transfers}/${id}`);
+  },
+
   createTransfer(body) {
     return apiResource.post(API_ENDPOINTS.workbench.transfers, body);
   },
@@ -160,6 +164,10 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.procurementRequests, { query: params });
   },
 
+  getProcurementRequest(id) {
+    return apiResource.get(`${API_ENDPOINTS.workbench.procurementRequests}/${id}`);
+  },
+
   createProcurementRequest(body) {
     return apiResource.post(API_ENDPOINTS.workbench.procurementRequests, body);
   },
@@ -185,7 +193,7 @@ export const workbenchApi = {
   getPurchaseOrder(id) { return apiResource.get(API_ENDPOINTS.purchaseOrders.detail(id)); },
   updatePurchaseOrder(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.purchaseOrders.action(id, action), body); },
   receivePurchaseOrder(id, body, idempotencyKey = crypto.randomUUID()) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receipts(id), body, { headers: { "Idempotency-Key": idempotencyKey } }); },
-  updatePurchaseOrderReceipt(id, receiptId, action) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptAction(id, receiptId, action), {}); },
+  updatePurchaseOrderReceipt(id, receiptId, action, body = {}) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptAction(id, receiptId, action), body); },
   addPurchaseOrderReceiptEvidence(id, receiptId, body) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptEvidence(id, receiptId), body); },
   listAfterSalesCases(params = {}) { return apiResource.get(API_ENDPOINTS.afterSales.cases, { query: params }); },
   getAfterSalesCase(id) { return apiResource.get(API_ENDPOINTS.afterSales.detail(id)); },

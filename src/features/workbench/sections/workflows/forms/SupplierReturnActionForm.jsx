@@ -8,7 +8,7 @@ function settledQuantity(item) {
   return (item.settlements || []).reduce((sum, row) => sum + Number(row.quantity), 0);
 }
 
-export default function SupplierReturnActionForm({ row, can, busy, execute }) {
+export default function SupplierReturnActionForm({ row, can, roleName, busy, execute }) {
   const [rma, setRma] = useState("");
   const [tracking, setTracking] = useState("");
   const [note, setNote] = useState("");
@@ -22,6 +22,9 @@ export default function SupplierReturnActionForm({ row, can, busy, execute }) {
 
   const settlementRows = (row.items || []).map((item) => ({ faultyProductId: item.faultyProductId, ...settlements[item.faultyProductId], quantity: Number(settlements[item.faultyProductId]?.quantity || 0), amount: Number(settlements[item.faultyProductId]?.amount || 0) })).filter((item) => item.quantity > 0);
   const replacementRows = replacementCommitments.map((entry) => ({ settlementId: entry.id, quantity: Number(replacements[entry.id] || 0) })).filter((entry) => entry.quantity > 0);
+  const normalizedRole = String(roleName || "").trim().toUpperCase();
+  const isOps = normalizedRole === "OPERATIONS_MANAGER";
+  const isWarehouse = normalizedRole === "WAREHOUSE_STAFF";
 
   return (
     <section>
@@ -29,7 +32,7 @@ export default function SupplierReturnActionForm({ row, can, busy, execute }) {
       {row.status === "BOD_APPROVED" ? <label>Mã RMA<input value={rma} onChange={(event) => setRma(event.target.value)} /></label> : null}
       {row.status === "PACKED" ? <label>Mã vận chuyển<input value={tracking} onChange={(event) => setTracking(event.target.value)} /></label> : null}
 
-      {settlementStatuses.includes(row.status) && can("supplier_return.settle") ? (
+      {settlementStatuses.includes(row.status) && isOps && can("supplier_return.settle") ? (
         <div className={styles.lines}>
           {(row.items || []).map((item) => {
             const value = settlements[item.faultyProductId];
@@ -53,10 +56,10 @@ export default function SupplierReturnActionForm({ row, can, busy, execute }) {
 
       <label>Ghi chú<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
       <div className={styles.actions}>
-        {row.status === "BOD_APPROVED" && can("supplier_return.ops_review") ? <button type="button" disabled={busy || !rma} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "rma", { supplierRmaCode: rma, note }))}>Ghi nhận RMA</button> : null}
-        {row.status === "PACKED" && can("supplier_return.ship") ? <button type="button" disabled={busy || !tracking} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "ship", { trackingNumber: tracking, note }))}>Xác nhận xuất trả</button> : null}
-        {settlementStatuses.includes(row.status) && can("supplier_return.settle") ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "settle", { note, settlements: settlementRows }))}>Ghi nhận đối soát</button> : null}
-        {["WAITING_SUPPLIER_RESOLUTION", "PARTIALLY_SETTLED"].includes(row.status) && can("supplier_return.receive_replacement") ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "receive-replacement", { note, replacements: replacementRows }))}>Xác nhận nhận hàng đổi</button> : null}
+        {row.status === "BOD_APPROVED" && isOps && can("supplier_return.ops_review") ? <button type="button" disabled={busy || !rma} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "rma", { supplierRmaCode: rma, note }))}>Ghi nhận RMA</button> : null}
+        {row.status === "PACKED" && isWarehouse && can("supplier_return.ship") ? <button type="button" disabled={busy || !tracking} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "ship", { trackingNumber: tracking, note }))}>Xác nhận xuất trả</button> : null}
+        {settlementStatuses.includes(row.status) && isOps && can("supplier_return.settle") ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "settle", { note, settlements: settlementRows }))}>Ghi nhận đối soát</button> : null}
+        {["WAITING_SUPPLIER_RESOLUTION", "PARTIALLY_SETTLED"].includes(row.status) && isWarehouse && can("supplier_return.receive_replacement") ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "receive-replacement", { note, replacements: replacementRows }))}>Xác nhận nhận hàng đổi</button> : null}
       </div>
     </section>
   );

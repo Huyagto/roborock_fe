@@ -100,6 +100,12 @@ export default function NotificationsSection({
                   Tạo lúc: {dateTime(item.createdAt)}
                 </small>
                 <div className={styles.ticketMeta}>
+                  {item.actionUrl ? (
+                    <button type="button" onClick={async () => {
+                      if (!read) await markNotificationRead(item.id);
+                      window.location.assign(item.actionUrl);
+                    }} disabled={loading}>Mở nghiệp vụ</button>
+                  ) : null}
                   {!read ? (
                     <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
                   ) : (

@@ -4,6 +4,8 @@ const PROCUREMENT_STATUS_LABELS = {
   OPS_REVIEWING: "OPS đang xử lý",
   WAITING_BOD_APPROVAL: "Chờ BOD phê duyệt",
   BOD_APPROVED: "BOD đã phê duyệt",
+  WAITING_SUPERVISOR_RECEIPT: "Chờ Supervisor tiếp nhận hàng NCC",
+  WAITING_WAREHOUSE_RECEIPT: "Chờ Warehouse xác nhận nhập NCC",
   REJECTED: "Đã từ chối",
   CANCELLED: "Đã hủy",
   COMPLETED: "Đã hoàn tất",

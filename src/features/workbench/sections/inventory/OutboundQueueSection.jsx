@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getPickRequestTimestamp(item) {
@@ -16,8 +17,14 @@ export default function OutboundQueueSection({
   loading,
   dateTime,
   getWarehousePickRequestStatusLabel,
+  transfers = [],
+  updateTransferStatus,
+  setActiveId,
 }) {
   const [selectedPickKey, setSelectedPickKey] = useState("");
+  const [receiptQuantities, setReceiptQuantities] = useState({});
+  const [supplierOrders, setSupplierOrders] = useState([]);
+  const [supplierOrdersError, setSupplierOrdersError] = useState("");
 
   const sortedPickRequests = useMemo(
     () => [...(pickRequests || [])].sort((left, right) => getPickRequestTimestamp(left) - getPickRequestTimestamp(right)),
@@ -28,9 +35,82 @@ export default function OutboundQueueSection({
     ? selectedPickKey
     : sortedPickRequests[0] ? `${sortedPickRequests[0].type}-${sortedPickRequests[0].id}` : "";
   const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === effectivePickKey) || null;
+  const transferOutboundRows = transfers.filter((item) => item.status === "WAITING_SOURCE_WAREHOUSE");
+  const transferInboundRows = transfers.filter((item) => item.status === "IN_TRANSIT");
+  const supplierInboundRows = supplierOrders.filter((order) => ["SUPPLIER_CONFIRMED", "PARTIALLY_RECEIVED"].includes(order.status));
+
+  useEffect(() => {
+    let active = true;
+    workbenchApi.listPurchaseOrders().then((rows) => {
+      if (active) setSupplierOrders(Array.isArray(rows) ? rows : []);
+    }).catch((error) => {
+      if (active) setSupplierOrdersError(error.message || "Không tải được đơn mua nhà cung cấp.");
+    });
+    return () => { active = false; };
+  }, []);
+
+  function confirmTransferInbound(transfer) {
+    const items = (transfer.items || []).map((item) => {
+      const key = `${transfer.id}-${item.product?.id || item.productId}`;
+      const expected = Number(item.dispatchedQuantity || item.quantity);
+      const quantity = Number(receiptQuantities[key] ?? expected);
+      return { productId: Number(item.product?.id || item.productId), quantity, missingQuantity: Math.max(0, expected - quantity), discrepancyNote: quantity === expected ? undefined : "Số lượng thực nhận khác số lượng xuất" };
+    });
+    const hasDiscrepancy = items.some((item) => item.missingQuantity > 0);
+    return updateTransferStatus(transfer.id, hasDiscrepancy ? "DISCREPANCY_REPORTED" : "COMPLETED", items, hasDiscrepancy ? "Chênh lệch số lượng thực nhận" : "");
+  }
 
   return (
     <section className={styles.stack}>
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}><div><h2>Hàng nhập từ nhà cung cấp</h2><p>PO đã được nhà cung cấp xác nhận và đang chờ Warehouse lập phiếu kiểm đếm.</p></div></div>
+        {supplierOrdersError ? <p role="alert">{supplierOrdersError}</p> : null}
+        <div className={styles.listCards}>
+          {supplierInboundRows.map((order) => (
+            <article key={`supplier-po-${order.id}`} className={styles.ticketCard}>
+              <div className={styles.ticketTop}><strong>{order.code || `PO #${order.id}`}</strong><span>Nhà cung cấp đã xác nhận</span></div>
+              <p>{order.supplier?.name || "-"} → {order.warehouse?.branch?.name || "-"} / {order.warehouse?.name || "-"}</p>
+              <div className={styles.ticketMeta}><span>{order.items?.length || 0} mặt hàng</span><span>{dateTime(order.confirmedAt || order.updatedAt)}</span></div>
+              <div className={styles.queueItemList}>{(order.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>Còn phải nhận: {Math.max(0, Number(item.orderedQuantity || 0) - Number(item.receivedQuantity || 0))}</span></div>)}</div>
+              <div className={styles.formActions}><button type="button" onClick={() => setActiveId?.("workflowCenter", { domain: "purchaseOrders" })}>Mở phiếu xác nhận</button></div>
+            </article>
+          ))}
+          {!supplierInboundRows.length && !supplierOrdersError ? <div className={styles.emptyBox}>Không có PO nhà cung cấp đang chờ nhập.</div> : null}
+        </div>
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}><div><h2>Phiếu xuất điều chuyển</h2><p>Kiểm tra tồn thực tế trước khi xác nhận. Hệ thống sẽ trừ tồn và tạo TRANSFER_OUT trong một transaction.</p></div></div>
+        <div className={styles.listCards}>
+          {transferOutboundRows.map((transfer) => (
+            <article key={`transfer-out-${transfer.id}`} className={styles.ticketCard}>
+              <div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>{transfer.toWarehouse?.branch?.name || "-"}</span></div>
+              <p>{transfer.fromWarehouse?.name || "-"} → {transfer.toWarehouse?.name || "-"}</p>
+              <div className={styles.queueItemList}>{(transfer.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>SL xuất: {item.approvedQuantity || item.quantity}</span></div>)}</div>
+              <div className={styles.formActions}><button type="button" disabled={loading} onClick={() => updateTransferStatus(transfer.id, "IN_TRANSIT")}>Xác nhận xuất kho</button></div>
+            </article>
+          ))}
+          {!transferOutboundRows.length ? <div className={styles.emptyBox}>Không có phiếu xuất điều chuyển đang chờ.</div> : null}
+        </div>
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}><div><h2>Phiếu nhập điều chuyển</h2><p>Nhập số lượng thực nhận theo từng dòng; tồn đích chỉ tăng sau khi xác nhận.</p></div></div>
+        <div className={styles.listCards}>
+          {transferInboundRows.map((transfer) => (
+            <article key={`transfer-in-${transfer.id}`} className={styles.ticketCard}>
+              <div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>Từ {transfer.fromWarehouse?.branch?.name || "-"}</span></div>
+              <div className={styles.queueItemList}>{(transfer.items || []).map((item) => {
+                const key = `${transfer.id}-${item.product?.id || item.productId}`;
+                return <label className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"} ({item.product?.sku || "-"})</strong><span>Dự kiến: {item.dispatchedQuantity || item.quantity}</span><input type="number" min="0" max={item.dispatchedQuantity || item.quantity} value={receiptQuantities[key] ?? item.dispatchedQuantity ?? item.quantity} onChange={(event) => setReceiptQuantities((current) => ({ ...current, [key]: event.target.value }))} /></label>;
+              })}</div>
+              <div className={styles.formActions}><button type="button" disabled={loading} onClick={() => confirmTransferInbound(transfer)}>Xác nhận đã nhận</button></div>
+            </article>
+          ))}
+          {!transferInboundRows.length ? <div className={styles.emptyBox}>Không có phiếu nhập điều chuyển đang vận chuyển.</div> : null}
+        </div>
+      </section>
+
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>

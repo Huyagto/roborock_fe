@@ -15,7 +15,7 @@ export default function WorkbenchSectionRenderer(contract) {
   if (initialLoading) {
     return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen immediate />;
   }
-  if (activeId === "workflowCenter") return <WorkflowCenterSection can={props.can} />;
+  if (activeId === "workflowCenter") return <WorkflowCenterSection can={props.can} roleName={props.user?.role?.name || props.user?.role?.code || props.user?.role} />;
   if (EXECUTIVE_SECTION_IDS.has(activeId)) return <ExecutiveWorkbenchRenderer {...props} />;
   if (canUseTechViews && TECHNICAL_SECTION_IDS.has(activeId)) return <TechnicalWorkbenchRenderer {...props} />;
   if (CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerServiceRenderer {...props} />;

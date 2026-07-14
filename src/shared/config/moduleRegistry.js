@@ -84,7 +84,7 @@ export const STAFF_MODULES = [
   { id: "settings", label: "Thiết lập kỹ thuật", icon: Settings, permissions: ["system.setting.read"] },
 
   { id: "inventory", label: "Tồn kho", icon: Package, permissions: ["inventory.read"] },
-  { id: "outboundQueue", label: "Yêu cầu lấy hàng", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
+  { id: "outboundQueue", label: "Xuất / nhập kho", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
   { id: "transferCreate", label: "Đề nghị bổ sung hàng", icon: Truck, permissions: ["inventory.outbound.create"] },
   { id: "transferHistory", label: "Lịch sử chuyển kho", icon: ReceiptText, permissions: ["inventory.outbound.create"] },
   { id: "stocktake", label: "Kiểm kê", icon: ClipboardList, permissions: ["stocktake.read"] },

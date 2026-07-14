@@ -93,6 +93,8 @@ export default function SupervisorWarehouseApprovalsSection({
 }) {
   const [view, setView] = useTaskView(["procurement", "stocktake"], "procurement", "subview");
   const [selectedRequestId, setSelectedRequestId] = useState("");
+  const [rejectingRequestId, setRejectingRequestId] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
   const pendingProcurementRows = procurementRequests.filter((row) => {
     const branchId = String(row.warehouse?.branch?.id || row.warehouse?.branchId || "");
     return String(row.status || "").toUpperCase() === "PENDING_SUPERVISOR_APPROVAL"
@@ -134,14 +136,14 @@ export default function SupervisorWarehouseApprovalsSection({
                 <div className={styles.inlineActions}>
                   <button
                     type="button"
-                    onClick={() => updateProcurementStatusAction(row.id, "SUPERVISOR_APPROVED", `Đã duyệt và gửi yêu cầu nhập #${row.id} tới Operations.`)}
+                    onClick={() => updateProcurementStatusAction(row.id, "OPS_REVIEWING", `Đã duyệt và gửi yêu cầu nhập #${row.id} tới Operations.`)}
                     disabled={loading}
                   >
                     Duyệt &amp; gửi Operations
                   </button>
                   <button
                     type="button"
-                    onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)}
+                    onClick={() => { setRejectingRequestId(String(row.id)); setRejectionReason(""); }}
                     disabled={loading}
                   >
                     Từ chối
@@ -156,6 +158,21 @@ export default function SupervisorWarehouseApprovalsSection({
           ]}
           emptyText="Không có yêu cầu nhập hàng nào từ warehouse đang chờ duyệt."
         />
+        {rejectingRequestId ? (
+          <div className={styles.ticketCard}>
+            <label>
+              Lý do từ chối yêu cầu #{rejectingRequestId}
+              <textarea value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} />
+            </label>
+            <div className={styles.formActions}>
+              <button type="button" disabled={loading || rejectionReason.trim().length < 3} onClick={async () => {
+                const done = await updateProcurementStatusAction(Number(rejectingRequestId), "REJECTED", `Đã từ chối yêu cầu nhập #${rejectingRequestId}.`, { rejectionReason: rejectionReason.trim() });
+                if (done) { setRejectingRequestId(""); setRejectionReason(""); }
+              }}>Xác nhận từ chối</button>
+              <button type="button" disabled={loading} onClick={() => setRejectingRequestId("")}>Hủy</button>
+            </div>
+          </div>
+        ) : null}
       </section> : null}
 
       {view === "stocktake" ? <section className={styles.panel}>

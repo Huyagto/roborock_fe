@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { BranchReportCards } from "./ProcurementInboundSection";
@@ -12,6 +12,7 @@ function BodProcurementDetails({
   dateTime,
   onClose,
 }) {
+  const [rejectionReason, setRejectionReason] = useState("");
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === "Escape" && !loading) onClose();
@@ -26,6 +27,7 @@ function BodProcurementDetails({
       request.id,
       "REJECTED",
       `Đã từ chối yêu cầu nhập #${request.id}.`,
+      { rejectionReason: rejectionReason.trim() },
     );
     if (completed) onClose();
   }
@@ -117,8 +119,12 @@ function BodProcurementDetails({
             <p>{request.note || "Không có ghi chú."}</p>
           </div>
 
+          <label>
+            Lý do từ chối (bắt buộc khi từ chối)
+            <textarea value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} />
+          </label>
           <div className={styles.ticketActions}>
-            <button type="button" onClick={rejectRequest} disabled={loading}>
+            <button type="button" onClick={rejectRequest} disabled={loading || rejectionReason.trim().length < 3}>
               Từ chối yêu cầu
             </button>
             <button type="button" onClick={approveRequest} disabled={loading}>

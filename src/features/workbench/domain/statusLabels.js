@@ -89,6 +89,8 @@ const WORKFLOW_STATUS_LABELS = {
 };
 
 const TRANSFER_STATUS_LABELS = {
+  WAITING_SOURCE_SUPERVISOR: "Chờ Supervisor chi nhánh nguồn duyệt",
+  WAITING_SOURCE_WAREHOUSE: "Chờ Warehouse nguồn xác nhận xuất",
   PENDING: "Chờ chi nhánh nguồn duyệt",
   APPROVED: "Đã duyệt, chờ kho nguồn lấy hàng",
   SOURCE_WAREHOUSE_PICKING: "Kho nguồn đang lấy hàng",

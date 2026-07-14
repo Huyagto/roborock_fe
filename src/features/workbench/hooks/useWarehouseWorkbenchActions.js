@@ -73,15 +73,15 @@ export default function useWarehouseWorkbenchActions({
     }
   }
 
-  async function updateTransferStatus(id, status, items) {
+  async function updateTransferStatus(id, status, items, note = "") {
     if (!can("workflow.approve") && !can("transfer.update")) return;
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      const physical = ["PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RECEIVED", "DISCREPANCY_REPORTED", "COMPLETED"].includes(status);
-      const updated = await workbenchApi.updateTransferStatus(id, { status, items, idempotencyKey: physical ? crypto.randomUUID() : undefined });
+      const physical = ["IN_TRANSIT", "PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RECEIVED", "DISCREPANCY_REPORTED", "COMPLETED"].includes(status);
+      const updated = await workbenchApi.updateTransferStatus(id, { status, items, note: note || undefined, idempotencyKey: physical ? crypto.randomUUID() : undefined });
       setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật transfer.");
     } catch (nextError) {

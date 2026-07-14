@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import GoodsReceiptForm from "./forms/GoodsReceiptForm";
 import GoodsReceiptHistory from "./forms/GoodsReceiptHistory";
 import AfterSalesDecisionForm from "./forms/AfterSalesDecisionForm";
 import SupplierReturnActionForm from "./forms/SupplierReturnActionForm";
@@ -10,11 +9,10 @@ import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels
 import styles from "./WorkflowCaseDetail.module.css";
 import adminStyles from "@/shared/ui/admin/AdminSurface.module.css";
 
-export default function WorkflowCaseDetail({ domain, row, can, onClose, onUpdated }) {
+export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose, onUpdated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function execute(handler) { setBusy(true); setError(""); try { await handler(); await onUpdated(); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
-  const receivable = domain === "purchaseOrders" && can("goods_receipt.create") && ["SUPPLIER_CONFIRMED", "PARTIALLY_RECEIVED", "DELAYED"].includes(row.status);
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -36,9 +34,8 @@ export default function WorkflowCaseDetail({ domain, row, can, onClose, onUpdate
         <div className={styles.meta}><span>Cập nhật: <strong>{new Date(row.updatedAt || row.createdAt || row.requestedAt).toLocaleString("vi-VN")}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
-        {receivable ? <GoodsReceiptForm row={row} busy={busy} execute={execute} /> : null}
         {domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} busy={busy} execute={execute} /> : null}
-        {domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} busy={busy} execute={execute} /> : null}
+        {domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {["afterSales", "supplierReturns"].includes(domain) ? <EvidenceSection domain={domain} row={row} busy={busy} execute={execute} /> : null}
       </div>
     </section>

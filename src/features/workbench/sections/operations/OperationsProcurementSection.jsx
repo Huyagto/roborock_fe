@@ -141,13 +141,6 @@ export default function OperationsProcurementSection({
                   >
                     {sourcingLoadingId === row.id ? "Đang kiểm tra…" : "Chọn nguồn cung ứng"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => updateProcurementStatusAction(row.id, "REJECTED", `Đã từ chối yêu cầu nhập #${row.id}.`)}
-                    disabled={loading}
-                  >
-                    Từ chối
-                  </button>
                 </div>
               ) : "-",
             },
