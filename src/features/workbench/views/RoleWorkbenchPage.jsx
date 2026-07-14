@@ -408,6 +408,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
   } = useApprovalsWorkbench({
     can,
     canUseSupervisorViews,
+    currentWorkbenchBranchId,
     isExecutiveWorkbench,
     notifications,
     stocktakings,
@@ -466,7 +467,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     stocktakings, transferForm, transferSourceProductOptionMap, transferSourceProductOptions,
   });
 
-  const { submitProcurementRequest, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest } = useProcurementWorkbenchActions({
+  const { submitProcurementRequest, submitSupervisorProcurementRequest } = useProcurementWorkbenchActions({
     importForm, procurementProductOptionMap, procurementProductOptions, setError, setImportForm,
     setLoading, setMessage, setProcurementRequests,
   });
@@ -498,7 +499,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     approvedProcurementRows, approveStocktakingReport, auditLogPagination, auditLogs, bodSummary, branches, branchReportNote,
     campaigns, can, cancelEmployeeEdit, cancelPosOrder, canCreateOutbound, canCreatePosSale, canUseBodViews, canUseOperationsViews,
     canUseServiceViews, canUseSupervisorViews, canUseTechViews, cashChange, cashReceived, cashShortage, completePickRequest, confirmProcurementReceipt,
-    contracts, createShippingOrder, currentInventoryProducts, customerForm, customers, customerSearch, dateTime, employeeEdit,
+    contracts, createShippingOrder, currentInventoryProducts, currentWorkbenchBranchId, customerForm, customers, customerSearch, dateTime, employeeEdit,
     escalateTechCase, exportInvoice, exportTransferSlip, faultyForm, faultyProducts, filteredCustomers, filteredOnlineOrders, filteredPosInventory,
     filteredServiceTickets, formatCountBadge, getCustomerContact, getCustomerLabel, getNotificationBody, getNotificationTitle, getOnlineOrderStatusLabel, getPosOrderStatusLabel,
     getTechClassificationLabel, getTechRecommendationLabel, getTicketTypeLabel, getUserStatusLabel, getWarehousePickRequestStatusLabel, handleActiveIdChange, importForm, importReceipts,
@@ -519,7 +520,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setActiveId, setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
     setTransferForm, setUserBranchFilter, setUserCreateForm, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
     stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitOnlineOrderUpdate,
-    submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest, submitTransfer, submitUserCreate,
+    submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitTransfer, submitUserCreate,
     supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyRows, techForm,
     techHistoryRows, techWarrantyTickets, ticketForm, ticketStatusFilter, toggleEmployeeBranch, toggleEmployeeStatus, transferDestinationWarehouses, transferForm,
     transfers, transferSourceProductOptionMap, transferSourceProductOptions, unreadNotificationsCount, updateCartQuantity, updateCashReceived, updateCustomerTicketStatusAction, updateFaultyStatus,

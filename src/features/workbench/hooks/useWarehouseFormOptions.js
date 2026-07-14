@@ -124,14 +124,27 @@ export default function useWarehouseFormOptions({
 
   const procurementProductOptions = useMemo(() => {
     return currentInventoryProducts
-      .map((product) => ({
-        id: String(product.id),
-        productId: String(product.id),
-        product,
-        ...getProductSupplierMeta(product, suppliers),
-      }))
+      .map((product) => {
+        const availableQuantityByWarehouse = inventory.reduce((quantities, row) => {
+          if (String(row.product?.id || row.productId || "") !== String(product.id)) return quantities;
+
+          const warehouseId = String(row.warehouse?.id || row.warehouseId || "");
+          if (!warehouseId) return quantities;
+
+          quantities[warehouseId] = Number(quantities[warehouseId] || 0) + Number(row.availableQuantity || 0);
+          return quantities;
+        }, {});
+
+        return {
+          id: String(product.id),
+          productId: String(product.id),
+          product,
+          availableQuantityByWarehouse,
+          ...getProductSupplierMeta(product, suppliers),
+        };
+      })
       .sort((left, right) => String(left.product?.name || "").localeCompare(String(right.product?.name || ""), "vi"));
-  }, [currentInventoryProducts, suppliers]);
+  }, [currentInventoryProducts, inventory, suppliers]);
 
   const procurementProductOptionMap = useMemo(() => {
     const map = new Map();

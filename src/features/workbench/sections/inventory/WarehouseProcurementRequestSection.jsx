@@ -7,11 +7,21 @@ import {
   getProcurementSupplierName,
 } from "../../utils/procurementOptionHelpers";
 
-function getSelectableOptions(options, selectedIds, currentProductId) {
-  return options.filter((option) => {
-    const optionProductId = getProcurementProductId(option);
-    return optionProductId === String(currentProductId) || !selectedIds.has(optionProductId);
-  });
+function getWarehouseAvailableQuantity(option, warehouseId) {
+  return Number(option?.availableQuantityByWarehouse?.[String(warehouseId)] || 0);
+}
+
+function getSelectableOptions(options, selectedIds, currentProductId, warehouseId) {
+  return options
+    .filter((option) => {
+      const optionProductId = getProcurementProductId(option);
+      return optionProductId === String(currentProductId) || !selectedIds.has(optionProductId);
+    })
+    .sort((left, right) => {
+      const quantityDiff = getWarehouseAvailableQuantity(left, warehouseId) - getWarehouseAvailableQuantity(right, warehouseId);
+      if (quantityDiff !== 0) return quantityDiff;
+      return String(left.product?.name || left.name || "").localeCompare(String(right.product?.name || right.name || ""), "vi");
+    });
 }
 
 function renderRequestSummary(row) {
@@ -95,7 +105,12 @@ export default function WarehouseProcurementRequestSection({
               {(importForm.items || []).map((item, index) => {
                 const currentProductId = String(item.productId || "");
                 const rowSelectedIds = new Set([...selectedIds].filter((id) => id !== currentProductId));
-                const selectableOptions = getSelectableOptions(procurementProductOptions, rowSelectedIds, currentProductId);
+                const selectableOptions = getSelectableOptions(
+                  procurementProductOptions,
+                  rowSelectedIds,
+                  currentProductId,
+                  importForm.warehouseId,
+                );
                 const productMeta = findSelectedProcurementOption({
                   productId: currentProductId,
                   procurementProductOptions,
@@ -116,10 +131,18 @@ export default function WarehouseProcurementRequestSection({
                               <option key={productId} value={productId}>
                                 {option.product?.name || option.name || "Sản phẩm"}
                                 {option.product?.sku ? ` (${option.product.sku})` : ""}
+                                {` — Tồn: ${getWarehouseAvailableQuantity(option, importForm.warehouseId)}`}
                               </option>
                             );
                           })}
                         </select>
+                      </label>
+                      <label>
+                        Tồn khả dụng
+                        <div className={styles.inventorySummary}>
+                          <span>Tại kho đang chọn</span>
+                          <strong>{getWarehouseAvailableQuantity(productMeta, importForm.warehouseId)}</strong>
+                        </div>
                       </label>
                       <label>
                         Nhà cung cấp

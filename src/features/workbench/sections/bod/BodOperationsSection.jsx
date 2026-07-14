@@ -70,11 +70,11 @@ export default function BodOperationsSection({
 
           <div className={styles.metricGrid}>
             <article className={styles.metricCard}>
-              <span>Procurement đang theo dõi</span>
+              <span>Yêu cầu nhập đang theo dõi</span>
               <strong>{procurementRows.length}</strong>
             </article>
             <article className={styles.metricCard}>
-              <span>Phiếu nhập NCC</span>
+              <span>Phiếu nhập từ nhà cung cấp</span>
               <strong>{importReceipts.length}</strong>
             </article>
             <article className={styles.metricCard}>
@@ -86,15 +86,15 @@ export default function BodOperationsSection({
           <div className={styles.hubActionGrid}>
             <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodProcurement")}>
               <div className={styles.hubActionHead}>
-                <strong>Procurement NCC</strong>
+                <strong>Nhập hàng từ nhà cung cấp</strong>
                 <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>{formatCountBadge(procurementRows.length) || "0"}</span>
               </div>
-              <span>Theo dõi toàn bộ yêu cầu procurement đã đi qua luồng điều hành và đối chiếu NCC.</span>
+              <span>Theo dõi yêu cầu bổ sung hàng đã được duyệt và phương án mua từ nhà cung cấp.</span>
             </button>
 
             <button type="button" className={styles.hubActionCard} onClick={() => setActiveId?.("bodImports")}>
               <div className={styles.hubActionHead}>
-                <strong>Phiếu nhập NCC</strong>
+                <strong>Phiếu nhập từ nhà cung cấp</strong>
                 <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeCool}`}>{formatCountBadge(importReceipts.length) || "0"}</span>
               </div>
               <span>Tạo phiếu nhập hàng từ nhà cung cấp và xem lịch sử các phiếu nhập đã phát sinh.</span>
@@ -119,8 +119,8 @@ export default function BodOperationsSection({
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Theo dõi procurement đã duyệt</h2>
-              <p>Tập trung riêng vào các yêu cầu nhập hàng, nhà cung cấp và trạng thái xử lý ở cấp điều hành.</p>
+              <h2>Theo dõi yêu cầu nhập hàng</h2>
+              <p>Kiểm tra kho cần hàng, nhà cung cấp dự kiến và tiến độ xử lý của từng yêu cầu.</p>
             </div>
           </div>
           <Table
@@ -133,7 +133,7 @@ export default function BodOperationsSection({
               { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
               { key: "createdAt", label: "Tạo lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
             ]}
-            emptyText="Chưa có yêu cầu procurement nào."
+            emptyText="Chưa có yêu cầu nhập hàng từ nhà cung cấp."
           />
         </section>
       </section>
@@ -147,7 +147,7 @@ export default function BodOperationsSection({
           <div className={styles.panelHeader}>
             <div>
               <h2>Tạo phiếu nhập hàng từ nhà cung cấp</h2>
-              <p>Khu riêng để tạo phiếu nhập NCC, tránh trộn lẫn với bảng procurement và các case khác.</p>
+              <p>Tạo phiếu ghi nhận hàng thực nhận từ nhà cung cấp, tách biệt với danh sách yêu cầu đang chờ xử lý.</p>
             </div>
           </div>
           <div className={styles.formGrid}>
@@ -176,7 +176,7 @@ export default function BodOperationsSection({
               </select>
             </label>
             <label>
-              NCC của sản phẩm
+              Nhà cung cấp của sản phẩm
               <div className={styles.inventorySummary}>
                 <span>Nhà cung cấp</span>
                 <strong>{selectedSupplierName}</strong>
@@ -191,7 +191,7 @@ export default function BodOperationsSection({
               <textarea value={importForm.note} onChange={(event) => setImportForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ghi rõ nhu cầu nhập cấp công ty và nhà cung cấp dự kiến." />
             </label>
             <div className={styles.formActions}>
-              <button type="button" onClick={() => submitProcurementRequest("Đã tạo phiếu nhập hàng từ nhà cung cấp.")} disabled={loading}>Tạo phiếu nhập NCC</button>
+              <button type="button" onClick={() => submitProcurementRequest("Đã tạo phiếu nhập hàng từ nhà cung cấp.")} disabled={loading}>Tạo phiếu nhập hàng</button>
             </div>
           </div>
         </section>
@@ -199,7 +199,7 @@ export default function BodOperationsSection({
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Lịch sử phiếu nhập kho từ NCC</h2>
+              <h2>Lịch sử phiếu nhập từ nhà cung cấp</h2>
               <p>Danh sách các phiếu nhập kho đã thực sự được tạo từ nhà cung cấp.</p>
             </div>
           </div>
@@ -225,7 +225,7 @@ export default function BodOperationsSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Hàng lỗi cấp điều hành</h2>
-            <p>Khu riêng cho các case hàng lỗi để BOD xử lý mà không bị trộn với phiếu nhập hay procurement.</p>
+            <p>Khu riêng cho các case hàng lỗi để BOD xử lý mà không bị trộn với yêu cầu nhập hàng hoặc phiếu nhập kho.</p>
           </div>
         </div>
         <Table

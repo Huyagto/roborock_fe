@@ -48,7 +48,7 @@ export const ADMIN_MODULES = [
   { id: "stockAlerts", label: "Cảnh báo tồn", icon: ClipboardList, permissions: ["inventory.read"] },
   { id: "transferHub", label: "Cung ứng", icon: Truck, permissions: ["inventory.read"] },
   { id: "faultyOps", label: "Hàng lỗi", icon: ShieldCheck, permissions: ["inventory.read"] },
-  { id: "bodProcurement", label: "Procurement NCC", icon: Boxes, permissions: ["inventory.read"] },
+  { id: "bodProcurement", label: "Nhập hàng từ nhà cung cấp", icon: Boxes, permissions: ["inventory.read"] },
   { id: "bodFaulty", label: "Hàng lỗi điều hành", icon: ShieldCheck, permissions: ["inventory.read"] },
   { id: "approvals", label: "Phê duyệt", icon: ClipboardList, permissions: ["workflow.approve"] },
 
@@ -94,8 +94,8 @@ export const STAFF_MODULES = [
 ];
 
 export const SUPERVISOR_MODULES = [
-  { id: "workflowCenter", label: "Việc cần duyệt", tabLabel: "Hồ sơ nghiệp vụ", icon: ClipboardCheck, permissions: ["stock_shortage.read", "after_sales.read"], groupTabs: true },
-  { id: "approvals", label: "Phê duyệt chi nhánh", icon: ClipboardList, permissions: ["workflow.approve"], hidden: true, parentId: "workflowCenter" },
+  { id: "workflowCenter", label: "Nghiệp vụ chi nhánh", tabLabel: "Hồ sơ theo dõi", icon: ClipboardCheck, permissions: ["stock_shortage.read", "after_sales.read"], groupTabs: true },
+  { id: "approvals", label: "Việc cần duyệt", icon: ClipboardList, permissions: ["workflow.approve"], hidden: true, parentId: "workflowCenter" },
   { id: "branch", label: "Tổng quan chi nhánh", tabLabel: "Chi nhánh", icon: LayoutDashboard, permissions: ["branch.read"], groupTabs: true },
   { id: "staff", label: "Nhân sự & KPI", icon: UsersRound, permissions: ["user.read"], hidden: true, parentId: "branch" },
   { id: "reports", label: "Báo cáo", icon: BarChart3, permissions: ["analytics.read"], hidden: true, parentId: "branch" },
@@ -122,8 +122,7 @@ export const PRODUCT_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
 
 const OPERATIONS_MODULE_OVERRIDES = {
   workflowCenter: { label: "Việc cần xử lý" },
-  overview: { label: "Tổng quan vận hành", tabLabel: "Tổng quan", groupTabs: true },
-  reports: { label: "Báo cáo", hidden: true, parentId: "overview" },
+  reports: { label: "Báo cáo" },
   inventory: { label: "Tồn kho", tabLabel: "Tồn kho tổng", groupTabs: true },
   stockAlerts: { label: "Cảnh báo tồn", hidden: true, parentId: "inventory" },
   transferHub: { label: "Cung ứng" },
@@ -132,7 +131,6 @@ const OPERATIONS_MODULE_OVERRIDES = {
 
 export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "workflowCenter",
-  "overview",
   "reports",
   "inventory",
   "stockAlerts",

@@ -59,7 +59,7 @@ function BodProcurementDetails({
         <div className={styles.panelHeader}>
           <div>
             <h2 id="bod-procurement-detail-title">Chi tiết yêu cầu #{request.id}</h2>
-            <p>Sau khi duyệt, hệ thống tự tạo đơn mua NCC từ toàn bộ mặt hàng trong yêu cầu.</p>
+            <p>Sau khi duyệt, hệ thống tự tạo đơn mua hàng từ nhà cung cấp cho toàn bộ mặt hàng trong yêu cầu.</p>
           </div>
           <button
             type="button"
@@ -122,12 +122,12 @@ function BodProcurementDetails({
               Từ chối yêu cầu
             </button>
             <button type="button" onClick={approveRequest} disabled={loading}>
-              Duyệt và tạo đơn NCC
+              Duyệt và tạo đơn mua hàng
             </button>
           </div>
 
           <div className={styles.emptyBox}>
-            Bước tiếp theo: hệ thống tự tạo đơn mua NCC ở trạng thái nháp và mở đúng danh sách đơn mua để BOD kiểm tra trước khi gửi nhà cung cấp.
+            Bước tiếp theo: hệ thống tạo đơn mua hàng ở trạng thái nháp để BOD kiểm tra trước khi gửi nhà cung cấp.
           </div>
         </div>
       </section>

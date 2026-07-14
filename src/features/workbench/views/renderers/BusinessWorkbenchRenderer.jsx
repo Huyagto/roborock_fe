@@ -4,7 +4,7 @@ import { Table } from "@/features/workbench/components/WorkbenchPrimitives";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function BusinessWorkbenchRenderer(props) {
-  const { activeId, partners, campaigns, leads, contracts, money, bodSummary, user, setActiveId, importForm, setImportForm, warehouses, procurementProductOptions, procurementProductOptionMap, loading, dateTime, canUseOperationsViews, canUseBodViews, transfers, operationsProcurementRows, notifications, operationsFaultyRows, formatCountBadge, updateTransferStatus, updateProcurementStatusAction, getNotificationTitle, getNotificationBody, markNotificationRead, procurementRequests, auditLogs, supervisorTransferRows, pendingStocktakingApprovals, approveStocktakingReport, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest, normalizeVietnameseText } = props;
+  const { activeId, partners, campaigns, leads, contracts, money, bodSummary, user, setActiveId, importForm, setImportForm, warehouses, currentWorkbenchBranchId, procurementProductOptions, procurementProductOptionMap, loading, dateTime, canUseOperationsViews, canUseBodViews, transfers, operationsProcurementRows, notifications, operationsFaultyRows, formatCountBadge, updateTransferStatus, updateProcurementStatusAction, getNotificationTitle, getNotificationBody, markNotificationRead, procurementRequests, auditLogs, supervisorTransferRows, pendingStocktakingApprovals, approveStocktakingReport, submitSupervisorProcurementRequest, normalizeVietnameseText } = props;
     if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
       const bodTitles = {
         partners: "Đối tác",
@@ -135,12 +135,12 @@ export default function BusinessWorkbenchRenderer(props) {
           getNotificationBody={getNotificationBody}
           markNotificationRead={markNotificationRead}
           procurementRequests={procurementRequests}
+          currentWorkbenchBranchId={currentWorkbenchBranchId}
           auditLogs={auditLogs}
           supervisorTransferRows={supervisorTransferRows}
           pendingStocktakingApprovals={pendingStocktakingApprovals}
           approveStocktakingReport={approveStocktakingReport}
           submitSupervisorProcurementRequest={submitSupervisorProcurementRequest}
-          submitSupervisorOpsProcurementRequest={submitSupervisorOpsProcurementRequest}
           normalizeVietnameseText={normalizeVietnameseText}
         />
       );

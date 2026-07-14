@@ -133,7 +133,7 @@ export default function OperationsProcurementSection({
               key: "actions",
               label: "Thao tác",
               render: (row) => ACTIONABLE_STATUSES.has(String(row.status || "").toUpperCase()) ? (
-                <div className={styles.rowActions}>
+                <div className={`${styles.rowActions} ${supplyStyles.procurementActions}`}>
                   <button
                     type="button"
                     onClick={() => openSourcingReview(row)}

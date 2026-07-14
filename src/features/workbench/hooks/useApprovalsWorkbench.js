@@ -5,6 +5,7 @@ import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShar
 export default function useApprovalsWorkbench({
   can,
   canUseSupervisorViews,
+  currentWorkbenchBranchId,
   isExecutiveWorkbench,
   notifications,
   stocktakings,
@@ -29,8 +30,15 @@ export default function useApprovalsWorkbench({
   }, [notifications]);
 
   const pendingStocktakingApprovals = useMemo(() => {
-    return stocktakings.filter((item) => item.status === "SUBMITTED");
-  }, [stocktakings]);
+    if (!canUseSupervisorViews || !currentWorkbenchBranchId) return [];
+
+    return stocktakings.filter((item) => {
+      const status = String(item.status || "").toUpperCase();
+      const branchId = String(item.warehouse?.branch?.id || item.warehouse?.branchId || "");
+      return ["SUBMITTED", "STORE_REVIEWING"].includes(status)
+        && branchId === String(currentWorkbenchBranchId);
+    });
+  }, [canUseSupervisorViews, currentWorkbenchBranchId, stocktakings]);
 
   const operationsProcurementRows = useMemo(() => {
     if (!isExecutiveWorkbench) return [];

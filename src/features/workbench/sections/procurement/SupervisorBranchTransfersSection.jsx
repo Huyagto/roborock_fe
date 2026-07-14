@@ -15,18 +15,16 @@ export default function SupervisorBranchTransfersSection({
   normalizeVietnameseText,
   Table,
 }) {
-  const rows = supervisorTransferRows.slice().sort((left, right) => {
-    const leftPending = PENDING_STATUSES.has(String(left.status || "").toUpperCase());
-    const rightPending = PENDING_STATUSES.has(String(right.status || "").toUpperCase());
-    return Number(rightPending) - Number(leftPending);
-  });
+  const rows = supervisorTransferRows.filter((row) => (
+    PENDING_STATUSES.has(String(row.status || "").toUpperCase())
+  ));
 
   return (
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
         <div>
           <h2>Điều chuyển giữa các chi nhánh</h2>
-          <p>Luồng điều phối tồn kho nội bộ được tách khỏi yêu cầu nhập hàng của warehouse.</p>
+          <p>Chỉ hiển thị yêu cầu xuất hàng từ kho thuộc chi nhánh đang quản lý. Operations chịu trách nhiệm điều phối liên chi nhánh.</p>
         </div>
       </div>
       <Table

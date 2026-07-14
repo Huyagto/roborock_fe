@@ -141,7 +141,7 @@ export default function ProcurementInboundSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập đã được duyệt</h2>
-            <p>Xác nhận nhập kho cho các procurement request đã được phê duyệt.</p>
+            <p>Xác nhận hàng thực nhận cho các yêu cầu nhập đã được phê duyệt.</p>
           </div>
         </div>
         <div className={styles.listCards}>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
@@ -9,6 +9,118 @@ import AllocationQueuePanel from "./transfers/AllocationQueuePanel";
 import TransferExecutionPanel from "./transfers/TransferExecutionPanel";
 
 const TRANSFER_HISTORY_PAGE_SIZE = 10;
+
+function TransferDetailsModal({ transfer, dateTime, exportTransferSlip, onClose }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div className={styles.auditLogModalOverlay} onClick={onClose} role="presentation">
+      <section
+        className={styles.auditLogModal}
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="transfer-detail-title"
+      >
+        <div className={styles.panelHeader}>
+          <div>
+            <h2 id="transfer-detail-title">Chi tiết chuyển kho #{transfer.id}</h2>
+            <p>Kiểm tra kho đi, kho đến, người phụ trách và danh sách sản phẩm trước khi in phiếu.</p>
+          </div>
+          <button
+            type="button"
+            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+            onClick={onClose}
+            aria-label="Đóng chi tiết chuyển kho"
+            autoFocus
+          >
+            ×
+          </button>
+        </div>
+
+        <div className={styles.auditLogDetail}>
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}>
+              <span>Mã transfer</span>
+              <strong>#{transfer.id}</strong>
+              <p>{transfer.status || "-"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Kho đi</span>
+              <strong>{transfer.fromWarehouse?.name || "-"}</strong>
+              <p>{transfer.fromWarehouse?.branch?.name || "-"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Kho đến</span>
+              <strong>{transfer.toWarehouse?.name || "-"}</strong>
+              <p>{transfer.toWarehouse?.branch?.name || "-"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Người tạo</span>
+              <strong>{transfer.requester?.fullName || "-"}</strong>
+              <p>{transfer.requester?.email || "-"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Người duyệt</span>
+              <strong>{transfer.approver?.fullName || "-"}</strong>
+              <p>{transfer.receiver?.fullName ? `Người nhận: ${transfer.receiver.fullName}` : "Chưa có người nhận"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Thời gian</span>
+              <strong>{dateTime(transfer.createdAt)}</strong>
+              <p>{transfer.completedAt ? `Hoàn tất: ${dateTime(transfer.completedAt)}` : "Chưa hoàn tất"}</p>
+            </div>
+          </div>
+
+          <div className={styles.ticketCard}>
+            <div className={styles.ticketTop}><strong>Ghi chú điều phối</strong></div>
+            <p>{transfer.note || "Không có ghi chú."}</p>
+          </div>
+
+          <div className={styles.ticketCard}>
+            <div className={styles.ticketTop}><strong>Lịch sử giao nhận vật lý</strong></div>
+            <TransferMovementTimeline movements={transfer.movements} dateTime={dateTime} />
+          </div>
+
+          <div className={styles.ticketCard}>
+            <div className={styles.ticketTop}><strong>Danh sách sản phẩm</strong></div>
+            {transfer.items?.length ? (
+              <div className={styles.queueItemList}>
+                {transfer.items.map((item, index) => (
+                  <div key={`${transfer.id}-item-${index}`} className={styles.queueItemRow}>
+                    <strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong>
+                    <span>SKU: {item.product?.sku || "-"}</span>
+                    <span>SL: {item.quantity || 0}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <div className={styles.emptyBox}>Transfer này chưa có sản phẩm.</div>}
+          </div>
+
+          <div className={styles.formActions}>
+            <button type="button" className={styles.secondaryActionButton} onClick={() => exportTransferSlip(transfer)}>
+              In phiếu chuyển kho
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function TransferHistorySection({
   transfers,
@@ -32,10 +144,7 @@ export default function TransferHistorySection({
   const safePage = Math.min(page, totalPages);
   const pagedTransfers = visibleTransfers.slice((safePage - 1) * TRANSFER_HISTORY_PAGE_SIZE, safePage * TRANSFER_HISTORY_PAGE_SIZE);
 
-  const effectiveTransferId = visibleTransfers.some((item) => String(item.id) === String(selectedTransferId))
-    ? selectedTransferId
-    : visibleTransfers[0]?.id || "";
-  const selectedTransfer = visibleTransfers.find((item) => String(item.id) === String(effectiveTransferId)) || null;
+  const selectedTransfer = visibleTransfers.find((item) => String(item.id) === String(selectedTransferId)) || null;
 
   return (
     <section className={styles.stack}>
@@ -98,93 +207,20 @@ export default function TransferHistorySection({
         />
       </section>
 
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Chi tiết chuyển kho</h2>
-            <p>Kiểm tra đầy đủ kho đi, kho đến, người tạo, người duyệt và danh sách sản phẩm trước khi in phiếu.</p>
-          </div>
-        </div>
-
-        {selectedTransfer ? (
-          <div className={styles.stack}>
-            <div className={styles.orderDetailGrid}>
-              <div className={styles.orderDetailBlock}>
-                <span>Mã transfer</span>
-                <strong>#{selectedTransfer.id}</strong>
-                <p>{selectedTransfer.status || "-"}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Kho đi</span>
-                <strong>{selectedTransfer.fromWarehouse?.name || "-"}</strong>
-                <p>{selectedTransfer.fromWarehouse?.branch?.name || "-"}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Kho đến</span>
-                <strong>{selectedTransfer.toWarehouse?.name || "-"}</strong>
-                <p>{selectedTransfer.toWarehouse?.branch?.name || "-"}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Người tạo</span>
-                <strong>{selectedTransfer.requester?.fullName || "-"}</strong>
-                <p>{selectedTransfer.requester?.email || "-"}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Người duyệt</span>
-                <strong>{selectedTransfer.approver?.fullName || "-"}</strong>
-                <p>{selectedTransfer.receiver?.fullName ? `Người nhận: ${selectedTransfer.receiver.fullName}` : "Chưa có người nhận"}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Thời gian</span>
-                <strong>{dateTime(selectedTransfer.createdAt)}</strong>
-                <p>{selectedTransfer.completedAt ? `Hoàn tất: ${dateTime(selectedTransfer.completedAt)}` : "Chưa hoàn tất"}</p>
-              </div>
-            </div>
-
-            <div className={styles.ticketCard}>
-              <div className={styles.ticketTop}>
-                <strong>Ghi chú điều phối</strong>
-              </div>
-              <p>{selectedTransfer.note || "Không có ghi chú."}</p>
-            </div>
-
-            <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Lịch sử giao nhận vật lý</strong></div><TransferMovementTimeline movements={selectedTransfer.movements} dateTime={dateTime} /></div>
-
-            <div className={styles.ticketCard}>
-              <div className={styles.ticketTop}>
-                <strong>Danh sách sản phẩm</strong>
-              </div>
-              {selectedTransfer.items?.length ? (
-                <div className={styles.queueItemList}>
-                  {selectedTransfer.items.map((item, index) => (
-                    <div key={`${selectedTransfer.id}-item-${index}`} className={styles.queueItemRow}>
-                      <strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong>
-                      <span>SKU: {item.product?.sku || "-"}</span>
-                      <span>SL: {item.quantity || 0}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className={styles.emptyBox}>Transfer này chưa có sản phẩm.</div>
-              )}
-            </div>
-
-            <div className={styles.formActions}>
-              <button type="button" className={styles.secondaryActionButton} onClick={() => exportTransferSlip(selectedTransfer)}>
-                In phiếu chuyển kho
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.emptyBox}>Chọn một transfer để xem chi tiết.</div>
-        )}
-      </section>
       </> : null}
       {view === "execution" ? <TransferExecutionPanel transfers={transfers} canPickOutbound loading={loading} onUpdate={updateTransferStatus} /> : null}
       {view === "allocations" ? <>
         <AllocationQueuePanel enabled refreshKey={transfers} />
         <AllocationHistoryPanel dateTime={dateTime} />
       </> : null}
+      {selectedTransfer ? (
+        <TransferDetailsModal
+          transfer={selectedTransfer}
+          dateTime={dateTime}
+          exportTransferSlip={exportTransferSlip}
+          onClose={() => setSelectedTransferId("")}
+        />
+      ) : null}
     </section>
   );
 }

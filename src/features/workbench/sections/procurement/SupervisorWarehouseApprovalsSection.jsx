@@ -88,13 +88,17 @@ export default function SupervisorWarehouseApprovalsSection({
   loading,
   approveStocktakingReport,
   updateProcurementStatusAction,
+  currentWorkbenchBranchId,
   Table,
 }) {
   const [view, setView] = useTaskView(["procurement", "stocktake"], "procurement", "subview");
   const [selectedRequestId, setSelectedRequestId] = useState("");
-  const pendingProcurementRows = procurementRequests.filter(
-    (row) => String(row.status || "").toUpperCase() === "PENDING_SUPERVISOR_APPROVAL",
-  );
+  const pendingProcurementRows = procurementRequests.filter((row) => {
+    const branchId = String(row.warehouse?.branch?.id || row.warehouse?.branchId || "");
+    return String(row.status || "").toUpperCase() === "PENDING_SUPERVISOR_APPROVAL"
+      && Boolean(currentWorkbenchBranchId)
+      && branchId === String(currentWorkbenchBranchId);
+  });
   const selectedRequest = procurementRequests.find((row) => String(row.id) === selectedRequestId) || null;
 
   return (
@@ -172,8 +176,8 @@ export default function SupervisorWarehouseApprovalsSection({
               key: "actions",
               label: "Thao tác",
               render: (row) => (
-                <button type="button" onClick={() => approveStocktakingReport(row.id)} disabled={loading}>
-                  Duyệt báo cáo
+                <button type="button" onClick={() => approveStocktakingReport(row.id, row.status)} disabled={loading}>
+                  {String(row.status || "").toUpperCase() === "SUBMITTED" ? "Tiếp nhận kiểm tra" : "Xác nhận báo cáo"}
                 </button>
               ),
             },

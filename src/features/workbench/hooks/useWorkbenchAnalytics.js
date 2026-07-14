@@ -42,10 +42,9 @@ export default function useWorkbenchAnalytics({
     [canUseSupervisorViews, posOrders],
   );
   const supervisorTransferRows = useMemo(() => {
-    if (!canUseSupervisorViews || !assignedBranchIds.length) return transfers;
+    if (!canUseSupervisorViews || !assignedBranchIds.length) return [];
     return transfers.filter((item) => (
       assignedBranchIds.includes(String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || ""))
-      || assignedBranchIds.includes(String(item.toWarehouse?.branch?.id || item.toWarehouse?.branchId || ""))
     ));
   }, [assignedBranchIds, canUseSupervisorViews, transfers]);
   const warehouseTransferHistoryRows = useMemo(() => {

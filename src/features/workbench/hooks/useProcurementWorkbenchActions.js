@@ -58,9 +58,5 @@ export default function useProcurementWorkbenchActions({
     } catch (error) { setError(error.message); } finally { setLoading(false); }
   }
   const submitSupervisorProcurementRequest = () => submitProcurementRequest("Đã tạo yêu cầu nhập kho gửi supervisor.");
-  const submitSupervisorOpsProcurementRequest = () => submitProcurementRequest(
-    "Đã tạo và gửi yêu cầu nhập hàng tới Operations.",
-    { nextStatus: "SUPERVISOR_APPROVED" },
-  );
-  return { submitProcurementRequest, submitSupervisorProcurementRequest, submitSupervisorOpsProcurementRequest };
+  return { submitProcurementRequest, submitSupervisorProcurementRequest };
 }
