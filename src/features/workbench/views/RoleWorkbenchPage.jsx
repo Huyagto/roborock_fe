@@ -224,6 +224,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     user,
     branches,
     inventory,
+    setInventory,
     customers,
     notifications,
     posOrders,

@@ -1,9 +1,9 @@
 export function getPosOrderStatusLabel(status) {
   switch (String(status || "").toUpperCase()) {
     case "PAID":
-      return "Đã thanh toán - chờ warehouse lấy hàng";
+      return "Chờ kho xác nhận";
     case "COMPLETED":
-      return "Đã lấy hàng";
+      return "Đã xuất kho/Hoàn thành";
     case "CANCELLED":
       return "Đã hủy";
     case "PENDING_PAYMENT":
@@ -37,8 +37,8 @@ export function getOnlineOrderStatusLabel(status) {
 export function getWarehousePickRequestStatusLabel(item) {
   if (item?.type === "pos") {
     return item?.status === "COMPLETED"
-      ? "Đã lấy hàng"
-      : "Chờ xác nhận lấy hàng";
+      ? "Đã xuất kho/Hoàn thành"
+      : "Chờ kho xác nhận";
   }
 
   return getOnlineOrderStatusLabel(item?.status);

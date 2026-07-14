@@ -213,7 +213,7 @@ export default function OutboundQueueSection({
 
             <div className={styles.formActions}>
               <button type="button" onClick={() => completePickRequest(selectedPickRequest.type, selectedPickRequest.id)} disabled={loading}>
-                Xác nhận đã lấy hàng
+                {loading ? "Đang xác nhận..." : "Xác nhận xuất kho"}
               </button>
             </div>
           </div>

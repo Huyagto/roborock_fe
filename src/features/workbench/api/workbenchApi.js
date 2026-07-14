@@ -76,6 +76,10 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.posOrderStatus(id), body);
   },
 
+  cancelPosOrder(id, body = {}) {
+    return apiResource.post(API_ENDPOINTS.workbench.posOrderCancel(id), body);
+  },
+
   listWarehousePickRequests() {
     return apiResource.get(API_ENDPOINTS.workbench.warehousePickRequests);
   },

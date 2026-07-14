@@ -22,12 +22,18 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
         id: productId,
         product,
         availableQuantity: 0,
+        reservedQuantity: 0,
+        sellableQuantity: 0,
         faultyQuantity: 0,
         warehouses: [],
         updatedAt: row.updatedAt,
       };
 
       current.availableQuantity += Number(row.availableQuantity || 0);
+      current.reservedQuantity += Number(row.reservedQuantity || 0);
+      current.sellableQuantity += Number(
+        row.sellableQuantity ?? Math.max(Number(row.availableQuantity || 0) - Number(row.reservedQuantity || 0), 0),
+      );
       current.faultyQuantity += Number(row.faultyQuantity || 0);
       current.warehouses.push(row.warehouse?.name || row.warehouse?.code || "Kho chi nhánh");
       if (new Date(row.updatedAt) > new Date(current.updatedAt)) current.updatedAt = row.updatedAt;

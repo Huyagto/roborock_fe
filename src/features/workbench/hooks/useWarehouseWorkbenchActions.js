@@ -227,15 +227,18 @@ export default function useWarehouseWorkbenchActions({
     setError("");
 
     try {
-      await workbenchApi.completeWarehousePickRequest(type, id);
-      setPickRequests((current) => current.filter((item) => !(item.type === type && item.id === id)));
+      const updated = await workbenchApi.completeWarehousePickRequest(type, id);
       if (type === "pos") {
         setPosOrders((current) => current.map((item) => (
-          Number(item.id) === Number(id) ? { ...item, status: "COMPLETED" } : item
+          Number(item.id) === Number(id) ? { ...item, ...updated, status: "COMPLETED" } : item
         )));
       }
-      if (can("inventory.read")) {
-        const nextInventory = await workbenchApi.listInventory();
+      const [nextPickRequests, nextInventory] = await Promise.all([
+        workbenchApi.listWarehousePickRequests(),
+        can("inventory.read") ? workbenchApi.listInventory() : Promise.resolve(null),
+      ]);
+      setPickRequests(nextPickRequests || []);
+      if (nextInventory) {
         setInventory(nextInventory || []);
       }
       setMessage(

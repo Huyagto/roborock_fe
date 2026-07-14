@@ -16,6 +16,7 @@ export default function usePosWorkbench({
   user,
   branches,
   inventory,
+  setInventory,
   customers,
   notifications,
   posOrders,
@@ -55,7 +56,7 @@ export default function usePosWorkbench({
 
   const addProductToCart = useCallback((productRow) => {
     const product = productRow?.product || productRow;
-    const maxQuantity = Number(productRow?.availableQuantity || product?.availableQuantity || 0);
+    const maxQuantity = Number(productRow?.sellableQuantity ?? product?.sellableQuantity ?? 0);
     setPosCart((current) => {
       const existed = current.find((item) => item.productId === product.id);
       if (existed) {
@@ -75,7 +76,7 @@ export default function usePosWorkbench({
           price: getProductSalePrice(product),
           basePrice: getProductBasePrice(product),
           promotionLabel: getPromotionLabel(product),
-          availableQuantity: maxQuantity,
+          sellableQuantity: maxQuantity,
           quantity: 1,
         },
       ];
@@ -86,7 +87,7 @@ export default function usePosWorkbench({
     const validation = posQuantitySchema.safeParse(quantity);
     if (!validation.success) { setError(validation.error.issues[0]?.message || "Số lượng không hợp lệ."); return; }
     const nextQuantity = validation.data;
-    const stockLimit = posInventoryRows.find((item) => Number(item.product?.id || item.id) === Number(productId))?.availableQuantity || 0;
+    const stockLimit = posInventoryRows.find((item) => Number(item.product?.id || item.id) === Number(productId))?.sellableQuantity || 0;
     setPosCart((current) => current
       .map((item) => item.productId === productId ? { ...item, quantity: Math.min(nextQuantity, stockLimit || nextQuantity) } : item)
       .filter((item) => item.quantity > 0));
@@ -177,6 +178,11 @@ export default function usePosWorkbench({
       if (!validation.success) { setError(validation.error.issues[0]?.message || "Dữ liệu đơn POS không hợp lệ."); return; }
       const created = await workbenchApi.createPosSale(validation.data);
 
+      if (effectiveMode !== "pending") {
+        const nextInventory = await workbenchApi.listInventory();
+        setInventory(nextInventory || []);
+      }
+
       const decoratedOrder = mergeLocalOrderMeta(created, effectiveMode);
       setPosOrders((current) => [decoratedOrder, ...current]);
       setLastInvoiceOrderId(String(decoratedOrder.id));
@@ -198,7 +204,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [buildPosNote, can, cashShortage, getPosBranchId, mergeLocalOrderMeta, posCart, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setTicketForm]);
+  }, [buildPosNote, can, cashShortage, getPosBranchId, mergeLocalOrderMeta, posCart, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setInventory, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setTicketForm]);
 
   const requestWarehouseForPosProduct = useCallback(async (row) => {
     if (!can("pos.sale.create")) return;
@@ -240,7 +246,9 @@ export default function usePosWorkbench({
     setError("");
 
     try {
-      const updated = await workbenchApi.updatePosOrderStatus(id, { status: "CANCELLED" });
+      const updated = await workbenchApi.cancelPosOrder(id, {});
+      const nextInventory = await workbenchApi.listInventory();
+      setInventory(nextInventory || []);
       setPosOrders((current) => current.map((item) => (Number(item.id) === Number(id) ? { ...item, ...updated } : item)));
       setMessage(`Đã hủy đơn #${id}.`);
     } catch (nextError) {
@@ -248,7 +256,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [setError, setLoading, setMessage, setPosOrders]);
+  }, [setError, setInventory, setLoading, setMessage, setPosOrders]);
 
   const printInvoice = useCallback((order) => {
     if (!order || typeof window === "undefined") return;

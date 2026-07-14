@@ -88,7 +88,7 @@ export default function PosCheckoutSection(props) {
           </div>
 
           <div className={styles.posInfoBar}>
-            <div className={styles.posInfoChip}><Package size={14} strokeWidth={2} /> Tồn chi nhánh: {posInventoryRows.reduce((sum, row) => sum + Number(row.availableQuantity || 0), 0)}</div>
+            <div className={styles.posInfoChip}><Package size={14} strokeWidth={2} /> Có thể bán: {posInventoryRows.reduce((sum, row) => sum + Number(row.sellableQuantity || 0), 0)}</div>
             <div className={styles.posInfoChip}><ShoppingBag size={14} strokeWidth={2} /> SKU hiển thị: {filteredPosInventory.length}</div>
             <div className={styles.posInfoChip}><Bell size={14} strokeWidth={2} /> Chưa đọc: {unreadNotificationsCount}</div>
           </div>
@@ -136,7 +136,7 @@ export default function PosCheckoutSection(props) {
             {pagedPosInventory.map((row) => {
               const product = row.product;
               const imageSrc = product.thumbnail || product.imageUrl || product.primaryImageUrl || product.images?.[0]?.url;
-              const isOutOfStock = Number(row.availableQuantity || 0) <= 0;
+              const isOutOfStock = Number(row.sellableQuantity || 0) <= 0;
               const salePrice = getProductSalePrice(product);
               const basePrice = getProductBasePrice(product);
               const promoLabel = getPromotionLabel(product);
@@ -158,7 +158,7 @@ export default function PosCheckoutSection(props) {
                   {promoLabel ? <span className={styles.productPromoLabel}>{promoLabel}</span> : null}
                   <span className={styles.productFooter}>
                     <b>{money(salePrice)} đ</b>
-                    <small>Tồn: {row.availableQuantity}</small>
+                    <small>Có thể bán: {row.sellableQuantity}</small>
                   </span>
                   <div className={styles.productMetaRow}>
                     {basePrice > salePrice ? <span className={styles.strikePrice}>{money(basePrice)} đ</span> : <span>{row.warehouses.length} kho</span>}
@@ -201,7 +201,7 @@ export default function PosCheckoutSection(props) {
                   <p>Giá bán, khuyến mại và tồn kho tại chi nhánh hiện tại.</p>
                 </div>
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => requestWarehouseForPosProduct(selectedProductRow)} disabled={loading || Number(selectedProductRow.availableQuantity || 0) <= 0}>
+                  <button type="button" onClick={() => requestWarehouseForPosProduct(selectedProductRow)} disabled={loading || Number(selectedProductRow.sellableQuantity || 0) <= 0}>
                     <PackageCheck size={14} strokeWidth={2} />
                   </button>
                 </div>
@@ -218,12 +218,14 @@ export default function PosCheckoutSection(props) {
                   <div className={styles.productInspectorMeta}>
                     <div><span>Giá bán</span><b>{money(getProductSalePrice(selectedProductRow.product))} đ</b></div>
                     <div><span>Giá niêm yết</span><b>{money(getProductBasePrice(selectedProductRow.product))} đ</b></div>
-                    <div><span>Tồn chi nhánh</span><b>{selectedProductRow.availableQuantity}</b></div>
+                    <div><span>Tồn vật lý</span><b>{selectedProductRow.availableQuantity}</b></div>
+                    <div><span>Đang giữ</span><b>{selectedProductRow.reservedQuantity}</b></div>
+                    <div><span>Có thể bán</span><b>{selectedProductRow.sellableQuantity}</b></div>
                     <div><span>Kho đang giữ</span><b>{selectedProductRow.warehouses.join(", ")}</b></div>
                   </div>
                   <p>{getPromotionLabel(selectedProductRow.product) || "Sản phẩm hiện chưa có chương trình khuyến mại riêng trong dữ liệu."}</p>
                   <div className={styles.inlineActions}>
-                    <button type="button" onClick={() => addProductToCart(selectedProductRow)} disabled={loading || Number(selectedProductRow.availableQuantity || 0) <= 0}>
+                    <button type="button" onClick={() => addProductToCart(selectedProductRow)} disabled={loading || Number(selectedProductRow.sellableQuantity || 0) <= 0}>
                       <ShoppingBag size={14} strokeWidth={2} />
                     </button>
                   </div>
