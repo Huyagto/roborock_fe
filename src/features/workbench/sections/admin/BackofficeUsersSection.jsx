@@ -1,4 +1,6 @@
 import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function BackofficeUsersSection({
@@ -27,6 +29,8 @@ export default function BackofficeUsersSection({
   getUserStatusLabel,
 }) {
   const allowEditUsers = canUpdateUsers && !canUseSupervisorViews;
+  const allowedViews = ["list", ...(allowEditUsers ? ["create"] : []), ...(canUseSupervisorViews ? ["kpi"] : [])];
+  const [view, setView] = useTaskView(allowedViews, "list");
   const displayUsers = allowEditUsers ? visibleUsers : scopedUsers;
   const userColumns = [
     {
@@ -146,7 +150,18 @@ export default function BackofficeUsersSection({
 
   return (
     <section className={styles.stack}>
-      {allowEditUsers ? (
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng quản lý nhân sự"
+        items={[
+          { id: "list", label: `Danh sách nhân sự (${displayUsers.length})` },
+          ...(allowEditUsers ? [{ id: "create", label: "Tạo tài khoản" }] : []),
+          ...(canUseSupervisorViews ? [{ id: "kpi", label: "KPI nhân viên" }] : []),
+        ]}
+        onSelect={setView}
+      />
+
+      {allowEditUsers && view === "create" ? (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
@@ -208,7 +223,7 @@ export default function BackofficeUsersSection({
         </section>
       ) : null}
 
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Tài khoản hệ thống</h2>
@@ -236,9 +251,9 @@ export default function BackofficeUsersSection({
           columns={userColumns}
           emptyText="Chưa có danh sách nhân sự."
         />
-      </section>
+      </section> : null}
 
-      {canUseSupervisorViews ? (
+      {canUseSupervisorViews && view === "kpi" ? (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>

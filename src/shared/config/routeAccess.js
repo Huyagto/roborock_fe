@@ -60,7 +60,7 @@ export const ROUTE_ACCESS = [
     path: "/staff/tech-staff",
     scope: "staff",
     match: "prefix",
-    permissions: ["repair.read", "repair.update", "repair.part.read"],
+    permissions: ["repair.read", "repair.update"],
     mode: "any",
   },
   {

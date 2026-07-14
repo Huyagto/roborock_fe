@@ -46,8 +46,7 @@ export default function useWorkbenchNavigation({
     return withNotificationBadge(items.map((item) => {
       let badge = "";
       if (item.id === "stockAlerts") badge = formatCountBadge(lowStockCount);
-      if (item.id === "transferHub") badge = formatCountBadge(pendingTransferCount);
-      if (item.id === "procurementOps") badge = formatCountBadge(pendingProcurementCount);
+      if (item.id === "transferHub") badge = formatCountBadge(pendingTransferCount + pendingProcurementCount);
       if (item.id === "faultyOps") badge = formatCountBadge(operationsFaultyCount);
       return badge ? { ...item, badge } : item;
     }));

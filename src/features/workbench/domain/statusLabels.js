@@ -107,7 +107,6 @@ const FAULTY_STATUS_LABELS = {
   PENDING: "Chờ kỹ thuật kiểm tra",
   INSPECTING: "Đang kiểm tra",
   REPAIRING: "Đang sửa chữa",
-  WAITING_PARTS: "Chờ linh kiện",
   READY_FOR_QC: "Chờ kiểm định",
   RESOLVED: "Đã xử lý",
   RETURN_TO_SUPPLIER: "Đề xuất trả nhà cung cấp",

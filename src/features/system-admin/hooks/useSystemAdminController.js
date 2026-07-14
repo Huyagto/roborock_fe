@@ -3,10 +3,12 @@ import { permissionsApi } from "@/features/permissions/api/permissionsApi";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { branchSchema, staffCreateSchema, staffEditSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
-export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION }) {
+export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION, activeLogType = "login" }) {
   const { user, logout } = useAuth();
   const [activeId, setActiveId] = useState("users");
   const [loading, setLoading] = useState(false);
+  const [loadedViewKey, setLoadedViewKey] = useState("");
+  const [hasCompletedInitialLoad, setHasCompletedInitialLoad] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [users, setUsers] = useState([]);
@@ -57,21 +59,27 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
   }
 
   async function loadLogs() {
-    const [nextLoginLogs, nextActivityLogs, nextErrorLogs] = await Promise.all([
-      permissionsApi.listLoginLogs({ limit: 20, page: loginLogPage }),
-      permissionsApi.listActivityLogs({ limit: 20, page: activityLogPage }),
-      permissionsApi.listErrorLogs({ limit: 20, page: errorLogPage }),
-    ]);
+    if (activeLogType === "activity") {
+      const data = await permissionsApi.listActivityLogs({ limit: 20, page: activityLogPage });
+      setActivityLogs(data?.items || []);
+      setActivityLogPagination(data?.pagination || EMPTY_PAGINATION);
+      return;
+    }
 
-    setLoginLogs(nextLoginLogs?.items || []);
-    setActivityLogs(nextActivityLogs?.items || []);
-    setErrorLogs(nextErrorLogs?.items || []);
-    setLoginLogPagination(nextLoginLogs?.pagination || EMPTY_PAGINATION);
-    setActivityLogPagination(nextActivityLogs?.pagination || EMPTY_PAGINATION);
-    setErrorLogPagination(nextErrorLogs?.pagination || EMPTY_PAGINATION);
+    if (activeLogType === "errors") {
+      const data = await permissionsApi.listErrorLogs({ limit: 20, page: errorLogPage });
+      setErrorLogs(data?.items || []);
+      setErrorLogPagination(data?.pagination || EMPTY_PAGINATION);
+      return;
+    }
+
+    const data = await permissionsApi.listLoginLogs({ limit: 20, page: loginLogPage });
+    setLoginLogs(data?.items || []);
+    setLoginLogPagination(data?.pagination || EMPTY_PAGINATION);
   }
 
   async function loadData() {
+    if (!["users", "branches", "logs"].includes(activeId)) return;
     setLoading(true);
     setError("");
     try {
@@ -90,17 +98,32 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
     } catch (nextError) {
       setError(nextError.message);
     } finally {
+      setLoadedViewKey(activeId === "logs" ? `logs:${activeLogType}:${activeLogPage}` : activeId);
+      setHasCompletedInitialLoad(true);
       setLoading(false);
     }
   }
   const loadDataEvent = useEffectEvent(loadData);
+  const activeLogPage = activeLogType === "activity"
+    ? activityLogPage
+    : activeLogType === "errors"
+      ? errorLogPage
+      : loginLogPage;
+  const hasUser = Boolean(user);
+  const currentViewKey = activeId === "logs"
+    ? `logs:${activeLogType}:${activeLogPage}`
+    : ["users", "branches"].includes(activeId)
+      ? activeId
+      : "";
+  const viewLoading = loading || Boolean(currentViewKey && currentViewKey !== loadedViewKey);
+  const initialLoading = !hasCompletedInitialLoad && Boolean(currentViewKey && currentViewKey !== loadedViewKey);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadDataEvent();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [activeId, loginLogPage, activityLogPage, errorLogPage]);
+  }, [activeId, activeLogType, activeLogPage, hasUser]);
 
   function startUserEdit(row) {
     if (row.role?.name === "SYSTEM_ADMIN") {
@@ -278,5 +301,5 @@ export default function useSystemAdminController({ SYSTEM_ITEMS, EMPTY_USER_FORM
     }
   }
 
-  return { user, logout, activeId, setActiveId, loading, message, error, pageTitle, managerOptions, assignableRoles, canAssignBranchesForRole, branches, users, userForm, setUserForm, userEdit, setUserEdit, branchForm, setBranchForm, loginLogs, activityLogs, errorLogs, loginLogPagination, activityLogPagination, errorLogPagination, setLoginLogPage, setActivityLogPage, setErrorLogPage, submitUserCreate, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus, submitBranch, startBranchEdit, toggleBranchStatus };
+  return { user, logout, activeId, setActiveId, loading: viewLoading, initialLoading, message, error, pageTitle, managerOptions, assignableRoles, canAssignBranchesForRole, branches, users, userForm, setUserForm, userEdit, setUserEdit, branchForm, setBranchForm, loginLogs, activityLogs, errorLogs, loginLogPagination, activityLogPagination, errorLogPagination, setLoginLogPage, setActivityLogPage, setErrorLogPage, submitUserCreate, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus, submitBranch, startBranchEdit, toggleBranchStatus };
 }

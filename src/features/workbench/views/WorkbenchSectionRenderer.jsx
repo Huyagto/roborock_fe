@@ -10,10 +10,10 @@ import WorkflowCenterSection from "../sections/workflows/WorkflowCenterSection";
 
 export default function WorkbenchSectionRenderer(contract) {
   const props = Object.assign({}, ...Object.values(contract));
-  const { activeId, loading, isBranchWorkbench, canUseServiceViews, canUseSupervisorViews, canUseTechViews } = props;
+  const { activeId, initialLoading, isBranchWorkbench, canUseServiceViews, canUseSupervisorViews, canUseTechViews } = props;
 
-  if (loading && !["overview", "reports", "pos", "checkout"].includes(activeId)) {
-    return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen />;
+  if (initialLoading) {
+    return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen immediate />;
   }
   if (activeId === "workflowCenter") return <WorkflowCenterSection can={props.can} />;
   if (EXECUTIVE_SECTION_IDS.has(activeId)) return <ExecutiveWorkbenchRenderer {...props} />;

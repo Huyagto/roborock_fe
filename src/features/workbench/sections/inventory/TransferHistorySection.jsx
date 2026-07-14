@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import TransferMovementTimeline from "./transfers/TransferMovementTimeline";
 import AllocationHistoryPanel from "./transfers/AllocationHistoryPanel";
@@ -17,6 +20,7 @@ export default function TransferHistorySection({
   updateTransferStatus,
   loading,
 }) {
+  const [view, setView] = useTaskView(["transfers", "execution", "allocations"], "transfers");
   const [page, setPage] = useState(1);
   const [selectedTransferId, setSelectedTransferId] = useState("");
 
@@ -35,6 +39,18 @@ export default function TransferHistorySection({
 
   return (
     <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng chuyển kho"
+        items={[
+          { id: "transfers", label: `Lịch sử chuyển kho (${visibleTransfers.length})` },
+          { id: "execution", label: "Giao nhận thực tế" },
+          { id: "allocations", label: "Phân bổ đơn khách" },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "transfers" ? <>
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
@@ -55,9 +71,6 @@ export default function TransferHistorySection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => setSelectedTransferId(String(row.id))}>
-                    Xem chi tiết
-                  </button>
                   {canApproveTransfer && row.status === "PENDING" ? (
                     <>
                       <button type="button" onClick={() => updateTransferStatus(row.id, "APPROVED")} disabled={loading}>Duyệt</button>
@@ -66,6 +79,10 @@ export default function TransferHistorySection({
                   ) : null}
                   {canApproveTransfer && row.status === "DISPATCHED" ? <button type="button" onClick={() => updateTransferStatus(row.id, "IN_TRANSIT")} disabled={loading}>Đang vận chuyển</button> : null}
                   {canApproveTransfer && ["APPROVED", "SOURCE_WAREHOUSE_PICKING"].includes(row.status) ? <button type="button" onClick={() => updateTransferStatus(row.id, "CANCELLED")} disabled={loading}>Hủy và trả tồn giữ</button> : null}
+                  <ViewDetailsButton
+                    label={`Xem chi tiết chuyển kho #${row.id}`}
+                    onClick={() => setSelectedTransferId(String(row.id))}
+                  />
                 </div>
               ),
             },
@@ -162,9 +179,12 @@ export default function TransferHistorySection({
           <div className={styles.emptyBox}>Chọn một transfer để xem chi tiết.</div>
         )}
       </section>
-      <AllocationHistoryPanel dateTime={dateTime} />
-      <TransferExecutionPanel transfers={transfers} canPickOutbound loading={loading} onUpdate={updateTransferStatus} />
-      <AllocationQueuePanel enabled refreshKey={transfers} />
+      </> : null}
+      {view === "execution" ? <TransferExecutionPanel transfers={transfers} canPickOutbound loading={loading} onUpdate={updateTransferStatus} /> : null}
+      {view === "allocations" ? <>
+        <AllocationQueuePanel enabled refreshKey={transfers} />
+        <AllocationHistoryPanel dateTime={dateTime} />
+      </> : null}
     </section>
   );
 }

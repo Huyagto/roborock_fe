@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import approvalStyles from "./SupervisorApprovalsSection.module.css";
 
 function ProcurementRequestDetails({ request, Table, onClose }) {
   const items = Array.isArray(request.items) ? request.items : [];
@@ -88,6 +90,7 @@ export default function SupervisorWarehouseApprovalsSection({
   updateProcurementStatusAction,
   Table,
 }) {
+  const [view, setView] = useTaskView(["procurement", "stocktake"], "procurement", "subview");
   const [selectedRequestId, setSelectedRequestId] = useState("");
   const pendingProcurementRows = procurementRequests.filter(
     (row) => String(row.status || "").toUpperCase() === "PENDING_SUPERVISOR_APPROVAL",
@@ -97,7 +100,17 @@ export default function SupervisorWarehouseApprovalsSection({
   return (
     <>
       <section className={styles.stack}>
-      <section className={styles.panel}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Loại phê duyệt kho"
+        items={[
+          { id: "procurement", label: `Yêu cầu nhập hàng (${pendingProcurementRows.length})` },
+          { id: "stocktake", label: `Báo cáo kiểm kê (${pendingStocktakingApprovals.length})` },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "procurement" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập hàng từ warehouse</h2>
@@ -117,13 +130,6 @@ export default function SupervisorWarehouseApprovalsSection({
                 <div className={styles.inlineActions}>
                   <button
                     type="button"
-                    className={`${styles.secondaryActionButton} ${approvalStyles.detailButton}`}
-                    onClick={() => setSelectedRequestId(String(row.id))}
-                  >
-                    Xem chi tiết
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => updateProcurementStatusAction(row.id, "SUPERVISOR_APPROVED", `Đã duyệt và gửi yêu cầu nhập #${row.id} tới Operations.`)}
                     disabled={loading}
                   >
@@ -136,15 +142,19 @@ export default function SupervisorWarehouseApprovalsSection({
                   >
                     Từ chối
                   </button>
+                  <ViewDetailsButton
+                    label={`Xem chi tiết yêu cầu nhập #${row.id}`}
+                    onClick={() => setSelectedRequestId(String(row.id))}
+                  />
                 </div>
               ),
             },
           ]}
           emptyText="Không có yêu cầu nhập hàng nào từ warehouse đang chờ duyệt."
         />
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "stocktake" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Báo cáo chênh lệch kho</h2>
@@ -170,7 +180,7 @@ export default function SupervisorWarehouseApprovalsSection({
           ]}
           emptyText="Không có báo cáo kiểm kê nào đang chờ duyệt."
         />
-      </section>
+      </section> : null}
       </section>
 
       {selectedRequest ? (

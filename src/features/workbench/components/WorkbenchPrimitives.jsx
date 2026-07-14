@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { money } from "@/features/workbench/utils/workbenchShared";
 import { AdminEmptyState } from "@/shared/ui/admin/AdminLayout";
+import DataLoadingState from "@/shared/ui/feedback/DataLoadingState";
 
 export const DEFAULT_LIST_PAGE_SIZE = 12;
 
@@ -21,9 +22,10 @@ export function useClientPagination(items, pageSize = DEFAULT_LIST_PAGE_SIZE) {
   return { page: safePage, setPage, totalItems, totalPages, pagedItems, pageSize };
 }
 
-export function Table({ columns, rows, emptyText = "Chưa có dữ liệu.", pageSize = DEFAULT_LIST_PAGE_SIZE, paginate = true }) {
+export function Table({ columns, rows, loading = false, emptyText = "Chưa có dữ liệu.", pageSize = DEFAULT_LIST_PAGE_SIZE, paginate = true }) {
   const pagination = useClientPagination(rows, pageSize);
   const visibleRows = paginate ? pagination.pagedItems : rows;
+  if (loading) return <DataLoadingState compact rows={5} label="Đang tải dữ liệu bảng" />;
   if (!rows.length) return <AdminEmptyState>{emptyText}</AdminEmptyState>;
 
   return (

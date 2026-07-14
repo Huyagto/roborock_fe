@@ -13,6 +13,7 @@ import styles from "./LoginPage.module.css";
 import { publicEnv } from "@/shared/validation/env";
 import { emailSchema } from "@/shared/validation/schemas";
 import { loginSchema, registerRequestSchema, registerSchema } from "../domain/authSchemas";
+import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 
 function getRedirectPath(user) {
   return getDashboardPathForUser(user, "/");
@@ -83,11 +84,24 @@ export default function LoginPage({
   const [isPasswordStep, setIsPasswordStep] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [navigationPending, setNavigationPending] = useState(false);
   const passwordInputRef = useRef(null);
+  const loadingVariant = showCustomerOptions
+    ? "customer"
+    : searchParams.get("portal") === "staff"
+      ? "staff"
+      : "admin";
 
   useEffect(() => {
     if (!isRegisterMode && isPasswordStep) passwordInputRef.current?.focus();
   }, [isPasswordStep, isRegisterMode]);
+
+  async function completeLogin(data) {
+    setNavigationPending(true);
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    login(data);
+    router.replace(getPostLoginPath(data.user, pathname, redirectPath));
+  }
 
   async function handleGoogleSuccess(credentialResponse) {
     const token = credentialResponse?.credential;
@@ -103,11 +117,9 @@ export default function LoginPage({
         method: "POST",
         body: { token },
       });
-      login(data);
-      router.replace(getPostLoginPath(data.user, pathname, redirectPath));
+      await completeLogin(data);
     } catch (error) {
       setFormError(error?.message || "Không thể đăng nhập bằng Google. Vui lòng thử lại.");
-    } finally {
       setGoogleSubmitting(false);
     }
   }
@@ -134,11 +146,9 @@ export default function LoginPage({
           method: "POST",
           body: { email: trimmedEmail, password },
         });
-        login(data);
-        router.replace(getPostLoginPath(data.user, pathname, redirectPath));
+        await completeLogin(data);
       } catch (error) {
         setFormError(error.message);
-      } finally {
         setSubmitting(false);
       }
       return;
@@ -153,13 +163,15 @@ export default function LoginPage({
     setSubmitting(true);
     try {
       const data = await loginWithSharedEndpoint({ email: trimmedEmail, password });
-      login(data);
-      router.replace(getPostLoginPath(data.user, pathname, redirectPath));
+      await completeLogin(data);
     } catch (error) {
       setFormError(error.message);
-    } finally {
       setSubmitting(false);
     }
+  }
+
+  if (navigationPending) {
+    return <AppRouteLoading variant={loadingVariant} fullscreen immediate />;
   }
 
   return (

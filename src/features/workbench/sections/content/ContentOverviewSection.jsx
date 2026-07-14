@@ -17,8 +17,7 @@ export default function ContentOverviewSection({ setActiveSection, user }) {
     { key: "products", label: "Sản phẩm", text: "Quản lý tên, mô tả, giá, trạng thái và bộ ảnh sản phẩm.", show: hasPermission(user, "product.read") },
     { key: "hiddenProducts", label: "Sản phẩm ẩn", text: "Khôi phục, xóa mềm và theo dõi cảnh báo tới hạn xóa.", show: hasPermission(user, "product.read") },
     { key: "categories", label: "Danh mục", text: "Cập nhật hero, thứ tự và thông tin collection hiển thị.", show: hasPermission(user, "category.read") },
-    { key: "media", label: "Media website", text: "Gộp banner và video website trong một nơi duy nhất.", show: hasPermission(user, "banner.read") || hasPermission(user, "video.read") },
-    { key: "sections", label: "Nội dung trang", text: "Sửa text, CTA và media cho các section có sẵn.", show: hasPermission(user, "page_section.read") },
+    { key: "sections", label: "Nội dung trang", text: "Chọn trực tiếp khu vực trên trang khách hàng để sửa nội dung, ảnh và video.", show: hasPermission(user, "page_section.read") },
   ];
 
   return (

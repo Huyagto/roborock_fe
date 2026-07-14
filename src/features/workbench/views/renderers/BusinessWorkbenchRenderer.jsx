@@ -101,7 +101,7 @@ export default function BusinessWorkbenchRenderer(props) {
       );
     }
 
-    if (["products", "hiddenProducts", "catalog", "media", "sections"].includes(activeId)) {
+    if (["products", "hiddenProducts", "catalog", "sections"].includes(activeId)) {
         return (
           <section className={styles.cmsEmbed}>
             <ContentSection activeId={activeId} user={user} setActiveId={setActiveId} />

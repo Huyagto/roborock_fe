@@ -13,7 +13,7 @@ export default function IntroBannerSection({ section: initialSection = null }) {
   if (!section) return null;
 
   return (
-    <section className={styles.bannerSection}>
+    <section className={styles.bannerSection} data-content-section="introduce.hero">
       {image ? (
         <Image
           src={image}

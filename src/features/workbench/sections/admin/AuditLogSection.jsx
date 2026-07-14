@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Eye } from "lucide-react";
 import { PaginationControls } from "@/features/workbench/components/WorkbenchPrimitives";
 import { formatAuditPrimitive, getAuditChanges } from "@/features/workbench/utils/auditLogHelpers";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
@@ -62,11 +63,11 @@ export default function AuditLogSection({ auditLogs, pagination, onPageChange, d
           <div className={styles.panelHeader}><div><h2>Nhật ký hệ thống</h2><p>Chọn một dòng để xem chi tiết thay đổi.</p></div></div>
           <div className={styles.auditLogList}>
             {auditLogs.map((item) => (
-              <button key={item.id} type="button" className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`} onClick={() => setSelectedAuditId(String(item.id))}>
+              <button key={item.id} type="button" className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`} onClick={() => setSelectedAuditId(String(item.id))} aria-label={`Xem chi tiết nhật ký #${item.id}`} title="Xem chi tiết">
                 <div className={styles.auditLogRowTop}><strong>{item.module || "-"}</strong><span>{item.action || "-"}</span></div>
                 <p>{item.description || "Audit event"}</p>
                 <div className={styles.ticketMeta}><span>{item.user?.email || "-"}</span><span>{dateTime(item.createdAt)}</span></div>
-                <div className={styles.ticketActions}><span className={styles.secondaryActionButton}>Xem chi tiết</span></div>
+                <div className={styles.ticketActions}><span className={styles.secondaryActionButton} aria-hidden="true"><Eye size={14} strokeWidth={2} /></span></div>
               </button>
             ))}
             {!auditLogs.length ? <div className={styles.emptyBox}>Chưa có nhật ký hệ thống.</div> : null}

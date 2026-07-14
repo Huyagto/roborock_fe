@@ -19,13 +19,13 @@ const THEMES = {
   },
 };
 
-export default function AppRouteLoading({ variant = "customer", fullscreen = false }) {
+export default function AppRouteLoading({ variant = "customer", fullscreen = false, immediate = false }) {
   const theme = THEMES[variant] || THEMES.customer;
   const blocking = fullscreen;
 
   return (
     <div
-      className={`${styles.shell}${fullscreen ? ` ${styles.shellFullscreen}` : ""}${blocking ? ` ${styles.shellBlocking}` : ""}`}
+      className={`${styles.shell}${fullscreen ? ` ${styles.shellFullscreen}` : ""}${blocking ? ` ${styles.shellBlocking}` : ""}${immediate ? ` ${styles.shellImmediate}` : ""}`}
       style={{
         "--loading-tint": theme.tint,
         "--loading-accent": theme.accent,

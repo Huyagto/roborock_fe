@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
 import PaymentReconciliationPanel from "./PaymentReconciliationPanel";
+import ReportsWorkspace from "@/features/workbench/sections/reports/ReportsWorkspace";
 import {
   AdminActionButton,
   AdminActionList,
   AdminEmptyState,
   AdminPanel,
   AdminPanelHeader,
-  AdminReportGrid,
   AdminStack,
 } from "@/shared/ui/admin/AdminLayout";
 
@@ -20,19 +19,6 @@ function buildRevenueSummary(rows) {
     }),
     { posRevenue: 0, onlineRevenue: 0, totalRevenue: 0, totalOrders: 0 },
   );
-}
-
-function buildPagedConfig(rows, page, pageSize) {
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * pageSize;
-
-  return {
-    rows: rows.slice(start, start + pageSize),
-    totalItems: rows.length,
-    totalPages,
-    safePage,
-  };
 }
 
 export default function OperationsOverviewSection({
@@ -49,15 +35,11 @@ export default function OperationsOverviewSection({
   money,
   Table,
   PaginationControls,
-  reportRevenueByDayRows,
-  reportRevenueByMonthRows,
-  reportRevenueByYearRows,
+  posOrders,
+  onlineOrders,
+  loading,
+  error,
 }) {
-  const [dayPage, setDayPage] = useState(1);
-  const [monthPage, setMonthPage] = useState(1);
-  const [yearPage, setYearPage] = useState(1);
-  const pageSize = 12;
-
   const pendingTransferRows = transfers.filter((row) => String(row.status || "").toUpperCase() === "APPROVED");
   const revenueSummary = buildRevenueSummary(operationsBranchRevenueRows);
 
@@ -68,68 +50,20 @@ export default function OperationsOverviewSection({
     totalRevenue: revenueSummary.totalRevenue,
   };
 
-  const dayConfig = useMemo(
-    () => buildPagedConfig(reportRevenueByDayRows, dayPage, pageSize),
-    [dayPage, reportRevenueByDayRows],
-  );
-  const monthConfig = useMemo(
-    () => buildPagedConfig(reportRevenueByMonthRows, monthPage, pageSize),
-    [monthPage, reportRevenueByMonthRows],
-  );
-  const yearConfig = useMemo(
-    () => buildPagedConfig(reportRevenueByYearRows, yearPage, pageSize),
-    [yearPage, reportRevenueByYearRows],
-  );
-
-  const reportColumns = [
-    { key: "periodLabel", label: "Mốc thời gian" },
-    { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
-    { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
-    { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
-    { key: "totalOrders", label: "Tổng đơn" },
-  ];
-
   if (activeId === "reports") {
     return (
-      <AdminStack>
-        <AdminReportGrid>
-          <AdminPanel as="article">
-            <AdminPanelHeader title="Doanh thu theo ngày" description="Các mốc gần nhất trên toàn hệ thống." />
-            <Table rows={dayConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo ngày." />
-            <PaginationControls
-              page={dayConfig.safePage}
-              totalPages={dayConfig.totalPages}
-              totalItems={dayConfig.totalItems}
-              pageSize={pageSize}
-              onPageChange={setDayPage}
-            />
-          </AdminPanel>
-
-          <AdminPanel as="article">
-            <AdminPanelHeader title="Doanh thu theo tháng" description="Theo dõi xu hướng doanh thu theo từng tháng." />
-            <Table rows={monthConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo tháng." />
-            <PaginationControls
-              page={monthConfig.safePage}
-              totalPages={monthConfig.totalPages}
-              totalItems={monthConfig.totalItems}
-              pageSize={pageSize}
-              onPageChange={setMonthPage}
-            />
-          </AdminPanel>
-
-          <AdminPanel as="article">
-            <AdminPanelHeader title="Doanh thu theo năm" description="Tóm tắt xu hướng doanh thu dài hạn." />
-            <Table rows={yearConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo năm." />
-            <PaginationControls
-              page={yearConfig.safePage}
-              totalPages={yearConfig.totalPages}
-              totalItems={yearConfig.totalItems}
-              pageSize={pageSize}
-              onPageChange={setYearPage}
-            />
-          </AdminPanel>
-        </AdminReportGrid>
-      </AdminStack>
+      <ReportsWorkspace
+        scopeLabel="vận hành"
+        overview={normalizedOverview}
+        MetricGrid={MetricGrid}
+        Table={Table}
+        PaginationControls={PaginationControls}
+        money={money}
+        posOrders={posOrders}
+        onlineOrders={onlineOrders}
+        loading={loading}
+        error={error}
+      />
     );
   }
 
@@ -151,16 +85,9 @@ export default function OperationsOverviewSection({
             onClick={() => setActiveId("stockAlerts")}
           />
           <AdminActionButton
-            title="Yêu cầu nhập"
-            description="Xử lý yêu cầu nhập từ supervisor và chuyển tiếp lên BOD khi cần."
-            count={formatCountBadge(operationsProcurementRows.length) || "0"}
-            tone="attention"
-            onClick={() => setActiveId("procurementOps")}
-          />
-          <AdminActionButton
-            title="Điều phối kho"
-            description="Xử lý các yêu cầu chuyển hàng đang chờ Operations điều phối."
-            count={formatCountBadge(pendingTransferRows.length) || "0"}
+            title="Cung ứng"
+            description="Chọn nguồn cho yêu cầu từ supervisor và theo dõi tiến độ chuyển kho ở hai tab riêng."
+            count={formatCountBadge(operationsProcurementRows.length + pendingTransferRows.length) || "0"}
             tone="attention"
             onClick={() => setActiveId("transferHub")}
           />

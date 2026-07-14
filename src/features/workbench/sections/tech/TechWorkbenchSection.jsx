@@ -35,8 +35,6 @@ export default function TechWorkbenchSection({
   setTechForm,
   saveTechDiagnostic,
   escalateTechCase,
-  parts,
-  money,
   techHistoryRows,
 }) {
   const [pendingEvidenceFiles, setPendingEvidenceFiles] = useState([]);
@@ -322,6 +320,6 @@ export default function TechWorkbenchSection({
     );
   }
 
-  return <TechReadOnlyViews activeId={activeId} dateTime={dateTime} getTechClassificationLabel={getTechClassificationLabel} getTechRecommendationLabel={getTechRecommendationLabel} money={money} parts={parts} Table={Table} techHistoryRows={techHistoryRows} />;
+  return <TechReadOnlyViews activeId={activeId} dateTime={dateTime} getTechClassificationLabel={getTechClassificationLabel} getTechRecommendationLabel={getTechRecommendationLabel} Table={Table} techHistoryRows={techHistoryRows} />;
 
 }

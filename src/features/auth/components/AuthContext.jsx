@@ -76,13 +76,18 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async function logout() {
+    setLoading(true);
     try {
-      await apiRequest(API_ENDPOINTS.auth.logout, { method: "POST" });
-    } catch {}
-    setUser(null);
-    clearStoredSession();
-    localStorage.removeItem("guest_cart");
-    window.dispatchEvent(new Event("auth:logout"));
+      try {
+        await apiRequest(API_ENDPOINTS.auth.logout, { method: "POST" });
+      } catch {}
+    } finally {
+      setUser(null);
+      clearStoredSession();
+      localStorage.removeItem("guest_cart");
+      window.dispatchEvent(new Event("auth:logout"));
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {

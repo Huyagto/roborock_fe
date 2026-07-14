@@ -126,6 +126,8 @@ export const API_ENDPOINTS = {
     customerTicketStatus: (id) => `/workbench/customer-tickets/${id}/status`,
     procurementRequests: "/workbench/procurement-requests",
     procurementRequestStatus: (id) => `/workbench/procurement-requests/${id}/status`,
+    procurementRequestSourceOptions: (id) => `/workbench/procurement-requests/${id}/source-options`,
+    procurementRequestInternalTransfer: (id) => `/workbench/procurement-requests/${id}/internal-transfer`,
     sendBranchReport: "/workbench/branch-reports/send",
   },
   stockReplenishment: {

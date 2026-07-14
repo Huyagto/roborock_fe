@@ -84,7 +84,6 @@
 - Same pattern appears in:
   - `/tech/diagnostics`
   - `/tech/escalations`
-  - `/tech/parts`
   - evidence endpoints
 - FE may handle raw arrays/objects there, but this differs from most other BE modules.
 - Status: `Partial`
@@ -194,7 +193,6 @@
 |---|---|---|---|---|
 | `/tech/diagnostics` GET/POST | list/save payload | exists | Match | POST returns `{ diagnostic, faultyProduct }`, GET returns raw array |
 | `/tech/escalations` POST | escalation payload, optional `notifiedCount` | exists | Match | raw JSON response |
-| `/tech/parts` GET | list query | exists | Partial | raw array response |
 | `/bod/partners,/campaigns,/leads,/contracts,/performance` GET | list query | exists | Match | exact list filter support `backend verification needed` |
 
 ## Response-shape mismatches

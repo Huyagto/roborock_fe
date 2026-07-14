@@ -41,11 +41,16 @@ export const VIDEO_SECTION_OPTIONS = [
 
 export const SECTION_OPTIONS = [
   { value: "home.hero", page: "Trang chủ", label: "Hero đầu trang", note: "Tiêu đề, CTA và media hero." },
-  { value: "home.featured_products", page: "Trang chủ", label: "Sản phẩm nổi bật", note: "Text và CTA cho khu sản phẩm nổi bật." },
-  { value: "home.brand_video", page: "Trang chủ", label: "Video thương hiệu", note: "Nội dung giới thiệu video thương hiệu." },
+  { value: "home.cta", page: "Trang chủ", label: "Khám phá Roborock", note: "Nội dung giới thiệu và CTA trên trang chủ." },
+  { value: "home.shop-the-look", page: "Trang chủ", label: "Không gian sản phẩm", note: "Ảnh không gian, tiêu đề và các sản phẩm nổi bật." },
+  { value: "home.roborock-app", page: "Trang chủ", label: "Roborock App", note: "Nội dung và bộ ảnh giới thiệu ứng dụng." },
   { value: "introduce.hero", page: "Giới thiệu", label: "Hero giới thiệu", note: "Nội dung mở đầu trang giới thiệu." },
   { value: "introduce.story", page: "Giới thiệu", label: "Câu chuyện thương hiệu", note: "Text và media cho story section." },
-  { value: "products.banner", page: "Sản phẩm", label: "Banner trang sản phẩm", note: "Nội dung banner cho trang danh mục sản phẩm." },
+  { value: "introduce.core-values", page: "Giới thiệu", label: "Giá trị cốt lõi", note: "Nội dung và hình ảnh giá trị thương hiệu." },
+  { value: "introduce.timeline", page: "Giới thiệu", label: "Hành trình phát triển", note: "Nội dung các cột mốc phát triển." },
+  { value: "introduce.award-logos", page: "Giới thiệu", label: "Giải thưởng", note: "Logo và nội dung giải thưởng." },
+  { value: "product.brand-slideshow", page: "Sản phẩm", label: "Slideshow thương hiệu", note: "Ảnh slideshow trên trang danh sách sản phẩm." },
+  { value: "products.read-more", page: "Sản phẩm", label: "Nội dung đọc thêm", note: "Nội dung và ảnh giới thiệu cuối trang sản phẩm." },
 ];
 
 export const PRODUCT_EMPTY = {
@@ -289,6 +294,10 @@ export function buildProductForm(item = {}) {
 }
 
 export function buildSectionForm(item = {}) {
+  const media = Array.isArray(item.media) ? item.media : [];
+  const imageMedia = media.find((entry) => entry?.role === "background" || entry?.mediaType === "IMAGE");
+  const videoMedia = media.find((entry) => entry?.role === "video" || entry?.mediaType === "VIDEO");
+
   return {
     eyebrow: item.eyebrow || "",
     title: item.title || "",
@@ -296,9 +305,9 @@ export function buildSectionForm(item = {}) {
     description: item.description || "",
     ctaLabel: item.ctaLabel || "",
     ctaHref: item.ctaHref || "",
-    imageUrl: item.imageUrl || "",
-    videoUrl: item.videoUrl || "",
-    posterUrl: item.posterUrl || "",
+    imageUrl: item.imageUrl || item.desktopImageUrl || item.heroImageUrl || imageMedia?.url || "",
+    videoUrl: item.videoUrl || videoMedia?.url || "",
+    posterUrl: item.posterUrl || videoMedia?.posterUrl || "",
     sortOrder: Number(item.sortOrder || 0),
     status: item.status || "ACTIVE",
   };

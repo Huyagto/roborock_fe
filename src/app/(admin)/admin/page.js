@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import LoginPage from "@/features/auth/components/LoginPage";
 import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/features/auth/domain/roleAccess";
 import { useAuth } from "@/features/auth/components/AuthContext";
+import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 
 export default function AdminPage() {
   const { isAuthenticated, loading, user } = useAuth();
@@ -21,7 +22,7 @@ export default function AdminPage() {
     }
   }, [canAccessAdmin, loading, router, user]);
 
-  if (loading) return null;
+  if (loading) return <AppRouteLoading variant="admin" fullscreen immediate />;
   if (!canAccessAdmin) return <LoginPage title="Đăng nhập nội bộ" />;
-  return null;
+  return <AppRouteLoading variant="admin" fullscreen immediate />;
 }

@@ -1,3 +1,5 @@
+import { normalizeWorkbenchData } from "@/shared/lib/textNormalization";
+
 export { normalizeVietnameseText, normalizeWorkbenchData } from "@/shared/lib/textNormalization";
 export { getOnlineOrderStatusLabel, getPosOrderStatusLabel, getWarehousePickRequestStatusLabel } from "@/features/workbench/domain/statusLabels";
 
@@ -74,11 +76,11 @@ export function getCustomerContact(customer) {
 }
 
 export function getNotificationTitle(item) {
-  return item?.title || item?.subject || item?.message || "Thông báo nội bộ";
+  return normalizeWorkbenchData(item?.title || item?.subject || item?.message || "Thông báo nội bộ");
 }
 
 export function getNotificationBody(item) {
-  return item?.body || item?.content || item?.description || item?.message || "";
+  return normalizeWorkbenchData(item?.body || item?.content || item?.description || item?.message || "");
 }
 
 export function getTicketTypeLabel(type) {

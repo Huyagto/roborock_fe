@@ -35,7 +35,7 @@ export default function RoborockAppSection({ initialSection = null }) {
   if (!section || !images.length) return null;
 
   return (
-    <section className="roborock-app-section" id="app">
+    <section className="roborock-app-section" id="app" data-content-section="home.roborock-app">
       <div className="app-collage-layout">
         <div className="app-text-col">
           <div className="app-heading-block">

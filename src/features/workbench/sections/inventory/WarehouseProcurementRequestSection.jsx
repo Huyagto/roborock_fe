@@ -1,5 +1,6 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
@@ -44,12 +45,21 @@ export default function WarehouseProcurementRequestSection({
 
   return (
     <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng yêu cầu nhập kho"
+        items={[
+          { id: "list", label: `Lịch sử yêu cầu (${procurementRequests.length})` },
+          { id: "create", label: "Tạo yêu cầu" },
+        ]}
+        onSelect={setView}
+      />
       {view === "create" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập kho</h2>
             <p>Warehouse gửi yêu cầu bổ sung hàng cho kho chi nhánh. Supervisor duyệt trước, sau đó Operations quyết định điều chuyển nội bộ hay trình BOD nhập hàng.</p>
-          </div><button type="button" onClick={() => setView("list")}>Quay lại lịch sử</button>
+          </div>
         </div>
         <div className={styles.formGrid}>
           <label>
@@ -147,7 +157,7 @@ export default function WarehouseProcurementRequestSection({
           <div>
             <h2>Lịch sử yêu cầu nhập kho</h2>
             <p>Theo dõi từng yêu cầu để biết đang ở bước supervisor, Operations hay đã trình BOD.</p>
-          </div><button type="button" onClick={() => setView("create")}>Tạo yêu cầu nhập</button>
+          </div>
         </div>
         <Table
           rows={procurementRequests}

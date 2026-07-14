@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/features/auth/domain/roleAccess";
 import { canAccessPath } from "@/shared/lib/access";
+import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 import { AuthProvider, useAuth } from "./AuthContext";
 
 function GuardInner({ children }) {
@@ -29,6 +30,7 @@ function GuardInner({ children }) {
     isWrongRoleDashboard || !canAccessPath(user, pathname)
   ));
   const isNamespaceRoot = pathname === "/admin" || pathname === "/staff";
+  const loadingVariant = pathname?.startsWith("/staff") ? "staff" : "admin";
 
   useEffect(() => {
     if (loading || isAuthenticated || !pathname || isNamespaceRoot) return;
@@ -90,9 +92,13 @@ function GuardInner({ children }) {
     }
   }, [isAuthenticated, isNamespaceRoot, isWrongRoleDashboard, loading, namespacePath, pathname, router, user]);
 
-  if (loading) return null;
-  if (!isAuthenticated) return isNamespaceRoot ? children : null;
-  if (isUnauthorizedPath) return null;
+  if (loading) return <AppRouteLoading variant={loadingVariant} fullscreen immediate />;
+  if (!isAuthenticated) {
+    return isNamespaceRoot
+      ? children
+      : <AppRouteLoading variant={loadingVariant} fullscreen immediate />;
+  }
+  if (isUnauthorizedPath) return <AppRouteLoading variant={loadingVariant} fullscreen immediate />;
   return children;
 }
 

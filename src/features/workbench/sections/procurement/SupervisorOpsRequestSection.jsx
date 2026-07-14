@@ -1,4 +1,6 @@
 import { getProcurementStatusLabel } from "@/features/workbench/domain/procurementLabels";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { ProcurementProductFields } from "./ProcurementInboundSection";
 
@@ -13,9 +15,20 @@ export default function SupervisorOpsRequestSection({
   submitSupervisorOpsProcurementRequest,
   Table,
 }) {
+  const [view, setView] = useTaskView(["create", "history"], "create", "subview");
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng yêu cầu nhập hàng"
+        items={[
+          { id: "create", label: "Tạo yêu cầu" },
+          { id: "history", label: `Lịch sử (${procurementRequests.length})` },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "create" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Tạo yêu cầu nhập hàng tới Operations</h2>
@@ -36,9 +49,9 @@ export default function SupervisorOpsRequestSection({
             </button>
           </div>
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "history" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Lịch sử yêu cầu nhập hàng</h2>
@@ -55,7 +68,7 @@ export default function SupervisorOpsRequestSection({
           ]}
           emptyText="Chưa có yêu cầu nhập hàng."
         />
-      </section>
+      </section> : null}
     </section>
   );
 }

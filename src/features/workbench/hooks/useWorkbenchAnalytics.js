@@ -1,13 +1,11 @@
 import { useMemo } from "react";
 import { collectAssignedBranchIds } from "@/features/workbench/utils/productSupplierHelpers";
 import {
-  buildRevenuePeriodRows,
   getOperationsBranchInventoryRows,
   getOperationsBranchRevenueRows,
   getOperationsOrderStatusRows,
   getOperationsSlowMovingRows,
   getOperationsTransferAvailabilityRows,
-  getReportRevenueSourceOrders,
   getSupervisorEmployeeSalesRows,
   getSupervisorOrderStatusRows,
 } from "@/features/workbench/view-models";
@@ -67,22 +65,6 @@ export default function useWorkbenchAnalytics({
     () => getOperationsBranchRevenueRows({ isExecutiveWorkbench, branches, posOrders, onlineOrders }),
     [branches, isExecutiveWorkbench, onlineOrders, posOrders],
   );
-  const reportRevenueSourceOrders = useMemo(
-    () => getReportRevenueSourceOrders({ posOrders, onlineOrders }),
-    [onlineOrders, posOrders],
-  );
-  const reportRevenueByDayRows = useMemo(
-    () => buildRevenuePeriodRows(reportRevenueSourceOrders, "day").slice(0, 14),
-    [reportRevenueSourceOrders],
-  );
-  const reportRevenueByMonthRows = useMemo(
-    () => buildRevenuePeriodRows(reportRevenueSourceOrders, "month").slice(0, 12),
-    [reportRevenueSourceOrders],
-  );
-  const reportRevenueByYearRows = useMemo(
-    () => buildRevenuePeriodRows(reportRevenueSourceOrders, "year"),
-    [reportRevenueSourceOrders],
-  );
   const operationsBranchInventoryRows = useMemo(
     () => getOperationsBranchInventoryRows({ isExecutiveWorkbench, inventory }),
     [inventory, isExecutiveWorkbench],
@@ -104,9 +86,6 @@ export default function useWorkbenchAnalytics({
     operationsOrderStatusRows,
     operationsSlowMovingRows,
     operationsTransferAvailabilityRows,
-    reportRevenueByDayRows,
-    reportRevenueByMonthRows,
-    reportRevenueByYearRows,
     supervisorEmployeeSalesRows,
     supervisorOrderStatusRows,
     supervisorTransferRows,

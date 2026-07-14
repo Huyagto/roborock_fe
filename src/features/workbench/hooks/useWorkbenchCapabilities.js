@@ -92,7 +92,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const canCreatePosSale = can("pos.sale.create");
   const canReadRepairs = can("repair.read");
   const canUpdateRepairs = can("repair.update");
-  const canReadRepairParts = can("repair.part.read");
   const canDiagnoseRepairs = can("repair.diagnose");
   const canReadQuality = can("quality.read");
   const canReadStocktake = can("stocktake.read");
@@ -108,7 +107,7 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
   const isBranchWorkbench = isBranchRoleScope;
   const canUseSupervisorViews = isSupervisorRoleScope || (canManageBranches && canReadUsers);
   const canUseServiceViews = canReadRepairs && can("customer.read");
-  const canUseTechViews = isTechRoleScope || canUpdateRepairs || canReadRepairParts || canDiagnoseRepairs || canReadQuality;
+  const canUseTechViews = isTechRoleScope || canUpdateRepairs || canDiagnoseRepairs || canReadQuality;
   const canUseWarehouseViews = isWarehouseRoleScope;
   const canUseOperationsViews = isOperationsRoleScope || isSystemAdminRoleScope;
   const canUseExecutiveViews = isOperationsRoleScope || isBodRoleScope || isSystemAdminRoleScope;
@@ -143,7 +142,6 @@ export default function useWorkbenchCapabilities({ user, roleScope, pathname, ca
     canCreatePosSale,
     canReadRepairs,
     canUpdateRepairs,
-    canReadRepairParts,
     canDiagnoseRepairs,
     canReadQuality,
     canReadStocktake,

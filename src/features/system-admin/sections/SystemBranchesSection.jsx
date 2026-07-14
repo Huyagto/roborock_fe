@@ -52,6 +52,7 @@ export default function SystemBranchesSection({ Table, branchForm, setBranchForm
           </div><button type="button" onClick={() => setView("create")}>Tạo chi nhánh</button>
         </div>
         <Table
+          loading={loading}
           rows={branches}
           columns={[
             { key: "name", label: "Chi nhánh" },

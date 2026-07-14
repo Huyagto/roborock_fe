@@ -97,6 +97,12 @@
   gap: 16px;
 }
 
+.rolePageGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 16px;
+}
+
 .panel {
   border: 1px solid #dbe3ee;
   border-radius: 12px;
@@ -159,6 +165,7 @@
 
 .list {
   display: flex;
+  min-height: 280px;
   max-height: 520px;
   flex-direction: column;
   overflow: auto;
@@ -198,6 +205,22 @@
   font-size: 12px;
 }
 
+.roleCatalogItem {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.roleCatalogItem:last-child {
+  border-bottom: 0;
+}
+
+.roleCatalogItem small {
+  color: #64748b;
+  font-size: 12px;
+}
+
 .roleTopRow {
   display: flex;
   align-items: center;
@@ -228,6 +251,7 @@
 
 .permissionModules {
   display: flex;
+  min-height: 360px;
   max-height: 560px;
   flex-direction: column;
   gap: 12px;
@@ -385,6 +409,8 @@
 .userList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  min-height: 280px;
+  align-content: start;
   gap: 10px;
 }
 
@@ -613,6 +639,7 @@
   }
 
   .grid,
+  .rolePageGrid,
   .formRow,
   .auditLayout,
   .auditJsonGrid {

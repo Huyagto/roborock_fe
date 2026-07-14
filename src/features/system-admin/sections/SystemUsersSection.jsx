@@ -92,6 +92,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
           <span className={styles.resultCount}>{visibleUsers.length}/{users.length} tài khoản</span>
         </div>
         <Table
+          loading={loading}
           rows={visibleUsers}
           columns={[
             {

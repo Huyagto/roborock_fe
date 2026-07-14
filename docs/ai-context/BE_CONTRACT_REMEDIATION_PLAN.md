@@ -79,7 +79,6 @@
 - Chuẩn hóa nhóm `tech/*` về `{ success, message, data }`
   - `/tech/diagnostics`
   - `/tech/escalations`
-  - `/tech/parts`
 - Nếu không thể đổi ngay tất cả:
   - publish canonical response shape per endpoint
   - versioning/migration note cho FE

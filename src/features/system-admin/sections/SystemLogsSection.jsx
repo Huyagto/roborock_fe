@@ -1,5 +1,7 @@
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { AdminPanel, AdminPanelHeader, AdminStack } from "@/shared/ui/admin/AdminLayout";
+import logStyles from "./SystemLogsSection.module.css";
 
 const ROLE_LABELS = {
   SYSTEM_ADMIN: "Quản trị hệ thống",
@@ -12,7 +14,18 @@ const ROLE_LABELS = {
   TECHNICAL_STAFF: "Kỹ thuật viên",
   WAREHOUSE_STAFF: "Nhân viên kho",
 };
-const SESSION_STATUS_LABELS = { ACTIVE: "Đang hoạt động", REVOKED: "Đã thu hồi", EXPIRED: "Đã hết hạn" };
+
+const SESSION_STATUS_LABELS = {
+  ACTIVE: "Đang hoạt động",
+  REVOKED: "Đã thu hồi",
+  EXPIRED: "Đã hết hạn",
+};
+
+const LOG_TABS = [
+  { id: "login", label: "Đăng nhập" },
+  { id: "activity", label: "Hoạt động" },
+  { id: "errors", label: "Lỗi hệ thống" },
+];
 
 function browserLabel(userAgent) {
   const value = String(userAgent || "");
@@ -21,48 +34,110 @@ function browserLabel(userAgent) {
     : value.match(/Chrome\/(\d+)/)?.[1]
       ? `Chrome ${value.match(/Chrome\/(\d+)/)[1]}`
       : "Trình duyệt khác";
-  const environment = value.includes("HeadlessChrome") ? "Tự động hóa" : value.includes("Windows") ? "Windows" : "Thiết bị khác";
+  const environment = value.includes("HeadlessChrome")
+    ? "Tự động hóa"
+    : value.includes("Windows")
+      ? "Windows"
+      : "Thiết bị khác";
   return `${browser} · ${environment}`;
 }
 
+function LogPanel({ title, description, rows, columns, emptyText, loading, pagination, setPage, Table, PaginationControls }) {
+  return (
+    <AdminPanel>
+      <AdminPanelHeader title={title} description={description} />
+      <div className={logStyles.logContent}>
+        <Table rows={rows} columns={columns} loading={loading} emptyText={emptyText} />
+        {!loading ? <PaginationControls page={pagination.page} totalPages={pagination.totalPages} totalItems={pagination.total} pageSize={pagination.limit} onPageChange={setPage} /> : null}
+      </div>
+    </AdminPanel>
+  );
+}
+
 export default function SystemLogsSection({
-  Table, PaginationControls, dateTime,
-  loginLogs, loginLogPagination, setLoginLogPage,
-  activityLogs, activityLogPagination, setActivityLogPage,
-  errorLogs, errorLogPagination, setErrorLogPage,
+  activeLogType,
+  onLogTypeChange,
+  loading,
+  Table,
+  PaginationControls,
+  dateTime,
+  loginLogs,
+  loginLogPagination,
+  setLoginLogPage,
+  activityLogs,
+  activityLogPagination,
+  setActivityLogPage,
+  errorLogs,
+  errorLogPagination,
+  setErrorLogPage,
 }) {
   return (
     <AdminStack>
-      <AdminPanel>
-        <AdminPanelHeader title="Login log" description="Phiên đăng nhập được tổng hợp từ refresh token và trạng thái hiện tại của từng phiên." />
-        <Table rows={loginLogs} columns={[
-          { key: "createdAt", label: "Đăng nhập lúc", render: (row) => dateTime(row.createdAt) },
-          { key: "user", label: "Người dùng", render: (row) => row.user?.email || "-" },
-          { key: "role", label: "Vai trò", render: (row) => ROLE_LABELS[row.user?.role?.name] || row.user?.role?.name || "-" },
-          { key: "status", label: "Trạng thái phiên", render: (row) => SESSION_STATUS_LABELS[row.status] || row.status }, { key: "ipAddress", label: "IP" },
-          { key: "userAgent", label: "Thiết bị", render: (row) => <span className={styles.truncatedCell} title={row.userAgent || ""}>{browserLabel(row.userAgent)}</span> },
-        ]} emptyText="Chưa có login log." />
-        <PaginationControls page={loginLogPagination.page} totalPages={loginLogPagination.totalPages} totalItems={loginLogPagination.total} pageSize={loginLogPagination.limit} onPageChange={setLoginLogPage} />
-      </AdminPanel>
-      <AdminPanel>
-        <AdminPanelHeader title="Activity log / Audit log" description="Toàn bộ thao tác hệ thống quan trọng được ghi nhận để truy vết." />
-        <Table rows={activityLogs} columns={[
-          { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
-          { key: "module", label: "Module" }, { key: "action", label: "Action" },
-          { key: "user", label: "Người thao tác", render: (row) => row.user?.email || "-" },
-          { key: "description", label: "Mô tả" },
-        ]} emptyText="Chưa có activity log." />
-        <PaginationControls page={activityLogPagination.page} totalPages={activityLogPagination.totalPages} totalItems={activityLogPagination.total} pageSize={activityLogPagination.limit} onPageChange={setActivityLogPage} />
-      </AdminPanel>
-      <AdminPanel>
-        <AdminPanelHeader title="Error log" description="Lỗi runtime backend được đọc theo trang để System Admin theo dõi dễ dàng hơn." />
-        <Table rows={errorLogs} columns={[
-          { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
-          { key: "status", label: "HTTP" }, { key: "path", label: "Đường dẫn" },
-          { key: "code", label: "Code" }, { key: "message", label: "Thông báo" },
-        ]} emptyText="Chưa có error log." />
-        <PaginationControls page={errorLogPagination.page} totalPages={errorLogPagination.totalPages} totalItems={errorLogPagination.total} pageSize={errorLogPagination.limit} onPageChange={setErrorLogPage} />
-      </AdminPanel>
+      <WorkbenchSubnav activeId={activeLogType} ariaLabel="Loại nhật ký hệ thống" items={LOG_TABS} onSelect={onLogTypeChange} />
+
+      {activeLogType === "login" ? (
+        <LogPanel
+          title="Nhật ký đăng nhập"
+          description="Theo dõi thời điểm, thiết bị và trạng thái phiên đăng nhập của người dùng."
+          rows={loginLogs}
+          columns={[
+            { key: "createdAt", label: "Đăng nhập lúc", render: (row) => dateTime(row.createdAt) },
+            { key: "user", label: "Người dùng", render: (row) => row.user?.email || "-" },
+            { key: "role", label: "Vai trò", render: (row) => ROLE_LABELS[row.user?.role?.name] || row.user?.role?.name || "-" },
+            { key: "status", label: "Trạng thái phiên", render: (row) => SESSION_STATUS_LABELS[row.status] || row.status },
+            { key: "ipAddress", label: "IP" },
+            { key: "userAgent", label: "Thiết bị", render: (row) => <span className={styles.truncatedCell} title={row.userAgent || ""}>{browserLabel(row.userAgent)}</span> },
+          ]}
+          emptyText="Chưa có nhật ký đăng nhập."
+          loading={loading}
+          pagination={loginLogPagination}
+          setPage={setLoginLogPage}
+          Table={Table}
+          PaginationControls={PaginationControls}
+        />
+      ) : null}
+
+      {activeLogType === "activity" ? (
+        <LogPanel
+          title="Nhật ký hoạt động"
+          description="Các thao tác quan trọng được ghi nhận để kiểm tra và truy vết thay đổi."
+          rows={activityLogs}
+          columns={[
+            { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
+            { key: "module", label: "Chức năng" },
+            { key: "action", label: "Hành động" },
+            { key: "user", label: "Người thao tác", render: (row) => row.user?.email || "-" },
+            { key: "description", label: "Mô tả" },
+          ]}
+          emptyText="Chưa có nhật ký hoạt động."
+          loading={loading}
+          pagination={activityLogPagination}
+          setPage={setActivityLogPage}
+          Table={Table}
+          PaginationControls={PaginationControls}
+        />
+      ) : null}
+
+      {activeLogType === "errors" ? (
+        <LogPanel
+          title="Nhật ký lỗi"
+          description="Theo dõi lỗi hệ thống theo mã HTTP, đường dẫn và mã lỗi để xử lý nhanh hơn."
+          rows={errorLogs}
+          columns={[
+            { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
+            { key: "status", label: "HTTP" },
+            { key: "path", label: "Đường dẫn" },
+            { key: "code", label: "Mã lỗi" },
+            { key: "message", label: "Thông báo" },
+          ]}
+          emptyText="Chưa có nhật ký lỗi."
+          loading={loading}
+          pagination={errorLogPagination}
+          setPage={setErrorLogPage}
+          Table={Table}
+          PaginationControls={PaginationControls}
+        />
+      ) : null}
     </AdminStack>
   );
 }

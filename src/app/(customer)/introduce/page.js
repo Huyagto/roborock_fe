@@ -11,7 +11,7 @@ export const metadata = {
 export default async function GioiThieuPage() {
   const [layoutData, introduceSections] = await Promise.all([
     getCustomerPublicLayoutData(),
-    getServerSections({ pageKey: "introduce" }),
+    getServerSections({ pageKey: "introduce" }, { next: { revalidate: 0 } }),
   ]);
 
   return (

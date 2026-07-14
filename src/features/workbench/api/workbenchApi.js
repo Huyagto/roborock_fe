@@ -167,6 +167,12 @@ export const workbenchApi = {
   updateProcurementRequestStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.procurementRequestStatus(id), body);
   },
+  getProcurementRequestSourceOptions(id) {
+    return apiResource.get(API_ENDPOINTS.workbench.procurementRequestSourceOptions(id));
+  },
+  createProcurementInternalTransfer(id, body) {
+    return apiResource.post(API_ENDPOINTS.workbench.procurementRequestInternalTransfer(id), body);
+  },
 
   sendBranchReport(body) {
     return apiResource.post(API_ENDPOINTS.workbench.sendBranchReport, body);

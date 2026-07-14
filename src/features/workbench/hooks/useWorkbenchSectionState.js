@@ -60,6 +60,7 @@ export default function useWorkbenchSectionState({ items, pathname, searchParams
     const nextParams = new URLSearchParams(sectionQueryString);
     nextParams.set("section", nextId);
     nextParams.delete("view");
+    nextParams.delete("subview");
     if (nextId === "workflowCenter" && options.domain) nextParams.set("domain", options.domain);
     else nextParams.delete("domain");
     replaceWorkbenchUrl(pathname, nextParams);

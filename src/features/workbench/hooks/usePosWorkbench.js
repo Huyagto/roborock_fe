@@ -37,7 +37,6 @@ export default function usePosWorkbench({
   selectedOrderId,
   orderSearch,
   setSelectedProductId,
-  setSelectedOrderId,
   setTicketForm,
   setPosOrders,
   setLastInvoiceOrderId,
@@ -45,7 +44,7 @@ export default function usePosWorkbench({
   setMessage,
   setError,
 }) {
-  const { posCartSubtotal, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, appliedPromotion, promoDiscount, posCartTotal, cashChange, cashShortage, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount } = usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedOrderId, setSelectedProductId, setTicketForm, user });
+  const { posCartSubtotal, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, appliedPromotion, promoDiscount, posCartTotal, cashChange, cashShortage, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount } = usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user });
 
   const updateCashReceived = useCallback((value) => {
     const normalized = String(value || "").replace(/\D/g, "");
@@ -180,7 +179,6 @@ export default function usePosWorkbench({
 
       const decoratedOrder = mergeLocalOrderMeta(created, effectiveMode);
       setPosOrders((current) => [decoratedOrder, ...current]);
-      setSelectedOrderId(String(decoratedOrder.id));
       setLastInvoiceOrderId(String(decoratedOrder.id));
       setPosCart([]);
       setCashReceived("");
@@ -200,7 +198,7 @@ export default function usePosWorkbench({
     } finally {
       setLoading(false);
     }
-  }, [buildPosNote, can, cashShortage, getPosBranchId, mergeLocalOrderMeta, posCart, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setSelectedOrderId, setTicketForm]);
+  }, [buildPosNote, can, cashShortage, getPosBranchId, mergeLocalOrderMeta, posCart, posSaleForm.paymentMethod, selectedCustomer, setCashReceived, setError, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setTicketForm]);
 
   const requestWarehouseForPosProduct = useCallback(async (row) => {
     if (!can("pos.sale.create")) return;

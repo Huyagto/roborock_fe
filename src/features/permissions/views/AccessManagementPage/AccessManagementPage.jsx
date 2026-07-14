@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { permissionsApi } from "../../api/permissionsApi";
@@ -12,7 +13,8 @@ import {
   filterUsers,
 } from "./accessManagementModel";
 import AccessAuditView from "./AccessAuditView";
-import AccessRolesView from "./AccessRolesView";
+import AccessRoleAssignmentsView from "./AccessRoleAssignmentsView";
+import AccessRolePermissionsView from "./AccessRolePermissionsView";
 import styles from "./AccessManagementPage.module.css";
 
 export default function AccessManagementPage({
@@ -21,6 +23,7 @@ export default function AccessManagementPage({
   hideLogout = false,
   embedded = false,
   showAuditView = true,
+  accessMode = "permissions",
 }) {
   const { user, logout } = useAuth();
   const { can, canAny, refreshPermissions } = usePermissions();
@@ -41,9 +44,13 @@ export default function AccessManagementPage({
   const [userRoleFilter, setUserRoleFilter] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadedAccessMode, setLoadedAccessMode] = useState("");
 
-  const canManageAccess = canAny(["role.read", "permission.assign", "user.read"]);
+  const canManageRoles = canAny(["role.read", "user.read", "user.update"]);
+  const canManagePermissions = canAny(["role.read", "permission.assign"]);
+  const canManageAccess = accessMode === "roles" ? canManageRoles : canManagePermissions;
+  const canReadRoles = can("role.read");
   const canViewAudit = showAuditView && can("audit_log.read");
 
   const selectedRole = useMemo(
@@ -86,9 +93,9 @@ export default function AccessManagementPage({
 
       try {
         const [roleItems, permissionModules, userItems] = await Promise.all([
-          can("role.read") ? permissionsApi.listRoles() : [],
-          can("role.read") ? permissionsApi.listPermissionTree() : [],
-          can("user.read") ? permissionsApi.listUsers({ scope: "backoffice" }) : [],
+          canReadRoles ? permissionsApi.listRoles() : [],
+          accessMode === "permissions" && canReadRoles ? permissionsApi.listPermissionTree() : [],
+          accessMode === "roles" && can("user.read") ? permissionsApi.listUsers({ scope: "backoffice" }) : [],
         ]);
 
         if (!mounted) return;
@@ -97,18 +104,19 @@ export default function AccessManagementPage({
         const safePermissionTree = permissionModules || [];
         const safeUsers = userItems || [];
         const firstRole = safeRoles[0] || null;
-        const nextSelectedRoleId = safeRoles.some((role) => String(role.id) === String(selectedRoleId))
-          ? selectedRoleId
-          : firstRole?.id || "";
-
         setRoles(safeRoles);
         setPermissionTree(safePermissionTree);
         setUsers(safeUsers);
-        setSelectedRoleId(nextSelectedRoleId);
+        setSelectedRoleId((current) => safeRoles.some((role) => String(role.id) === String(current))
+          ? current
+          : firstRole?.id || "");
       } catch (err) {
         if (mounted) setError(err.message);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoadedAccessMode(accessMode);
+          setLoading(false);
+        }
       }
     }
 
@@ -117,7 +125,7 @@ export default function AccessManagementPage({
     return () => {
       mounted = false;
     };
-  }, [can, canManageAccess, selectedRoleId]);
+  }, [accessMode, can, canManageAccess, canReadRoles]);
 
   useEffect(() => {
     if (!selectedRole) return;
@@ -165,8 +173,10 @@ export default function AccessManagementPage({
       if (type === "permission.changed" || type === "role.changed" || type.startsWith("content.")) {
         if (canManageAccess) {
           void permissionsApi.listRoles().then((items) => setRoles(items || [])).catch(() => {});
-          void permissionsApi.listPermissionTree().then((items) => setPermissionTree(items || [])).catch(() => {});
-          if (can("user.read")) {
+          if (accessMode === "permissions") {
+            void permissionsApi.listPermissionTree().then((items) => setPermissionTree(items || [])).catch(() => {});
+          }
+          if (accessMode === "roles" && can("user.read")) {
             void permissionsApi.listUsers({ scope: "backoffice" }).then((items) => setUsers(items || [])).catch(() => {});
           }
         }
@@ -179,7 +189,7 @@ export default function AccessManagementPage({
 
     window.addEventListener("robo:realtime", handleRealtime);
     return () => window.removeEventListener("robo:realtime", handleRealtime);
-  }, [can, canManageAccess, canViewAudit]);
+  }, [accessMode, can, canManageAccess, canViewAudit]);
 
   const selectRole = (role) => {
     setSelectedRoleId(role.id);
@@ -273,6 +283,11 @@ export default function AccessManagementPage({
   }
 
   const PageElement = embedded ? "section" : "main";
+  const accessLoading = loading || loadedAccessMode !== accessMode;
+
+  if (!embedded && loadedAccessMode !== accessMode) {
+    return <AppRouteLoading variant="admin" fullscreen immediate />;
+  }
 
   return (
     <PageElement className={`${styles.page} ${embedded ? styles.embeddedPage : ""}`}>
@@ -314,13 +329,20 @@ export default function AccessManagementPage({
       {message && <div className={styles.successBox}>{message}</div>}
       {error && <div className={styles.errorBox}>{error}</div>}
 
-      {activeView === "roles" && canManageAccess && (
-        <AccessRolesView
-          access={{ can, loading, protectedRole }}
-          actions={{ savePermissions, saveUserRole, selectRole, selectUser, toggleModulePermissions, togglePermission }}
-          permissionState={{ filteredPermissionModules, permissionSearch, selectedPermissions, selectedRole, setPermissionSearch }}
+      {activeView === "roles" && canManageAccess && accessMode === "roles" && (
+        <AccessRoleAssignmentsView
+          access={{ can, loading: accessLoading, protectedRole }}
+          actions={{ saveUserRole, selectUser }}
           roleState={{ filteredRoles, roleSearch, roles, selectedRoleId, setRoleSearch }}
           userState={{ assignableRoles, filteredUsers, selectedUserId, selectedUserRoleId, setSelectedUserRoleId, setUserRoleFilter, setUserSearch, userRoleFilter, userSearch }}
+        />
+      )}
+      {activeView === "roles" && canManageAccess && accessMode === "permissions" && (
+        <AccessRolePermissionsView
+          access={{ can, loading: accessLoading, protectedRole }}
+          actions={{ savePermissions, selectRole, toggleModulePermissions, togglePermission }}
+          permissionState={{ filteredPermissionModules, permissionSearch, selectedPermissions, selectedRole, setPermissionSearch }}
+          roleState={{ filteredRoles, roleSearch, roles, selectedRoleId, setRoleSearch }}
         />
       )}
       {activeView === "audit" && canViewAudit && (

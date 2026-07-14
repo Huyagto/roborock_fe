@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { filterOrdersByLookup, getServiceTicketStatusLabel, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
 import AfterSalesIntakeFields from "./AfterSalesIntakeFields";
@@ -87,6 +89,8 @@ export default function AfterSalesSection({
   updateCustomerTicketStatusAction,
   faultyProducts,
 }) {
+  const [warrantyView, setWarrantyView] = useTaskView(["intake", "tracking"], "intake");
+  const [supervisorView, setSupervisorView] = useTaskView(["approvals", "faulty"], "approvals");
   const [orderLookup, setOrderLookup] = useState("");
   const normalizedOrderLookup = orderLookup.trim().toLowerCase();
 
@@ -277,7 +281,17 @@ export default function AfterSalesSection({
 
     return (
       <section className={styles.stack}>
-        <section className={styles.panel}>
+        <WorkbenchSubnav
+          activeId={warrantyView}
+          ariaLabel="Chức năng đổi trả và bảo hành"
+          items={[
+            { id: "intake", label: "Tiếp nhận yêu cầu" },
+            { id: "tracking", label: `Theo dõi yêu cầu (${returnWarrantyRows.length})` },
+          ]}
+          onSelect={setWarrantyView}
+        />
+
+        {warrantyView === "intake" ? <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Đổi trả và bảo hành</h2>
@@ -413,9 +427,9 @@ export default function AfterSalesSection({
             </div>
           </div>
           {normalizedOrderLookup && !filteredPosOrderOptions.length ? <div className={styles.emptyBox}>Không tìm thấy đơn POS phù hợp.</div> : null}
-        </section>
+        </section> : null}
 
-        <section className={styles.panel}>
+        {warrantyView === "tracking" ? <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Trạng thái yêu cầu</h2>
@@ -435,7 +449,7 @@ export default function AfterSalesSection({
             ]}
             emptyText="Chưa có yêu cầu đổi trả hoặc bảo hành."
           />
-        </section>
+        </section> : null}
       </section>
     );
   }
@@ -483,7 +497,17 @@ export default function AfterSalesSection({
   if (activeId === "tickets" && canUseSupervisorViews) {
     return (
       <section className={styles.stack}>
-        <section className={styles.panel}>
+        <WorkbenchSubnav
+          activeId={supervisorView}
+          ariaLabel="Chức năng hậu mãi chi nhánh"
+          items={[
+            { id: "approvals", label: `Duyệt hậu mãi (${returnWarrantyRows.length})` },
+            { id: "faulty", label: `Kho hàng lỗi (${faultyProducts.length})` },
+          ]}
+          onSelect={setSupervisorView}
+        />
+
+        {supervisorView === "approvals" ? <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Duyệt đổi trả / bảo hành cấp chi nhánh</h2>
@@ -521,9 +545,9 @@ export default function AfterSalesSection({
             ]}
             emptyText="Chưa có ticket đổi trả / bảo hành cần supervisor duyệt."
           />
-        </section>
+        </section> : null}
 
-        <section className={styles.panel}>
+        {supervisorView === "faulty" ? <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Kho hàng lỗi của chi nhánh</h2>
@@ -542,7 +566,7 @@ export default function AfterSalesSection({
             ]}
             emptyText="Chưa có hàng lỗi trong chi nhánh."
           />
-        </section>
+        </section> : null}
       </section>
     );
   }

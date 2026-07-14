@@ -1,5 +1,9 @@
 import { BellDot } from "lucide-react";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+
+const VIEWS = ["overview", "transfers", "procurement", "notifications"];
 
 function canShowUnread(item) {
   return !item.readAt && item.isRead !== true;
@@ -9,11 +13,11 @@ function getNotificationRoute(item, getNotificationTitle, getNotificationBody) {
   const text = `${getNotificationTitle(item) || ""} ${getNotificationBody(item) || ""}`.toLowerCase();
 
   if (text.includes("transfer") || text.includes("dieu phoi") || text.includes("điều phối") || text.includes("chuyen kho") || text.includes("chuyển kho")) {
-    return { id: "transferHub", label: "Mở điều phối kho" };
+    return { id: "transferHub", label: "Mở cung ứng" };
   }
 
   if (text.includes("procurement") || text.includes("yeu cau nhap") || text.includes("yêu cầu nhập") || text.includes("nhap hang") || text.includes("nhập hàng") || text.includes("bod")) {
-    return { id: "procurementOps", label: "Mở yêu cầu nhập" };
+    return { id: "transferHub", label: "Mở cung ứng" };
   }
 
   if (text.includes("faulty") || text.includes("hang loi") || text.includes("hàng lỗi") || text.includes("bao hanh") || text.includes("bảo hành") || text.includes("loi") || text.includes("lỗi")) {
@@ -43,6 +47,7 @@ export default function OperationsApprovalsSection({
   getNotificationBody,
   markNotificationRead,
 }) {
+  const [view, setView] = useTaskView(VIEWS, "overview");
   const pendingTransferRows = transfers.filter((row) =>
     ["APPROVED", "SOURCE_WAREHOUSE_PICKING", "IN_TRANSIT", "DISCREPANCY_REPORTED"].includes(String(row.status || "").toUpperCase()),
   );
@@ -55,7 +60,19 @@ export default function OperationsApprovalsSection({
 
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Nhóm việc Operations"
+        items={[
+          { id: "overview", label: "Tổng quan" },
+          { id: "transfers", label: `Chuyển kho (${pendingTransferRows.length})` },
+          { id: "procurement", label: `Yêu cầu nhập (${actionableProcurementRows.length})` },
+          { id: "notifications", label: `Thông báo (${unreadNotifications.length})` },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "overview" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Trung tâm chờ xử lý</h2>
@@ -80,13 +97,13 @@ export default function OperationsApprovalsSection({
             <strong>{operationsFaultyRows.length}</strong>
           </article>
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "transfers" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Transfer chờ xác nhận</h2>
-            <p>OPS có thể hoàn tất trực tiếp tại đây, hoặc mở khu điều phối nếu cần xử lý sâu hơn.</p>
+            <p>Theo dõi tiến độ chuyển kho; mở Cung ứng để xem thông tin điều phối chi tiết.</p>
           </div>
         </div>
         <Table
@@ -107,7 +124,7 @@ export default function OperationsApprovalsSection({
               render: (row) => (
                 <div className={styles.inlineActions}>
                   {["APPROVED", "SOURCE_WAREHOUSE_PICKING"].includes(row.status) ? <button type="button" onClick={() => updateTransferStatus(row.id, "CANCELLED")} disabled={loading}>Hủy và trả tồn giữ</button> : null}
-                  <button type="button" onClick={() => setActiveId("transferHub")}>Mở điều phối</button>
+                  <button type="button" onClick={() => setActiveId("transferHub")}>Mở cung ứng</button>
                 </div>
               ),
             },
@@ -117,13 +134,13 @@ export default function OperationsApprovalsSection({
         {!pendingTransferRows.length ? (
           <div className={styles.formActions}>
             <button type="button" onClick={() => setActiveId("transferHub")}>
-              Mở điều phối kho
+              Mở cung ứng
             </button>
           </div>
         ) : null}
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "procurement" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập đang chờ OPS</h2>
@@ -163,16 +180,10 @@ export default function OperationsApprovalsSection({
                     ) : null}
                     <button
                       type="button"
-                      onClick={() =>
-                        updateProcurementStatusAction(
-                          row.id,
-                          "WAITING_BOD_APPROVAL",
-                          `Đã chuyển yêu cầu nhập #${row.id} lên BOD để phê duyệt.`,
-                        )
-                      }
+                      onClick={() => setActiveId("transferHub")}
                       disabled={loading}
                     >
-                      Trình BOD
+                      Kiểm tra nguồn
                     </button>
                     <button
                       type="button"
@@ -190,14 +201,14 @@ export default function OperationsApprovalsSection({
         />
         {!actionableProcurementRows.length ? (
           <div className={styles.formActions}>
-            <button type="button" onClick={() => setActiveId("procurementOps")}>
-              Mở khu yêu cầu nhập
+            <button type="button" onClick={() => setActiveId("transferHub")}>
+              Mở cung ứng
             </button>
           </div>
         ) : null}
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "overview" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Đi tới khu thao tác chi tiết</h2>
@@ -207,22 +218,12 @@ export default function OperationsApprovalsSection({
         <div className={styles.hubActionGrid}>
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("transferHub")}>
             <div className={styles.hubActionHead}>
-              <strong>Điều phối kho</strong>
+              <strong>Cung ứng</strong>
               <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>
-                {formatCountBadge(pendingTransferRows.length) || "0"}
+                {formatCountBadge(pendingTransferRows.length + actionableProcurementRows.length) || "0"}
               </span>
             </div>
-            <span>Tạo transfer mới và xem khả năng cấp hàng giữa các kho.</span>
-          </button>
-
-          <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("procurementOps")}>
-            <div className={styles.hubActionHead}>
-              <strong>Yêu cầu nhập</strong>
-              <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeWarn}`}>
-                {formatCountBadge(actionableProcurementRows.length) || "0"}
-              </span>
-            </div>
-            <span>Mở danh sách đầy đủ để xem chi tiết và xử lý theo từng yêu cầu.</span>
+            <span>Xử lý yêu cầu nhập và theo dõi chuyển kho ở hai tab riêng.</span>
           </button>
 
           <button type="button" className={styles.hubActionCard} onClick={() => setActiveId("faultyOps")}>
@@ -235,9 +236,9 @@ export default function OperationsApprovalsSection({
             <span>Mở khu escalation hàng lỗi để đánh giá và đẩy quyết định tiếp theo.</span>
           </button>
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "notifications" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Thông báo mới nhất</h2>
@@ -283,7 +284,7 @@ export default function OperationsApprovalsSection({
           })}
           {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo vận hành nào.</div> : null}
         </div>
-      </section>
+      </section> : null}
     </section>
   );
 }

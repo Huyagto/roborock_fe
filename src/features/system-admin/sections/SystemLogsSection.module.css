@@ -1,0 +1,9 @@
+.logContent {
+  min-height: 420px;
+}
+
+@media (max-width: 720px) {
+  .logContent {
+    min-height: 320px;
+  }
+}

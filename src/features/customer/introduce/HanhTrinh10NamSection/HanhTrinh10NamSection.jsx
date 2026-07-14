@@ -93,7 +93,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
   }
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="introduce.timeline">
       <div className={styles.topBar}>
         <h2 className={styles.sectionTitle}>{section.title || "Hanh trinh 10 nam phat trien"}</h2>
         <div className={styles.navButtons}>

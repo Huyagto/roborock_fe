@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function InventorySection({
@@ -17,7 +18,6 @@ export default function InventorySection({
   pagedInventoryRows,
   dateTime,
   setSelectedInventoryId,
-  selectedInventoryId,
   Table,
   PaginationControls,
   safeInventoryPage,
@@ -177,15 +177,14 @@ export default function InventorySection({
                     key: "actions",
                     label: "Chi tiết",
                     render: (row) => (
-                      <button
-                        type="button"
-                        className={styles.secondaryActionButton}
-                        onClick={() =>
-                          setSelectedInventoryId((current) => (String(current) === String(row.id) ? "" : String(row.id)))
-                        }
-                      >
-                        {String(selectedInventoryId) === String(row.id) ? "Đang xem" : "Xem"}
-                      </button>
+                      <div className={styles.inlineActions}>
+                        <ViewDetailsButton
+                          label={`Xem chi tiết SKU ${row.product?.sku || row.id}`}
+                          onClick={() =>
+                            setSelectedInventoryId((current) => (String(current) === String(row.id) ? "" : String(row.id)))
+                          }
+                        />
+                      </div>
                     ),
                   },
                 ]

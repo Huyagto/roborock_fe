@@ -109,7 +109,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
   if (!lifestyleImage || !visibleProducts.length) return null;
 
   return (
-    <section className="shop-look-section">
+    <section className="shop-look-section" data-content-section="home.shop-the-look">
       <div className="shop-look-grid">
         <div className="shop-look-image-wrap">
           <Image

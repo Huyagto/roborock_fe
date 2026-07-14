@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { permissionsApi } from "@/features/permissions/api/permissionsApi";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import bodApi from "@/features/workbench/api/bodApi";
@@ -30,14 +30,13 @@ export default function useWorkbenchInitialLoad({
   setError,
   setFaultyProducts,
   setImportReceipts,
+  setInitialLoading,
   setInventory,
   setInventoryHistory,
   setLeads,
-  setLoading,
   setNotifications,
   setOnlineOrders,
   setPartners,
-  setParts,
   setPickRequests,
   setPosOrders,
   setProcurementRequests,
@@ -49,11 +48,13 @@ export default function useWorkbenchInitialLoad({
   setOverview,
   setWarehouses,
 }) {
+  const hasCompletedInitialLoadRef = useRef(false);
+
   useEffect(() => {
     let mounted = true;
 
     async function loadData() {
-      setLoading(true);
+      if (!hasCompletedInitialLoadRef.current) setInitialLoading(true);
       setError("");
 
       try {
@@ -187,10 +188,6 @@ export default function useWorkbenchInitialLoad({
           queueTask("chẩn đoán kỹ thuật", () => techApi.getDiagnostics().then((data) => mounted && setDiagnostics(data || [])));
         }
 
-        if (can("repair.part.read")) {
-          queueTask("linh kiện", () => techApi.getParts().then((data) => mounted && setParts(data || [])));
-        }
-
         await Promise.all(tasks);
         if (mounted && failedLoads.length) {
           const firstFailure = failedLoads[0];
@@ -200,7 +197,10 @@ export default function useWorkbenchInitialLoad({
       } catch (nextError) {
         if (mounted) setError(nextError.message);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          hasCompletedInitialLoadRef.current = true;
+          setInitialLoading(false);
+        }
       }
     }
 
@@ -232,15 +232,14 @@ export default function useWorkbenchInitialLoad({
     setError,
     setFaultyProducts,
     setImportReceipts,
+    setInitialLoading,
     setInventory,
     setInventoryHistory,
     setLeads,
-    setLoading,
     setNotifications,
     setOnlineOrders,
     setOverview,
     setPartners,
-    setParts,
     setPickRequests,
     setPosOrders,
     setProcurementRequests,

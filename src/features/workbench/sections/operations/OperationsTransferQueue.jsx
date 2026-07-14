@@ -44,8 +44,8 @@ export default function OperationsTransferQueue({
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
         <div>
-          <h2>Điều phối đang xử lý</h2>
-          <p>{activeRows.length} phiếu đang xử lý · {historyCount} phiếu đã kết thúc.</p>
+          <h2>Tiến độ chuyển kho</h2>
+          <p>Các phiếu được tạo từ yêu cầu cung ứng · {activeRows.length} đang xử lý · {historyCount} đã kết thúc.</p>
         </div>
         <div className={supplyStyles.headerActions}>
           {historyCount ? (
@@ -53,7 +53,7 @@ export default function OperationsTransferQueue({
               {showHistory ? "Chỉ xem đang xử lý" : "Xem cả lịch sử"}
             </button>
           ) : null}
-          <button type="button" onClick={onCreate}>Tạo điều phối</button>
+          {onCreate ? <button type="button" onClick={onCreate}>Tạo điều phối</button> : null}
         </div>
       </div>
 

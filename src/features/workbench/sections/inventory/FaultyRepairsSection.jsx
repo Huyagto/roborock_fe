@@ -1,3 +1,5 @@
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function FaultyRepairsSection({
@@ -13,9 +15,20 @@ export default function FaultyRepairsSection({
   canUpdateRepair,
   updateFaultyStatus,
 }) {
+  const [view, setView] = useTaskView(["list", ...(canCreateRepair ? ["create"] : [])], "list");
   return (
     <section className={styles.stack}>
-      {canCreateRepair ? (
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng hàng lỗi"
+        items={[
+          { id: "list", label: `Danh sách phiếu (${faultyProducts.length})` },
+          ...(canCreateRepair ? [{ id: "create", label: "Tạo phiếu lỗi" }] : []),
+        ]}
+        onSelect={setView}
+      />
+
+      {canCreateRepair && view === "create" ? (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
@@ -54,7 +67,7 @@ export default function FaultyRepairsSection({
           </div>
         </section>
       ) : null}
-      <section className={styles.panel}>
+      {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Phiếu lỗi / sửa chữa</h2>
@@ -87,7 +100,7 @@ export default function FaultyRepairsSection({
           ))}
           {!faultyProducts.length && <div className={styles.emptyBox}>Chưa có phiếu lỗi.</div>}
         </div>
-      </section>
+      </section> : null}
     </section>
   );
 }

@@ -64,7 +64,7 @@ export default function BrandSlideshow({ initialSections = null } = {}) {
   if (!slides.length) return null;
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="product.brand-slideshow">
       <div className={styles.inner}>
         <div className={styles.slideshowWrapper} ref={wrapperRef}>
           <div

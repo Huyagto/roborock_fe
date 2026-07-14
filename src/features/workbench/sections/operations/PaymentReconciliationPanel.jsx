@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
+import DataLoadingState from "@/shared/ui/feedback/DataLoadingState";
 import {
   formatReconciliationDate,
   getReconciliationStatusLabel,
@@ -117,13 +118,17 @@ function ReconciliationHistory({ runs }) {
 export default function PaymentReconciliationPanel() {
   const [runs, setRuns] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       setRuns(await workbenchApi.listPaymentReconciliationRuns({ limit: 20 }));
     } catch (cause) {
       setError(cause.message || "Không tải được lịch sử đối soát.");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -158,8 +163,12 @@ export default function PaymentReconciliationPanel() {
       </header>
 
       {error ? <div className={styles.errorBox} role="alert">{error}</div> : null}
-      <LatestResult run={runs[0]} />
-      <ReconciliationHistory runs={runs} />
+      {loading ? <DataLoadingState compact rows={3} label="Đang tải dữ liệu đối soát" /> : (
+        <>
+          <LatestResult run={runs[0]} />
+          <ReconciliationHistory runs={runs} />
+        </>
+      )}
     </section>
   );
 }

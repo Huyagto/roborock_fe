@@ -24,8 +24,8 @@ export default async function ProductPage({ searchParams }) {
   const [layoutData, categories, productSections, readMoreSection] = await Promise.all([
     getCustomerPublicLayoutData(),
     getServerCategories({}, {}, false),
-    getServerSections({ pageKey: "product" }),
-    getServerSection("products.read-more"),
+    getServerSections({ pageKey: "product" }, { next: { revalidate: 0 } }),
+    getServerSection("products.read-more", { next: { revalidate: 0 } }),
   ]);
   const allProducts = await getServerRawProducts({ limit: 100, status: "ACTIVE" });
 

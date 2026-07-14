@@ -117,7 +117,6 @@
 | --- | --- | --- | --- |
 | `/tech/diagnostics` | `GET`, `POST` | `techApi.js` | diagnostic list or save result; FE may accept `{ diagnostic, faultyProduct }` |
 | `/tech/escalations` | `POST` | `techApi.js` | FE expects `notifiedCount` optionally |
-| `/tech/parts` | `GET` | `techApi.js` | parts list |
 | `/bod/partners`, `/campaigns`, `/leads`, `/contracts`, `/performance` | `GET` | `bodApi.js` | BOD summary tables |
 
 ## External APIs

@@ -26,7 +26,6 @@ export default function useWorkbenchDataState() {
   const [leads, setLeads] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [diagnostics, setDiagnostics] = useState([]);
-  const [parts, setParts] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [customerTickets, setCustomerTickets] = useState([]);
 
@@ -40,7 +39,7 @@ export default function useWorkbenchDataState() {
     users, setUsers, roles, setRoles, auditLogs, setAuditLogs,
     auditLogPagination, setAuditLogPagination, partners, setPartners, campaigns, setCampaigns,
     leads, setLeads, contracts, setContracts,
-    diagnostics, setDiagnostics, parts, setParts, notifications, setNotifications,
+    diagnostics, setDiagnostics, notifications, setNotifications,
     customerTickets, setCustomerTickets,
   };
 }

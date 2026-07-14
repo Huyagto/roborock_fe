@@ -24,7 +24,7 @@ export default function AwardLogosSection({ section: initialSection = null }) {
   if (!logos.length) return null;
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="introduce.award-logos">
       <div className={styles.logoList}>
         <div className={styles.marqueeTrack}>
           {[...logos, ...logos].map((logo, index) => (

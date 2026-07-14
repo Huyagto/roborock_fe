@@ -19,7 +19,7 @@ export default function ReadMoreSection({ initialSection = null } = {}) {
   const image = section.imageUrl || section.heroImageUrl || section.desktopImageUrl || "";
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="products.read-more">
       <div className={styles.container}>
         <div className={styles.card}>
           <div className={styles.contentArea}>

@@ -9,22 +9,20 @@ import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPa
 import {
   getCustomerPublicLayoutData,
   getServerSections,
-  getServerVideos,
   getServerProducts,
 } from "@/features/customer/api/customerServerData";
 
 export default async function CustomerPage() {
-  const [layoutData, homeSections, heroVideos, homeProducts] = await Promise.all([
+  const [layoutData, homeSections, homeProducts] = await Promise.all([
     getCustomerPublicLayoutData(),
-    getServerSections({ pageKey: "home" }),
-    getServerVideos({ sectionKey: "home.hero", limit: 1 }),
+    getServerSections({ pageKey: "home" }, { next: { revalidate: 0 } }),
     getServerProducts({ limit: 100 }),
   ]);
   const homeSectionMap = new Map(homeSections.map((section) => [String(section.key || `${section.pageKey}.${section.sectionKey}`), section]));
 
   return (
     <CustomerPublicPageShell layoutData={layoutData}>
-      <HomeSection initialSection={homeSectionMap.get("home.hero")} initialVideo={heroVideos[0] || null} />
+      <HomeSection initialSection={homeSectionMap.get("home.hero")} />
       <KhamPhaSection initialSection={homeSectionMap.get("home.cta")} />
       <FeatureSection initialProducts={homeProducts} />
       <ShopTheLookSection initialProducts={homeProducts} initialSection={homeSectionMap.get("home.shop-the-look")} />

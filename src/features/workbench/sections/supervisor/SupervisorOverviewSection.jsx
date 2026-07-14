@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import { AdminReportGrid } from "@/shared/ui/admin/AdminLayout";
+import ReportsWorkspace from "@/features/workbench/sections/reports/ReportsWorkspace";
 
 export default function SupervisorOverviewSection({
   activeId,
@@ -10,111 +9,32 @@ export default function SupervisorOverviewSection({
   PaginationControls,
   supervisorOrderStatusRows,
   supervisorEmployeeSalesRows,
+  posOrders,
+  onlineOrders,
   money,
   branchReportNote,
   setBranchReportNote,
   submitBranchReport,
   loading,
-  reportRevenueByDayRows,
-  reportRevenueByMonthRows,
-  reportRevenueByYearRows,
+  error,
 }) {
-  const [dayPage, setDayPage] = useState(1);
-  const [monthPage, setMonthPage] = useState(1);
-  const [yearPage, setYearPage] = useState(1);
-  const pageSize = 12;
-
-  const buildPagedConfig = (rows, page) => {
-    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-    const safePage = Math.min(page, totalPages);
-    const start = (safePage - 1) * pageSize;
-
-    return {
-      rows: rows.slice(start, start + pageSize),
-      totalItems: rows.length,
-      totalPages,
-      safePage,
-    };
-  };
-
-  const dayConfig = useMemo(() => buildPagedConfig(reportRevenueByDayRows, dayPage), [dayPage, reportRevenueByDayRows]);
-  const monthConfig = useMemo(() => buildPagedConfig(reportRevenueByMonthRows, monthPage), [monthPage, reportRevenueByMonthRows]);
-  const yearConfig = useMemo(() => buildPagedConfig(reportRevenueByYearRows, yearPage), [yearPage, reportRevenueByYearRows]);
-
-  const reportColumns = [
-    { key: "periodLabel", label: "Mốc thời gian" },
-    { key: "totalRevenue", label: "Doanh thu", render: (row) => money(row.totalRevenue) },
-    { key: "posRevenue", label: "POS", render: (row) => money(row.posRevenue) },
-    { key: "onlineRevenue", label: "Online", render: (row) => money(row.onlineRevenue) },
-    { key: "totalOrders", label: "Tổng đơn" },
-  ];
-
   if (activeId === "reports") {
     return (
-      <section className={styles.stack}>
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Báo cáo chi nhánh</h2>
-              <p>Tách riêng báo cáo ngày, tháng, năm để supervisor so sánh nhanh và dễ đọc hơn.</p>
-            </div>
-          </div>
-          {overview ? <MetricGrid overview={overview} /> : <div className={styles.emptyBox}>Chưa có tổng quan chi nhánh.</div>}
-        </section>
-
-        <AdminReportGrid>
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Doanh thu theo ngày</h2>
-                <p>Các mốc gần nhất trong phạm vi chi nhánh đang quản lý.</p>
-              </div>
-            </div>
-            <Table rows={dayConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo ngày." />
-            <PaginationControls page={dayConfig.safePage} totalPages={dayConfig.totalPages} totalItems={dayConfig.totalItems} pageSize={pageSize} onPageChange={setDayPage} />
-          </article>
-
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Doanh thu theo tháng</h2>
-                <p>Theo dõi xu hướng doanh thu theo từng tháng.</p>
-              </div>
-            </div>
-            <Table rows={monthConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo tháng." />
-            <PaginationControls page={monthConfig.safePage} totalPages={monthConfig.totalPages} totalItems={monthConfig.totalItems} pageSize={pageSize} onPageChange={setMonthPage} />
-          </article>
-
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Doanh thu theo năm</h2>
-                <p>Tóm tắt doanh thu dài hạn theo từng năm.</p>
-              </div>
-            </div>
-            <Table rows={yearConfig.rows} columns={reportColumns} emptyText="Chưa có doanh thu theo năm." />
-            <PaginationControls page={yearConfig.safePage} totalPages={yearConfig.totalPages} totalItems={yearConfig.totalItems} pageSize={pageSize} onPageChange={setYearPage} />
-          </article>
-        </AdminReportGrid>
-
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Gửi báo cáo chi nhánh lên manager</h2>
-              <p>Giữ lại một khối hành động rõ ràng để supervisor báo cáo nhanh khi cần.</p>
-            </div>
-          </div>
-          <div className={styles.formGrid}>
-            <label className={styles.fullSpan}>
-              Ghi chú báo cáo
-              <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ chi nhánh Tân Hưng..." />
-            </label>
-            <div className={styles.formActions}>
-              <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>
-            </div>
-          </div>
-        </section>
-      </section>
+      <ReportsWorkspace
+        scopeLabel="chi nhánh"
+        overview={overview}
+        MetricGrid={MetricGrid}
+        Table={Table}
+        PaginationControls={PaginationControls}
+        money={money}
+        posOrders={posOrders}
+        onlineOrders={onlineOrders}
+        branchReportNote={branchReportNote}
+        setBranchReportNote={setBranchReportNote}
+        submitBranchReport={submitBranchReport}
+        loading={loading}
+        error={error}
+      />
     );
   }
 
@@ -166,23 +86,6 @@ export default function SupervisorOverviewSection({
         />
       </section>
 
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Gửi báo cáo chi nhánh lên manager</h2>
-            <p>Supervisor có thể gửi báo cáo tóm tắt lên Operations Manager kèm ghi chú điều phối.</p>
-          </div>
-        </div>
-        <div className={styles.formGrid}>
-          <label className={styles.fullSpan}>
-            Ghi chú báo cáo
-            <textarea value={branchReportNote} onChange={(event) => setBranchReportNote(event.target.value)} placeholder="Ví dụ: thiếu hàng ở nhóm robot, cần điều phối tồn từ chi nhánh Tân Hưng..." />
-          </label>
-          <div className={styles.formActions}>
-            <button type="button" onClick={submitBranchReport} disabled={loading}>Gửi báo cáo chi nhánh</button>
-          </div>
-        </div>
-      </section>
     </section>
   );
 }

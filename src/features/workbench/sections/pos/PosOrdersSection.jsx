@@ -1,6 +1,111 @@
-import { useMemo, useState } from "react";
-import { Eye, FileText, Printer, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { FileText, Printer, Search } from "lucide-react";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+
+function PosOrderDetailsModal({ order, canUseSupervisorViews, getCustomerContact, getCustomerLabel, getPosOrderStatusLabel, money, dateTime, branches, onAfterSales, onClose }) {
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className={styles.auditLogModalOverlay} onClick={onClose} role="presentation">
+      <section
+        className={styles.auditLogModal}
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pos-order-detail-title"
+      >
+        <div className={styles.panelHeader}>
+          <div>
+            <h2 id="pos-order-detail-title">Chi tiết đơn tại quầy #{order.id}</h2>
+            <p>Thông tin chi tiết của đơn bán tại chi nhánh.</p>
+          </div>
+          <button
+            type="button"
+            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+            onClick={onClose}
+            aria-label="Đóng chi tiết đơn tại quầy"
+            autoFocus
+          >
+            ×
+          </button>
+        </div>
+
+        <div className={styles.auditLogDetail}>
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}>
+              <span>Trạng thái</span>
+              <strong>{getPosOrderStatusLabel(order.status)}</strong>
+              <p>{order.branch?.name || branches[0]?.name || "-"}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Thanh toán</span>
+              <strong>{order.paymentMethod || "-"}</strong>
+              <p>{money(order.totalAmount)} đ</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Nhân viên</span>
+              <strong>{order.staff?.fullName || "-"}</strong>
+              <p>{order.staff?.email || "-"}</p>
+            </div>
+          </div>
+
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}>
+              <span>Khách hàng</span>
+              <strong>{getCustomerLabel(order.customer)}</strong>
+              <p>{getCustomerContact(order.customer)}</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Thời gian tạo</span>
+              <strong>{dateTime(order.createdAt)}</strong>
+              <p>Đơn được lập tại quầy</p>
+            </div>
+            <div className={styles.orderDetailBlock}>
+              <span>Cập nhật gần nhất</span>
+              <strong>{dateTime(order.updatedAt || order.createdAt)}</strong>
+              <p>{order.promoCode ? `Mã giảm giá: ${order.promoCode}` : "Không dùng mã giảm giá"}</p>
+            </div>
+          </div>
+
+          <div className={styles.auditLogDetailBlock}>
+            <span>Ghi chú</span>
+            <p>{order.note || "Không có ghi chú."}</p>
+          </div>
+
+          <div className={styles.auditLogDetailBlock}>
+            <span>Sản phẩm trong đơn</span>
+            <div className={styles.orderItemsList}>
+              {(order.items || []).map((item, index) => (
+                <div key={item.id || `${order.id}-${index}`} className={styles.orderItemRow}>
+                  <div>
+                    <strong>{item.product?.name || "-"}</strong>
+                    <span>{item.product?.sku || "-"}</span>
+                  </div>
+                  <b>{Number(item.quantity || 0)} × {money(item.price)} đ</b>
+                </div>
+              ))}
+              {!order.items?.length ? <div className={styles.emptyBox}>Đơn chưa có sản phẩm.</div> : null}
+            </div>
+          </div>
+
+          {!canUseSupervisorViews && order.status === "COMPLETED" ? (
+            <div className={styles.formActions}>
+              <button type="button" onClick={() => onAfterSales(order)}>Tạo yêu cầu hậu mãi</button>
+            </div>
+          ) : null}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function PosOrdersSection({
   canUseSupervisorViews,
@@ -53,6 +158,14 @@ export default function PosOrdersSection({
     }));
     await loadCustomerHistory(customerId);
     setActiveId("warranty");
+  }
+
+  function openOrderDetail(orderId) {
+    setSelectedOrderId(String(orderId));
+  }
+
+  function closeOrderDetail() {
+    setSelectedOrderId("");
   }
 
   return (
@@ -112,10 +225,10 @@ export default function PosOrdersSection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  <button type="button" aria-label="Xem chi tiết đơn" title="Xem chi tiết" onClick={() => setSelectedOrderId(String(row.orderId || row.id))}><Eye size={14} strokeWidth={2} /></button>
                   <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><Printer size={14} strokeWidth={2} /></button>
                   <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><FileText size={14} strokeWidth={2} /></button>
                   {["PENDING_PAYMENT", "PAID"].includes(row.status) ? <button type="button" onClick={() => cancelPosOrder(row.orderId || row.id)} disabled={loading}>Hủy</button> : null}
+                  <ViewDetailsButton label={`Xem chi tiết đơn #${row.orderId || row.id}`} onClick={() => openOrderDetail(row.orderId || row.id)} />
                 </div>
               ),
             },
@@ -132,61 +245,18 @@ export default function PosOrdersSection({
       </section>
 
       {selectedBranchOrder ? (
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Chi tiết đơn #{selectedBranchOrder.id}</h2>
-              <p>{getCustomerLabel(selectedBranchOrder.customer)} • {getPosOrderStatusLabel(selectedBranchOrder.status)}</p>
-            </div>
-            <div className={styles.inlineActions}>
-              {selectedBranchOrder.status === "COMPLETED" ? (
-                <button type="button" onClick={() => openAfterSalesRequest(selectedBranchOrder)}>
-                  Tạo yêu cầu hậu mãi
-                </button>
-              ) : null}
-              <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice(selectedBranchOrder)}><Printer size={14} strokeWidth={2} /></button>
-              <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice(selectedBranchOrder)}><FileText size={14} strokeWidth={2} /></button>
-            </div>
-          </div>
-          <div className={styles.orderDetailGrid}>
-            <div className={styles.orderDetailBlock}>
-              <span>Khách hàng</span>
-              <strong>{getCustomerLabel(selectedBranchOrder.customer)}</strong>
-              <p>{getCustomerContact(selectedBranchOrder.customer)}</p>
-            </div>
-            <div className={styles.orderDetailBlock}>
-              <span>Thanh toán</span>
-              <strong>{selectedBranchOrder.paymentMethod || "-"}</strong>
-              <p>{selectedBranchOrder.promoCode ? `Mã giảm giá: ${selectedBranchOrder.promoCode}` : "Không dùng mã giảm giá"}</p>
-            </div>
-            <div className={styles.orderDetailBlock}>
-              <span>Chi nhánh</span>
-              <strong>{selectedBranchOrder.branch?.name || branches[0]?.name || "-"}</strong>
-              <p>{dateTime(selectedBranchOrder.createdAt)}</p>
-            </div>
-            <div className={styles.orderDetailBlock}>
-              <span>Thời gian tạo</span>
-              <strong>{dateTime(selectedBranchOrder.createdAt)}</strong>
-              <p>Ngày giờ lập đơn tại quầy</p>
-            </div>
-            <div className={styles.orderDetailBlock}>
-              <span>Cập nhật lúc</span>
-              <strong>{dateTime(selectedBranchOrder.updatedAt || selectedBranchOrder.createdAt)}</strong>
-              <p>Lần thay đổi trạng thái gần nhất</p>
-            </div>
-          </div>
-          <div className={styles.orderItemsList}>
-            {(selectedBranchOrder.items || []).map((item, index) => (
-              <div key={item.id || `${selectedBranchOrder.id}-${index}`} className={styles.orderItemRow}>
-                <div>
-                  <strong>{item.product?.name || "-"}</strong>
-                  <span>{item.product?.sku || "-"}</span>
-                </div>
-                <b>{item.quantity} x {money(item.price)} đ</b>
-              </div>
-            ))}
-          </div>
-        </section>
+        <PosOrderDetailsModal
+          order={selectedBranchOrder}
+          canUseSupervisorViews={canUseSupervisorViews}
+          getCustomerContact={getCustomerContact}
+          getCustomerLabel={getCustomerLabel}
+          getPosOrderStatusLabel={getPosOrderStatusLabel}
+          money={money}
+          dateTime={dateTime}
+          branches={branches}
+          onAfterSales={openAfterSalesRequest}
+          onClose={closeOrderDetail}
+        />
       ) : null}
     </section>
   );

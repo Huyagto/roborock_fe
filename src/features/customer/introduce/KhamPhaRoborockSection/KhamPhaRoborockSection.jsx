@@ -54,7 +54,7 @@ export default function KhamPhaRoborockSection({ section: initialSection = null 
   }
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="introduce.story">
       <div className={styles.grid}>
         <div className={styles.mediaCol}>
           <div className={styles.imagePrimary}>

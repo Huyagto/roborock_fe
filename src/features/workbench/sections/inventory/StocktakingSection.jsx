@@ -1,5 +1,6 @@
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 
 export default function StocktakingSection({
   canCreateStocktake,
@@ -19,16 +20,25 @@ export default function StocktakingSection({
   removeStocktakingItem,
   updateStocktakingItem,
 }) {
-  const [view, setView] = useTaskView(["list", "create"]);
+  const [view, setView] = useTaskView(["list", ...(canCreateStocktake ? ["create"] : [])]);
   return (
     <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng kiểm kê"
+        items={[
+          { id: "list", label: `Danh sách kiểm kê (${stocktakings.length})` },
+          ...(canCreateStocktake ? [{ id: "create", label: "Tạo đợt kiểm kê" }] : []),
+        ]}
+        onSelect={setView}
+      />
       {canCreateStocktake && view === "create" ? (
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
               <h2>Tạo đợt kiểm kê</h2>
               <p>Chọn kho, hệ thống tự lấy tồn hiện tại, bạn chỉ cần nhập tồn thực tế.</p>
-            </div><button type="button" onClick={() => setView("list")}>Quay lại danh sách</button>
+            </div>
           </div>
           <div className={styles.formGrid}>
             <label>
@@ -92,7 +102,7 @@ export default function StocktakingSection({
           <div>
             <h2>Kiểm kê</h2>
             <p>Danh sách đợt kiểm kê và trạng thái xác nhận.</p>
-          </div>{canCreateStocktake ? <button type="button" onClick={() => setView("create")}>Tạo đợt kiểm kê</button> : null}
+          </div>
         </div>
         <Table
           rows={stocktakings}

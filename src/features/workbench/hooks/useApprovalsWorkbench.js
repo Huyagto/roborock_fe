@@ -15,6 +15,7 @@ export default function useApprovalsWorkbench({
   setNotifications,
   setStocktakings,
   setProcurementRequests,
+  setTransfers,
   setFaultyProducts,
   opsFaultyEscalation,
   setOpsFaultyEscalation,
@@ -84,7 +85,7 @@ export default function useApprovalsWorkbench({
   }, [can, setError, setLoading, setMessage, setStocktakings]);
 
   const submitBranchReport = useCallback(async () => {
-    if (!canUseSupervisorViews) return;
+    if (!canUseSupervisorViews) return false;
     setLoading(true);
     setMessage("");
     setError("");
@@ -93,29 +94,53 @@ export default function useApprovalsWorkbench({
       const report = normalizeWorkbenchData(await workbenchApi.sendBranchReport({ note: branchReportNote.trim() }));
       setBranchReportNote("");
       setMessage(`Đã gửi báo cáo chi nhánh ${report?.branch?.name || branches[0]?.name || ""} lên Operations Manager.`);
+      return true;
     } catch (nextError) {
       setError(nextError.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }, [branchReportNote, branches, canUseSupervisorViews, setBranchReportNote, setError, setLoading, setMessage]);
 
-  const updateProcurementStatusAction = useCallback(async (id, status, successMessage) => {
+  const updateProcurementStatusAction = useCallback(async (id, status, successMessage, evidence = null) => {
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      const workflowEvidence = status === "WAITING_BOD_APPROVAL" ? { sourcingDecision: "NO_INTERNAL_STOCK", shortageRequestIds: [] } : {};
+      const workflowEvidence = evidence || (status === "WAITING_BOD_APPROVAL" ? { sourcingDecision: "NO_SUFFICIENT_INTERNAL_STOCK", shortageRequestIds: [] } : {});
       const updated = normalizeWorkbenchData(await workbenchApi.updateProcurementRequestStatus(id, { status, ...workflowEvidence }));
       setProcurementRequests((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
       setMessage(successMessage);
+      return true;
     } catch (nextError) {
       setError(nextError.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }, [setError, setLoading, setMessage, setProcurementRequests]);
+
+  const createProcurementInternalTransferAction = useCallback(async (id, sourceWarehouseId) => {
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      const result = normalizeWorkbenchData(await workbenchApi.createProcurementInternalTransfer(id, { sourceWarehouseId }));
+      setProcurementRequests((current) => current.map((item) => (
+        Number(item.id) === Number(result.procurementRequest.id) ? result.procurementRequest : item
+      )));
+      setTransfers((current) => [result.transfer, ...current]);
+      setMessage(`Đã tạo yêu cầu chuyển kho #${result.transfer.id} từ yêu cầu nhập #${id}.`);
+      return true;
+    } catch (nextError) {
+      setError(nextError.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, [setError, setLoading, setMessage, setProcurementRequests, setTransfers]);
 
   const updateFaultyStatus = useCallback(async (id, status) => {
     if (!can("repair.update")) return;
@@ -168,6 +193,7 @@ export default function useApprovalsWorkbench({
     approveStocktakingReport,
     submitBranchReport,
     updateProcurementStatusAction,
+    createProcurementInternalTransferAction,
     updateFaultyStatus,
     submitOpsFaultyEscalation,
   };

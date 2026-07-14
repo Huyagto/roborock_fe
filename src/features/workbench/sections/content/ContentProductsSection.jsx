@@ -34,7 +34,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [includeDeleted, setIncludeDeleted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isDrawerOpen, setDrawerOpen] = useState(false);
@@ -205,8 +205,8 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
       </div>
       {error && <div className={styles.errorBox}>{error}</div>}
       {message && <div className={styles.successBox}>{message}</div>}
-      <div className={styles.tableCard}>
-        <table className={styles.table}>
+      <div className={`${styles.tableCard} ${styles.productTableCard}`}>
+        <table className={`${styles.table} ${styles.productTable}`}>
           <thead>
             <tr>
               <th>Sản phẩm</th>
@@ -215,7 +215,6 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
               <th>Giá online</th>
               <th>Hiển thị</th>
               <th>Nổi bật</th>
-              <th>Thứ tự</th>
               <th>Thao tác</th>
             </tr>
           </thead>
@@ -227,23 +226,19 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                     {item.thumbnail ? <Image className={styles.thumb} src={item.thumbnail} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}
                     <div>
                       <strong>{item.name}</strong>
-                      <span>{item.shortDescription || item.slug}</span>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <div className={styles.nameCell}>
-                    <div>
-                      <strong>{item.sku || "-"}</strong>
-                      <span>{item.brand || "Chưa gắn thương hiệu"}</span>
-                    </div>
+                  <div className={styles.productMetaCell}>
+                    <strong>{item.sku || "-"}</strong>
+                    <span>{item.brand || "Chưa gắn thương hiệu"}</span>
                   </div>
                 </td>
                 <td>{item.category?.name || "-"}</td>
                 <td>{formatMoney(item.priceOnline)}</td>
                 <td><StatusPill value={item.displayStatus} /></td>
                 <td>{item.isFeatured ? "Có" : "Không"}</td>
-                <td>{item.sortOrder || 0}</td>
                 <td>
                   <div className={styles.rowActions}>
                     {canUpdate && <button type="button" onClick={() => openEdit(item)}>Sửa</button>}
@@ -252,7 +247,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={8} className={styles.emptyRow}>{loading ? "Đang tải dữ liệu..." : "Chưa có sản phẩm."}</td></tr>}
+            {!items.length && <tr><td colSpan={7} className={styles.emptyRow}>{loading ? "Đang tải dữ liệu..." : "Chưa có sản phẩm."}</td></tr>}
           </tbody>
         </table>
         <PaginationControls page={safePage} totalPages={totalPages} totalItems={items.length} pageSize={CMS_TABLE_PAGE_SIZE} onPageChange={setPage} />

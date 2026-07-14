@@ -6,6 +6,7 @@ export default function useWorkbenchUiState({ canCreatePosSale, user }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [posCart, setPosCart] = useState([]);
   const [posCartHydrated, setPosCartHydrated] = useState(false);
   const [posSearch, setPosSearch] = useState("");
@@ -57,6 +58,7 @@ export default function useWorkbenchUiState({ canCreatePosSale, user }) {
 
   return {
     auditLogPage, setAuditLogPage, message, setMessage, error, setError, loading, setLoading,
+    initialLoading, setInitialLoading,
     posCart, setPosCart, posSearch, setPosSearch, posCategory, setPosCategory, posPage, setPosPage,
     cashReceived, setCashReceived, promoCode, setPromoCode, promoInput, setPromoInput,
     selectedCustomerId, setSelectedCustomerId, selectedProductId, setSelectedProductId,

@@ -1,6 +1,6 @@
 import AuditLogSection from "@/features/workbench/sections/admin/AuditLogSection";
 import BackofficeUsersSection from "@/features/workbench/sections/admin/BackofficeUsersSection";
-import BodOverviewSection from "@/features/workbench/sections/bod/BodOverviewSection";
+import BodReportsSection from "@/features/workbench/sections/bod/BodReportsSection";
 import OperationsOverviewSection from "@/features/workbench/sections/operations/OperationsOverviewSection";
 import PosOverviewSection from "@/features/workbench/sections/pos/PosOverviewSection";
 import SupervisorOverviewSection from "@/features/workbench/sections/supervisor/SupervisorOverviewSection";
@@ -11,6 +11,7 @@ export default function GeneralWorkbenchRenderer(props) {
   const {
     activeId,
     loading,
+    error,
     overview,
     can,
     canCreatePosSale,
@@ -20,13 +21,11 @@ export default function GeneralWorkbenchRenderer(props) {
     branches,
     transfers,
     notifications,
-    procurementRequests,
     lowStockRows,
     operationsSlowMovingRows,
     operationsBranchRevenueRows,
     operationsOrderStatusRows,
     operationsProcurementRows,
-    operationsFaultyRows,
     roles,
     auditLogs,
     auditLogPagination,
@@ -35,7 +34,8 @@ export default function GeneralWorkbenchRenderer(props) {
     unreadNotificationsCount,
     pendingPosPickOrders,
     myPosOrders,
-    importReceipts,
+    posOrders,
+    onlineOrders,
     scopedUsers,
     employeeEdit,
     setEmployeeEdit,
@@ -49,9 +49,6 @@ export default function GeneralWorkbenchRenderer(props) {
     setBranchReportNote,
     supervisorOrderStatusRows,
     supervisorEmployeeSalesRows,
-    reportRevenueByDayRows,
-    reportRevenueByMonthRows,
-    reportRevenueByYearRows,
     submitBranchReport,
     setActiveId,
     submitUserCreate,
@@ -74,7 +71,7 @@ export default function GeneralWorkbenchRenderer(props) {
       }
 
       if (canUseSupervisorViews) {
-        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} PaginationControls={PaginationControls} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} reportRevenueByDayRows={reportRevenueByDayRows} reportRevenueByMonthRows={reportRevenueByMonthRows} reportRevenueByYearRows={reportRevenueByYearRows} />;
+        return <SupervisorOverviewSection activeId={activeId} overview={overview} MetricGrid={MetricGrid} Table={Table} PaginationControls={PaginationControls} supervisorOrderStatusRows={supervisorOrderStatusRows} supervisorEmployeeSalesRows={supervisorEmployeeSalesRows} posOrders={posOrders} onlineOrders={onlineOrders} money={money} branchReportNote={branchReportNote} setBranchReportNote={setBranchReportNote} submitBranchReport={submitBranchReport} loading={loading} error={error} />;
       }
 
       if (canUseOperationsViews && !canUseBodViews) {
@@ -95,31 +92,27 @@ export default function GeneralWorkbenchRenderer(props) {
             money={money}
             Table={Table}
             PaginationControls={PaginationControls}
-            reportRevenueByDayRows={reportRevenueByDayRows}
-            reportRevenueByMonthRows={reportRevenueByMonthRows}
-            reportRevenueByYearRows={reportRevenueByYearRows}
+            posOrders={posOrders}
+            onlineOrders={onlineOrders}
+            loading={loading}
+            error={error}
           />
         );
       }
 
       if (canUseBodViews) {
         return (
-          <BodOverviewSection
-            activeId={activeId}
+          <BodReportsSection
             overview={overview}
             MetricGrid={MetricGrid}
             operationsBranchRevenueRows={operationsBranchRevenueRows}
-            procurementRequests={procurementRequests}
-            auditLogs={auditLogs}
-            importReceipts={importReceipts}
-            operationsFaultyRows={operationsFaultyRows}
-            setActiveId={setActiveId}
-            formatCountBadge={formatCountBadge}
             money={money}
             Table={Table}
-            reportRevenueByDayRows={reportRevenueByDayRows}
-            reportRevenueByMonthRows={reportRevenueByMonthRows}
-            reportRevenueByYearRows={reportRevenueByYearRows}
+            PaginationControls={PaginationControls}
+            posOrders={posOrders}
+            onlineOrders={onlineOrders}
+            loading={loading}
+            error={error}
           />
         );
       }

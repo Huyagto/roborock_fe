@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getSelectedProductSupplierName({ importForm, procurementProductOptions, procurementProductOptionMap }) {
@@ -122,9 +124,20 @@ export default function ProcurementInboundSection({
   Table,
   dateTime,
 }) {
+  const [view, setView] = useTaskView(["approved", "history"], "approved");
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Chức năng nhập kho"
+        items={[
+          { id: "approved", label: `Chờ tiếp nhận (${approvedProcurementRows.length})` },
+          { id: "history", label: `Lịch sử nhập kho (${importReceipts.length})` },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "approved" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập đã được duyệt</h2>
@@ -154,9 +167,9 @@ export default function ProcurementInboundSection({
           })}
           {!approvedProcurementRows.length ? <div className={styles.emptyBox}>Chưa có yêu cầu nhập nào chờ warehouse xác nhận.</div> : null}
         </div>
-      </section>
+      </section> : null}
 
-      <section className={styles.panel}>
+      {view === "history" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Lịch sử nhập kho</h2>
@@ -174,7 +187,7 @@ export default function ProcurementInboundSection({
           ]}
           emptyText="Chưa có phiếu nhập."
         />
-      </section>
+      </section> : null}
     </section>
   );
 }

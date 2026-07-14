@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { POS_PRODUCT_PAGE_SIZE, POS_PROMOTION_PRESETS, getCustomerLabel, getPromotionLabel } from "@/features/workbench/utils/workbenchShared";
 
-export default function usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedOrderId, setSelectedProductId, setTicketForm, user }) {
+export default function usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user }) {
   const posCartSubtotal = useMemo(() => {
     return posCart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
   }, [posCart]);
@@ -127,7 +127,6 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
   const selectedOrder = useMemo(() => {
     return filteredMyPosOrders.find((item) => String(item.id) === String(selectedOrderId))
       || myPosOrders.find((item) => String(item.id) === String(selectedOrderId))
-      || filteredMyPosOrders[0]
       || null;
   }, [filteredMyPosOrders, myPosOrders, selectedOrderId]);
 
@@ -136,15 +135,6 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
       window.setTimeout(() => setSelectedProductId(String(filteredPosInventory[0].id)), 0);
     }
   }, [filteredPosInventory, selectedProductId, setSelectedProductId]);
-
-  useEffect(() => {
-    if (!selectedOrderId && myPosOrders.length) {
-      window.setTimeout(() => {
-        setSelectedOrderId(String(myPosOrders[0].id));
-        setTicketForm((current) => ({ ...current, orderId: String(myPosOrders[0].id) }));
-      }, 0);
-    }
-  }, [myPosOrders, selectedOrderId, setSelectedOrderId, setTicketForm]);
 
   const posSaleHistoryRows = useMemo(() => {
     return myPosOrders.map((order) => {

@@ -44,7 +44,7 @@ export default function GiaTriCotLoiSection({ section: initialSection = null }) 
   if (!section) return null;
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-content-section="introduce.core-values">
       <div className={styles.inner}>
         <div className={styles.headingCol}>
           <h2 className={styles.heading}>

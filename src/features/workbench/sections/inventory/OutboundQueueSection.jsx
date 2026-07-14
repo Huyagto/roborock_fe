@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getPickRequestTimestamp(item) {
@@ -57,9 +58,11 @@ export default function OutboundQueueSection({
                     <span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span>
                   </div>
                   <div className={styles.ticketActions}>
-                    <button type="button" onClick={() => setSelectedPickKey(pickKey)} disabled={loading && isSelected}>
-                      {isSelected ? "Đang xem chi tiết" : "Xem chi tiết"}
-                    </button>
+                    <ViewDetailsButton
+                      label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`}
+                      onClick={() => setSelectedPickKey(pickKey)}
+                      disabled={loading && isSelected}
+                    />
                   </div>
                 </article>
               );

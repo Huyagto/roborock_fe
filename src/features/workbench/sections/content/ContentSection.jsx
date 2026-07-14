@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { hasPermission } from "@/shared/lib/access";
 import ContentCategoriesSection from "@/features/workbench/sections/content/ContentCategoriesSection";
-import ContentMediaSection from "@/features/workbench/sections/content/ContentMediaSection";
 import ContentOverviewSection from "@/features/workbench/sections/content/ContentOverviewSection";
 import ContentProductsSection from "@/features/workbench/sections/content/ContentProductsSection";
 import ContentHiddenProductsSection from "@/features/workbench/sections/content/ContentHiddenProductsSection";
@@ -12,7 +11,6 @@ const CONTENT_SECTION_BY_ACTIVE_ID = {
   products: "products",
   hiddenProducts: "hiddenProducts",
   catalog: "categories",
-  media: "media",
   sections: "sections",
 };
 
@@ -20,7 +18,6 @@ const ACTIVE_ID_BY_CONTENT_SECTION = {
   products: "products",
   hiddenProducts: "hiddenProducts",
   categories: "catalog",
-  media: "media",
   sections: "sections",
 };
 
@@ -52,13 +49,10 @@ export default function ContentSection({
       {contentSection === "categories" && hasPermission(user, "category.read") ? (
         <ContentCategoriesSection user={user} onPreviewChange={noopPreviewChange} refreshToken={refreshToken} />
       ) : null}
-      {contentSection === "media" && (hasPermission(user, "banner.read") || hasPermission(user, "video.read")) ? (
-        <ContentMediaSection user={user} onPreviewChange={noopPreviewChange} />
-      ) : null}
       {contentSection === "sections" && hasPermission(user, "page_section.read") ? (
         <ContentPageSectionsSection user={user} onPreviewChange={noopPreviewChange} />
       ) : null}
-      {!["products", "hiddenProducts", "categories", "media", "sections"].includes(contentSection) ? (
+      {!["products", "hiddenProducts", "categories", "sections"].includes(contentSection) ? (
         <section className={styles.panel}>
           <ContentOverviewSection setActiveSection={handleSetContentSection} user={user} />
         </section>

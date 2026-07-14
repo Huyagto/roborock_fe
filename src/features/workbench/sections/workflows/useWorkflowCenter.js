@@ -17,7 +17,7 @@ export default function useWorkflowCenter(can, initialDomain = "") {
   );
   const [data, setData] = useState({});
   const [opened, setOpened] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const active = sources.some((source) => source.key === selected) ? selected : sources[0]?.key || "";
 

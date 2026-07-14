@@ -5,32 +5,30 @@ import Image from "next/image";
 
 import { customerApi } from "@/features/customer/api/customerApi";
 
-function buildHeroPayload(section, video) {
+function buildHeroPayload(section) {
   const sectionMedia = Array.isArray(section?.media) ? section.media : [];
   const sectionVideo = sectionMedia.find((item) => item?.mediaType === "VIDEO" || item?.role === "video");
   const sectionPoster = sectionMedia.find((item) => item?.role === "background" || item?.mediaType === "IMAGE");
-  const videoUrl = video?.videoUrl || section?.videoUrl || sectionVideo?.url || "";
-  const posterUrl = videoUrl
-    ? video?.posterUrl || ""
-    : section?.posterUrl || section?.imageUrl || sectionPoster?.url || "";
+  const videoUrl = section?.videoUrl || sectionVideo?.url || "";
+  const posterUrl = section?.posterUrl || section?.imageUrl || sectionPoster?.url || "";
 
   return {
     media: videoUrl || posterUrl ? { videoUrl, posterUrl } : null,
   };
 }
 
-export default function HomeSection({ initialSection = null, initialVideo = null }) {
+export default function HomeSection({ initialSection = null }) {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const initialPayload = useMemo(
-    () => buildHeroPayload(initialSection, initialVideo),
-    [initialSection, initialVideo],
+    () => buildHeroPayload(initialSection),
+    [initialSection],
   );
   const [heroMedia, setHeroMedia] = useState(initialPayload.media);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    if (initialSection || initialVideo) {
+    if (initialSection) {
       return undefined;
     }
 
@@ -40,12 +38,8 @@ export default function HomeSection({ initialSection = null, initialVideo = null
       setVideoReady(false);
 
       try {
-        const [videos, section] = await Promise.all([
-          customerApi.listVideos({ sectionKey: "home.hero", limit: 1 }),
-          customerApi.getSection("home.hero").catch(() => null),
-        ]);
-        const video = videos[0];
-        const payload = buildHeroPayload(section, video);
+        const section = await customerApi.getSection("home.hero").catch(() => null);
+        const payload = buildHeroPayload(section);
 
         if (!cancelled) {
           setHeroMedia(payload.media);
@@ -64,7 +58,7 @@ export default function HomeSection({ initialSection = null, initialVideo = null
     return () => {
       cancelled = true;
     };
-  }, [initialPayload.media, initialSection, initialVideo]);
+  }, [initialPayload.media, initialSection]);
 
   useEffect(() => {
     if (!heroMedia?.videoUrl) return;
@@ -124,7 +118,7 @@ export default function HomeSection({ initialSection = null, initialVideo = null
   };
 
   return (
-    <section ref={sectionRef} className="hero-section" id="hero">
+    <section ref={sectionRef} className="hero-section" id="hero" data-content-section="home.hero">
       {heroMedia?.posterUrl ? (
         <Image
           className={`hero-bg-poster${videoReady ? " hero-bg-poster--hidden" : ""}`}

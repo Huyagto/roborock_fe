@@ -1,7 +1,6 @@
 import {
   BadgePercent,
   Bell,
-  Eye,
   FileText,
   Package,
   PackageCheck,
@@ -12,6 +11,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import Image from "next/image";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import {
   POS_PRODUCT_PAGE_SIZE,
   POS_PROMOTION_PRESETS,
@@ -162,9 +162,11 @@ export default function PosCheckoutSection(props) {
                   </span>
                   <div className={styles.productMetaRow}>
                     {basePrice > salePrice ? <span className={styles.strikePrice}>{money(basePrice)} đ</span> : <span>{row.warehouses.length} kho</span>}
-                    <button type="button" className={styles.secondaryActionButton} onClick={(event) => { event.stopPropagation(); setSelectedProductId(String(row.id)); }}>
-                      <Eye size={14} strokeWidth={2} />
-                    </button>
+                    <ViewDetailsButton
+                      className={styles.secondaryActionButton}
+                      label={`Xem chi tiết sản phẩm ${product.name}`}
+                      onClick={(event) => { event.stopPropagation(); setSelectedProductId(String(row.id)); }}
+                    />
                   </div>
                   <button
                     type="button"

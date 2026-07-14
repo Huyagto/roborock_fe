@@ -11,7 +11,7 @@ export default function KhamPhaSection({ initialSection = null }) {
   if (!hasContent) return null;
 
   return (
-    <section className="khampha-section">
+    <section className="khampha-section" data-content-section="home.cta">
       <div className="khampha-grid">
         <div className="khampha-title-col">
           <h2 className="khampha-heading">

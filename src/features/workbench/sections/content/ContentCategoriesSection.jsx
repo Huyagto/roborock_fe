@@ -24,7 +24,7 @@ import { contentCategorySchema } from "./contentSchemas";
 
 export default function ContentCategoriesSection({ user, onPreviewChange, refreshToken }) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(null);

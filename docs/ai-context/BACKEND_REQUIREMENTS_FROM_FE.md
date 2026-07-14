@@ -129,7 +129,6 @@
 | --- | --- | --- | --- | --- |
 | `/tech/diagnostics` | `GET/POST` | diagnostics list/save payload | diagnostic list or `{ diagnostic, faultyProduct }` | needed |
 | `/tech/escalations` | `POST` | escalation payload | optional `notifiedCount` | needed |
-| `/tech/parts` | `GET` | list query | parts list | needed |
 | `/bod/partners`, `/campaigns`, `/leads`, `/contracts`, `/performance` | `GET` | list query | BOD summary tables | needed |
 
 ## Endpoints missing backend verification

@@ -21,9 +21,6 @@ export const techApi = {
     return apiResource.post(`${TECH_BASE_URL}/escalations`, body);
   },
 
-  getParts: async (params = {}) => {
-    return apiResource.get(`${TECH_BASE_URL}/parts`, { query: params });
-  },
 };
 
 export default techApi;

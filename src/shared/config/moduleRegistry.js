@@ -40,15 +40,13 @@ export const ADMIN_MODULES = [
   { id: "products", label: "Sản phẩm", icon: Boxes, permissions: ["product.read"] },
   { id: "catalog", label: "Danh mục", icon: ClipboardList, permissions: ["category.read"] },
   { id: "hiddenProducts", label: "Sản phẩm ẩn", icon: Boxes, permissions: ["product.read"] },
-  { id: "media", label: "Media website", icon: Megaphone, permissions: ["banner.read", "video.read", "page_section.read"] },
   { id: "sections", label: "Nội dung trang", icon: FileText, permissions: ["page_section.read"] },
 
   { id: "operations", label: "Trung tâm vận hành", icon: LayoutDashboard, permissions: ["inventory.read"] },
   { id: "inventory", label: "Tồn kho tổng", icon: PackageCheck, permissions: ["inventory.read"] },
   { id: "branchInventory", label: "Tồn kho chi nhánh", icon: Package, permissions: ["inventory.read"] },
   { id: "stockAlerts", label: "Cảnh báo tồn", icon: ClipboardList, permissions: ["inventory.read"] },
-  { id: "transferHub", label: "Điều phối kho", icon: Truck, permissions: ["inventory.read"] },
-  { id: "procurementOps", label: "Yêu cầu nhập", icon: Boxes, permissions: ["inventory.read"] },
+  { id: "transferHub", label: "Cung ứng", icon: Truck, permissions: ["inventory.read"] },
   { id: "faultyOps", label: "Hàng lỗi", icon: ShieldCheck, permissions: ["inventory.read"] },
   { id: "bodProcurement", label: "Procurement NCC", icon: Boxes, permissions: ["inventory.read"] },
   { id: "bodFaulty", label: "Hàng lỗi điều hành", icon: ShieldCheck, permissions: ["inventory.read"] },
@@ -82,7 +80,6 @@ export const STAFF_MODULES = [
 
   { id: "repairs", label: "Sửa chữa", icon: Wrench, permissions: ["repair.update"] },
   { id: "diagnostics", label: "Chẩn đoán", icon: Stethoscope, permissions: ["repair.diagnose"] },
-  { id: "parts", label: "Linh kiện", icon: Package, permissions: ["repair.part.read"] },
   { id: "quality", label: "Kiểm định", icon: ClipboardCheck, permissions: ["quality.read", "repair.read"] },
   { id: "settings", label: "Thiết lập kỹ thuật", icon: Settings, permissions: ["system.setting.read"] },
 
@@ -120,7 +117,6 @@ export const POS_MODULES = [
 export const PRODUCT_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "products",
   "catalog",
-  "media",
   "sections",
 ]);
 
@@ -130,8 +126,7 @@ const OPERATIONS_MODULE_OVERRIDES = {
   reports: { label: "Báo cáo", hidden: true, parentId: "overview" },
   inventory: { label: "Tồn kho", tabLabel: "Tồn kho tổng", groupTabs: true },
   stockAlerts: { label: "Cảnh báo tồn", hidden: true, parentId: "inventory" },
-  transferHub: { label: "Cung ứng", tabLabel: "Điều phối kho", groupTabs: true },
-  procurementOps: { label: "Yêu cầu nhập", hidden: true, parentId: "transferHub" },
+  transferHub: { label: "Cung ứng" },
   faultyOps: { label: "Hàng lỗi / NCC" },
 };
 
@@ -142,14 +137,12 @@ export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "inventory",
   "stockAlerts",
   "transferHub",
-  "procurementOps",
   "faultyOps",
   "notifications",
 ]).map((module) => ({ ...module, ...(OPERATIONS_MODULE_OVERRIDES[module.id] || {}) }));
 
 export const BOD_MODULES = pickModules(ADMIN_MODULES, [
   "workflowCenter",
-  "overview",
   "reports",
   "bodProcurement",
   "bodFaulty",
@@ -175,13 +168,11 @@ export const SERVICE_STAFF_MODULES = pickModules(STAFF_MODULES, [
 export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "workflowCenter",
   "diagnostics",
-  "parts",
   "quality",
   "notifications",
 ]).map((module) => {
   if (module.id === "workflowCenter") return { ...module, label: "Công việc hậu mãi", tabLabel: "Hàng đợi", groupTabs: true };
   if (module.id === "diagnostics") return { ...module, label: "Phiếu kỹ thuật", hidden: true, parentId: "workflowCenter" };
-  if (module.id === "parts") return { ...module, label: "Tra linh kiện", hidden: true, parentId: "workflowCenter" };
   if (module.id === "quality") return { ...module, label: "Lịch sử kỹ thuật", hidden: true, parentId: "workflowCenter" };
   return module;
 });

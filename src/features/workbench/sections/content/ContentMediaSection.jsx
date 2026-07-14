@@ -21,7 +21,7 @@ export default function ContentMediaSection({ user, onPreviewChange }) {
   const [mode, setMode] = useState("list");
   const [banners, setBanners] = useState([]);
   const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [selectedBanner, setSelectedBanner] = useState(null);

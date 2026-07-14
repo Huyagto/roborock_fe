@@ -30,7 +30,7 @@ function getDeletionMeta(item) {
 export default function ContentHiddenProductsSection({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);

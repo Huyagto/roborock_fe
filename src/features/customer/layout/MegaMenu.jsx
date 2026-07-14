@@ -12,7 +12,8 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
   const menu = MENU_DATA[type] ?? MENU_DATA.robot;
   const [groups, setGroups] = useState([]);
   const [activeGroupKey, setActiveGroupKey] = useState("all");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadedType, setLoadedType] = useState("");
   const cacheRef = useRef({});
   const variants = shouldReduceMotion
     ? {
@@ -32,6 +33,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
       if (cached) {
         setGroups(cached.groups);
         setActiveGroupKey(cached.activeKey);
+        setLoadedType(type);
         setLoading(false);
         return;
       }
@@ -52,12 +54,14 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
         cacheRef.current[type] = nextData;
         setGroups(nextData.groups);
         setActiveGroupKey(nextData.activeKey);
+        setLoadedType(type);
         setLoading(false);
       } catch (error) {
         console.error("Failed to load mega menu", error);
         if (!cancelled) {
           setGroups([]);
           setActiveGroupKey("all");
+          setLoadedType(type);
           setLoading(false);
         }
       }
@@ -75,6 +79,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
   const activeGroup =
     visibleGroups.find((group) => group.key === activeGroupKey) ||
     visibleGroups[0] || { key: "all", label: menu.allLabel, products: [] };
+  const menuLoading = loading || (open && loadedType !== type);
   const loadingCards = Array.from({ length: 4 }, (_, index) => index);
 
   return (
@@ -82,7 +87,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
       {open && (
         <motion.div
           id={menu.id}
-          className={`mega-menu${loading ? " mega-menu--loading" : ""}`}
+          className={`mega-menu${menuLoading ? " mega-menu--loading" : ""}`}
           initial="hidden"
           animate="visible"
           exit="exit"
@@ -99,7 +104,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
                   <li key={group.key}>
                     <a
                       href={menu.href}
-                      className={`mega-menu__series${group.key === activeGroup.key ? " mega-menu__series--active" : ""}${loading ? " mega-menu__series--loading" : ""}`}
+                      className={`mega-menu__series${group.key === activeGroup.key ? " mega-menu__series--active" : ""}${menuLoading ? " mega-menu__series--loading" : ""}`}
                       onMouseEnter={() => setActiveGroupKey(group.key)}
                       onFocus={() => setActiveGroupKey(group.key)}
                       onClick={onClose}
@@ -112,7 +117,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
             </motion.aside>
 
             <motion.div className="mega-menu__products" variants={shouldReduceMotion ? undefined : itemVariants}>
-              {loading
+              {menuLoading
                 ? loadingCards.map((cardIndex) => (
                     <div
                       key={`${menu.categorySlug}-loading-${cardIndex}`}

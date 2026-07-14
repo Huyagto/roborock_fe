@@ -11,7 +11,8 @@ const PROCUREMENT_STATUS_LABELS = {
 
 const SOURCING_DECISION_LABELS = {
   SUPPLIER_PURCHASE: "Cần nhập từ nhà cung cấp",
-  INTERNAL_TRANSFER: "Có thể điều chuyển nội bộ",
+  INTERNAL_TRANSFER: "Đã tạo yêu cầu chuyển kho",
+  NO_SUFFICIENT_INTERNAL_STOCK: "Không chi nhánh nào đủ số lượng",
   TRANSFER_NOT_FEASIBLE: "Không thể điều chuyển nội bộ",
   NO_INTERNAL_STOCK: "Không còn tồn nội bộ",
 };

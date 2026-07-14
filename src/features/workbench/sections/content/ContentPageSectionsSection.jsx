@@ -1,55 +1,43 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   buildSectionForm,
-  CONTENT_STATUS_OPTIONS,
   contentApi,
-  Field,
   hasPermission,
-  inferPageFromSection,
   mapSectionMeta,
-  normalizeItems,
   PanelHeader,
-  previewPathFromPageKey,
   SECTION_EMPTY,
   SECTION_OPTIONS,
   SelectField,
-  StatusPill,
   styles,
-  TextAreaField,
-  useDeferredRefresh,
 } from "./contentSectionShared";
 import { pageSectionSchema } from "./contentSchemas";
+import ContentSectionEditModal from "./ContentSectionEditModal";
 
-export default function ContentPageSectionsSection({ user, onPreviewChange }) {
-  const [items, setItems] = useState([]);
-  const [selectedKey, setSelectedKey] = useState(SECTION_OPTIONS[0].value);
+const PAGE_PREVIEWS = [
+  { value: "Trang chủ", path: "/" },
+  { value: "Giới thiệu", path: "/introduce" },
+  { value: "Sản phẩm", path: "/products" },
+];
+
+function getPageForSection(sectionKey) {
+  return mapSectionMeta(sectionKey)?.page || "Trang chủ";
+}
+
+export default function ContentPageSectionsSection({ user }) {
+  const iframeRef = useRef(null);
+  const [selectedKey, setSelectedKey] = useState("");
+  const [previewPage, setPreviewPage] = useState("Trang chủ");
+  const [previewVersion, setPreviewVersion] = useState(0);
   const [form, setForm] = useState(SECTION_EMPTY);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState("list");
 
   const canUpdate = hasPermission(user, "page_section.update");
-
-  useEffect(() => {
-    onPreviewChange(previewPathFromPageKey(inferPageFromSection(selectedKey)), mode !== "list");
-  }, [mode, onPreviewChange, selectedKey]);
-
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await contentApi.list("pageSections");
-      setItems(normalizeItems(data));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const selectedMeta = mapSectionMeta(selectedKey);
+  const currentPreview = PAGE_PREVIEWS.find((item) => item.value === previewPage) || PAGE_PREVIEWS[0];
   const loadDetail = useCallback(async (key) => {
     setLoading(true);
     setError("");
@@ -63,17 +51,59 @@ export default function ContentPageSectionsSection({ user, onPreviewChange }) {
     }
   }, []);
 
-  const refreshList = useCallback(() => loadList(), [loadList]);
-  const refreshDetail = useCallback(() => loadDetail(selectedKey), [loadDetail, selectedKey]);
+  const openSection = useCallback((sectionKey) => {
+    if (!SECTION_OPTIONS.some((item) => item.value === sectionKey)) return;
+    setForm(SECTION_EMPTY);
+    setSelectedKey(sectionKey);
+    setPreviewPage(getPageForSection(sectionKey));
+    setMessage("");
+    void loadDetail(sectionKey);
+  }, [loadDetail]);
 
-  useDeferredRefresh(refreshList);
-  useDeferredRefresh(refreshDetail);
+  const closeEditor = useCallback(() => {
+    if (loading) return;
+    setSelectedKey("");
+    setError("");
+  }, [loading]);
+
+  const bindPreview = useCallback(() => {
+    const frameDocument = iframeRef.current?.contentDocument;
+    if (!frameDocument) return;
+
+    const oldStyle = frameDocument.getElementById("pm-content-preview-style");
+    oldStyle?.remove();
+    const style = frameDocument.createElement("style");
+    style.id = "pm-content-preview-style";
+    style.textContent = `
+      [data-content-section] { cursor: pointer !important; outline: 2px dashed transparent; outline-offset: -2px; transition: outline-color .15s ease; }
+      [data-content-section]:hover { outline-color: #dc2626 !important; }
+      [data-content-section]:hover::after { content: "Bấm để chỉnh sửa"; position: absolute; z-index: 2147483647; top: 12px; right: 12px; padding: 8px 10px; border-radius: 6px; background: #0f172a; color: #fff; font: 700 12px/1.2 Arial, sans-serif; pointer-events: none; }
+    `;
+    frameDocument.head.appendChild(style);
+
+    const handleClick = (event) => {
+      const target = typeof event.target?.closest === "function"
+        ? event.target.closest("[data-content-section]")
+        : null;
+      const sectionKey = target?.getAttribute("data-content-section");
+      if (!sectionKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openSection(sectionKey);
+    };
+
+    frameDocument.addEventListener("click", handleClick, true);
+    iframeRef.current.dataset.previewBound = "true";
+  }, [openSection]);
 
   const save = async (event) => {
     event.preventDefault();
     if (!canUpdate) return;
     const validation = pageSectionSchema.safeParse(form);
-    if (!validation.success) return setError(validation.error.issues[0]?.message || "Nội dung section không hợp lệ.");
+    if (!validation.success) {
+      setError(validation.error.issues[0]?.message || "Nội dung section không hợp lệ.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -93,9 +123,9 @@ export default function ContentPageSectionsSection({ user, onPreviewChange }) {
         sortOrder: Number(form.sortOrder || 0),
         status: form.status,
       });
-      setMessage("Đã lưu nội dung section.");
-      setMode("list");
-      await loadList();
+      setMessage("Đã lưu. Bản xem trước đã được cập nhật theo trang khách hàng.");
+      setPreviewVersion((current) => current + 1);
+      setSelectedKey("");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -103,93 +133,62 @@ export default function ContentPageSectionsSection({ user, onPreviewChange }) {
     }
   };
 
-  const selectedMeta = mapSectionMeta(selectedKey);
-  const listMap = new Map(items.map((item) => [item.key, item]));
-
   return (
     <section className={styles.panel}>
       <PanelHeader
         kicker="Nội dung trang"
-        title={mode === "list" ? "Section có sẵn" : "Nội dung trang / Chỉnh sửa"}
-        description={
-          mode === "list"
-            ? "Chỉ sửa text, CTA và media cho các section đã định nghĩa sẵn, không tách sang màn riêng."
-            : "Section đang mở dùng cùng form panel với các khu vực workbench khác."
-        }
-        actionLabel={mode === "list" ? "" : "Quay lại"}
-        onAction={mode === "list" ? undefined : () => setMode("list")}
+        title="Chỉnh trực tiếp trên trang khách hàng"
+        description="Chọn một trang, sau đó bấm vào khu vực có viền đỏ trong bản xem trước để sửa đúng nội dung, ảnh hoặc video của khu vực đó."
       />
 
-      {error ? <div className={styles.errorBox}>{error}</div> : null}
+      <div className={styles.contentEditorToolbar}>
+        <SelectField
+          label="Trang khách hàng"
+          value={previewPage}
+          options={PAGE_PREVIEWS.map((item) => ({ value: item.value, label: item.value }))}
+          onChange={(value) => {
+            setPreviewPage(value);
+            setSelectedKey("");
+          }}
+        />
+        <a className={styles.secondaryActionButton} href={currentPreview.path} target="_blank" rel="noreferrer">
+          Mở trang khách hàng
+        </a>
+      </div>
+
+      {error && !selectedKey ? <div className={styles.errorBox}>{error}</div> : null}
       {message ? <div className={styles.successBox}>{message}</div> : null}
 
-      {mode === "list" ? (
-        <div className={styles.customerCardList}>
-          {SECTION_OPTIONS.map((item) => {
-            const record = listMap.get(item.value);
-            const active = item.value === selectedKey;
-
-            return (
-              <button
-                key={item.value}
-                type="button"
-                className={`${styles.customerCard} ${active ? styles.customerCardActive : ""}`}
-                onClick={() => {
-                  setSelectedKey(item.value);
-                  setMode("edit");
-                }}
-              >
-                <div className={styles.stack}>
-                  <span>{item.page}</span>
-                  <strong>{item.label}</strong>
-                  <span>{item.note}</span>
-                </div>
-                <div className={styles.inlineActions}>
-                  <StatusPill value={record?.status || "ACTIVE"} />
-                  <span>Sửa</span>
-                </div>
-              </button>
-            );
-          })}
-          {!SECTION_OPTIONS.length ? <div className={styles.emptyBox}>{loading ? "Đang tải section..." : "Chưa có section."}</div> : null}
+      <div className={styles.contentPreviewPane}>
+        <div className={styles.contentPreviewHeader}>
+          <div>
+            <strong>Bản xem trước: {previewPage}</strong>
+            <span>Đây là chính giao diện khách hàng, không phải ảnh mô phỏng.</span>
+          </div>
+          <span className={styles.contentPreviewHint}>Bấm vào khu vực để sửa</span>
         </div>
-      ) : (
-        <form className={styles.panel} onSubmit={save}>
-          <div className={styles.panelHeader}>
-            <div>
-              <span className={styles.sectionEyebrow}>{selectedMeta?.page}</span>
-              <h2>{selectedMeta?.label}</h2>
-              <p>{selectedMeta?.note}</p>
-            </div>
-          </div>
-          <div className={styles.formGrid}>
-            <Field label="Eyebrow / Kicker" value={form.eyebrow} onChange={(value) => setForm((current) => ({ ...current, eyebrow: value }))} />
-            <Field label="Tiêu đề" value={form.title} onChange={(value) => setForm((current) => ({ ...current, title: value }))} />
-            <Field label="Subtitle" value={form.subtitle} onChange={(value) => setForm((current) => ({ ...current, subtitle: value }))} />
-            <TextAreaField label="Mô tả" rows={6} value={form.description} onChange={(value) => setForm((current) => ({ ...current, description: value }))} />
-            <Field label="Ảnh hiển thị" value={form.imageUrl} onChange={(value) => setForm((current) => ({ ...current, imageUrl: value }))} />
-            <Field label="CTA label" value={form.ctaLabel} onChange={(value) => setForm((current) => ({ ...current, ctaLabel: value }))} />
-            <Field label="CTA link" value={form.ctaHref} onChange={(value) => setForm((current) => ({ ...current, ctaHref: value }))} />
-            <Field label="Video hiển thị" value={form.videoUrl} onChange={(value) => setForm((current) => ({ ...current, videoUrl: value }))} />
-            <Field label="Poster video" value={form.posterUrl} onChange={(value) => setForm((current) => ({ ...current, posterUrl: value }))} />
-            <Field label="Thứ tự hiển thị" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
-            <SelectField
-              label="Trạng thái"
-              value={form.status}
-              options={CONTENT_STATUS_OPTIONS.map((value) => ({ value, label: value }))}
-              onChange={(value) => setForm((current) => ({ ...current, status: value }))}
-            />
-          </div>
-          <div className={styles.formActions}>
-            <button type="button" className={styles.secondaryActionButton} onClick={() => setMode("list")}>
-              Hủy
-            </button>
-            <button type="submit" disabled={loading || !canUpdate}>
-              Lưu nội dung
-            </button>
-          </div>
-        </form>
-      )}
+        <iframe
+          key={`${currentPreview.path}-${previewVersion}`}
+          ref={iframeRef}
+          className={styles.contentPreviewFrame}
+          src={`${currentPreview.path}?contentPreview=1&version=${previewVersion}`}
+          title={`Bản xem trước ${previewPage}`}
+          onLoad={bindPreview}
+        />
+      </div>
+
+      {selectedKey ? (
+        <ContentSectionEditModal
+          canUpdate={canUpdate}
+          error={error}
+          form={form}
+          loading={loading}
+          onClose={closeEditor}
+          onSave={save}
+          selectedMeta={selectedMeta}
+          setForm={setForm}
+        />
+      ) : null}
     </section>
   );
 }

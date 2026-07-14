@@ -1,4 +1,4 @@
-.detail { display: grid; gap: 18px; border-top: 1px solid #cbd5e1; background: #f8fafc; padding: 20px; }
+.detail { display: grid; gap: 18px; background: #f8fafc; }
 .detail header, .meta, .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .detail h3, .detail h4 { margin: 0; }
 .detail header p { margin: 5px 0 0; color: #475569; font-size: 13px; }

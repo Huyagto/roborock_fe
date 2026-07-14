@@ -221,13 +221,18 @@ export const customerApi = {
   },
 
   async getSection(sectionKey) {
-    return apiResource.get(`${API_ENDPOINTS.client.pageSections}/${sectionKey}`);
+    return apiResource.get(`${API_ENDPOINTS.client.pageSections}/${sectionKey}`, {
+      cache: "no-store",
+      disableCache: true,
+    });
   },
 
   async listSections(params = {}) {
     return normalizeListResponse(
       await apiResource.get(API_ENDPOINTS.client.pageSections, {
         query: params,
+        cache: "no-store",
+        disableCache: true,
       }),
     );
   },
