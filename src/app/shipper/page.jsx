@@ -37,8 +37,17 @@ export default function ShipperPage() {
   const [error, setError] = useState("");
 
   const loadOrders = useCallback(async () => {
-    const data = await shippingApi.listMockOrders();
-    setOrders(Array.isArray(data) ? data : []);
+    setLoading(true);
+    setError("");
+    try {
+      const data = await shippingApi.listMockOrders();
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (nextError) {
+      setOrders([]);
+      setError(nextError.message || "Khong the tai danh sach giao hang.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {

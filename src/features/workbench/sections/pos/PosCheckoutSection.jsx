@@ -248,7 +248,6 @@ export default function PosCheckoutSection(props) {
                 </button>
               </div>
               <select value={selectedCustomerId} onChange={(event) => setSelectedCustomerId(event.target.value)}>
-                <option value="">Khách lẻ / vãng lai</option>
                 {customers.map((customer) => (
                   <option key={customer.id} value={customer.id}>{getCustomerLabel(customer)}</option>
                 ))}
