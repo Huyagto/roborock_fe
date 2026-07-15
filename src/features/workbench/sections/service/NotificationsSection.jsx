@@ -103,7 +103,10 @@ export default function NotificationsSection({
                   {item.actionUrl ? (
                     <button type="button" onClick={async () => {
                       if (!read) await markNotificationRead(item.id);
-                      window.location.assign(item.actionUrl);
+                      const actionUrl = item.title === "Chờ nhận hàng lỗi từ Technical"
+                        ? "/staff/warehouse-staff?section=repairs"
+                        : item.actionUrl;
+                      window.location.assign(actionUrl);
                     }} disabled={loading}>Mở nghiệp vụ</button>
                   ) : null}
                   {!read ? (

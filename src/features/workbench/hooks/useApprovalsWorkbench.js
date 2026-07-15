@@ -151,7 +151,7 @@ export default function useApprovalsWorkbench({
   }, [setError, setLoading, setMessage, setProcurementRequests, setTransfers]);
 
   const updateFaultyStatus = useCallback(async (id, status) => {
-    if (!can("repair.update")) return;
+    if (!can("repair.update") && !can("after_sales.receive")) return;
     setLoading(true);
     setMessage("");
     setError("");
