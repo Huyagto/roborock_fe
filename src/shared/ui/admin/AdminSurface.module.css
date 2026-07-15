@@ -596,6 +596,68 @@
   padding: 16px;
 }
 
+.rejectReasonField {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rejectReasonField textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 128px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #0f172a;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.rejectReasonField textarea:focus {
+  border-color: #2563eb;
+  outline: 3px solid rgba(37, 99, 235, 0.14);
+}
+
+.receiverAssignmentField {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 12px;
+  margin-top: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receiverAssignmentField select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0 14px;
+  color: #0f172a;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.receiverAssignmentField select:focus {
+  border-color: #2563eb;
+  outline: 3px solid rgba(37, 99, 235, 0.14);
+}
+
 .auditLogDetailBlock {
   display: grid;
   gap: 8px;

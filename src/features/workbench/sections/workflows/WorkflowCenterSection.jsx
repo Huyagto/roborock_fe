@@ -27,7 +27,7 @@ export default function WorkflowCenterSection({ can, roleName }) {
         ))}
       </div>
       {center.error ? <p className={styles.error} role="alert">{center.error}</p> : null}
-      <WorkflowQueueTable domain={center.active} rows={center.rows} busy={center.busy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={center.runAction} onReceiptAction={center.runReceiptAction} />
+      <WorkflowQueueTable domain={center.active} rows={center.rows} busy={center.busy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={center.runAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
       {center.busy ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
       {center.opened ? <WorkflowCaseDetail key={`${center.opened.domain}-${center.opened.row.id}`} domain={center.opened.domain} row={center.opened.row} can={can} roleName={roleName} onClose={center.closeDetail} onUpdated={center.refreshOpened} /> : null}
     </section>

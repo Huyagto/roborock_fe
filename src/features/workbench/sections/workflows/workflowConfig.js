@@ -2,7 +2,7 @@ import workbenchApi from "@/features/workbench/api/workbenchApi";
 
 export const WORKFLOW_SOURCES = [
   { key: "shortages", label: "Thiếu hàng", permission: "stock_shortage.read", list: () => workbenchApi.listStockShortages() },
-  { key: "purchaseOrders", label: "Đơn mua NCC", permission: "purchase_order.read", list: () => workbenchApi.listPurchaseOrders(), detail: workbenchApi.getPurchaseOrder },
+  { key: "purchaseOrders", label: "Đơn mua NCC", permission: "purchase_order.read", permissions: ["purchase_order.read", "goods_receipt.read"], list: () => workbenchApi.listPurchaseOrders(), detail: workbenchApi.getPurchaseOrder },
   { key: "afterSales", label: "Bảo hành / đổi trả", permission: "after_sales.read", list: () => workbenchApi.listAfterSalesCases(), detail: workbenchApi.getAfterSalesCase },
   { key: "supplierReturns", label: "Trả hàng NCC", permission: "supplier_return.read", list: () => workbenchApi.listSupplierReturns(), detail: workbenchApi.getSupplierReturn },
 ];

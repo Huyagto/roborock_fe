@@ -108,6 +108,14 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.transferStatus(id), body);
   },
 
+  listTransferReceiverOptions(id) {
+    return apiResource.get(API_ENDPOINTS.workbench.transferReceiverOptions(id));
+  },
+
+  assignTransferReceiver(id, body) {
+    return apiResource.patch(API_ENDPOINTS.workbench.transferAssignReceiver(id), body);
+  },
+
   resolveTransferDiscrepancy(id, discrepancyId, body) {
     return apiResource.post(API_ENDPOINTS.workbench.transferDiscrepancyResolve(id, discrepancyId), body);
   },
@@ -198,6 +206,8 @@ export const workbenchApi = {
   updatePurchaseOrder(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.purchaseOrders.action(id, action), body); },
   receivePurchaseOrder(id, body, idempotencyKey = crypto.randomUUID()) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receipts(id), body, { headers: { "Idempotency-Key": idempotencyKey } }); },
   updatePurchaseOrderReceipt(id, receiptId, action, body = {}) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptAction(id, receiptId, action), body); },
+  listReceiptReceiverOptions(id, receiptId) { return apiResource.get(API_ENDPOINTS.purchaseOrders.receiptReceiverOptions(id, receiptId)); },
+  assignReceiptReceiver(id, receiptId, body) { return apiResource.patch(API_ENDPOINTS.purchaseOrders.receiptAssignReceiver(id, receiptId), body); },
   addPurchaseOrderReceiptEvidence(id, receiptId, body) { return apiResource.post(API_ENDPOINTS.purchaseOrders.receiptEvidence(id, receiptId), body); },
   listAfterSalesCases(params = {}) { return apiResource.get(API_ENDPOINTS.afterSales.cases, { query: params }); },
   getAfterSalesCase(id) { return apiResource.get(API_ENDPOINTS.afterSales.detail(id)); },

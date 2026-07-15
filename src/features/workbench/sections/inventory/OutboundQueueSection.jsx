@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 function getPickRequestTimestamp(item) {
@@ -10,7 +11,7 @@ function getPickRequestTimestamp(item) {
 }
 
 export default function OutboundQueueSection({
-  pickRequests,
+  pickRequests = [],
   normalizeVietnameseText,
   money,
   completePickRequest,
@@ -19,208 +20,70 @@ export default function OutboundQueueSection({
   getWarehousePickRequestStatusLabel,
   transfers = [],
   updateTransferStatus,
-  setActiveId,
 }) {
+  const [queueView, setQueueView] = useTaskView(["transfers", "orders"], "transfers", "queue");
   const [selectedPickKey, setSelectedPickKey] = useState("");
-  const [receiptQuantities, setReceiptQuantities] = useState({});
-  const [supplierOrders, setSupplierOrders] = useState([]);
-  const [supplierOrdersError, setSupplierOrdersError] = useState("");
-
   const sortedPickRequests = useMemo(
-    () => [...(pickRequests || [])].sort((left, right) => getPickRequestTimestamp(left) - getPickRequestTimestamp(right)),
+    () => [...pickRequests].sort((left, right) => getPickRequestTimestamp(left) - getPickRequestTimestamp(right)),
     [pickRequests],
   );
-
   const effectivePickKey = sortedPickRequests.some((item) => `${item.type}-${item.id}` === selectedPickKey)
     ? selectedPickKey
     : sortedPickRequests[0] ? `${sortedPickRequests[0].type}-${sortedPickRequests[0].id}` : "";
   const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === effectivePickKey) || null;
-  const transferOutboundRows = transfers.filter((item) => item.status === "WAITING_SOURCE_WAREHOUSE");
-  const transferInboundRows = transfers.filter((item) => item.status === "IN_TRANSIT");
-  const supplierInboundRows = supplierOrders.filter((order) => ["SUPPLIER_CONFIRMED", "PARTIALLY_RECEIVED"].includes(order.status));
-
-  useEffect(() => {
-    let active = true;
-    workbenchApi.listPurchaseOrders().then((rows) => {
-      if (active) setSupplierOrders(Array.isArray(rows) ? rows : []);
-    }).catch((error) => {
-      if (active) setSupplierOrdersError(error.message || "Không tải được đơn mua nhà cung cấp.");
-    });
-    return () => { active = false; };
-  }, []);
-
-  function confirmTransferInbound(transfer) {
-    const items = (transfer.items || []).map((item) => {
-      const key = `${transfer.id}-${item.product?.id || item.productId}`;
-      const expected = Number(item.dispatchedQuantity || item.quantity);
-      const quantity = Number(receiptQuantities[key] ?? expected);
-      return { productId: Number(item.product?.id || item.productId), quantity, missingQuantity: Math.max(0, expected - quantity), discrepancyNote: quantity === expected ? undefined : "Số lượng thực nhận khác số lượng xuất" };
-    });
-    const hasDiscrepancy = items.some((item) => item.missingQuantity > 0);
-    return updateTransferStatus(transfer.id, hasDiscrepancy ? "DISCREPANCY_REPORTED" : "COMPLETED", items, hasDiscrepancy ? "Chênh lệch số lượng thực nhận" : "");
-  }
+  const transferRows = transfers.filter((item) => ["WAITING_SOURCE_WAREHOUSE", "APPROVED", "SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"].includes(item.status));
+  const dispatchItems = (transfer) => (transfer.items || []).map((item) => ({
+    productId: Number(item.product?.id || item.productId),
+    quantity: Math.max(0, Number(item.approvedQuantity || item.quantity) - Number(item.dispatchedQuantity || 0)),
+  }));
+  const confirmTransferOutbound = (transfer) => {
+    if (transfer.status === "APPROVED") return updateTransferStatus(transfer.id, "SOURCE_WAREHOUSE_PICKING");
+    if (["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"].includes(transfer.status)) return updateTransferStatus(transfer.id, "DISPATCHED", dispatchItems(transfer));
+    return updateTransferStatus(transfer.id, "IN_TRANSIT");
+  };
+  const transferActionLabel = (transfer) => {
+    if (transfer.status === "APPROVED") return "Bắt đầu lấy hàng";
+    if (["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"].includes(transfer.status)) return "Xác nhận xuất đủ";
+    return "Xác nhận xuất hàng";
+  };
 
   return (
     <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={queueView}
+        ariaLabel="Loại yêu cầu xuất kho"
+        items={[
+          { id: "transfers", label: `Phiếu điều chuyển (${transferRows.length})` },
+          { id: "orders", label: `Yêu cầu xuất hàng (${sortedPickRequests.length})` },
+        ]}
+        onSelect={setQueueView}
+      />
+      {queueView === "transfers" ? (
       <section className={styles.panel}>
-        <div className={styles.panelHeader}><div><h2>Hàng nhập từ nhà cung cấp</h2><p>PO đã được nhà cung cấp xác nhận và đang chờ Warehouse lập phiếu kiểm đếm.</p></div></div>
-        {supplierOrdersError ? <p role="alert">{supplierOrdersError}</p> : null}
+        <div className={styles.panelHeader}><div><h2>Phiếu xuất điều chuyển</h2><p>Chỉ hiển thị transfer đang chờ kho nguồn xác nhận xuất. Tồn kho nguồn được trừ khi xác nhận.</p></div></div>
         <div className={styles.listCards}>
-          {supplierInboundRows.map((order) => (
-            <article key={`supplier-po-${order.id}`} className={styles.ticketCard}>
-              <div className={styles.ticketTop}><strong>{order.code || `PO #${order.id}`}</strong><span>Nhà cung cấp đã xác nhận</span></div>
-              <p>{order.supplier?.name || "-"} → {order.warehouse?.branch?.name || "-"} / {order.warehouse?.name || "-"}</p>
-              <div className={styles.ticketMeta}><span>{order.items?.length || 0} mặt hàng</span><span>{dateTime(order.confirmedAt || order.updatedAt)}</span></div>
-              <div className={styles.queueItemList}>{(order.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>Còn phải nhận: {Math.max(0, Number(item.orderedQuantity || 0) - Number(item.receivedQuantity || 0))}</span></div>)}</div>
-              <div className={styles.formActions}><button type="button" onClick={() => setActiveId?.("workflowCenter", { domain: "purchaseOrders" })}>Mở phiếu xác nhận</button></div>
-            </article>
-          ))}
-          {!supplierInboundRows.length && !supplierOrdersError ? <div className={styles.emptyBox}>Không có PO nhà cung cấp đang chờ nhập.</div> : null}
+          {transferRows.map((transfer) => <article key={transfer.id} className={styles.ticketCard}><div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>{transfer.toWarehouse?.branch?.name || "-"}</span></div><p>{transfer.fromWarehouse?.name || "-"} → {transfer.toWarehouse?.name || "-"}</p><div className={styles.queueItemList}>{(transfer.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>Cần xuất: {item.approvedQuantity || item.quantity} · Đã xuất: {item.dispatchedQuantity || 0}</span></div>)}</div><div className={styles.formActions}><button type="button" disabled={loading} onClick={() => confirmTransferOutbound(transfer)}>{loading ? "Đang xử lý..." : transferActionLabel(transfer)}</button></div></article>)}
+          {!transferRows.length ? <div className={styles.emptyBox}>Không có phiếu điều chuyển đang chờ xuất.</div> : null}
         </div>
       </section>
-
+      ) : <>
       <section className={styles.panel}>
-        <div className={styles.panelHeader}><div><h2>Phiếu xuất điều chuyển</h2><p>Kiểm tra tồn thực tế trước khi xác nhận. Hệ thống sẽ trừ tồn và tạo TRANSFER_OUT trong một transaction.</p></div></div>
+        <div className={styles.panelHeader}><div><h2>Yêu cầu xuất đơn hàng</h2><p>Đơn POS đã thanh toán và đơn online đang chuẩn bị hàng thuộc chi nhánh của bạn.</p></div></div>
         <div className={styles.listCards}>
-          {transferOutboundRows.map((transfer) => (
-            <article key={`transfer-out-${transfer.id}`} className={styles.ticketCard}>
-              <div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>{transfer.toWarehouse?.branch?.name || "-"}</span></div>
-              <p>{transfer.fromWarehouse?.name || "-"} → {transfer.toWarehouse?.name || "-"}</p>
-              <div className={styles.queueItemList}>{(transfer.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>SL xuất: {item.approvedQuantity || item.quantity}</span></div>)}</div>
-              <div className={styles.formActions}><button type="button" disabled={loading} onClick={() => updateTransferStatus(transfer.id, "IN_TRANSIT")}>Xác nhận xuất kho</button></div>
-            </article>
-          ))}
-          {!transferOutboundRows.length ? <div className={styles.emptyBox}>Không có phiếu xuất điều chuyển đang chờ.</div> : null}
+          {sortedPickRequests.map((item) => {
+            const pickKey = `${item.type}-${item.id}`;
+            const isSelected = pickKey === effectivePickKey;
+            return <article key={pickKey} className={styles.ticketCard}><div className={styles.ticketTop}><strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong><span>{getWarehousePickRequestStatusLabel(item)}</span></div><p>{item.branch?.name || "Chưa gắn chi nhánh"}</p><div className={styles.ticketMeta}><span>{item.items?.length || 0} mặt hàng</span><span>{money(item.totalAmount)}</span><span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span></div><div className={styles.ticketActions}><ViewDetailsButton label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`} onClick={() => setSelectedPickKey(pickKey)} disabled={loading && isSelected} /></div></article>;
+          })}
+          {!sortedPickRequests.length ? <div className={styles.emptyBox}>Chưa có yêu cầu xuất đơn hàng chờ Warehouse xử lý.</div> : null}
         </div>
       </section>
 
       <section className={styles.panel}>
-        <div className={styles.panelHeader}><div><h2>Phiếu nhập điều chuyển</h2><p>Nhập số lượng thực nhận theo từng dòng; tồn đích chỉ tăng sau khi xác nhận.</p></div></div>
-        <div className={styles.listCards}>
-          {transferInboundRows.map((transfer) => (
-            <article key={`transfer-in-${transfer.id}`} className={styles.ticketCard}>
-              <div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>Từ {transfer.fromWarehouse?.branch?.name || "-"}</span></div>
-              <div className={styles.queueItemList}>{(transfer.items || []).map((item) => {
-                const key = `${transfer.id}-${item.product?.id || item.productId}`;
-                return <label className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"} ({item.product?.sku || "-"})</strong><span>Dự kiến: {item.dispatchedQuantity || item.quantity}</span><input type="number" min="0" max={item.dispatchedQuantity || item.quantity} value={receiptQuantities[key] ?? item.dispatchedQuantity ?? item.quantity} onChange={(event) => setReceiptQuantities((current) => ({ ...current, [key]: event.target.value }))} /></label>;
-              })}</div>
-              <div className={styles.formActions}><button type="button" disabled={loading} onClick={() => confirmTransferInbound(transfer)}>Xác nhận đã nhận</button></div>
-            </article>
-          ))}
-          {!transferInboundRows.length ? <div className={styles.emptyBox}>Không có phiếu nhập điều chuyển đang vận chuyển.</div> : null}
-        </div>
+        <div className={styles.panelHeader}><div><h2>Chi tiết yêu cầu xuất</h2><p>Kiểm tra sản phẩm và thông tin giao hàng trước khi xác nhận xuất kho.</p></div></div>
+        {selectedPickRequest ? <div className={styles.stack}><div className={styles.orderDetailGrid}><div className={styles.orderDetailBlock}><span>Đơn hàng</span><strong>{selectedPickRequest.type === "pos" ? `POS #${selectedPickRequest.id}` : `Online #${selectedPickRequest.id}`}</strong><p>{getWarehousePickRequestStatusLabel(selectedPickRequest)}</p></div><div className={styles.orderDetailBlock}><span>Chi nhánh</span><strong>{selectedPickRequest.branch?.name || "Chưa gắn chi nhánh"}</strong><p>{dateTime(selectedPickRequest.createdAt || selectedPickRequest.requestedAt || selectedPickRequest.updatedAt)}</p></div><div className={styles.orderDetailBlock}><span>Tổng tiền</span><strong>{money(selectedPickRequest.totalAmount)}</strong><p>{selectedPickRequest.items?.length || 0} mặt hàng</p></div></div><div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Ghi chú / thông tin giao hàng</strong></div><p>{selectedPickRequest.type === "online" ? normalizeVietnameseText(selectedPickRequest.shippingAddress) : normalizeVietnameseText(selectedPickRequest.note) || "Đơn tại quầy đã thanh toán."}</p></div><div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Danh sách sản phẩm cần lấy</strong></div>{selectedPickRequest.items?.length ? <div className={styles.queueItemList}>{selectedPickRequest.items.map((item, index) => <div key={`${effectivePickKey}-item-${item.id || index}`} className={styles.queueItemRow}><strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong><span>SKU: {item.product?.sku || "-"}</span><span>SL: {item.quantity || 0}</span></div>)}</div> : <div className={styles.emptyBox}>Đơn này chưa có danh sách sản phẩm để xuất kho.</div>}</div><div className={styles.formActions}><button type="button" onClick={() => completePickRequest(selectedPickRequest.type, selectedPickRequest.id)} disabled={loading}>{loading ? "Đang xác nhận..." : "Xác nhận xuất kho"}</button></div></div> : <div className={styles.emptyBox}>Chọn một yêu cầu xuất để xem chi tiết.</div>}
       </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Yêu cầu lấy hàng</h2>
-            <p>Warehouse xem danh sách đơn đang chờ lấy, mở chi tiết từng đơn rồi mới xác nhận xuất hàng để tránh thao tác mù.</p>
-          </div>
-        </div>
-
-        {sortedPickRequests.length ? (
-          <div className={styles.listCards}>
-            {sortedPickRequests.map((item) => {
-              const pickKey = `${item.type}-${item.id}`;
-              const isSelected = pickKey === effectivePickKey;
-
-              return (
-                <article key={pickKey} className={styles.ticketCard}>
-                  <div className={styles.ticketTop}>
-                    <strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong>
-                    <span>{getWarehousePickRequestStatusLabel(item)}</span>
-                  </div>
-                  <p>{item.branch?.name || "Chưa gắn chi nhánh"}</p>
-                  <div className={styles.ticketMeta}>
-                    <span>{item.items?.length || 0} mặt hàng</span>
-                    <span>{money(item.totalAmount)}</span>
-                    <span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span>
-                  </div>
-                  <div className={styles.ticketActions}>
-                    <ViewDetailsButton
-                      label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`}
-                      onClick={() => setSelectedPickKey(pickKey)}
-                      disabled={loading && isSelected}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className={styles.emptyBox}>Chưa có yêu cầu lấy hàng chờ warehouse xử lý.</div>
-        )}
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Chi tiết yêu cầu đang chọn</h2>
-            <p>Xem đầy đủ thông tin đơn hàng, sản phẩm cần lấy và ghi chú trước khi xác nhận xuất kho.</p>
-          </div>
-        </div>
-
-        {selectedPickRequest ? (
-          <div className={styles.stack}>
-            <div className={styles.orderDetailGrid}>
-              <div className={styles.orderDetailBlock}>
-                <span>Đơn hàng</span>
-                <strong>{selectedPickRequest.type === "pos" ? `POS #${selectedPickRequest.id}` : `Online #${selectedPickRequest.id}`}</strong>
-                <p>{getWarehousePickRequestStatusLabel(selectedPickRequest)}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Chi nhánh</span>
-                <strong>{selectedPickRequest.branch?.name || "Chưa gắn chi nhánh"}</strong>
-                <p>{dateTime(selectedPickRequest.createdAt || selectedPickRequest.requestedAt || selectedPickRequest.updatedAt)}</p>
-              </div>
-              <div className={styles.orderDetailBlock}>
-                <span>Tổng tiền</span>
-                <strong>{money(selectedPickRequest.totalAmount)}</strong>
-                <p>{selectedPickRequest.items?.length || 0} mặt hàng</p>
-              </div>
-            </div>
-
-            <div className={styles.ticketCard}>
-              <div className={styles.ticketTop}>
-                <strong>Ghi chú / thông tin giao hàng</strong>
-              </div>
-              <p>
-                {selectedPickRequest.type === "online"
-                  ? normalizeVietnameseText(selectedPickRequest.shippingAddress)
-                  : normalizeVietnameseText(selectedPickRequest.note) || "Đơn tại quầy đã thanh toán."}
-              </p>
-            </div>
-
-            <div className={styles.ticketCard}>
-              <div className={styles.ticketTop}>
-                <strong>Danh sách sản phẩm cần lấy</strong>
-              </div>
-              {selectedPickRequest.items?.length ? (
-                <div className={styles.queueItemList}>
-                  {selectedPickRequest.items.map((item, index) => (
-                    <div key={`${effectivePickKey}-item-${index}`} className={styles.queueItemRow}>
-                      <strong>{item.product?.name || `Sản phẩm ${index + 1}`}</strong>
-                      <span>SKU: {item.product?.sku || "-"}</span>
-                      <span>SL: {item.quantity || 0}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className={styles.emptyBox}>Đơn này chưa có danh sách sản phẩm để xuất kho.</div>
-              )}
-            </div>
-
-            <div className={styles.formActions}>
-              <button type="button" onClick={() => completePickRequest(selectedPickRequest.type, selectedPickRequest.id)} disabled={loading}>
-                {loading ? "Đang xác nhận..." : "Xác nhận xuất kho"}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.emptyBox}>Chọn một yêu cầu lấy hàng để xem chi tiết.</div>
-        )}
-      </section>
+      </>}
     </section>
   );
 }

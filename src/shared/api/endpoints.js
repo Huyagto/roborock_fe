@@ -115,6 +115,8 @@ export const API_ENDPOINTS = {
     stocktakingCreate: "/workbench/stocktakings",
     faultyCreate: "/workbench/faulty-products",
     transferStatus: (id) => `/workbench/transfers/${id}/status`,
+    transferReceiverOptions: (id) => `/workbench/transfers/${id}/receiver-options`,
+    transferAssignReceiver: (id) => `/workbench/transfers/${id}/assign-receiver`,
     transferDiscrepancyResolve: (id, discrepancyId) => `/workbench/transfers/${id}/discrepancies/${discrepancyId}/resolve`,
     inventoryAllocations: "/workbench/inventory-allocations",
     inventoryAllocationAction: (id) => `/workbench/inventory-allocations/${id}/action`,
@@ -144,6 +146,8 @@ export const API_ENDPOINTS = {
     receipts: (id) => `/purchase-orders/${id}/receipts`,
     receiptAction: (id, receiptId, action) => `/purchase-orders/${id}/receipts/${receiptId}/actions/${action}`,
     receiptEvidence: (id, receiptId) => `/purchase-orders/${id}/receipts/${receiptId}/evidence`,
+    receiptReceiverOptions: (id, receiptId) => `/purchase-orders/${id}/receipts/${receiptId}/receiver-options`,
+    receiptAssignReceiver: (id, receiptId) => `/purchase-orders/${id}/receipts/${receiptId}/assign-receiver`,
   },
   afterSales: {
     cases: "/after-sales/cases",

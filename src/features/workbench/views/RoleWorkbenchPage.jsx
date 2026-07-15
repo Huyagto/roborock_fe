@@ -458,7 +458,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     confirmProcurementReceipt, exportTransferSlip, removeImportItem, removeStocktakingItem,
     removeTransferItem, submitFaultyProduct, submitStocktaking,
     submitStocktakingReport, submitTransfer, updateImportItem, updateStocktakingItem,
-    updateTransferItem, updateTransferStatus,
+    updateTransferItem, updateTransferStatus, assignTransferReceiverAction,
   } = useWarehouseWorkbenchActions({
     can, canCreateOutbound, canUseSupervisorViews, faultyForm, getInventorySystemQuantity,
     importForm, inventory, pickRequests, procurementProductOptionMap, procurementProductOptions,
@@ -525,7 +525,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     supervisorEmployeeSalesRows, supervisorOrderStatusRows, supervisorTransferRows, suppliers, syncServiceOrderForm, techFaultyRows, techForm,
     techHistoryRows, techWarrantyTickets, ticketForm, ticketStatusFilter, toggleEmployeeBranch, toggleEmployeeStatus, transferDestinationWarehouses, transferForm,
     transfers, transferSourceProductOptionMap, transferSourceProductOptions, unreadNotificationsCount, updateCartQuantity, updateCashReceived, updateCustomerTicketStatusAction, updateFaultyStatus,
-    updateImportItem, updateOnlineOrderStatus, updateProcurementStatusAction, createProcurementInternalTransferAction, updateStocktakingItem, updateTransferItem, updateTransferStatus, user, userBranchFilter,
+    updateImportItem, updateOnlineOrderStatus, updateProcurementStatusAction, createProcurementInternalTransferAction, updateStocktakingItem, updateTransferItem, updateTransferStatus, assignTransferReceiverAction, user, userBranchFilter,
     userCreateForm, userRoleOptions, visibleUsers, warehouses, warehouseTransferHistoryRows, WORKBENCH_TABLE_PAGE_SIZE,
   });
 
