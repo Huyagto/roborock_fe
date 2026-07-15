@@ -537,6 +537,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
       error={error}
       items={navigationItems}
       message={message}
+      onClearMessage={() => setMessage("")}
       onLogout={logout}
       onSelect={handleActiveIdChange}
       rendererContract={sectionRendererProps}

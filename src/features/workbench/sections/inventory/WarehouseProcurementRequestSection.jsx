@@ -71,7 +71,7 @@ export default function WarehouseProcurementRequestSection({
             <p>Warehouse gửi yêu cầu bổ sung hàng cho kho chi nhánh. Supervisor duyệt trước, sau đó Operations quyết định điều chuyển nội bộ hay trình BOD nhập hàng.</p>
           </div>
         </div>
-        <div className={styles.formGrid}>
+        <div className={`${styles.formGrid} ${styles.warehouseProcurementForm}`}>
           <label>
             Kho cần nhập
             <select value={importForm.warehouseId} onChange={(event) => setImportForm((current) => ({ ...current, warehouseId: event.target.value }))}>
@@ -119,7 +119,7 @@ export default function WarehouseProcurementRequestSection({
 
                 return (
                   <article key={`warehouse-procurement-${index}`} className={styles.lineItemCard}>
-                    <div className={styles.transferLineGrid}>
+                    <div className={`${styles.transferLineGrid} ${styles.warehouseProcurementLine}`}>
                       <label>
                         Sản phẩm
                         <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>

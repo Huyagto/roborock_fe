@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import supplyStyles from "./SupplyWorkspace.module.css";
@@ -33,6 +33,17 @@ export default function OperationsTransferQueue({
   const safePage = Math.min(page, totalPages);
   const pagedRows = visibleRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const selected = rows.find((row) => String(row.id) === String(selectedId)) || null;
+
+  useEffect(() => {
+    if (!selected) return undefined;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setSelectedId("");
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [selected]);
 
   function toggleHistory() {
     setShowHistory((current) => !current);
@@ -72,6 +83,7 @@ export default function OperationsTransferQueue({
             render: (row) => `${row.items?.length || 0} dòng · ${row.items?.reduce((sum, item) => sum + Number(item.quantity || 0), 0) || 0} sản phẩm`,
           },
           { key: "status", label: "Trạng thái", render: (row) => getTransferStatusLabel(row.status) },
+          { key: "rejectionReason", label: "Lý do từ chối", render: (row) => row.rejectionReason || "—" },
           { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
           {
             key: "actions",
@@ -110,27 +122,141 @@ export default function OperationsTransferQueue({
       />
 
       {selected ? (
-        <section className={supplyStyles.detailPane} aria-label={`Chi tiết phiếu #${selected.id}`}>
-          <div className={supplyStyles.detailHeader}>
-            <strong>Chi tiết phiếu #{selected.id}</strong>
-            <button type="button" onClick={() => setSelectedId("")}>Đóng</button>
-          </div>
-          <div className={supplyStyles.detailGrid}>
-            <div><span>Trạng thái</span><strong>{getTransferStatusLabel(selected.status)}</strong></div>
-            <div><span>Kho đi</span><strong>{selected.fromWarehouse?.name || "-"}</strong><p>{selected.fromWarehouse?.branch?.name || "-"}</p></div>
-            <div><span>Kho đến</span><strong>{selected.toWarehouse?.name || "-"}</strong><p>{selected.toWarehouse?.branch?.name || "-"}</p></div>
-            <div><span>Người yêu cầu</span><strong>{selected.requester?.fullName || "-"}</strong><p>{selected.note || "Không có ghi chú"}</p></div>
-          </div>
-          <div className={supplyStyles.detailItems}>
-            {(selected.items || []).map((item, index) => (
-              <div className={supplyStyles.detailItem} key={item.id || index}>
-                <strong>{item.product?.name || `Mặt hàng ${index + 1}`}</strong>
-                <span>SKU: {item.product?.sku || "-"}</span>
-                <span>SL: {item.quantity || 0}</span>
+        <div className={styles.auditLogModalOverlay} onClick={() => setSelectedId("")} role="presentation">
+          <section
+            className={styles.auditLogModal}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="operations-transfer-detail-title"
+          >
+            <div className={styles.panelHeader}>
+              <div>
+                <h2 id="operations-transfer-detail-title">Chi tiết transfer #{selected.id}</h2>
+                <p>
+                  {selected.fromWarehouse?.branch?.name || "-"} → {selected.toWarehouse?.branch?.name || "-"}
+                </p>
               </div>
-            ))}
-          </div>
-        </section>
+              <button
+                type="button"
+                className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+                onClick={() => setSelectedId("")}
+                aria-label={`Đóng chi tiết transfer #${selected.id}`}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className={styles.orderDetailGrid}>
+              <div className={styles.orderDetailBlock}>
+                <span>Trạng thái</span>
+                <strong>{getTransferStatusLabel(selected.status)}</strong>
+                <p>Transfer #{selected.id}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Tạo lúc</span>
+                <strong>{dateTime(selected.createdAt)}</strong>
+                <p>{selected.procurementRequest?.id ? `Từ yêu cầu #${selected.procurementRequest.id}` : "Điều phối trực tiếp"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Hoàn tất</span>
+                <strong>{selected.completedAt ? dateTime(selected.completedAt) : "Chưa hoàn tất"}</strong>
+                <p>{selected.rejectedAt ? `Từ chối lúc ${dateTime(selected.rejectedAt)}` : "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Kho đi</span>
+                <strong>{selected.fromWarehouse?.name || "-"}</strong>
+                <p>{selected.fromWarehouse?.branch?.name || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Kho đến</span>
+                <strong>{selected.toWarehouse?.name || "-"}</strong>
+                <p>{selected.toWarehouse?.branch?.name || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Người yêu cầu</span>
+                <strong>{selected.requester?.fullName || "-"}</strong>
+                <p>{selected.requester?.email || "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Người duyệt</span>
+                <strong>{selected.approver?.fullName || "Chưa duyệt"}</strong>
+                <p>{selected.approvedAt ? dateTime(selected.approvedAt) : "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Nhân viên nhận hàng</span>
+                <strong>{selected.receiver?.fullName || "Chưa phân công"}</strong>
+                <p>{selected.assignedAt ? dateTime(selected.assignedAt) : "-"}</p>
+              </div>
+              <div className={styles.orderDetailBlock}>
+                <span>Người phân công</span>
+                <strong>{selected.assignedBySupervisor?.fullName || "Chưa phân công"}</strong>
+                <p>{selected.assignedBySupervisor?.email || "-"}</p>
+              </div>
+              <div className={`${styles.orderDetailBlock} ${styles.fullSpan}`}>
+                <span>Lý do từ chối</span>
+                <strong>{selected.rejectionReason || "Không có lý do từ chối"}</strong>
+                <p>{selected.rejectedAt ? `Ghi nhận lúc ${dateTime(selected.rejectedAt)}` : "Transfer này chưa bị từ chối."}</p>
+              </div>
+              <div className={`${styles.orderDetailBlock} ${styles.fullSpan}`}>
+                <span>Ghi chú transfer</span>
+                <strong>{selected.note || "Không có ghi chú"}</strong>
+              </div>
+            </div>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Danh sách sản phẩm</h2>
+                  <p>Chi tiết số lượng yêu cầu, đã duyệt, đã xuất và đã nhận.</p>
+                </div>
+              </div>
+              <div className={styles.listCards}>
+                {(selected.items || []).map((item, index) => (
+                  <article className={styles.ticketCard} key={item.id || index}>
+                    <div className={styles.ticketTop}>
+                      <strong>{item.product?.name || `Mặt hàng ${index + 1}`}</strong>
+                      <span>SKU: {item.product?.sku || "-"}</span>
+                    </div>
+                    <div className={styles.ticketMeta}>
+                      <span>Yêu cầu: {item.quantity || 0}</span>
+                      <span>Duyệt: {item.approvedQuantity || 0}</span>
+                      <span>Đã xuất: {item.dispatchedQuantity || 0}</span>
+                      <span>Đã nhận: {item.receivedQuantity || 0}</span>
+                      <span>Hư hỏng: {item.damagedQuantity || 0}</span>
+                      <span>Thiếu: {item.missingQuantity || 0}</span>
+                    </div>
+                    {item.discrepancyNote ? <p>{item.discrepancyNote}</p> : null}
+                  </article>
+                ))}
+                {!selected.items?.length ? <div className={styles.emptyBox}>Transfer chưa có sản phẩm.</div> : null}
+              </div>
+            </section>
+
+            {selected.discrepancies?.length ? (
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <h2>Báo cáo chênh lệch</h2>
+                    <p>Các vấn đề đã được ghi nhận trong quá trình nhận hàng.</p>
+                  </div>
+                </div>
+                <div className={styles.listCards}>
+                  {selected.discrepancies.map((item) => (
+                    <article className={styles.ticketCard} key={item.id}>
+                      <div className={styles.ticketTop}>
+                        <strong>{item.reason || "Chênh lệch chuyển kho"}</strong>
+                        <span>{item.status || "OPEN"}</span>
+                      </div>
+                      <p>{item.createdAt ? dateTime(item.createdAt) : "-"}</p>
+                      {item.resolution ? <p>Kết quả: {item.resolution}</p> : null}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </section>
+        </div>
       ) : null}
     </section>
   );
