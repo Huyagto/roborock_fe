@@ -44,7 +44,7 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
     </> : null}
     {["PRODUCT_RECEIVED", "TECH_RECHECK_REQUIRED"].includes(row.status) && can("warranty.inspect") ? <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.startWarrantyInspection(row.id))}>{row.status === "TECH_RECHECK_REQUIRED" ? "Kiểm tra lại theo yêu cầu" : "Bắt đầu kiểm tra"}</button></div> : null}
     {row.status === "SERIAL_MISMATCH" ? <p className={styles.error}>Serial thực nhận không khớp. Không thể tiếp tục kiểm tra cho đến khi hồ sơ được xác minh lại.</p> : null}
-    {row.status === "TECH_INSPECTING" && can("warranty.inspect") ? <>
+    {["TECH_INSPECTING", "INSPECTING"].includes(row.status) && can("warranty.inspect") ? <>
       <fieldset><legend>Danh sách kiểm tra</legend>{inspectionChecks.map((item) => <label key={item}><input type="checkbox" checked={checks.includes(item)} onChange={() => toggle(setChecks, checks, item)} /> {item}</label>)}</fieldset>
       <fieldset><legend>Lỗi phát hiện</legend>{warrantyFaults.map((item) => <label key={item}><input type="checkbox" checked={faults.includes(item)} onChange={() => toggle(setFaults, faults, item)} /> {item}</label>)}</fieldset>
       <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option><option value="NO_FAULT_FOUND">Không phát hiện lỗi</option><option value="WARRANTY_ELIGIBLE">Có lỗi, còn bảo hành</option><option value="WARRANTY_REJECTED">Từ chối bảo hành</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></select></label>

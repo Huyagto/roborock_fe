@@ -40,11 +40,16 @@ export default function WorkflowQueueTable({ domain, rows, busy, can, roleName, 
     const detailOnlyActions = domain === "afterSales"
       ? ["create-replacement", "reject"]
       : domain === "supplierReturns" ? ["rma", "ship", "settle", "receive-replacement"] : [];
-    const actions = (WORKFLOW_ACTIONS[domain]?.[row.status] || []).filter(([, , permission, roles]) => can(permission) && (!roles?.length || roles.includes(normalizedRole))).filter(([action]) => resolutionMatches(action) && !detailOnlyActions.includes(action));
+    const actions = (WORKFLOW_ACTIONS[domain]?.[row.status] || [])
+      .filter(([, , permission, roles]) => can(permission) && (!roles?.length || roles.includes(normalizedRole)))
+      .filter(([action]) => resolutionMatches(action) && !detailOnlyActions.includes(action))
+      .filter(([action]) => !(domain === "afterSales" && row.type === "WARRANTY" && normalizedRole === "TECHNICAL_STAFF" && action === "inspect"));
     const technicalDetailAction = domain === "afterSales" && row.type === "WARRANTY" && normalizedRole === "TECHNICAL_STAFF"
       ? (["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH"].includes(row.status) && can("warranty.inspect")
           ? "Tiếp nhận sản phẩm"
-          : row.status === "TECH_INSPECTING" && can("warranty.inspect")
+          : row.status === "PRODUCT_RECEIVED" && can("warranty.inspect")
+            ? "Bắt đầu kiểm tra"
+            : ["TECH_INSPECTING", "INSPECTING"].includes(row.status) && can("warranty.inspect")
             ? "Tiếp tục kiểm tra"
             : null)
       : null;
