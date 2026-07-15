@@ -20,7 +20,7 @@ const LOGIN_RESUME_STORAGE_KEY = "roborock.customer.chat-widget.resume-after-log
 
 function getSupportFlow(pathname) {
   if (pathname === "/support/complaint") return "complaint";
-  if (pathname === "/support/warranty") return "warranty";
+  if (["/support/warranty", "/support/after-sales"].includes(pathname)) return "warranty";
   return null;
 }
 
@@ -166,6 +166,10 @@ export default function CustomerAiAssistantWidget() {
       return () => window.clearTimeout(resetTimer);
     }
     if (openedFlowPathRef.current === pathname && activeFlow === flow) return;
+    if (activeFlow === flow && sessionId) {
+      openedFlowPathRef.current = pathname;
+      return;
+    }
 
     openedFlowPathRef.current = pathname;
     const openTimer = window.setTimeout(() => {
@@ -179,7 +183,7 @@ export default function CustomerAiAssistantWidget() {
       setWidgetOpen(true);
     }, 0);
     return () => window.clearTimeout(openTimer);
-  }, [activeFlow, isAuthRoute, pathname]);
+  }, [activeFlow, isAuthRoute, pathname, sessionId]);
 
   useEffect(() => {
     sendMessageRef.current = sendMessage;
@@ -311,6 +315,12 @@ export default function CustomerAiAssistantWidget() {
   }
 
   function handleActionClick(message, action) {
+    if (["qa-warranty", "qa-fault"].includes(action.id)) {
+      disableMessageActions(message.id);
+      window.dispatchEvent(new CustomEvent("roborock-support-flow", { detail: { flow: "warranty" } }));
+      return;
+    }
+
     if (action.id === "login") {
       const previousUserMessage = [...messages]
         .reverse()
@@ -327,6 +337,13 @@ export default function CustomerAiAssistantWidget() {
       disableMessageActions(message.id);
       const redirectPath = pathname || "/";
       router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`);
+      return;
+    }
+
+    if (action.id?.startsWith("view-after-sales-")) {
+      const caseId = action.id.replace("view-after-sales-", "");
+      disableMessageActions(message.id);
+      router.push(`/support/after-sales?id=${encodeURIComponent(caseId)}`);
       return;
     }
 
@@ -494,11 +511,11 @@ export default function CustomerAiAssistantWidget() {
             </div>
 
             <div className={styles.footerLinks}>
-              <Link href="/support?tab=history" className={styles.textLink}>
-                Lịch sử hỗ trợ
+              <Link href="/support/after-sales" className={styles.textLink}>
+                Theo dõi yêu cầu hậu mãi
               </Link>
-              <Link href="/support/request" className={styles.textLink}>
-                Tạo ticket thủ công
+              <Link href="/support/complaint" className={styles.textLink}>
+                Khiếu nại dịch vụ
               </Link>
             </div>
           </form>
