@@ -183,6 +183,10 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
                     <ShieldCheck size={18} aria-hidden="true" />
                     <span><strong>Bảo hành</strong><small>Kiểm tra và tiếp nhận sản phẩm</small></span>
                   </Link>
+                  <Link href="/support/after-sales" className="nav-support__item" role="menuitem" onClick={closeMenus}>
+                    <ReceiptText size={18} aria-hidden="true" />
+                    <span><strong>Hồ sơ của tôi</strong><small>Theo dõi bảo hành và khiếu nại đã gửi</small></span>
+                  </Link>
                 </div>
               </div>
             ) : item.menu ? (
@@ -334,6 +338,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
         ))}
         <span className="mobile-nav-heading">Hỗ trợ</span>
         <Link href="/support/complaint" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Khiếu nại</Link>
+        <Link href="/support/after-sales" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Hồ sơ của tôi</Link>
         <Link href="/support/warranty" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Bảo hành</Link>
         <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Giỏ hàng{cartQuantity ? ` (${cartBadgeLabel})` : ""}

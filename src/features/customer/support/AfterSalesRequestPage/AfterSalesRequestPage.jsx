@@ -39,6 +39,7 @@ export default function AfterSalesRequestPage() {
   const searchParams = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [cases, setCases] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -47,8 +48,9 @@ export default function AfterSalesRequestPage() {
   async function load() {
     setBusy(true);
     try {
-      const caseData = await customerApi.listAfterSalesCases();
+      const [caseData, ticketData] = await Promise.all([customerApi.listAfterSalesCases(), customerApi.listTickets({ limit: 50 })]);
       setCases(Array.isArray(caseData) ? caseData : []);
+      setTickets(Array.isArray(ticketData?.items) ? ticketData.items : []);
     } catch (nextError) {
       setError(nextError.message || "Không tải được lịch sử hậu mãi.");
     } finally {
@@ -186,6 +188,20 @@ export default function AfterSalesRequestPage() {
             <button type="button" onClick={openWarrantyAssistant}>Bắt đầu với chatbot</button>
           </div>
         ) : null}
+      </section>
+      <section className={styles.history} aria-labelledby="customer-ticket-history-title">
+        <div className={styles.sectionHeader}>
+          <div><h2 id="customer-ticket-history-title">Khiếu nại và hỗ trợ đã gửi</h2><p>Theo dõi các ticket khiếu nại, góp ý và hỗ trợ chung của bạn.</p></div>
+          <span>{tickets.length} ticket</span>
+        </div>
+        {tickets.map((ticket) => (
+          <article key={ticket.id}>
+            <div className={styles.caseHeading}><div><strong>#{ticket.id} · {ticket.subject}</strong><span>{ticket.type}</span></div><time>{new Date(ticket.createdAt).toLocaleString("vi-VN")}</time></div>
+            <p className={styles.caseReason}>{ticket.message}</p>
+            <div className={styles.caseStatus}><span>Trạng thái</span><strong>{ticket.status}</strong></div>
+          </article>
+        ))}
+        {!busy && !tickets.length ? <p className={styles.hint}>Bạn chưa gửi ticket khiếu nại hoặc hỗ trợ nào.</p> : null}
       </section>
     </main>
   );
