@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, ReceiptText, ShoppingCart, UserRound } from "lucide-react";
+import { Bell, ChevronDown, LogOut, MessageSquareWarning, ReceiptText, ShieldCheck, ShoppingCart, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { customerApi } from "@/features/customer/api/customerApi";
@@ -15,7 +15,7 @@ import SearchOverlay from "./SearchOverlay";
 const NAV_ITEMS = [
   { label: "Robot Hút Bụi", href: "/products/robot-hut-bui", menu: "robot" },
   { label: "Máy Hút Bụi", href: "/products/may-hut-bui-lau-nha", menu: "vacuum" },
-  { label: "Bảo Hành", href: "/support" },
+  { label: "Hỗ Trợ", href: "/support", menu: "support" },
   { label: "Cửa Hàng", href: "/store" },
   { label: "Giới Thiệu", href: "/introduce" },
 ];
@@ -155,7 +155,37 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
 
         <nav className="header-nav" aria-label="Main navigation">
           {NAV_ITEMS.map((item) =>
-            item.menu ? (
+            item.menu === "support" ? (
+              <div
+                key={item.label}
+                className="nav-support"
+                onMouseEnter={() => setActiveMenu("support")}
+                onMouseLeave={() => setActiveMenu(null)}
+                onFocus={() => setActiveMenu("support")}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setActiveMenu(null);
+                }}
+              >
+                <Link
+                  className={`nav-link nav-link--button nav-support__trigger${activeMenu === "support" ? " nav-link--active" : ""}`}
+                  href="/support"
+                  aria-expanded={activeMenu === "support"}
+                  aria-haspopup="menu"
+                >
+                  {item.label}<ChevronDown size={14} aria-hidden="true" />
+                </Link>
+                <div className={`nav-support__menu${activeMenu === "support" ? " nav-support__menu--open" : ""}`} role="menu">
+                  <Link href="/support/complaint" className="nav-support__item" role="menuitem" onClick={closeMenus}>
+                    <MessageSquareWarning size={18} aria-hidden="true" />
+                    <span><strong>Khiếu nại</strong><small>Phản ánh đơn hàng hoặc dịch vụ</small></span>
+                  </Link>
+                  <Link href="/support/warranty" className="nav-support__item" role="menuitem" onClick={closeMenus}>
+                    <ShieldCheck size={18} aria-hidden="true" />
+                    <span><strong>Bảo hành</strong><small>Kiểm tra và tiếp nhận sản phẩm</small></span>
+                  </Link>
+                </div>
+              </div>
+            ) : item.menu ? (
               <Link
                 key={item.label}
                 className={`nav-link nav-link--button${activeMenu === item.menu ? " nav-link--active" : ""}`}
@@ -282,8 +312,17 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
         </div>
       </div>
 
+      <button
+        type="button"
+        className={`support-menu-backdrop${activeMenu === "support" ? " support-menu-backdrop--open" : ""}`}
+        aria-label="Đóng menu Hỗ trợ"
+        aria-hidden={activeMenu !== "support"}
+        tabIndex={-1}
+        onClick={closeMenus}
+      />
+
       <nav className={`mobile-nav${mobileOpen ? " mobile-nav--open" : ""}`} aria-label="Mobile navigation">
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => item.menu !== "support").map((item) => (
           <Link
             key={item.label}
             href={item.href}
@@ -293,6 +332,9 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
             {item.label}
           </Link>
         ))}
+        <span className="mobile-nav-heading">Hỗ trợ</span>
+        <Link href="/support/complaint" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Khiếu nại</Link>
+        <Link href="/support/warranty" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Bảo hành</Link>
         <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Giỏ hàng{cartQuantity ? ` (${cartBadgeLabel})` : ""}
         </Link>
@@ -327,8 +369,8 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
       </nav>
 
       <MegaMenu
-        open={Boolean(activeMenu)}
-        type={activeMenu ?? "robot"}
+        open={["robot", "vacuum"].includes(activeMenu)}
+        type={["robot", "vacuum"].includes(activeMenu) ? activeMenu : "robot"}
         onClose={closeMenus}
         initialProducts={initialMenuProducts}
       />

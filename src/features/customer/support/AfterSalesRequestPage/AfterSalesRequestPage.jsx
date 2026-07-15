@@ -40,7 +40,22 @@ export default function AfterSalesRequestPage() {
   const selectedOrder = orders.find((order) => String(order.id) === form.orderId);
   const items = selectedOrder?.items || [];
   const selectedItem = items.find((item) => String(item.id) === form.orderItemId);
-  const requiresSerial = ["WARRANTY", "EXCHANGE"].includes(form.type) && form.componentType === "MAIN_DEVICE";
+  const requiresSerial = form.type === "EXCHANGE" && form.componentType === "MAIN_DEVICE";
+
+  async function confirmSupplierReturn(id, approved) {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await customerApi.confirmWarrantySupplierReturn(id, approved);
+      setMessage(approved ? "Đã xác nhận gửi sản phẩm đến nhà cung cấp." : "Sản phẩm sẽ được chuẩn bị để trả lại cho bạn.");
+      await load();
+    } catch (nextError) { setError(nextError.message || "Không thể ghi nhận xác nhận của bạn."); setBusy(false); }
+  }
+
+  async function confirmHandover(id) {
+    setBusy(true); setError("");
+    try { await customerApi.confirmWarrantyHandover(id); setMessage("Đã xác nhận nhận sản phẩm và hoàn tất yêu cầu."); await load(); }
+    catch (nextError) { setError(nextError.message || "Không thể hoàn tất yêu cầu."); setBusy(false); }
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -78,7 +93,7 @@ export default function AfterSalesRequestPage() {
         <button type="submit" disabled={busy || !orders.length}>{busy ? "Đang xử lý…" : "Gửi yêu cầu"}</button>
         {!orders.length && !busy ? <p className={styles.hint}>Chỉ đơn đã giao mới đủ điều kiện tạo yêu cầu.</p> : null}
       </form>
-      <section className={styles.history}><h2>Yêu cầu của tôi</h2>{sortedCases.map((item) => <article key={item.id}><div><strong>{item.code}</strong><span>{item.type}</span></div><p>{item.reason}</p><footer><span>{item.status}</span><time>{new Date(item.requestedAt).toLocaleString("vi-VN")}</time></footer></article>)}{!sortedCases.length && !busy ? <p className={styles.empty}>Bạn chưa có yêu cầu hậu mãi.</p> : null}</section>
+      <section className={styles.history}><h2>Yêu cầu của tôi</h2>{sortedCases.map((item) => <article key={item.id}><div><strong>{item.code}</strong><span>{item.type}</span></div><p>{item.reason}</p><footer><span>{item.status}</span><time>{new Date(item.requestedAt).toLocaleString("vi-VN")}</time></footer>{item.status === "WAITING_CUSTOMER_SUPPLIER_CONFIRMATION" ? <div className={styles.consentActions}><p>Technical đề xuất gửi sản phẩm hết bảo hành đến nhà cung cấp. Sản phẩm vẫn thuộc sở hữu của bạn và có thể phát sinh chi phí ở giai đoạn sau.</p><button type="button" disabled={busy} onClick={() => confirmSupplierReturn(item.id, true)}>Đồng ý gửi NCC</button><button type="button" disabled={busy} onClick={() => confirmSupplierReturn(item.id, false)}>Không đồng ý, nhận lại máy</button></div> : null}{["READY_TO_RETURN", "READY_TO_DELIVER_REPLACEMENT"].includes(item.status) ? <div className={styles.consentActions}><p>Sản phẩm đã sẵn sàng bàn giao. Chỉ xác nhận sau khi bạn đã nhận đúng máy và serial.</p><button type="button" disabled={busy} onClick={() => confirmHandover(item.id)}>Tôi đã nhận máy</button></div> : null}</article>)}{!sortedCases.length && !busy ? <p className={styles.empty}>Bạn chưa có yêu cầu hậu mãi.</p> : null}</section>
     </div>
   </main>;
 }

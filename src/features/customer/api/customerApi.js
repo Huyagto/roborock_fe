@@ -325,6 +325,14 @@ export const customerApi = {
     return apiResource.post(API_ENDPOINTS.afterSales.myEvidence(id), body);
   },
 
+  confirmWarrantySupplierReturn(id, approved) {
+    return apiResource.post(API_ENDPOINTS.afterSales.warrantySupplierConsent(id), { approved });
+  },
+
+  confirmWarrantyHandover(id) {
+    return apiResource.post(API_ENDPOINTS.afterSales.warrantyConfirmHandover(id), {});
+  },
+
   createChatSession(body = {}) {
     return apiResource.post(API_ENDPOINTS.chat.sessions, body);
   },
@@ -333,7 +341,9 @@ export const customerApi = {
     return apiResource.post(API_ENDPOINTS.chat.messages, body);
   },
 
-  getChatSessionMessages(sessionId) {
-    return apiResource.get(API_ENDPOINTS.chat.sessionMessages(sessionId));
+  getChatSessionMessages(sessionId, sessionAccessToken) {
+    return apiResource.get(API_ENDPOINTS.chat.sessionMessages(sessionId), {
+      query: sessionAccessToken ? { sessionAccessToken } : {},
+    });
   },
 };

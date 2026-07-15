@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   MessageCircleMore,
@@ -12,24 +12,37 @@ import {
 
 import { customerApi } from "@/features/customer/api/customerApi";
 import { assistantMessageSchema } from "@/features/customer/shared/customerUiSchemas";
-import { SESSION_STORAGE_KEY, TYPING_MESSAGE, buildDefaultState, createMessage, mapApiMessage, readPersistedState, useHydratedFlag } from "./assistantState";
+import { SESSION_STORAGE_KEY, TYPING_MESSAGE, buildDefaultState, createMessage, getInitialAssistantMessage, mapApiMessage, readPersistedState, useHydratedFlag } from "./assistantState";
 
 import styles from "./CustomerAiAssistantWidget.module.css";
 
+const LOGIN_RESUME_STORAGE_KEY = "roborock.customer.chat-widget.resume-after-login";
+
+function getSupportFlow(pathname) {
+  if (pathname === "/support/complaint") return "complaint";
+  if (pathname === "/support/warranty") return "warranty";
+  return null;
+}
+
 export default function CustomerAiAssistantWidget() {
   const pathname = usePathname();
+  const router = useRouter();
   const hasHydrated = useHydratedFlag();
   const restoredStateRef = useRef(false);
+  const openedFlowPathRef = useRef(null);
+  const sendMessageRef = useRef(null);
   const messageListRef = useRef(null);
   const messageEndRef = useRef(null);
 
   const initialState = useMemo(() => buildDefaultState(), []);
   const [sessionId, setSessionId] = useState(initialState.sessionId);
+  const [sessionAccessToken, setSessionAccessToken] = useState(initialState.sessionAccessToken);
   const [widgetOpen, setWidgetOpen] = useState(initialState.widgetOpen);
   const [input, setInput] = useState(initialState.input);
   const [messages, setMessages] = useState(initialState.messages);
   const [sending, setSending] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [activeFlow, setActiveFlow] = useState(initialState.activeFlow);
 
   const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname === "/forgot-password";
 
@@ -40,15 +53,23 @@ export default function CustomerAiAssistantWidget() {
     const persistedState = readPersistedState();
     if (!persistedState) return;
 
+    const routeFlow = getSupportFlow(pathname);
+    if (!isAuthRoute && persistedState.activeFlow && persistedState.activeFlow !== routeFlow) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return;
+    }
+
     const timer = window.setTimeout(() => {
       setSessionId(persistedState.sessionId);
+      setSessionAccessToken(persistedState.sessionAccessToken);
       setWidgetOpen(persistedState.widgetOpen);
       setInput(persistedState.input);
       setMessages(persistedState.messages);
+      setActiveFlow(persistedState.activeFlow);
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [hasHydrated]);
+  }, [hasHydrated, isAuthRoute, pathname]);
 
   useEffect(() => {
     if (!hasHydrated || isAuthRoute) return;
@@ -57,12 +78,14 @@ export default function CustomerAiAssistantWidget() {
       SESSION_STORAGE_KEY,
       JSON.stringify({
         sessionId,
+        sessionAccessToken,
         widgetOpen,
         input,
         messages,
+        activeFlow,
       }),
     );
-  }, [hasHydrated, input, isAuthRoute, messages, sessionId, widgetOpen]);
+  }, [activeFlow, hasHydrated, input, isAuthRoute, messages, sessionAccessToken, sessionId, widgetOpen]);
 
   useEffect(() => {
     if (!hasHydrated || !sessionId || historyLoaded) return;
@@ -71,7 +94,7 @@ export default function CustomerAiAssistantWidget() {
 
     async function loadSessionHistory() {
       try {
-        const response = await customerApi.getChatSessionMessages(sessionId);
+        const response = await customerApi.getChatSessionMessages(sessionId, sessionAccessToken);
         const fetchedMessages = Array.isArray(response?.messages)
           ? response.messages.map(mapApiMessage)
           : [];
@@ -93,7 +116,7 @@ export default function CustomerAiAssistantWidget() {
     return () => {
       cancelled = true;
     };
-  }, [hasHydrated, historyLoaded, sessionId]);
+  }, [hasHydrated, historyLoaded, sessionAccessToken, sessionId]);
 
   useEffect(() => {
     if (!widgetOpen) return;
@@ -105,6 +128,86 @@ export default function CustomerAiAssistantWidget() {
       }
     });
   }, [messages, widgetOpen]);
+
+  useEffect(() => {
+    function openSupportFlow(event) {
+      const flow = event?.detail?.flow;
+      if (!["complaint", "warranty"].includes(flow)) return;
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      setSessionId(null);
+      setSessionAccessToken(null);
+      setHistoryLoaded(false);
+      setInput("");
+      setMessages([getInitialAssistantMessage(flow)]);
+      setActiveFlow(flow);
+      setWidgetOpen(true);
+    }
+
+    window.addEventListener("roborock-support-flow", openSupportFlow);
+    return () => window.removeEventListener("roborock-support-flow", openSupportFlow);
+  }, []);
+
+  useEffect(() => {
+    if (isAuthRoute) return;
+
+    const flow = getSupportFlow(pathname);
+    if (!flow) {
+      openedFlowPathRef.current = null;
+      if (!activeFlow) return;
+      const resetTimer = window.setTimeout(() => {
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        setSessionId(null);
+        setSessionAccessToken(null);
+        setHistoryLoaded(false);
+        setInput("");
+        setMessages([getInitialAssistantMessage()]);
+        setActiveFlow(null);
+      }, 0);
+      return () => window.clearTimeout(resetTimer);
+    }
+    if (openedFlowPathRef.current === pathname && activeFlow === flow) return;
+
+    openedFlowPathRef.current = pathname;
+    const openTimer = window.setTimeout(() => {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      setSessionId(null);
+      setSessionAccessToken(null);
+      setHistoryLoaded(false);
+      setInput("");
+      setMessages([getInitialAssistantMessage(flow)]);
+      setActiveFlow(flow);
+      setWidgetOpen(true);
+    }, 0);
+    return () => window.clearTimeout(openTimer);
+  }, [activeFlow, isAuthRoute, pathname]);
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  });
+
+  useEffect(() => {
+    function resumeSupportFlowAfterLogin() {
+      const rawResumeState = window.sessionStorage.getItem(LOGIN_RESUME_STORAGE_KEY);
+      if (!rawResumeState) return;
+
+      try {
+        const resumeState = JSON.parse(rawResumeState);
+        const resumeMessage = typeof resumeState?.message === "string"
+          ? resumeState.message.trim()
+          : "";
+
+        window.sessionStorage.removeItem(LOGIN_RESUME_STORAGE_KEY);
+        if (resumeMessage) {
+          void sendMessageRef.current?.(resumeMessage, { displayUserMessage: false });
+        }
+      } catch {
+        window.sessionStorage.removeItem(LOGIN_RESUME_STORAGE_KEY);
+      }
+    }
+
+    window.addEventListener("auth:login", resumeSupportFlowAfterLogin);
+    return () => window.removeEventListener("auth:login", resumeSupportFlowAfterLogin);
+  }, []);
 
   if (isAuthRoute) {
     return null;
@@ -139,15 +242,21 @@ export default function CustomerAiAssistantWidget() {
       return { id: sessionId };
     }
 
-    const createdSession = await customerApi.createChatSession({ locale: "vi-VN" });
+    const createdSession = await customerApi.createChatSession({
+      locale: "vi-VN",
+      conversationType: activeFlow === "complaint" ? "COMPLAINT" : activeFlow === "warranty" ? "WARRANTY" : "GENERAL",
+      metadata: activeFlow ? { supportFlow: activeFlow } : null,
+    });
     const nextSessionId = createdSession?.id || createdSession?.data?.id || createdSession?.session?.id;
+    const nextAccessToken = createdSession?.sessionAccessToken || createdSession?.data?.sessionAccessToken || null;
 
     if (!nextSessionId) {
       throw new Error("Không thể tạo phiên chat mới lúc này.");
     }
 
     setSessionId(nextSessionId);
-    return { id: nextSessionId };
+    setSessionAccessToken(nextAccessToken);
+    return { id: nextSessionId, accessToken: nextAccessToken };
   }
 
   async function sendMessage(content, options = {}) {
@@ -159,7 +268,9 @@ export default function CustomerAiAssistantWidget() {
       disableMessageActions(options.sourceMessageId);
     }
 
-    appendMessages([createMessage("user", trimmedContent)]);
+    if (options.displayUserMessage !== false) {
+      appendMessages([createMessage("user", trimmedContent)]);
+    }
     setInput("");
     setSending(true);
     pushTypingIndicator();
@@ -168,6 +279,7 @@ export default function CustomerAiAssistantWidget() {
       const activeSession = await ensureSession();
       const response = await customerApi.sendChatMessage({
         sessionId: activeSession.id,
+        sessionAccessToken: activeSession.accessToken ?? sessionAccessToken ?? undefined,
         message: trimmedContent,
         metadata: options.metadata || null,
       });
@@ -199,6 +311,25 @@ export default function CustomerAiAssistantWidget() {
   }
 
   function handleActionClick(message, action) {
+    if (action.id === "login") {
+      const previousUserMessage = [...messages]
+        .reverse()
+        .find((item) => item.role === "user" && item.content?.trim())
+        ?.content;
+
+      if (previousUserMessage) {
+        window.sessionStorage.setItem(
+          LOGIN_RESUME_STORAGE_KEY,
+          JSON.stringify({ message: previousUserMessage }),
+        );
+      }
+
+      disableMessageActions(message.id);
+      const redirectPath = pathname || "/";
+      router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`);
+      return;
+    }
+
     void sendMessage(action.value, { sourceMessageId: message.id });
   }
 
@@ -228,10 +359,12 @@ export default function CustomerAiAssistantWidget() {
   function resetConversation() {
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     setSessionId(null);
+    setSessionAccessToken(null);
     setInput("");
     setSending(false);
     setHistoryLoaded(false);
     setMessages(buildDefaultState().messages);
+    setActiveFlow(null);
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const SESSION_STORAGE_KEY = "roborock.customer.chat-widget.session";
+export const SESSION_STORAGE_KEY = "roborock.customer.chat-widget.session.v3";
 export const TYPING_MESSAGE = "Trợ lý Roborock đang trả lời...";
 
 let localSequence = 0;
@@ -34,7 +34,23 @@ export function createMessage(role, content, options = {}) {
   };
 }
 
-function getInitialAssistantMessage() {
+export function getInitialAssistantMessage(flow = null) {
+  if (flow === "complaint") {
+    return createMessage("assistant", "Xin chào, tôi sẽ hỗ trợ ghi nhận phản ánh hoặc khiếu nại của bạn. Bạn đang gặp vấn đề nào?", {
+      actions: [
+        { id: "complaint-delivery", label: "Giao hàng", value: "Tôi muốn khiếu nại về giao hàng" },
+        { id: "complaint-payment", label: "Thanh toán/hoàn tiền", value: "Tôi muốn khiếu nại về thanh toán hoặc hoàn tiền" },
+        { id: "complaint-service", label: "Trải nghiệm phục vụ", value: "Tôi muốn phản ánh về trải nghiệm phục vụ" },
+        { id: "complaint-other", label: "Vấn đề khác", value: "Tôi có một khiếu nại khác" },
+      ],
+    });
+  }
+
+  if (flow === "warranty") {
+    return createMessage("assistant", "Xin chào, tôi sẽ hỗ trợ bạn tạo yêu cầu kiểm tra và bảo hành sản phẩm. Trước tiên, vui lòng chọn đơn hàng có sản phẩm cần kiểm tra.", {
+      actions: [{ id: "warranty-orders", label: "Chọn đơn hàng", value: "Hiển thị các đơn hàng đủ điều kiện bảo hành của tôi" }],
+    });
+  }
   return createMessage(
     "assistant",
     "Xin chào, mình là Trợ lý Roborock. Mình có thể hỗ trợ tư vấn sản phẩm, chính sách, đơn hàng, bảo hành, lỗi máy và tạo ticket khi cần.",
@@ -59,12 +75,14 @@ function normalizeStoredMessages(messages) {
     }));
 }
 
-export function buildDefaultState() {
+export function buildDefaultState(flow = null) {
   return {
     sessionId: null,
+    sessionAccessToken: null,
     widgetOpen: false,
     input: "",
-    messages: [getInitialAssistantMessage()],
+    messages: [getInitialAssistantMessage(flow)],
+    activeFlow: flow,
   };
 }
 
@@ -78,8 +96,10 @@ export function readPersistedState() {
     const parsed = JSON.parse(raw);
     return {
       sessionId: parsed?.sessionId || null,
+      sessionAccessToken: typeof parsed?.sessionAccessToken === "string" ? parsed.sessionAccessToken : null,
       widgetOpen: Boolean(parsed?.widgetOpen),
       input: typeof parsed?.input === "string" ? parsed.input : "",
+      activeFlow: ["complaint", "warranty"].includes(parsed?.activeFlow) ? parsed.activeFlow : null,
       messages:
         Array.isArray(parsed?.messages) && parsed.messages.length
           ? normalizeStoredMessages(parsed.messages)
@@ -106,4 +126,3 @@ export function useHydratedFlag() {
     () => false,
   );
 }
-

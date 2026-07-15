@@ -1,0 +1,9 @@
+import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
+import SupportFlowPage from "@/features/customer/support/SupportFlowPage/SupportFlowPage";
+
+export const metadata = { title: "Bảo hành | Hỗ trợ Roborock" };
+export default async function Page() {
+  const layoutData = await getCustomerPublicLayoutData();
+  return <CustomerPublicPageShell layoutData={layoutData}><SupportFlowPage flow="warranty" /></CustomerPublicPageShell>;
+}

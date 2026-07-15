@@ -11,13 +11,52 @@ const rejectionReasons = [
   ["UNAUTHORIZED_ACCESSORY", "Phụ kiện hoặc phần mềm không chính hãng"], ["NO_FAULT_FOUND", "Không phát hiện lỗi"],
 ];
 
+const warrantyFaults = ["Không lên nguồn", "Không sạc được", "Pin tụt nhanh", "Không hút hoặc lực hút yếu", "Motor không hoạt động", "Không quay về dock", "Dock không hoạt động", "Lỗi cảm biến", "Lỗi bánh xe", "Lỗi chổi chính", "Lỗi chổi cạnh", "Không kết nối Wi-Fi/ứng dụng", "Báo mã lỗi", "Tiếng động bất thường", "Rò rỉ nước", "Hư hỏng ngoại quan", "Lỗi bo mạch hoặc linh kiện điện", "Lỗi khác"];
+const inspectionChecks = ["Ngoại quan", "Nguồn điện", "Pin", "Khả năng sạc", "Motor", "Khả năng hút", "Cảm biến", "Khả năng quay về dock", "Kết nối ứng dụng", "Dock", "Mã lỗi"];
+
+function WarrantyWorkflowForm({ row, can, busy, execute }) {
+  const [actualSerialNumber, setActualSerialNumber] = useState(row.serialNumber || "");
+  const [receivedCondition, setReceivedCondition] = useState("");
+  const [checks, setChecks] = useState([]);
+  const [faults, setFaults] = useState([]);
+  const [result, setResult] = useState("");
+  const [inspectionNote, setInspectionNote] = useState("");
+  const [decisionNote, setDecisionNote] = useState("");
+  const [warehouseId, setWarehouseId] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const [replacementSerialNumber, setReplacementSerialNumber] = useState("");
+  const toggle = (setter, values, value) => setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
+
+  return <section>
+    <h4>Quy trình kiểm tra bảo hành</h4>
+    <div className={styles.meta}><span>Trạng thái bảo hành: <strong>{row.warrantyStatus || "UNKNOWN"}</strong></span><span>Serial khai báo: <strong>{row.serialNumber || "Chưa có"}</strong></span><span>Serial thực nhận: <strong>{row.actualSerialNumber || "Chưa nhận máy"}</strong></span></div>
+    {["WAITING_FOR_PRODUCT", "SERIAL_MISMATCH"].includes(row.status) && can("warranty.receive") ? <>
+      <label>Serial thực nhận<input value={actualSerialNumber} onChange={(event) => setActualSerialNumber(event.target.value)} /></label>
+      <label>Tình trạng khi nhận<textarea value={receivedCondition} onChange={(event) => setReceivedCondition(event.target.value)} /></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !actualSerialNumber || receivedCondition.trim().length < 3} onClick={() => execute(() => workbenchApi.receiveWarrantyProduct(row.id, { actualSerialNumber, receivedCondition, receivedAccessories: [], handoverImages: [] }))}>Xác nhận nhận máy</button></div>
+    </> : null}
+    {["PRODUCT_RECEIVED", "TECH_RECHECK_REQUIRED"].includes(row.status) && can("warranty.inspect") ? <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.startWarrantyInspection(row.id))}>{row.status === "TECH_RECHECK_REQUIRED" ? "Kiểm tra lại theo yêu cầu" : "Bắt đầu kiểm tra"}</button></div> : null}
+    {row.status === "SERIAL_MISMATCH" ? <p className={styles.error}>Serial thực nhận không khớp. Không thể tiếp tục kiểm tra cho đến khi hồ sơ được xác minh lại.</p> : null}
+    {row.status === "TECH_INSPECTING" && can("warranty.inspect") ? <>
+      <fieldset><legend>Danh sách kiểm tra</legend>{inspectionChecks.map((item) => <label key={item}><input type="checkbox" checked={checks.includes(item)} onChange={() => toggle(setChecks, checks, item)} /> {item}</label>)}</fieldset>
+      <fieldset><legend>Lỗi phát hiện</legend>{warrantyFaults.map((item) => <label key={item}><input type="checkbox" checked={faults.includes(item)} onChange={() => toggle(setFaults, faults, item)} /> {item}</label>)}</fieldset>
+      <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option><option value="NO_FAULT_FOUND">Không phát hiện lỗi</option><option value="WARRANTY_ELIGIBLE">Có lỗi, còn bảo hành</option><option value="WARRANTY_REJECTED">Từ chối bảo hành</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></select></label>
+      <label>Ghi chú kiểm tra<textarea value={inspectionNote} onChange={(event) => setInspectionNote(event.target.value)} /></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !result || !checks.length || inspectionNote.trim().length < 3 || (result !== "NO_FAULT_FOUND" && !faults.length)} onClick={() => execute(() => workbenchApi.submitWarrantyInspection(row.id, { inspectionChecklist: checks, selectedFaultCodes: faults, result, inspectionNote }))}>Ghi kết luận</button></div>
+    </> : null}
+    {row.status === "WAITING_REPLACEMENT_APPROVAL" && can("warranty.replacement_approve") ? <><label>Ghi chú duyệt<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workbenchApi.approveWarrantyReplacement(row.id, { approved: true, note: decisionNote }))}>Duyệt đổi máy</button><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workbenchApi.approveWarrantyReplacement(row.id, { approved: false, note: decisionNote }))}>Yêu cầu kiểm tra lại</button></div></> : null}
+    {row.status === "REPLACEMENT_APPROVED" && can("warranty.replacement_issue") ? <><label>Kho xuất máy<input type="number" min="1" value={warehouseId} onChange={(event) => setWarehouseId(event.target.value)} /></label><label>Serial máy thay thế<input value={replacementSerialNumber} onChange={(event) => setReplacementSerialNumber(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !warehouseId || !replacementSerialNumber.trim()} onClick={() => execute(() => workbenchApi.issueWarrantyReplacement(row.id, { warehouseId: Number(warehouseId), replacementSerialNumber: replacementSerialNumber.trim() }))}>Nhập kho lỗi và xuất máy mới</button></div></> : null}
+    {row.status === "WAITING_SUPPLIER_DISPATCH" && can("warranty.supplier_dispatch") ? <><label>Nhà cung cấp<input type="number" min="1" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !supplierId} onClick={() => execute(() => workbenchApi.dispatchWarrantySupplier(row.id, { supplierId: Number(supplierId) }))}>Tạo lô trả nhà cung cấp</button></div></> : null}
+  </section>;
+}
+
 export default function AfterSalesDecisionForm({ row, can, busy, execute }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [rejectionReasonCode, setRejectionReasonCode] = useState("");
   const policy = row.policySnapshot || {};
   const canReject = ["SERVICE_REVIEWING", "INSPECTING"].includes(row.status) && can("after_sales.approve");
-  return <section>
+  return <><WarrantyWorkflowForm row={row} can={can} busy={busy} execute={execute} /><section>
     <h4>Chính sách và quyết định</h4>
     <div className={styles.meta}><span>Bộ phận: <strong>{row.componentType || "MAIN_DEVICE"}</strong></span><span>Hạn đổi: <strong>{policy.exchangeExpiresAt ? new Date(policy.exchangeExpiresAt).toLocaleDateString("vi-VN") : "Không áp dụng"}</strong></span><span>Hạn bảo hành: <strong>{policy.warrantyExpiresAt ? new Date(policy.warrantyExpiresAt).toLocaleDateString("vi-VN") : "Cần thẩm định"}</strong></span></div>
     {row.type === "RETURN" ? <p className={styles.error}>Trả hàng/hoàn tiền không phải quyền mặc định trong chính sách nguồn và cần BOD phê duyệt ngoại lệ.</p> : null}
@@ -29,5 +68,5 @@ export default function AfterSalesDecisionForm({ row, can, busy, execute }) {
       {row.status === "RETURN_APPROVED" && can("after_sales.refund") ? <button type="button" disabled={busy || !amount} onClick={() => execute(() => workbenchApi.refundAfterSalesCase(row.id, { amount: Number(amount) }, crypto.randomUUID()))}>Hoàn tiền sandbox</button> : null}
       {row.status === "EXCHANGE_APPROVED" && can("after_sales.approve") ? <button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.createAfterSalesReplacement(row.id, { priceDifference: Number(amount || 0), note }))}>Tạo đơn đổi</button> : null}
     </div>
-  </section>;
+  </section></>;
 }
