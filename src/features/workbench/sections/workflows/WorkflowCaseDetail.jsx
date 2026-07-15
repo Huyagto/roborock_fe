@@ -12,6 +12,7 @@ import adminStyles from "@/shared/ui/admin/AdminSurface.module.css";
 export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose, onUpdated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isTechnicalAfterSales = domain === "afterSales" && String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
   async function execute(handler) { setBusy(true); setError(""); try { await handler(); await onUpdated(); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
 
   useEffect(() => {
@@ -34,9 +35,9 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose
         <div className={styles.meta}><span>Cập nhật: <strong>{new Date(row.updatedAt || row.createdAt || row.requestedAt).toLocaleString("vi-VN")}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
-        {domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} busy={busy} execute={execute} /> : null}
+        {domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {["afterSales", "supplierReturns"].includes(domain) ? <EvidenceSection domain={domain} row={row} busy={busy} execute={execute} /> : null}
+        {["afterSales", "supplierReturns"].includes(domain) && !isTechnicalAfterSales ? <EvidenceSection domain={domain} row={row} busy={busy} execute={execute} /> : null}
       </div>
     </section>
   </div>;

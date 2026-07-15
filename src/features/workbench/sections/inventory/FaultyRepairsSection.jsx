@@ -13,6 +13,7 @@ export default function FaultyRepairsSection({
   faultyProducts,
   dateTime,
   canUpdateRepair,
+  canReceiveFromTech,
   updateFaultyStatus,
 }) {
   const [view, setView] = useTaskView(["list", ...(canCreateRepair ? ["create"] : [])], "list");
@@ -87,7 +88,11 @@ export default function FaultyRepairsSection({
                 <span>SL: {item.quantity}</span>
                 <span>{dateTime(item.createdAt)}</span>
               </div>
-              {canUpdateRepair ? (
+              {canReceiveFromTech && item.status === "PENDING" ? (
+                <div className={styles.ticketActions}>
+                  <button type="button" onClick={() => updateFaultyStatus(item.id, "WARRANTY")} disabled={loading}>Xác nhận đã nhận từ TECH</button>
+                </div>
+              ) : canUpdateRepair ? (
                 <div className={styles.ticketActions}>
                   {["REPAIRING", "WARRANTY", "RESOLVED"].map((status) => (
                     <button key={status} type="button" onClick={() => updateFaultyStatus(item.id, status)} disabled={loading || item.status === status}>

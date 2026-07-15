@@ -171,7 +171,8 @@ export default function AfterSalesRequestPage() {
 
             {["READY_TO_RETURN", "READY_TO_DELIVER_REPLACEMENT"].includes(item.status) ? (
               <div className={styles.consentActions}>
-                <p>Sản phẩm đã sẵn sàng bàn giao. Chỉ xác nhận sau khi bạn đã nhận đúng máy và serial.</p>
+                <p>Sản phẩm đã sẵn sàng bàn giao tại <strong>{item.branch?.name || "chi nhánh tiếp nhận"}</strong>{item.branch?.address ? `, ${item.branch.address}` : ""}. Chỉ xác nhận sau khi bạn đã nhận đúng sản phẩm của mình.</p>
+                {item.branch?.phone ? <p>Liên hệ chi nhánh: <a href={`tel:${item.branch.phone}`}>{item.branch.phone}</a>{item.branch.openingHours ? ` · ${item.branch.openingHours}` : ""}</p> : null}
                 <button type="button" disabled={busy} onClick={() => confirmHandover(item.id)}>Tôi đã nhận máy</button>
               </div>
             ) : null}

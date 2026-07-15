@@ -14,9 +14,9 @@ const rejectionReasons = [
 const warrantyFaults = ["Không lên nguồn", "Không sạc được", "Pin tụt nhanh", "Không hút hoặc lực hút yếu", "Motor không hoạt động", "Không quay về dock", "Dock không hoạt động", "Lỗi cảm biến", "Lỗi bánh xe", "Lỗi chổi chính", "Lỗi chổi cạnh", "Không kết nối Wi-Fi/ứng dụng", "Báo mã lỗi", "Tiếng động bất thường", "Rò rỉ nước", "Hư hỏng ngoại quan", "Lỗi bo mạch hoặc linh kiện điện", "Lỗi khác"];
 const inspectionChecks = ["Ngoại quan", "Nguồn điện", "Pin", "Khả năng sạc", "Motor", "Khả năng hút", "Cảm biến", "Khả năng quay về dock", "Kết nối ứng dụng", "Dock", "Mã lỗi"];
 
-function WarrantyWorkflowForm({ row, can, busy, execute }) {
-  const [actualSerialNumber, setActualSerialNumber] = useState(row.serialNumber || "");
+function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
   const [receivedCondition, setReceivedCondition] = useState("");
+  const [productConfirmed, setProductConfirmed] = useState(false);
   const [checks, setChecks] = useState([]);
   const [faults, setFaults] = useState([]);
   const [result, setResult] = useState("");
@@ -25,15 +25,22 @@ function WarrantyWorkflowForm({ row, can, busy, execute }) {
   const [warehouseId, setWarehouseId] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [replacementSerialNumber, setReplacementSerialNumber] = useState("");
+  const isTechnicalStaff = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
+  const canReceiveProduct = can("warranty.receive") || (isTechnicalStaff && can("warranty.inspect"));
   const toggle = (setter, values, value) => setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
 
   return <section>
     <h4>Quy trình kiểm tra bảo hành</h4>
-    <div className={styles.meta}><span>Trạng thái bảo hành: <strong>{row.warrantyStatus || "UNKNOWN"}</strong></span><span>Serial khai báo: <strong>{row.serialNumber || "Chưa có"}</strong></span><span>Serial thực nhận: <strong>{row.actualSerialNumber || "Chưa nhận máy"}</strong></span></div>
-    {["WAITING_FOR_PRODUCT", "SERIAL_MISMATCH"].includes(row.status) && can("warranty.receive") ? <>
-      <label>Serial thực nhận<input value={actualSerialNumber} onChange={(event) => setActualSerialNumber(event.target.value)} /></label>
+    <div className={styles.meta}><span>Trạng thái bảo hành: <strong>{row.warrantyStatus || "UNKNOWN"}</strong></span><span>Đơn hàng nguồn: <strong>{row.sourceOrder?.code || (row.orderId ? `#${row.orderId}` : `POS-${row.posOrderId}`)}</strong></span></div>
+    {["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH"].includes(row.status) && canReceiveProduct ? <>
+      <div className={styles.receivingProduct}>
+        <span>Sản phẩm khách đã gửi</span>
+        <strong>{row.product?.name || `Sản phẩm #${row.productId}`}</strong>
+        <small>SKU: {row.product?.sku || "Chưa có"} · Số lượng: {row.requestedQuantity}</small>
+      </div>
       <label>Tình trạng khi nhận<textarea value={receivedCondition} onChange={(event) => setReceivedCondition(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !actualSerialNumber || receivedCondition.trim().length < 3} onClick={() => execute(() => workbenchApi.receiveWarrantyProduct(row.id, { actualSerialNumber, receivedCondition, receivedAccessories: [], handoverImages: [] }))}>Xác nhận nhận máy</button></div>
+      <label className={styles.confirmation}><input type="checkbox" checked={productConfirmed} onChange={(event) => setProductConfirmed(event.target.checked)} /> <span>Đã đối chiếu đúng sản phẩm khách gửi với đơn hàng</span></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !productConfirmed || receivedCondition.trim().length < 3} onClick={() => execute(() => workbenchApi.receiveWarrantyProduct(row.id, { productConfirmed, receivedCondition, receivedAccessories: [], handoverImages: [] }))}>Xác nhận tiếp nhận sản phẩm</button></div>
     </> : null}
     {["PRODUCT_RECEIVED", "TECH_RECHECK_REQUIRED"].includes(row.status) && can("warranty.inspect") ? <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.startWarrantyInspection(row.id))}>{row.status === "TECH_RECHECK_REQUIRED" ? "Kiểm tra lại theo yêu cầu" : "Bắt đầu kiểm tra"}</button></div> : null}
     {row.status === "SERIAL_MISMATCH" ? <p className={styles.error}>Serial thực nhận không khớp. Không thể tiếp tục kiểm tra cho đến khi hồ sơ được xác minh lại.</p> : null}
@@ -50,13 +57,18 @@ function WarrantyWorkflowForm({ row, can, busy, execute }) {
   </section>;
 }
 
-export default function AfterSalesDecisionForm({ row, can, busy, execute }) {
+export default function AfterSalesDecisionForm({ row, can, roleName, busy, execute }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [rejectionReasonCode, setRejectionReasonCode] = useState("");
   const policy = row.policySnapshot || {};
   const canReject = ["SERVICE_REVIEWING", "INSPECTING"].includes(row.status) && can("after_sales.approve");
-  return <><WarrantyWorkflowForm row={row} can={can} busy={busy} execute={execute} /><section>
+  const isTechnicalStaff = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
+  const warrantyWorkflow = row.type === "WARRANTY"
+    ? <WarrantyWorkflowForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} />
+    : null;
+  if (isTechnicalStaff) return warrantyWorkflow;
+  return <>{warrantyWorkflow}<section>
     <h4>Chính sách và quyết định</h4>
     <div className={styles.meta}><span>Bộ phận: <strong>{row.componentType || "MAIN_DEVICE"}</strong></span><span>Hạn đổi: <strong>{policy.exchangeExpiresAt ? new Date(policy.exchangeExpiresAt).toLocaleDateString("vi-VN") : "Không áp dụng"}</strong></span><span>Hạn bảo hành: <strong>{policy.warrantyExpiresAt ? new Date(policy.warrantyExpiresAt).toLocaleDateString("vi-VN") : "Cần thẩm định"}</strong></span></div>
     {row.type === "RETURN" ? <p className={styles.error}>Trả hàng/hoàn tiền không phải quyền mặc định trong chính sách nguồn và cần BOD phê duyệt ngoại lệ.</p> : null}

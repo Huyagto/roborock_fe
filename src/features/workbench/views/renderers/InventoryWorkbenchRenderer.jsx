@@ -15,5 +15,5 @@ export default function InventoryWorkbenchRenderer(props) {
   if (activeId === "transferCreate") return <WarehouseProcurementRequestSection {...props} Table={Table} />;
   if (activeId === "transferHistory") return <TransferHistorySection {...props} Table={Table} PaginationControls={PaginationControls} canApproveTransfer={can("workflow.approve")} />;
   if (activeId === "stocktake") return <StocktakingSection {...props} Table={Table} canCreateStocktake={can("stocktake.create")} canApproveStocktaking={can("workflow.approve")} />;
-  return <FaultyRepairsSection {...props} canCreateRepair={can("repair.create")} canUpdateRepair={can("repair.update")} />;
+  return <FaultyRepairsSection {...props} canCreateRepair={can("repair.create")} canUpdateRepair={can("repair.update")} canReceiveFromTech={can("after_sales.receive")} />;
 }

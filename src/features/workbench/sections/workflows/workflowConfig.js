@@ -55,3 +55,10 @@ export function workflowContext(domain, row) {
   if (domain === "purchaseOrders") return row.supplier?.name || row.warehouse?.name;
   return row.reason || row.note;
 }
+
+export function workflowProduct(row) {
+  return {
+    name: row.product?.name || (row.productId ? `Sản phẩm #${row.productId}` : "Chưa xác định"),
+    identifier: row.product?.sku || row.serialNumber || "",
+  };
+}

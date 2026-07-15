@@ -165,12 +165,10 @@ export const SERVICE_STAFF_MODULES = pickModules(STAFF_MODULES, [
 
 export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "workflowCenter",
-  "diagnostics",
   "quality",
   "notifications",
 ]).map((module) => {
   if (module.id === "workflowCenter") return { ...module, label: "Công việc hậu mãi", tabLabel: "Hàng đợi", groupTabs: true };
-  if (module.id === "diagnostics") return { ...module, label: "Phiếu kỹ thuật", hidden: true, parentId: "workflowCenter" };
   if (module.id === "quality") return { ...module, label: "Lịch sử kỹ thuật", hidden: true, parentId: "workflowCenter" };
   return module;
 });
@@ -178,9 +176,12 @@ export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
 export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "workflowCenter",
   "inventory",
+  "repairs",
   "outboundQueue",
   "transferCreate",
   "transferHistory",
   "stocktake",
   "notifications",
-]);
+]).map((module) => module.id === "repairs"
+  ? { ...module, label: "Kho hàng lỗi", permissions: ["after_sales.receive"] }
+  : module);
