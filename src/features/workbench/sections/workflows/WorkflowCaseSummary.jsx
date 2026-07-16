@@ -35,6 +35,8 @@ export default function WorkflowCaseSummary({ domain, row }) {
   const sourcing = row.sourcingDecision || row.sourcingSnapshot?.decision || "";
   const note = row.reason || row.note || row.description || "";
   const technicalProposal = domain === "afterSales" && row.status === "WAITING_REPLACEMENT_APPROVAL";
+  const isWalkIn = row.policySnapshot?.source === "TECHNICAL_WALK_IN";
+  const purchaseBranch = row.sourceOrder?.branch?.name || "";
 
   return (
     <section className={styles.summary} aria-label="Thông tin ra quyết định">
@@ -46,6 +48,9 @@ export default function WorkflowCaseSummary({ domain, row }) {
         {customerPhone ? <div><span>Số điện thoại khách hàng</span><strong><a href={`tel:${customerPhone}`}>{customerPhone}</a></strong></div> : null}
         {customerEmail ? <div><span>Email khách hàng</span><strong><a href={`mailto:${customerEmail}`}>{customerEmail}</a></strong></div> : null}
         {customerAddress ? <div><span>Địa chỉ khách hàng</span><strong>{customerAddress}</strong></div> : null}
+        {isWalkIn ? <div><span>Nguồn tạo phiếu</span><strong>Tiếp nhận tại chi nhánh</strong></div> : null}
+        {isWalkIn && purchaseBranch ? <div><span>Chi nhánh bán</span><strong>{purchaseBranch}</strong></div> : null}
+        {isWalkIn && row.branch?.name ? <div><span>Chi nhánh tiếp nhận</span><strong>{row.branch.name}</strong></div> : null}
         {requester ? <div><span>Người yêu cầu</span><strong>{requester}</strong></div> : null}
         {sourcing ? <div><span>Kết quả tìm nguồn</span><strong>{sourcing}</strong></div> : null}
       </div>

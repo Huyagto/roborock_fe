@@ -48,6 +48,11 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
 
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh]);
   useEffect(() => {
+    const refreshFromWorkbench = () => void refresh();
+    window.addEventListener("workbench:workflow-refresh", refreshFromWorkbench);
+    return () => window.removeEventListener("workbench:workflow-refresh", refreshFromWorkbench);
+  }, [refresh]);
+  useEffect(() => {
     if (normalizedRole !== "TECHNICAL_STAFF") return undefined;
     const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refresh(); };
     const interval = window.setInterval(refreshWhenVisible, 10000);

@@ -154,6 +154,9 @@ export const API_ENDPOINTS = {
     receiptAssignReceiver: (id, receiptId) => `/purchase-orders/${id}/receipts/${receiptId}/assign-receiver`,
   },
   afterSales: {
+    walkInCustomerLookup: "/after-sales/walk-in/customers/lookup",
+    walkInCustomerOrders: (customerId) => `/after-sales/walk-in/customers/${customerId}/orders`,
+    walkInCreate: "/after-sales/walk-in/cases",
     cases: "/after-sales/cases",
     detail: (id) => `/after-sales/cases/${id}`,
     action: (id, action) => `/after-sales/cases/${id}/actions/${action}`,
