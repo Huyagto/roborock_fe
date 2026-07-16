@@ -530,13 +530,47 @@ export default function AfterSalesSection({
                 </div>
                 <button type="button" className={styles.modalCloseButton} onClick={() => setSelectedComplaintId("")} aria-label="Đóng chi tiết khiếu nại" autoFocus>×</button>
               </div>
-              <dl className={styles.complaintFacts}>
-                <div><dt>Khách hàng</dt><dd>{getCustomerLabel(selectedComplaint.customer)}</dd></div>
-                <div><dt>Tiêu đề</dt><dd>{selectedComplaint.subject || "-"}</dd></div>
-                <div><dt>Nội dung</dt><dd>{selectedComplaint.message || "-"}</dd></div>
-                <div><dt>Tạo lúc</dt><dd>{dateTime(selectedComplaint.createdAt)}</dd></div>
-              </dl>
-              {!['CLOSED', 'CANCELLED'].includes(selectedComplaint.status) ? (
+              <section className={styles.complaintInfoSection}>
+                <h4>Thông tin khách hàng</h4>
+                <dl className={styles.complaintFacts}>
+                  <div><dt>Họ và tên</dt><dd>{selectedComplaint.customer?.fullName || "-"}</dd></div>
+                  <div><dt>Số điện thoại</dt><dd>{selectedComplaint.customer?.phone || "-"}</dd></div>
+                  <div><dt>Email</dt><dd>{selectedComplaint.customer?.email || "-"}</dd></div>
+                  <div><dt>Địa chỉ</dt><dd>{selectedComplaint.customer?.address || "-"}</dd></div>
+                </dl>
+              </section>
+              <section className={styles.complaintInfoSection}>
+                <h4>Sản phẩm cần hỗ trợ và tư vấn</h4>
+                <dl className={styles.complaintFacts}>
+                  <div><dt>Sản phẩm</dt><dd>{selectedComplaint.product?.name || "Không liên kết sản phẩm"}</dd></div>
+                  <div><dt>SKU</dt><dd>{selectedComplaint.product?.sku || "-"}</dd></div>
+                  <div><dt>Loại yêu cầu</dt><dd>{getTicketTypeLabel(selectedComplaint.type)}</dd></div>
+                  <div><dt>Chi nhánh tiếp nhận</dt><dd>{selectedComplaint.branch?.name || "-"}</dd></div>
+                </dl>
+              </section>
+              {selectedComplaint.order || selectedComplaint.posOrder ? (
+                <section className={styles.complaintInfoSection}>
+                  <h4>Đơn hàng liên quan</h4>
+                  <dl className={styles.complaintFacts}>
+                    <div><dt>Mã đơn</dt><dd>{selectedComplaint.order?.code || selectedComplaint.posOrder?.code || `#${selectedComplaint.order?.id || selectedComplaint.posOrder?.id}`}</dd></div>
+                    <div><dt>Nguồn đơn</dt><dd>{selectedComplaint.order ? "Đơn online" : "Đơn POS"}</dd></div>
+                    <div><dt>Trạng thái</dt><dd>{selectedComplaint.order?.status || selectedComplaint.posOrder?.status || "-"}</dd></div>
+                    <div><dt>Ngày tạo</dt><dd>{dateTime(selectedComplaint.order?.createdAt || selectedComplaint.posOrder?.createdAt)}</dd></div>
+                    <div><dt>Thanh toán</dt><dd>{selectedComplaint.order?.paymentMethod || selectedComplaint.posOrder?.paymentMethod || "-"}</dd></div>
+                    {selectedComplaint.order?.shippingAddress ? <div><dt>Địa chỉ giao hàng</dt><dd>{selectedComplaint.order.shippingAddress}</dd></div> : null}
+                  </dl>
+                </section>
+              ) : null}
+              <section className={styles.complaintInfoSection}>
+                <h4>Nội dung khiếu nại</h4>
+                <dl className={styles.complaintFacts}>
+                  <div><dt>Tiêu đề</dt><dd>{selectedComplaint.subject || "-"}</dd></div>
+                  <div><dt>Tạo lúc</dt><dd>{dateTime(selectedComplaint.createdAt)}</dd></div>
+                  <div className={styles.complaintFactFull}><dt>Nội dung</dt><dd>{selectedComplaint.message || "-"}</dd></div>
+                  {selectedComplaint.resolution ? <div className={styles.complaintFactFull}><dt>Kết quả xử lý</dt><dd>{selectedComplaint.resolution}</dd></div> : null}
+                </dl>
+              </section>
+              {!['RESOLVED', 'CLOSED', 'CANCELLED'].includes(selectedComplaint.status) ? (
                 <label className={styles.complaintResolutionField}>
                   Ghi chú xử lý
                   <textarea value={complaintResolution} onChange={(event) => setComplaintResolution(event.target.value)} placeholder="Ghi lại nội dung trao đổi hoặc kết quả xử lý trước khi hoàn tất" />
@@ -556,13 +590,12 @@ export default function AfterSalesSection({
             columns={[
               { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
               { key: "customer", label: "Khách hàng", render: (row) => getCustomerLabel(row.customer) },
-              { key: "order", label: "Đơn online", render: (row) => row.order?.id ? `#${row.order.id}` : "-" },
-              { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
+              { key: "email", label: "Email", render: (row) => row.customer?.email || "-" },
               { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
+              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
               { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
-              { key: "actions", label: "Thao tác", render: (row) => <button className={styles.tableActionButton} type="button" onClick={() => { setSelectedComplaintId(String(row.id)); setComplaintResolution(row.resolution || ""); }}>Xem & xử lý</button> },
+              { key: "actions", label: "Thao tác", render: (row) => <button className={styles.tableActionButton} type="button" onClick={() => { setSelectedComplaintId(String(row.id)); setComplaintResolution(row.resolution || ""); }}>{["RESOLVED", "CLOSED", "CANCELLED"].includes(row.status) ? "Xem chi tiết" : "Xem & xử lý"}</button> },
             ]}
             emptyText="Chưa có khiếu nại nào."
           />

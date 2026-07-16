@@ -1,3 +1,5 @@
-import AfterSalesRequestPage from "@/features/customer/support/AfterSalesRequestPage/AfterSalesRequestPage";
-export const metadata = { title: "Bảo hành và đổi trả | RoboPremium" };
-export default function Page() { return <AfterSalesRequestPage />; }
+import { redirect } from "next/navigation";
+
+export default function Page() {
+  redirect("/support");
+}

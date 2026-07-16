@@ -60,7 +60,10 @@ export const API_ENDPOINTS = {
     orderDetail: (id) => `/client/orders/${id}`,
     notifications: "/client/notifications",
     notificationRead: (id) => `/client/notifications/${id}/read`,
+    notificationDetail: (id) => `/client/notifications/${id}`,
+    notificationsReadAll: "/client/notifications/read-all",
     tickets: "/client/tickets",
+    ticketDetail: (reference) => `/client/tickets/${encodeURIComponent(reference)}`,
     ticketAttachments: (id) => `/client/tickets/${id}/attachments`,
   },
   chat: {

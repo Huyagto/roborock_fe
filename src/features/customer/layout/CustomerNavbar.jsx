@@ -20,7 +20,7 @@ const NAV_ITEMS = [
   { label: "Giới Thiệu", href: "/introduce" },
 ];
 
-export default function CustomerNavbar({ initialSection = null, initialMenuProducts = null }) {
+export default function CustomerNavbar({ initialSection = null, initialMenuProducts = null, alwaysVisible = false }) {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const { items: cartItems } = useCart();
@@ -91,7 +91,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
       try {
         const notifications = await customerApi.listNotifications({ limit: 1, unreadOnly: true });
         if (!cancelled) {
-          setHasUnreadNotifications(notifications.some((notification) => !notification.isRead));
+          setHasUnreadNotifications(Number(notifications?.unreadCount || 0) > 0 || notifications?.items?.some((notification) => !notification.isRead));
         }
       } catch {
         if (!cancelled) setHasUnreadNotifications(false);
@@ -132,9 +132,9 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
 
   const headerClassName = [
     "site-header",
-    scrolled ? "site-header--scrolled" : "",
+    scrolled || alwaysVisible ? "site-header--scrolled" : "",
     catalogLocked ? "site-header--catalog-locked" : "",
-    navHidden && !activeMenu && !searchOpen && !mobileOpen ? "site-header--hidden" : "",
+    !alwaysVisible && navHidden && !activeMenu && !searchOpen && !mobileOpen ? "site-header--hidden" : "",
     activeMenu ? "site-header--menu-open" : "",
     searchOpen ? "site-header--search-open" : "",
     mobileOpen ? "site-header--mobile-open" : "",
@@ -183,9 +183,9 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
                     <ShieldCheck size={18} aria-hidden="true" />
                     <span><strong>Bảo hành</strong><small>Kiểm tra và tiếp nhận sản phẩm</small></span>
                   </Link>
-                  <Link href="/support/after-sales" className="nav-support__item" role="menuitem" onClick={closeMenus}>
+                  <Link href="/support" className="nav-support__item" role="menuitem" onClick={closeMenus}>
                     <ReceiptText size={18} aria-hidden="true" />
-                    <span><strong>Hồ sơ của tôi</strong><small>Theo dõi bảo hành và khiếu nại đã gửi</small></span>
+                    <span><strong>Yêu cầu của tôi</strong><small>Theo dõi phiếu hỗ trợ và phiếu gửi kỹ thuật</small></span>
                   </Link>
                 </div>
               </div>
@@ -338,7 +338,7 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
         ))}
         <span className="mobile-nav-heading">Hỗ trợ</span>
         <Link href="/support/complaint" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Khiếu nại</Link>
-        <Link href="/support/after-sales" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Hồ sơ của tôi</Link>
+        <Link href="/support" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Yêu cầu của tôi</Link>
         <Link href="/support/warranty" className="mobile-nav-link mobile-nav-link--sub" onClick={() => setMobileOpen(false)}>Bảo hành</Link>
         <Link href="/cart" className="mobile-nav-link" onClick={() => setMobileOpen(false)}>
           Giỏ hàng{cartQuantity ? ` (${cartBadgeLabel})` : ""}

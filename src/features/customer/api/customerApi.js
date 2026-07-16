@@ -277,11 +277,11 @@ export const customerApi = {
   },
 
   async listNotifications(params = {}) {
-    return normalizeListResponse(
-      await apiResource.get(API_ENDPOINTS.client.notifications, {
-        query: params,
-      }),
-    );
+    const data = await apiResource.get(API_ENDPOINTS.client.notifications, { query: params });
+    if (Array.isArray(data)) {
+      return { items: data, pagination: { page: 1, limit: data.length, total: data.length, totalPages: 1 }, unreadCount: data.filter((item) => !item.isRead).length };
+    }
+    return data;
   },
 
   async listTickets(params = {}) {
@@ -290,11 +290,23 @@ export const customerApi = {
     });
     const items = extractOrderItems(data);
     const total = extractOrderTotal(data, items);
-    return { items, total };
+    return { ...data, items, total: data?.pagination?.total ?? total };
+  },
+
+  getTicket(reference) {
+    return apiResource.get(API_ENDPOINTS.client.ticketDetail(reference));
   },
 
   markNotificationRead(id) {
     return apiResource.patch(API_ENDPOINTS.client.notificationRead(id), {});
+  },
+
+  updateNotificationStatus(id, isRead) {
+    return apiResource.patch(API_ENDPOINTS.client.notificationDetail(id), { isRead });
+  },
+
+  markAllNotificationsRead() {
+    return apiResource.patch(API_ENDPOINTS.client.notificationsReadAll, {});
   },
 
   createTicket(body) {

@@ -1987,6 +1987,25 @@
   white-space: pre-wrap;
 }
 
+.complaintInfoSection {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.complaintInfoSection h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.complaintFacts .complaintFactFull {
+  grid-column: 1 / -1;
+}
+
 .complaintResolutionField {
   display: grid;
   gap: 6px;
@@ -2556,7 +2575,7 @@
   position: fixed;
   top: 24px;
   right: 24px;
-  z-index: 1200;
+  z-index: 100100;
   display: flex;
   width: min(420px, calc(100vw - 32px));
   min-height: 56px;
