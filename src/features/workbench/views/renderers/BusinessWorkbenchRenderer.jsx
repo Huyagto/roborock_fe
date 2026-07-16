@@ -142,6 +142,7 @@ export default function BusinessWorkbenchRenderer(props) {
           approveStocktakingReport={approveStocktakingReport}
           submitSupervisorProcurementRequest={submitSupervisorProcurementRequest}
           normalizeVietnameseText={normalizeVietnameseText}
+          can={props.can}
         />
       );
     }

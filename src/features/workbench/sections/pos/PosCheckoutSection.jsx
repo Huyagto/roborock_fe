@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import {
   POS_PRODUCT_PAGE_SIZE,
@@ -24,6 +25,7 @@ import {
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 export default function PosCheckoutSection(props) {
+  const [isProductDetailOpen, setIsProductDetailOpen] = useState(false);
   const {
     posInventoryRows,
     filteredPosInventory,
@@ -75,6 +77,23 @@ export default function PosCheckoutSection(props) {
     printInvoice,
     exportInvoice,
   } = props;
+
+  useEffect(() => {
+    if (!isProductDetailOpen) return undefined;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setIsProductDetailOpen(false);
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isProductDetailOpen]);
 
   return (
     <section className={styles.posWorkbench}>
@@ -165,7 +184,11 @@ export default function PosCheckoutSection(props) {
                     <ViewDetailsButton
                       className={styles.secondaryActionButton}
                       label={`Xem chi tiết sản phẩm ${product.name}`}
-                      onClick={(event) => { event.stopPropagation(); setSelectedProductId(String(row.id)); }}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedProductId(String(row.id));
+                        setIsProductDetailOpen(true);
+                      }}
                     />
                   </div>
                   <button
@@ -193,16 +216,32 @@ export default function PosCheckoutSection(props) {
             onPageChange={setPosPage}
           />
 
-          {selectedProductRow ? (
-            <section className={styles.productInspector}>
+          {isProductDetailOpen && selectedProductRow ? (
+            <div className={styles.auditLogModalOverlay} onClick={() => setIsProductDetailOpen(false)} role="presentation">
+              <section
+                className={`${styles.auditLogModal} ${styles.productInspector}`}
+                onClick={(event) => event.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pos-product-detail-title"
+              >
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>Chi tiết sản phẩm</h2>
+                  <h2 id="pos-product-detail-title">Chi tiết sản phẩm</h2>
                   <p>Giá bán, khuyến mại và tồn kho tại chi nhánh hiện tại.</p>
                 </div>
                 <div className={styles.inlineActions}>
                   <button type="button" onClick={() => requestWarehouseForPosProduct(selectedProductRow)} disabled={loading || Number(selectedProductRow.sellableQuantity || 0) <= 0}>
                     <PackageCheck size={14} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
+                    onClick={() => setIsProductDetailOpen(false)}
+                    aria-label="Đóng chi tiết sản phẩm"
+                    autoFocus
+                  >
+                    ×
                   </button>
                 </div>
               </div>
@@ -231,7 +270,8 @@ export default function PosCheckoutSection(props) {
                   </div>
                 </div>
               </div>
-            </section>
+              </section>
+            </div>
           ) : null}
         </section>
 

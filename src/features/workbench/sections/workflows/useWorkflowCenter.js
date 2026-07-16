@@ -3,15 +3,25 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import { WORKFLOW_SOURCES } from "./workflowConfig";
 
-export default function useWorkflowCenter(can, initialDomain = "") {
+export default function useWorkflowCenter(can, initialDomain = "", roleName = "", fixedDomains = []) {
+  const normalizedRole = String(roleName || "").trim().toUpperCase();
+  const fixedDomainKeys = fixedDomains.join("|");
   const allowedSourceKeys = WORKFLOW_SOURCES
-    .filter((source) => can(source.permission))
+    .filter((source) => (
+      can(source.permission)
+      && (!fixedDomainKeys || fixedDomainKeys.split("|").includes(source.key))
+      && !(source.key === "afterSales" && normalizedRole === "CUSTOMER_SERVICE_STAFF")
+    ))
     .map((source) => source.key)
     .join("|");
   const sources = useMemo(() => {
     const allowed = new Set(allowedSourceKeys.split("|").filter(Boolean));
-    return WORKFLOW_SOURCES.filter((source) => allowed.has(source.key));
-  }, [allowedSourceKeys]);
+    return WORKFLOW_SOURCES
+      .filter((source) => allowed.has(source.key))
+      .map((source) => source.key === "afterSales" && normalizedRole === "TECHNICAL_STAFF"
+        ? { ...source, label: "Bảo hành" }
+        : source);
+  }, [allowedSourceKeys, normalizedRole]);
   const [selected, setSelected] = useState(
     sources.some((source) => source.key === initialDomain) ? initialDomain : sources[0]?.key || "",
   );

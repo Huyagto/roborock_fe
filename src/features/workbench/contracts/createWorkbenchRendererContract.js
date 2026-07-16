@@ -235,6 +235,7 @@ export default function createWorkbenchRendererContract(scope) {
     startCustomerCreate: scope.startCustomerCreate,
     submitCustomerForm: scope.submitCustomerForm,
     markNotificationRead: scope.markNotificationRead,
+    markAllNotificationsRead: scope.markAllNotificationsRead,
     refreshNotifications: scope.refreshNotifications,
     addProductToCart: scope.addProductToCart,
     requestWarehouseForPosProduct: scope.requestWarehouseForPosProduct,

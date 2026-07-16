@@ -15,8 +15,13 @@ function repairKnownVietnameseText(value) {
   if (!value || typeof value !== "string") return value;
 
   return value
+    .replace(/\?\?n online/gi, "Đơn online")
+    .replace(/\?ang giao/gi, "đang giao")
+    .replace(/Warehouse \?\? xu\?t h\?ng t\?i/gi, "Warehouse đã xuất hàng tại")
+    .replace(/v\? b\?n giao cho shipper/gi, "và bàn giao cho shipper")
     .replace(/POS order #(\d+) \?\? xu\?t h\?ng/gi, "POS order #$1 đã xuất hàng")
     .replace(/Warehouse \?\? x\?c nh\?n xu\?t h\?ng cho \?\?n POS t\?i/gi, "Warehouse đã xác nhận xuất hàng cho đơn POS tại")
+    .replace(/Warehouse \?\? x\?c nh\?n/gi, "Warehouse đã xác nhận")
     .replace(/POS c\? th\? b\?n giao cho kh\?ch/gi, "POS có thể bàn giao cho khách")
     .replaceAll("Chi Nhánh B?n Ngh?", "Chi Nhánh Bến Nghé")
     .replaceAll("Chi Nhánh T?n H?ng", "Chi Nhánh Tân Hưng")

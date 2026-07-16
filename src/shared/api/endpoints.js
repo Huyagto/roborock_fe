@@ -95,6 +95,7 @@ export const API_ENDPOINTS = {
     overview: "/workbench/overview",
     branches: "/workbench/branches",
     notifications: "/workbench/notifications",
+    notificationsReadAll: "/workbench/notifications/read-all",
     notificationRead: (id) => `/workbench/notifications/${id}/read`,
     warehouses: "/workbench/warehouses",
     inventory: "/workbench/inventory",
@@ -165,6 +166,7 @@ export const API_ENDPOINTS = {
   },
   supplierReturns: {
     list: "/supplier-returns",
+    candidates: "/supplier-returns/candidates",
     detail: (id) => `/supplier-returns/${id}`,
     action: (id, action) => `/supplier-returns/${id}/actions/${action}`,
     evidence: (id) => `/supplier-returns/${id}/evidence`,

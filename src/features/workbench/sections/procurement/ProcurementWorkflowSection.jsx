@@ -1,28 +1,99 @@
 import { useState } from "react";
 import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
+import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import BodProcurementApprovalSection from "./BodProcurementApprovalSection";
+import { BranchReportCards } from "./ProcurementInboundSection";
 import SupervisorApprovalsSection from "./SupervisorApprovalsSection";
 
-export default function ProcurementWorkflowSection(props) {
-  const [selectedBodProcurementId, setSelectedBodProcurementId] = useState("");
+const BOD_APPROVAL_VIEWS = ["procurement", "supplierReturns", "managerReports"];
 
+function BodApprovalWorkspace(props) {
+  const [view, setView] = useTaskView(BOD_APPROVAL_VIEWS, "procurement", "approval-view");
+  const [selectedBodProcurementId, setSelectedBodProcurementId] = useState("");
+  const pendingProcurementCount = props.procurementRequests.filter(
+    (item) => String(item.status || "") === "WAITING_BOD_APPROVAL",
+  ).length;
+
+  return (
+    <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Nhóm phê duyệt BOD"
+        items={[
+          { id: "procurement", label: `Duyệt nhập hàng (${pendingProcurementCount})` },
+          { id: "supplierReturns", label: "Duyệt trả hàng NCC" },
+          { id: "managerReports", label: "Báo cáo Manager" },
+        ]}
+        onSelect={setView}
+      />
+
+      {view === "procurement" ? (
+        <BodProcurementApprovalSection
+          {...props}
+          selectedBodProcurementId={selectedBodProcurementId}
+          setSelectedBodProcurementId={setSelectedBodProcurementId}
+        />
+      ) : null}
+
+      {view === "supplierReturns" ? (
+        <WorkflowDomainSection
+          domain="supplierReturns"
+          title="Duyệt trả hàng lỗi cho nhà cung cấp"
+          description="Quyết định các hồ sơ trả NCC đã được Supervisor và Operations thẩm định."
+          can={props.can}
+          roleName="BOD"
+        />
+      ) : null}
+
+      {view === "managerReports" ? (
+        <BranchReportCards auditLogs={props.auditLogs} dateTime={props.dateTime} />
+      ) : null}
+    </section>
+  );
+}
+
+function SupervisorApprovalWorkspace(props) {
+  const [view, setView] = useTaskView(["branchApprovals", "supplierReturns"], "branchApprovals", "approval-view");
+
+  return (
+    <section className={styles.stack}>
+      <WorkbenchSubnav
+        activeId={view}
+        ariaLabel="Nhóm phê duyệt Supervisor"
+        items={[
+          { id: "branchApprovals", label: "Duyệt nghiệp vụ chi nhánh" },
+          { id: "supplierReturns", label: "Duyệt trả hàng NCC" },
+        ]}
+        onSelect={setView}
+      />
+      {view === "branchApprovals" ? <SupervisorApprovalsSection {...props} /> : null}
+      {view === "supplierReturns" ? (
+        <WorkflowDomainSection
+          domain="supplierReturns"
+          title="Duyệt yêu cầu trả hàng lỗi"
+          description="Kiểm tra hồ sơ Warehouse trước khi chuyển Operations."
+          can={props.can}
+          roleName="STORE_SUPERVISOR"
+        />
+      ) : null}
+    </section>
+  );
+}
+
+export default function ProcurementWorkflowSection(props) {
   if (props.canUseOperationsViews && !props.canUseBodViews) {
     return <OperationsApprovalsSection {...props} />;
   }
 
   if (props.canUseBodViews) {
-    return (
-      <BodProcurementApprovalSection
-        {...props}
-        selectedBodProcurementId={selectedBodProcurementId}
-        setSelectedBodProcurementId={setSelectedBodProcurementId}
-      />
-    );
+    return <BodApprovalWorkspace {...props} />;
   }
 
   if (props.activeId === "approvals") {
-    return <SupervisorApprovalsSection {...props} />;
+    return <SupervisorApprovalWorkspace {...props} />;
   }
 
   return (

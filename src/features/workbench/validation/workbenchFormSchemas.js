@@ -28,13 +28,17 @@ export const serviceCustomerSchema = z.object({
 
 export const serviceTicketSchema = z.object({
   customerId: idSchema,
-  productId: idSchema,
-  orderItemId: idSchema,
+  productId: z.union([idSchema, z.literal("")]),
+  orderItemId: z.union([idSchema, z.literal("")]),
   requestedQuantity: z.coerce.number().int().positive(),
-  type: z.enum(["RETURN", "EXCHANGE", "WARRANTY"]),
+  type: z.enum(["COMPLAINT", "RETURN", "EXCHANGE", "WARRANTY"]),
   componentType: z.enum(["MAIN_DEVICE", "BATTERY", "ACCESSORY"]),
   reason: z.string().trim().min(5, "Vui lòng nhập lý do chi tiết hơn."),
-}).passthrough();
+}).passthrough().superRefine((data, context) => {
+  if (data.type === "COMPLAINT") return;
+  if (!data.productId) context.addIssue({ code: "custom", path: ["productId"], message: "Vui lòng chọn sản phẩm." });
+  if (!data.orderItemId) context.addIssue({ code: "custom", path: ["orderItemId"], message: "Vui lòng chọn sản phẩm trong đơn." });
+});
 
 export const techDiagnosticSchema = z.object({
   faultyProductId: idSchema,

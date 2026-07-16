@@ -1,7 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+import WorkflowCaseDetail from "@/features/workbench/sections/workflows/WorkflowCaseDetail";
+import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
+import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 import { filterOrdersByLookup, getServiceTicketStatusLabel, SERVICE_TICKET_STATUS_OPTIONS } from "./serviceSectionShared";
 import AfterSalesIntakeFields from "./AfterSalesIntakeFields";
@@ -61,6 +65,7 @@ function renderTicketSubject(ticket) {
 
 export default function AfterSalesSection({
   activeId,
+  can,
   canUseServiceViews,
   canUseSupervisorViews,
   ticketForm,
@@ -92,7 +97,49 @@ export default function AfterSalesSection({
   const [warrantyView, setWarrantyView] = useTaskView(["intake", "tracking"], "intake");
   const [supervisorView, setSupervisorView] = useTaskView(["approvals", "faulty"], "approvals");
   const [orderLookup, setOrderLookup] = useState("");
+  const [selectedComplaintId, setSelectedComplaintId] = useState("");
+  const [complaintResolution, setComplaintResolution] = useState("");
+  const [warrantyApprovalRows, setWarrantyApprovalRows] = useState([]);
+  const [selectedWarrantyApproval, setSelectedWarrantyApproval] = useState(null);
+  const [warrantyApprovalsLoading, setWarrantyApprovalsLoading] = useState(false);
+  const [warrantyApprovalsError, setWarrantyApprovalsError] = useState("");
   const normalizedOrderLookup = orderLookup.trim().toLowerCase();
+
+  async function loadWarrantyApprovals() {
+    setWarrantyApprovalsLoading(true);
+    setWarrantyApprovalsError("");
+    try {
+      const rows = normalizeWorkbenchData(await workbenchApi.listAfterSalesCases() || []);
+      setWarrantyApprovalRows(rows.filter((row) => String(row.status || "").toUpperCase() === "WAITING_REPLACEMENT_APPROVAL"));
+    } catch (error) {
+      setWarrantyApprovalsError(error?.message || "Không thể tải danh sách bảo hành chờ duyệt.");
+    } finally {
+      setWarrantyApprovalsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeId !== "tickets" || !canUseSupervisorViews) return;
+    const timer = window.setTimeout(() => void loadWarrantyApprovals(), 0);
+    return () => window.clearTimeout(timer);
+  }, [activeId, canUseSupervisorViews]);
+
+  useEffect(() => {
+    if (!selectedComplaintId) return undefined;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setSelectedComplaintId("");
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedComplaintId]);
 
   const selectedServiceCustomerId = ticketForm.customerId || selectedCustomerId || "";
   const filteredCustomerOnlineOrderOptions = useMemo(() => {
@@ -134,8 +181,8 @@ export default function AfterSalesSection({
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <h2>Tạo yêu cầu đổi trả / bảo hành</h2>
-                <p>Gắn trực tiếp yêu cầu hậu mãi vào đơn online đang phụ trách.</p>
+                <h2>Tạo yêu cầu khiếu nại</h2>
+                <p>Ghi nhận mọi phản ánh của khách hàng. Đơn hàng và sản phẩm chỉ cần chọn khi có liên quan.</p>
               </div>
             </div>
             <div className={styles.formGrid}>
@@ -161,7 +208,7 @@ export default function AfterSalesSection({
               </label>
               <div className={`${styles.fullSpan} ${styles.ticketCompactRow}`}>
                 <label>
-                  Tìm đơn theo mã
+                  Tìm đơn liên quan (không bắt buộc)
                   <input
                     value={orderLookup}
                     onChange={(event) => setOrderLookup(event.target.value)}
@@ -169,7 +216,7 @@ export default function AfterSalesSection({
                   />
                 </label>
                 <label>
-                  Chọn đơn online
+                  Đơn online liên quan (không bắt buộc)
                   <select value={ticketForm.orderId} disabled={!selectedServiceCustomerId} onChange={(event) => {
                     const nextOrderId = event.target.value;
                     const nextOrder = onlineOrders.find((order) => String(order.id) === String(nextOrderId));
@@ -182,20 +229,12 @@ export default function AfterSalesSection({
                     }));
                     if (nextOrder) syncServiceOrderForm(nextOrder);
                   }}>
-                    <option value="">Chọn đơn online</option>
+                    <option value="">Không gắn với đơn hàng</option>
                     {filteredCustomerOnlineOrderOptions.map((order) => (
                       <option key={order.id} value={order.id}>
                         #{order.id} - {dateTime(order.createdAt)} - {money ? money(order.totalAmount) : Number(order.totalAmount || 0).toLocaleString("vi-VN")}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  Loại yêu cầu
-                  <select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}>
-                    <option value="RETURN">Trả hàng / hoàn tiền ngoại lệ</option>
-                    <option value="EXCHANGE">Đổi mới trong 15 ngày</option>
-                    <option value="WARRANTY">Bảo hành</option>
                   </select>
                 </label>
               </div>
@@ -255,21 +294,16 @@ export default function AfterSalesSection({
                   })}
                 </div>
               ) : null}
-              <AfterSalesIntakeFields
-                form={ticketForm}
-                setForm={setTicketForm}
-                maxQuantity={selectedOnlineTicketOrder?.items?.find((item) => String(item.id) === String(ticketForm.orderItemId))?.quantity || 1}
-              />
               <label className={styles.fullSpan}>
-                Lý do
-                <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả tình trạng đơn, sản phẩm hoặc yêu cầu của khách" />
+                Nội dung khiếu nại
+                <textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, type: "COMPLAINT", reason: event.target.value }))} placeholder="Mô tả vấn đề khách hàng đang gặp phải và mong muốn được hỗ trợ" />
               </label>
               <label className={styles.fullSpan}>
                 Ghi chú thêm
-                <textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách muốn gọi lại trước 17h, đổi model tương đương..." />
+                <textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách muốn được gọi lại trước 17h hoặc cần phản hồi qua email..." />
               </label>
               <div className={styles.formActions}>
-                <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button>
+                <button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu khiếu nại</button>
               </div>
             </div>
             {selectedServiceCustomerId && normalizedOrderLookup && !filteredCustomerOnlineOrderOptions.length ? <div className={styles.emptyBox}>Không tìm thấy đơn online phù hợp.</div> : null}
@@ -455,13 +489,18 @@ export default function AfterSalesSection({
   }
 
   if (activeId === "tickets" && canUseServiceViews && !canUseSupervisorViews) {
+    const selectedComplaint = filteredServiceTickets.find((ticket) => String(ticket.id) === String(selectedComplaintId)) || null;
+    const runComplaintAction = async (status, message) => {
+      await updateCustomerTicketStatusAction(selectedComplaint.id, status, message, complaintResolution);
+      if (["RESOLVED", "CLOSED", "CANCELLED"].includes(status)) setComplaintResolution("");
+    };
     return (
       <section className={styles.stack}>
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Lịch sử chăm sóc khách hàng</h2>
-              <p>Theo dõi các phiếu hỗ trợ, đổi trả và bảo hành phát sinh từ đơn online.</p>
+              <h2>Danh sách khiếu nại</h2>
+              <p>Theo dõi các khiếu nại khách hàng gửi đến Customer Service.</p>
             </div>
           </div>
           <div className={styles.formGrid}>
@@ -475,6 +514,43 @@ export default function AfterSalesSection({
               </select>
             </label>
           </div>
+          {selectedComplaint ? (
+            <div className={styles.auditLogModalOverlay} onClick={() => setSelectedComplaintId("")} role="presentation">
+            <section
+              className={`${styles.auditLogModal} ${styles.complaintDetail} ${styles.complaintDetailModal}`}
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="complaint-detail-title"
+            >
+              <div className={styles.complaintDetailHeader}>
+                <div>
+                  <h3 id="complaint-detail-title">Khiếu nại #{selectedComplaint.id}</h3>
+                  <span>{getServiceTicketStatusLabel(selectedComplaint.status)}</span>
+                </div>
+                <button type="button" className={styles.modalCloseButton} onClick={() => setSelectedComplaintId("")} aria-label="Đóng chi tiết khiếu nại" autoFocus>×</button>
+              </div>
+              <dl className={styles.complaintFacts}>
+                <div><dt>Khách hàng</dt><dd>{getCustomerLabel(selectedComplaint.customer)}</dd></div>
+                <div><dt>Tiêu đề</dt><dd>{selectedComplaint.subject || "-"}</dd></div>
+                <div><dt>Nội dung</dt><dd>{selectedComplaint.message || "-"}</dd></div>
+                <div><dt>Tạo lúc</dt><dd>{dateTime(selectedComplaint.createdAt)}</dd></div>
+              </dl>
+              {!['CLOSED', 'CANCELLED'].includes(selectedComplaint.status) ? (
+                <label className={styles.complaintResolutionField}>
+                  Ghi chú xử lý
+                  <textarea value={complaintResolution} onChange={(event) => setComplaintResolution(event.target.value)} placeholder="Ghi lại nội dung trao đổi hoặc kết quả xử lý trước khi hoàn tất" />
+                </label>
+              ) : null}
+              <div className={styles.complaintActions}>
+                {selectedComplaint.status === "OPEN" ? <button type="button" onClick={() => runComplaintAction("SERVICE_REVIEWING", `Đã tiếp nhận khiếu nại #${selectedComplaint.id}.`)} disabled={loading}>Tiếp nhận</button> : null}
+                {["SERVICE_REVIEWING", "WAITING_CUSTOMER"].includes(selectedComplaint.status) ? <button type="button" onClick={() => runComplaintAction(selectedComplaint.status === "WAITING_CUSTOMER" ? "SERVICE_REVIEWING" : "WAITING_CUSTOMER", selectedComplaint.status === "WAITING_CUSTOMER" ? "Đã tiếp tục xử lý khiếu nại." : "Đã chuyển sang chờ khách hàng phản hồi.")} disabled={loading}>{selectedComplaint.status === "WAITING_CUSTOMER" ? "Tiếp tục xử lý" : "Chờ khách phản hồi"}</button> : null}
+                {["SERVICE_REVIEWING", "WAITING_CUSTOMER"].includes(selectedComplaint.status) ? <button type="button" onClick={() => runComplaintAction("RESOLVED", `Đã giải quyết khiếu nại #${selectedComplaint.id}.`)} disabled={loading || !complaintResolution.trim()}>Đánh dấu đã giải quyết</button> : null}
+                {selectedComplaint.status === "RESOLVED" ? <button type="button" onClick={() => runComplaintAction("CLOSED", `Đã đóng khiếu nại #${selectedComplaint.id}.`)} disabled={loading}>Đóng khiếu nại</button> : null}
+              </div>
+            </section>
+            </div>
+          ) : null}
           <Table
             rows={filteredServiceTickets}
             columns={[
@@ -485,9 +561,10 @@ export default function AfterSalesSection({
               { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
               { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
-                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              { key: "actions", label: "Thao tác", render: (row) => <button className={styles.tableActionButton} type="button" onClick={() => { setSelectedComplaintId(String(row.id)); setComplaintResolution(row.resolution || ""); }}>Xem & xử lý</button> },
             ]}
-            emptyText="Chưa có phiếu CSKH nào."
+            emptyText="Chưa có khiếu nại nào."
           />
         </section>
       </section>
@@ -499,9 +576,9 @@ export default function AfterSalesSection({
       <section className={styles.stack}>
         <WorkbenchSubnav
           activeId={supervisorView}
-          ariaLabel="Chức năng hậu mãi chi nhánh"
+          ariaLabel="Chức năng bảo hành chi nhánh"
           items={[
-            { id: "approvals", label: `Duyệt hậu mãi (${returnWarrantyRows.length})` },
+            { id: "approvals", label: `Duyệt bảo hành (${warrantyApprovalRows.length})` },
             { id: "faulty", label: `Kho hàng lỗi (${faultyProducts.length})` },
           ]}
           onSelect={setSupervisorView}
@@ -510,41 +587,38 @@ export default function AfterSalesSection({
         {supervisorView === "approvals" ? <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Duyệt đổi trả / bảo hành cấp chi nhánh</h2>
-              <p>Xử lý các ticket hậu mãi, quyết định escalate kỹ thuật hoặc đóng case tại chi nhánh.</p>
+              <h2>Đề xuất đổi máy từ Technical</h2>
+              <p>Technical đã kiểm tra và kết luận đủ điều kiện bảo hành. Giám sát chi nhánh xem căn cứ trước khi duyệt đổi máy hoặc yêu cầu kiểm tra lại.</p>
             </div>
           </div>
           <Table
-            rows={returnWarrantyRows}
+            rows={warrantyApprovalRows}
             columns={[
-              { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
+              { key: "id", label: "Hồ sơ", render: (row) => row.code || `#${row.id}` },
               { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
-              { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-              { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
-              { key: "subject", label: "Tiêu đề", render: renderTicketSubject },
+              { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || row.items?.[0]?.product?.name || "-" },
+              { key: "technical", label: "Người đề xuất", render: (row) => row.assignedTech?.fullName || "Technical" },
+              { key: "status", label: "Trạng thái", render: (row) => getWorkflowStatusLabel(row.status) },
+              { key: "reason", label: "Kết luận kỹ thuật", render: (row) => row.inspectionResult === "WARRANTY_ELIGIBLE" ? "Có lỗi, còn bảo hành — đề xuất đổi máy" : row.inspectionResult || row.reason || "-" },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
-                { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
+              { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
               {
                 key: "actions",
                 label: "Thao tác",
-                render: (row) => (
-                  <div className={styles.inlineActions}>
-                    {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
-                      <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "RESOLVED", `Đã duyệt xử lý ticket #${row.id}.`)} disabled={loading}>
-                        Duyệt
-                      </button>
-                    ) : null}
-                    {["OPEN", "SERVICE_REVIEWING", "WAITING_CUSTOMER", "TECH_REVIEWING", "ESCALATED_TO_TECH"].includes(row.status) ? (
-                      <button type="button" onClick={() => updateCustomerTicketStatusAction(row.id, "CANCELLED", `Đã từ chối ticket #${row.id}.`)} disabled={loading}>
-                        Từ chối
-                      </button>
-                    ) : null}
-                  </div>
-                ),
+                render: (row) => <button type="button" className={styles.tableActionButton} onClick={async () => {
+                  setWarrantyApprovalsLoading(true);
+                  try {
+                    setSelectedWarrantyApproval(normalizeWorkbenchData(await workbenchApi.getAfterSalesCase(row.id)));
+                  } finally {
+                    setWarrantyApprovalsLoading(false);
+                  }
+                }}>Xem & duyệt</button>,
               },
             ]}
-            emptyText="Chưa có ticket đổi trả / bảo hành cần supervisor duyệt."
+            emptyText="Chưa có yêu cầu bảo hành cần giám sát chi nhánh duyệt."
           />
+          {warrantyApprovalsLoading ? <p className={styles.hint}>Đang tải dữ liệu bảo hành…</p> : null}
+          {warrantyApprovalsError ? <p className={styles.errorBox}>{warrantyApprovalsError}</p> : null}
         </section> : null}
 
         {supervisorView === "faulty" ? <section className={styles.panel}>
@@ -567,6 +641,19 @@ export default function AfterSalesSection({
             emptyText="Chưa có hàng lỗi trong chi nhánh."
           />
         </section> : null}
+        {selectedWarrantyApproval ? (
+          <WorkflowCaseDetail
+            domain="afterSales"
+            row={selectedWarrantyApproval}
+            can={can}
+            roleName="STORE_SUPERVISOR"
+            onClose={() => setSelectedWarrantyApproval(null)}
+            onUpdated={async () => {
+              setSelectedWarrantyApproval(null);
+              await loadWarrantyApprovals();
+            }}
+          />
+        ) : null}
       </section>
     );
   }

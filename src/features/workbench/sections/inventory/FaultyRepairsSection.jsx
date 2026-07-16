@@ -1,8 +1,20 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
+import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
+
+function getSupplierReturnFaultLabel(item) {
+  const faultCodes = item.afterSalesCase?.selectedFaultCodes || item.selectedFaultCodes || [];
+  if (faultCodes.length) return faultCodes.join(", ");
+  return item.afterSalesCase?.inspectionResult
+    || item.inspectionResult
+    || item.reason
+    || item.faultReason
+    || "Chưa ghi nhận lỗi";
+}
 
 export default function FaultyRepairsSection({
   canCreateRepair,
@@ -18,10 +30,23 @@ export default function FaultyRepairsSection({
   canReceiveFromTech,
   Table,
   updateFaultyStatus,
+  canCreateSupplierReturn,
+  can,
 }) {
-  const [view, setView] = useTaskView(["list", ...(canCreateRepair ? ["create"] : [])], "list");
-  const [faultyView, setFaultyView] = useState("pending");
+  const [view, setView] = useTaskView(["list", "stock", ...(canCreateRepair ? ["create"] : []), ...(canCreateSupplierReturn ? ["supplierReturn"] : [])], "list");
+  const [supplierReturnView, setSupplierReturnView] = useTaskView(["create", "tracking"], "create", "supplier-return");
   const [selectedId, setSelectedId] = useState(null);
+  const [returnData, setReturnData] = useState({ warehouse: null, suppliers: [] });
+  const [returnForm, setReturnForm] = useState({ supplierId: "", reason: "", note: "", quantities: {} });
+  const [returnSearch, setReturnSearch] = useState("");
+  const [returnError, setReturnError] = useState("");
+  const [returnSuccess, setReturnSuccess] = useState("");
+  useEffect(() => {
+    if (!canCreateSupplierReturn) return;
+    workbenchApi.getSupplierReturnCandidates()
+      .then((data) => setReturnData(data || { warehouse: null, suppliers: [] }))
+      .catch((error) => setReturnError(error.message || "Không tải được hàng lỗi có thể trả NCC."));
+  }, [canCreateSupplierReturn]);
   const techCases = faultyProducts.filter((item) => item.afterSalesCaseId);
   const pendingFromTech = techCases.filter((item) => item.status === "PENDING");
   const selectedItem = pendingFromTech.find((item) => item.id === selectedId) || null;
@@ -34,6 +59,38 @@ export default function FaultyRepairsSection({
     groups.set(key, current);
     return groups;
   }, new Map()).values()).map((item) => ({ ...item, faults: [...item.faults] }));
+  const supplierReturnCandidates = returnData.warehouse?.faultyProducts || [];
+  const filteredReturnCandidates = useMemo(() => {
+    const candidates = returnData.warehouse?.faultyProducts || [];
+    const query = returnSearch.trim().toLowerCase();
+    if (!query) return candidates;
+    return candidates.filter((item) => (
+      String(item.product?.name || "").toLowerCase().includes(query)
+      || String(item.product?.sku || "").toLowerCase().includes(query)
+      || String(getSupplierReturnFaultLabel(item)).toLowerCase().includes(query)
+    ));
+  }, [returnData.warehouse?.faultyProducts, returnSearch]);
+  const selectedReturnCount = supplierReturnCandidates.filter((item) => Number(returnForm.quantities[item.id] || 0) > 0).length;
+
+  function toggleSupplierReturnItem(item, checked) {
+    setReturnForm((current) => ({
+      ...current,
+      quantities: {
+        ...current.quantities,
+        [item.id]: checked ? Math.min(1, Number(item.quantity || 1)) : "",
+      },
+    }));
+  }
+
+  function selectVisibleSupplierReturns() {
+    setReturnForm((current) => ({
+      ...current,
+      quantities: {
+        ...current.quantities,
+        ...Object.fromEntries(filteredReturnCandidates.map((item) => [item.id, Math.min(1, Number(item.quantity || 1))])),
+      },
+    }));
+  }
   return (
     <section className={styles.stack}>
       <WorkbenchSubnav
@@ -41,7 +98,9 @@ export default function FaultyRepairsSection({
         ariaLabel="Chức năng hàng lỗi"
         items={[
           { id: "list", label: `Danh sách phiếu (${faultyProducts.length})` },
+          { id: "stock", label: `Tồn kho lỗi (${faultyStock.length} SKU)` },
           ...(canCreateRepair ? [{ id: "create", label: "Tạo phiếu lỗi" }] : []),
+          ...(canCreateSupplierReturn ? [{ id: "supplierReturn", label: "Tạo yêu cầu trả NCC" }] : []),
         ]}
         onSelect={setView}
       />
@@ -92,16 +151,7 @@ export default function FaultyRepairsSection({
               <p>Tiếp nhận hàng lỗi từ Technical và theo dõi chi tiết kết quả kiểm tra.</p>
             </div>
           </div>
-        <WorkbenchSubnav
-          activeId={faultyView}
-          ariaLabel="Trạng thái tiếp nhận hàng lỗi"
-          items={[
-            { id: "pending", label: `Chờ nhận từ TECH (${pendingFromTech.length})` },
-            { id: "stock", label: `Tồn kho lỗi (${faultyStock.length} SKU)` },
-          ]}
-          onSelect={setFaultyView}
-        />
-        {faultyView === "pending" ? <div className={styles.listCards}>
+        <div className={styles.listCards}>
           {pendingFromTech.map((item) => (
             <article key={item.id} className={styles.ticketCard}>
               <div className={styles.ticketTop}>
@@ -132,7 +182,16 @@ export default function FaultyRepairsSection({
             </article>
           ))}
           {!pendingFromTech.length && <div className={styles.emptyBox}>Không có hàng lỗi mới từ TECH chờ tiếp nhận.</div>}
-        </div> : <Table
+        </div>
+      </section> : null}
+      {view === "stock" ? <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Tồn kho lỗi</h2>
+            <p>Theo dõi số lượng hàng lỗi đang được quản lý tại kho theo từng sản phẩm.</p>
+          </div>
+        </div>
+        <Table
           rows={faultyStock}
           columns={[
             { key: "product", label: "Sản phẩm", render: (row) => `${row.product?.name || "-"} (${row.product?.sku || "-"})` },
@@ -142,7 +201,7 @@ export default function FaultyRepairsSection({
             { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt) },
           ]}
           emptyText="Kho chưa có sản phẩm lỗi."
-        />}
+        />
       </section> : null}
       {selectedItem ? (
         <div className={styles.auditLogModalOverlay} onClick={() => setSelectedId(null)} role="presentation">
@@ -166,6 +225,104 @@ export default function FaultyRepairsSection({
             </section>
           </section>
         </div>
+      ) : null}
+      {canCreateSupplierReturn && view === "supplierReturn" ? (
+        <section className={styles.stack}>
+          <WorkbenchSubnav
+            activeId={supplierReturnView}
+            ariaLabel="Chức năng trả hàng nhà cung cấp"
+            items={[
+              { id: "create", label: "Tạo yêu cầu" },
+              { id: "tracking", label: "Theo dõi trả NCC" },
+            ]}
+            onSelect={setSupplierReturnView}
+          />
+
+          {supplierReturnView === "create" ? <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2>Tạo yêu cầu trả hàng lỗi cho nhà cung cấp</h2>
+              <p>Kho được xác định tự động theo chi nhánh của nhân viên. Hồ sơ sẽ gửi Supervisor chi nhánh duyệt.</p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <label>
+              Kho chi nhánh
+              <input value={returnData.warehouse ? `${returnData.warehouse.branch?.name} / ${returnData.warehouse.name}` : "Chưa có kho chi nhánh mặc định"} disabled />
+            </label>
+            <label>
+              Nhà cung cấp
+              <select value={returnForm.supplierId} onChange={(event) => setReturnForm((current) => ({ ...current, supplierId: event.target.value }))}>
+                <option value="">Chọn nhà cung cấp</option>
+                {returnData.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+              </select>
+            </label>
+            <div className={`${styles.fullSpan} ${styles.supplierReturnPicker}`}>
+              <div className={styles.supplierReturnToolbar}>
+                <label>
+                  Tìm hàng lỗi
+                  <input value={returnSearch} onChange={(event) => setReturnSearch(event.target.value)} placeholder="Tìm theo tên hoặc SKU" />
+                </label>
+                <div>
+                  <span>Đã chọn: <strong>{selectedReturnCount}</strong></span>
+                  <button type="button" className={styles.secondaryActionButton} onClick={selectVisibleSupplierReturns} disabled={!filteredReturnCandidates.length}>Chọn tất cả đang hiển thị</button>
+                  <button type="button" className={styles.secondaryActionButton} onClick={() => setReturnForm((current) => ({ ...current, quantities: {} }))} disabled={!selectedReturnCount}>Bỏ chọn</button>
+                </div>
+              </div>
+              <div className={styles.supplierReturnList}>
+              {filteredReturnCandidates.length ? (
+                <div className={styles.supplierReturnListHeader} aria-hidden="true">
+                  <span>Sản phẩm lỗi</span>
+                  <span>Số lượng trả</span>
+                </div>
+              ) : null}
+              {filteredReturnCandidates.map((item) => {
+                const selected = Number(returnForm.quantities[item.id] || 0) > 0;
+                return (
+                  <div key={item.id} className={`${styles.supplierReturnItem} ${selected ? styles.supplierReturnItemSelected : ""}`}>
+                    <label className={styles.supplierReturnCheck}>
+                      <input type="checkbox" checked={selected} onChange={(event) => toggleSupplierReturnItem(item, event.target.checked)} />
+                      <span>
+                        <strong>{item.product?.name}</strong>
+                        <small>{item.product?.sku || "-"} · Tồn lỗi: {item.quantity}</small>
+                        <small className={styles.supplierReturnFault}>Lỗi: {getSupplierReturnFaultLabel(item)}</small>
+                      </span>
+                    </label>
+                    {selected ? <label className={styles.supplierReturnQuantity}><span className={styles.srOnly}>Số lượng trả</span><input aria-label={`Số lượng trả ${item.product?.name || item.product?.sku || ""}`} type="number" min="1" max={item.quantity} value={returnForm.quantities[item.id]} onChange={(event) => setReturnForm((current) => ({ ...current, quantities: { ...current.quantities, [item.id]: event.target.value } }))} /></label> : <span className={styles.supplierReturnNotSelected}>—</span>}
+                  </div>
+                );
+              })}
+              </div>
+              {!filteredReturnCandidates.length && supplierReturnCandidates.length ? <div className={styles.emptyBox}>Không tìm thấy hàng lỗi phù hợp.</div> : null}
+              {returnData.warehouse && !returnData.warehouse.faultyProducts?.length ? <div className={styles.emptyBox}>Kho chi nhánh chưa có hàng lỗi đủ điều kiện trả NCC.</div> : null}
+            </div>
+            <label className={styles.fullSpan}>Lý do<textarea value={returnForm.reason} onChange={(event) => setReturnForm((current) => ({ ...current, reason: event.target.value }))} /></label>
+            <label className={styles.fullSpan}>Ghi chú bàn giao<textarea value={returnForm.note} onChange={(event) => setReturnForm((current) => ({ ...current, note: event.target.value }))} /></label>
+            <div className={styles.formActions}>
+              <button type="button" disabled={loading || !returnData.warehouse || !returnForm.supplierId} onClick={async () => {
+                const items = (returnData.warehouse?.faultyProducts || []).map((item) => ({ faultyProductId: item.id, quantity: Number(returnForm.quantities[item.id] || 0) })).filter((item) => item.quantity > 0);
+                if (!items.length) { setReturnError("Vui lòng chọn ít nhất một hàng lỗi và số lượng cần trả."); return; }
+                setReturnError(""); setReturnSuccess("");
+                try {
+                  const created = await workbenchApi.createSupplierReturn({ supplierId: Number(returnForm.supplierId), warehouseId: returnData.warehouse.id, reason: returnForm.reason || undefined, note: returnForm.note || undefined, items });
+                  setReturnSuccess(`Đã tạo ${created.code}. Hãy gửi Supervisor từ danh sách nghiệp vụ.`);
+                  setReturnForm({ supplierId: "", reason: "", note: "", quantities: {} });
+                } catch (error) { setReturnError(error.message || "Không thể tạo yêu cầu trả NCC."); }
+              }}>Tạo bản nháp trả NCC</button>
+            </div>
+          </div>
+          {returnError ? <p className={styles.errorBox}>{returnError}</p> : null}
+          {returnSuccess ? <p className={styles.successBox}>{returnSuccess}</p> : null}
+          </section> : null}
+
+          {supplierReturnView === "tracking" ? <WorkflowDomainSection
+            domain="supplierReturns"
+            title="Theo dõi yêu cầu trả nhà cung cấp"
+            description="Theo dõi hồ sơ từ lúc gửi Supervisor đến khi đóng gói, xuất trả và nhận hàng đổi."
+            can={can}
+            roleName="WAREHOUSE_STAFF"
+          /> : null}
+        </section>
       ) : null}
     </section>
   );

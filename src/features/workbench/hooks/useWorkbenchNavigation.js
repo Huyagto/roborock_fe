@@ -9,7 +9,6 @@ export default function useWorkbenchNavigation({
   transfers,
   procurementRequests,
   lowStockCount,
-  operationsFaultyCount,
   pendingPickCount,
   notifications,
 }) {
@@ -29,9 +28,14 @@ export default function useWorkbenchNavigation({
 
       return withNotificationBadge(items.map((item) => {
         let badge = "";
-        if (item.id === "operations") badge = formatCountBadge(pendingProcurementCount + operationsFaultyCount);
-        if (item.id === "bodProcurement") badge = formatCountBadge(procurementRequests.length);
-        if (item.id === "bodFaulty") badge = formatCountBadge(operationsFaultyCount);
+        if (item.id === "operations") badge = formatCountBadge(pendingProcurementCount);
+        if (item.id === "bodProcurement") {
+          const activePurchaseCount = procurementRequests.filter((row) => (
+            ["BOD_APPROVED", "WAITING_WAREHOUSE_RECEIPT", "WAITING_SUPERVISOR_RECEIPT"].includes(String(row.status || ""))
+          )).length;
+          badge = formatCountBadge(activePurchaseCount);
+        }
+        if (item.id === "bodFaulty") badge = "";
         if (item.id === "approvals") badge = formatCountBadge(pendingProcurementCount);
         return badge ? { ...item, badge } : item;
       }));
@@ -47,7 +51,7 @@ export default function useWorkbenchNavigation({
       let badge = "";
       if (item.id === "stockAlerts") badge = formatCountBadge(lowStockCount);
       if (item.id === "transferHub") badge = formatCountBadge(pendingTransferCount + pendingProcurementCount);
-      if (item.id === "faultyOps") badge = formatCountBadge(operationsFaultyCount);
+      if (item.id === "faultyOps") badge = "";
       return badge ? { ...item, badge } : item;
     }));
   }, [
@@ -55,7 +59,6 @@ export default function useWorkbenchNavigation({
     canUseOperationsViews,
     items,
     lowStockCount,
-    operationsFaultyCount,
     procurementRequests,
     transfers,
     withNotificationBadge,

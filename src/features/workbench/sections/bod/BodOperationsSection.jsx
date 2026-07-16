@@ -119,8 +119,8 @@ export default function BodOperationsSection({
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div>
-              <h2>Theo dõi yêu cầu nhập hàng</h2>
-              <p>Kiểm tra kho cần hàng, nhà cung cấp dự kiến và tiến độ xử lý của từng yêu cầu.</p>
+              <h2>Lịch sử yêu cầu nhập nội bộ</h2>
+              <p>Tra cứu phiếu từ Warehouse qua Supervisor, Operations và BOD. Việc gửi đơn cho NCC được xử lý ở tab Đơn mua nhà cung cấp.</p>
             </div>
           </div>
           <Table
@@ -133,7 +133,7 @@ export default function BodOperationsSection({
               { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
               { key: "createdAt", label: "Tạo lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
             ]}
-            emptyText="Chưa có yêu cầu nhập hàng từ nhà cung cấp."
+            emptyText="Chưa có yêu cầu nhập nội bộ."
           />
         </section>
       </section>

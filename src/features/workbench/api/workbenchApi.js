@@ -24,6 +24,10 @@ export const workbenchApi = {
     return apiResource.patch(API_ENDPOINTS.workbench.notificationRead(id), {});
   },
 
+  markAllNotificationsRead() {
+    return apiResource.patch(API_ENDPOINTS.workbench.notificationsReadAll, {});
+  },
+
   listWarehouses() {
     return apiResource.get(API_ENDPOINTS.workbench.warehouses);
   },
@@ -160,6 +164,10 @@ export const workbenchApi = {
     return apiResource.get(API_ENDPOINTS.workbench.customerTickets, { query: params });
   },
 
+  createCustomerTicket(body) {
+    return apiResource.post(API_ENDPOINTS.workbench.customerTickets, body);
+  },
+
   updateCustomerTicketStatus(id, body) {
     return apiResource.patch(API_ENDPOINTS.workbench.customerTicketStatus(id), body);
   },
@@ -213,6 +221,7 @@ export const workbenchApi = {
   issueWarrantyReplacement(id, body) { return apiResource.post(API_ENDPOINTS.afterSales.warrantyIssueReplacement(id), body); },
   dispatchWarrantySupplier(id, body) { return apiResource.post(API_ENDPOINTS.afterSales.warrantyDispatchSupplier(id), body); },
   listSupplierReturns(params = {}) { return apiResource.get(API_ENDPOINTS.supplierReturns.list, { query: params }); },
+  getSupplierReturnCandidates() { return apiResource.get(API_ENDPOINTS.supplierReturns.candidates); },
   getSupplierReturn(id) { return apiResource.get(API_ENDPOINTS.supplierReturns.detail(id)); },
   createSupplierReturn(body) { return apiResource.post(API_ENDPOINTS.supplierReturns.list, body); },
   updateSupplierReturn(id, action, body = {}) { return apiResource.post(API_ENDPOINTS.supplierReturns.action(id, action), body); },

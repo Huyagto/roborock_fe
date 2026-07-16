@@ -74,6 +74,20 @@ export default function useApprovalsWorkbench({
     }
   }, [setError, setLoading, setMessage, setNotifications]);
 
+  const markAllNotificationsRead = useCallback(async () => {
+    setLoading(true); setMessage(""); setError("");
+    try {
+      await workbenchApi.markAllNotificationsRead();
+      const readAt = new Date().toISOString();
+      setNotifications((current) => current.map((item) => ({ ...item, readAt, status: "READ", isRead: true })));
+      setMessage("Đã đánh dấu tất cả thông báo là đã đọc.");
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [setError, setLoading, setMessage, setNotifications]);
+
   const approveStocktakingReport = useCallback(async (id, currentStatus = "SUBMITTED") => {
     if (!can("workflow.approve")) return;
     setLoading(true);
@@ -198,6 +212,7 @@ export default function useApprovalsWorkbench({
     operationsProcurementRows,
     operationsFaultyRows,
     markNotificationRead,
+    markAllNotificationsRead,
     approveStocktakingReport,
     submitBranchReport,
     updateProcurementStatusAction,

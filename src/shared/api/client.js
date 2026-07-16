@@ -6,11 +6,42 @@ import { parseWithSchema } from "@/shared/validation/validation";
 
 const API_BASE = publicEnv.NEXT_PUBLIC_API_URL || "/api";
 const GET_RESPONSE_CACHE_TTL = 30_000;
+const MAX_CONCURRENT_BROWSER_GET_REQUESTS = 4;
 const pendingGetRequests = new Map();
 const getResponseCache = new Map();
+const pendingGetSlots = [];
+let activeBrowserGetRequests = 0;
 
 const TOKEN_KEY = "auth_access_token";
 const REFRESH_TOKEN_KEY = "auth_refresh_token";
+
+function releaseBrowserGetSlot() {
+  const next = pendingGetSlots.shift();
+  if (next) {
+    next();
+    return;
+  }
+  activeBrowserGetRequests = Math.max(0, activeBrowserGetRequests - 1);
+}
+
+function acquireBrowserGetSlot() {
+  if (activeBrowserGetRequests < MAX_CONCURRENT_BROWSER_GET_REQUESTS) {
+    activeBrowserGetRequests += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => pendingGetSlots.push(resolve));
+}
+
+async function withBrowserGetSlot(task) {
+  if (typeof window === "undefined") return task();
+
+  await acquireBrowserGetSlot();
+  try {
+    return await task();
+  } finally {
+    releaseBrowserGetSlot();
+  }
+}
 
 export function getToken() {
   if (typeof window === "undefined") return null;
@@ -153,7 +184,7 @@ export async function apiRequest(path, options = {}) {
   }
 
   const executeRequest = async () => {
-    const response = await fetch(`${API_BASE}${requestPath}`, {
+    const fetchRequest = () => fetch(`${API_BASE}${requestPath}`, {
       ...options,
       method,
       credentials: options.credentials || "include",
@@ -161,6 +192,9 @@ export async function apiRequest(path, options = {}) {
       query: undefined,
       body: hasBody && !isFormData ? JSON.stringify(validatedBody) : validatedBody,
     });
+    const response = isGetRequest
+      ? await withBrowserGetSlot(fetchRequest)
+      : await fetchRequest();
 
     const rawPayload = await response.json().catch(() => ({}));
     const payload = parseWithSchema(apiPayloadSchema, rawPayload, "API response");

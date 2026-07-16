@@ -15,6 +15,7 @@ export default function NotificationsSection({
   getNotificationBody,
   dateTime,
   markNotificationRead,
+  markAllNotificationsRead,
   loading,
   onRefresh,
 }) {
@@ -49,11 +50,18 @@ export default function NotificationsSection({
             <h2>{title}</h2>
             <p>{description}</p>
           </div>
-          {onRefresh ? (
+          {onRefresh || unreadCount > 0 ? (
             <div className={styles.inlineActions}>
+              {unreadCount > 0 ? (
+                <button type="button" onClick={markAllNotificationsRead} disabled={loading}>
+                  Đánh dấu tất cả đã đọc
+                </button>
+              ) : null}
+              {onRefresh ? (
               <button className={styles.notificationRefreshButton} type="button" onClick={onRefresh} disabled={loading} aria-label="Làm mới thông báo" title="Làm mới thông báo">
                 <RefreshCcw size={14} strokeWidth={2} />
               </button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -99,9 +107,9 @@ export default function NotificationsSection({
                 <small className={styles.notificationTime}>
                   Tạo lúc: {dateTime(item.createdAt)}
                 </small>
-                <div className={styles.ticketMeta}>
+                <div className={styles.notificationFooter}>
                   {item.actionUrl ? (
-                    <button type="button" onClick={async () => {
+                    <button className={styles.notificationOpenAction} type="button" onClick={async () => {
                       if (!read) await markNotificationRead(item.id);
                       const actionUrl = item.title === "Chờ nhận hàng lỗi từ Technical"
                         ? "/staff/warehouse-staff?section=repairs"
@@ -109,11 +117,13 @@ export default function NotificationsSection({
                       window.location.assign(actionUrl);
                     }} disabled={loading}>Mở nghiệp vụ</button>
                   ) : null}
-                  {!read ? (
-                    <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
-                  ) : (
-                    <span>Đã đọc</span>
-                  )}
+                  <div className={styles.notificationReadAction}>
+                    {!read ? (
+                      <button type="button" onClick={() => markNotificationRead(item.id)} disabled={loading}>Đánh dấu đã đọc</button>
+                    ) : (
+                      <span>Đã đọc</span>
+                    )}
+                  </div>
                 </div>
               </article>
             );

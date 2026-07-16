@@ -53,7 +53,7 @@ export function getInitialAssistantMessage(flow = null) {
   }
   return createMessage(
     "assistant",
-    "Xin chào, mình là Trợ lý Roborock. Mình có thể hỗ trợ tư vấn sản phẩm, chính sách, đơn hàng, bảo hành, lỗi máy và tạo ticket khi cần.",
+    "Xin chào, mình là Trợ lý Roborock dành cho toàn bộ website. Mình có thể giúp bạn chọn và so sánh sản phẩm, sử dụng tài khoản, giỏ hàng, thanh toán, theo dõi đơn, tìm cửa hàng, xem chính sách hoặc xử lý hỗ trợ sau mua.",
     { actions: INITIAL_ACTIONS },
   );
 }

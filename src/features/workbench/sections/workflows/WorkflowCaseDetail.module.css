@@ -28,5 +28,6 @@
 .line { display: grid; grid-template-columns: minmax(180px, 1fr) repeat(4, minmax(100px, 140px)); gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
 .line > span { align-self: center; color: #475569; font-size: 12px; }
 .error { margin: 0; border: 1px solid #cbd5e1; background: #fff; color: #b91c1c; padding: 10px 12px; }
+.decisionContext { margin: 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; padding: 10px 12px; color: #334155; font-size: 13px; line-height: 1.55; }
 .detail ul { margin: 0; padding-left: 18px; }
 @media (max-width: 900px) { .line { grid-template-columns: 1fr 1fr; } .line strong { grid-column: 1 / -1; } .summaryItems > div { grid-template-columns: 1fr; gap: 4px; } }

@@ -3,9 +3,12 @@ import AfterSalesSection from "@/features/workbench/sections/service/AfterSalesS
 import CustomerWorkbenchSection from "@/features/workbench/sections/service/CustomerWorkbenchSection";
 import NotificationsSection from "@/features/workbench/sections/service/NotificationsSection";
 
-export const CUSTOMER_SERVICE_SECTION_IDS = new Set(["customers", "warranty", "notifications"]);
+export const CUSTOMER_SERVICE_SECTION_IDS = new Set(["tickets", "customers", "warranty", "notifications"]);
 
 export default function CustomerServiceRenderer(props) {
+  if (props.activeId === "tickets") {
+    return <AfterSalesSection {...props} activeId="tickets" Table={Table} />;
+  }
   if (props.activeId === "customers") return <CustomerWorkbenchSection {...props} Table={Table} />;
   if (props.activeId === "warranty") return <AfterSalesSection {...props} Table={Table} />;
   return (
@@ -17,6 +20,7 @@ export default function CustomerServiceRenderer(props) {
       getNotificationBody={props.getNotificationBody}
       dateTime={props.dateTime}
       markNotificationRead={props.markNotificationRead}
+      markAllNotificationsRead={props.markAllNotificationsRead}
       loading={props.loading}
       onRefresh={props.refreshNotifications}
     />

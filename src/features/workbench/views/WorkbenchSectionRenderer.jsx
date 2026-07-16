@@ -6,7 +6,6 @@ import CustomerServiceRenderer, { CUSTOMER_SERVICE_SECTION_IDS } from "./rendere
 import InventoryWorkbenchRenderer, { INVENTORY_SECTION_IDS } from "./renderers/InventoryWorkbenchRenderer";
 import OrderWorkbenchRenderer, { ORDER_SECTION_IDS } from "./renderers/OrderWorkbenchRenderer";
 import GeneralWorkbenchRenderer from "./renderers/GeneralWorkbenchRenderer";
-import WorkflowCenterSection from "../sections/workflows/WorkflowCenterSection";
 
 export default function WorkbenchSectionRenderer(contract) {
   const props = Object.assign({}, ...Object.values(contract));
@@ -15,7 +14,7 @@ export default function WorkbenchSectionRenderer(contract) {
   if (initialLoading) {
     return <AppRouteLoading variant={isBranchWorkbench ? "staff" : "admin"} fullscreen immediate />;
   }
-  if (activeId === "workflowCenter") return <WorkflowCenterSection can={props.can} roleName={props.user?.role?.name || props.user?.role?.code || props.user?.role} />;
+  if (canUseServiceViews && CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerServiceRenderer {...props} />;
   if (EXECUTIVE_SECTION_IDS.has(activeId)) return <ExecutiveWorkbenchRenderer {...props} />;
   if (canUseTechViews && TECHNICAL_SECTION_IDS.has(activeId)) return <TechnicalWorkbenchRenderer {...props} />;
   if (CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerServiceRenderer {...props} />;

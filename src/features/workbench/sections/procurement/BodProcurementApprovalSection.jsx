@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import { BranchReportCards } from "./ProcurementInboundSection";
 import SourcingSnapshotSummary from "./SourcingSnapshotSummary";
 
 function BodProcurementDetails({
@@ -40,7 +39,7 @@ function BodProcurementDetails({
     );
     if (!completed) return;
     onClose();
-    setActiveId("workflowCenter", { domain: "purchaseOrders" });
+    setActiveId("bodProcurement");
   }
 
   return (
@@ -143,7 +142,6 @@ function BodProcurementDetails({
 
 export default function BodProcurementApprovalSection({
   procurementRequests,
-  auditLogs,
   selectedBodProcurementId,
   setSelectedBodProcurementId,
   setActiveId,
@@ -204,7 +202,6 @@ export default function BodProcurementApprovalSection({
           </div>
         </section>
 
-        <BranchReportCards auditLogs={auditLogs} dateTime={dateTime} />
       </section>
 
       {selectedBodProcurement ? (

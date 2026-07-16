@@ -32,6 +32,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
   const requester = row.requester?.fullName || row.requestedByUser?.fullName || row.createdByUser?.fullName || "";
   const sourcing = row.sourcingDecision || row.sourcingSnapshot?.decision || "";
   const note = row.reason || row.note || row.description || "";
+  const technicalProposal = domain === "afterSales" && row.status === "WAITING_REPLACEMENT_APPROVAL";
 
   return (
     <section className={styles.summary} aria-label="Thông tin ra quyết định">
@@ -47,6 +48,32 @@ export default function WorkflowCaseSummary({ domain, row }) {
       </div>
 
       {note ? <div className={styles.summaryNote}><span>Lý do / ghi chú</span><p>{note}</p></div> : null}
+
+      {technicalProposal ? (
+        <div className={styles.summaryNote}>
+          <span>Nguồn đề xuất đổi máy</span>
+          <p>
+            <strong>{row.assignedTech?.fullName || "Technical phụ trách"}</strong> đã hoàn tất kiểm tra và gửi đề xuất lên Giám sát chi nhánh.
+          </p>
+          <p>Kết luận: {row.inspectionResult === "WARRANTY_ELIGIBLE" ? "Có lỗi và còn đủ điều kiện bảo hành" : row.inspectionResult || "-"}</p>
+          <p>Lỗi phát hiện: {(row.selectedFaultCodes || []).join(", ") || "-"}</p>
+          <p>Checklist: {(row.inspectionChecklist || []).join(", ") || "-"}</p>
+          <p>Ghi chú Technical: {row.inspectionNote || "-"}</p>
+        </div>
+      ) : null}
+
+      {domain === "afterSales" && row.history?.length ? (
+        <div className={styles.summaryItems}>
+          <span>Lịch sử chuyển bước</span>
+          {row.history.map((entry) => (
+            <div key={entry.id}>
+              <strong>{getWorkflowStatusLabel(entry.toStatus)}</strong>
+              <span>{entry.actor?.fullName || `Người dùng #${entry.changedBy}`} · {entry.actor?.role?.name || "Không rõ vai trò"}</span>
+              <span>{entry.note || "Không có ghi chú"} · {new Date(entry.createdAt).toLocaleString("vi-VN")}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {items.length ? (
         <div className={styles.summaryItems}>

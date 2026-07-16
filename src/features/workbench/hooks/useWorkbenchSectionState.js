@@ -53,7 +53,7 @@ export default function useWorkbenchSectionState({ items, pathname, searchParams
     replaceWorkbenchUrl(pathname, nextParams);
   }, [activeId, items, pathname, searchParams, sectionQueryString]);
 
-  const selectSection = useCallback((nextId, options = {}) => {
+  const selectSection = useCallback((nextId) => {
     if (!nextId || nextId === activeId) return;
     setActiveId(nextId);
     if (!items.some((item) => item.id === nextId)) return;
@@ -61,8 +61,7 @@ export default function useWorkbenchSectionState({ items, pathname, searchParams
     nextParams.set("section", nextId);
     nextParams.delete("view");
     nextParams.delete("subview");
-    if (nextId === "workflowCenter" && options.domain) nextParams.set("domain", options.domain);
-    else nextParams.delete("domain");
+    nextParams.delete("domain");
     replaceWorkbenchUrl(pathname, nextParams);
   }, [activeId, items, pathname, sectionQueryString]);
 
