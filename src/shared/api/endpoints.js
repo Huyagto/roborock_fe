@@ -158,6 +158,7 @@ export const API_ENDPOINTS = {
     detail: (id) => `/after-sales/cases/${id}`,
     action: (id, action) => `/after-sales/cases/${id}/actions/${action}`,
     evidence: (id) => `/after-sales/cases/${id}/evidence`,
+    evidenceImage: (id) => `/after-sales/cases/${id}/evidence/image`,
     myCases: "/after-sales/my-cases",
     myWarrantyItems: "/after-sales/my-warranty-items",
     myCase: (id) => `/after-sales/my-cases/${id}`,
@@ -170,6 +171,13 @@ export const API_ENDPOINTS = {
     warrantyDispatchSupplier: (id) => `/after-sales/cases/${id}/warranty/dispatch-supplier`,
     warrantySupplierConsent: (id) => `/after-sales/my-cases/${id}/supplier-consent`,
     warrantyConfirmHandover: (id) => `/after-sales/my-cases/${id}/confirm-handover`,
+    externalRepairRequest: (id) => `/after-sales/cases/${id}/external-repair/request`,
+    externalRepairDecision: (id, stage) => `/after-sales/cases/${id}/external-repair/${stage}-decision`,
+    externalRepairTechnicalHandover: (id) => `/after-sales/cases/${id}/external-repair/technical-handover`,
+    externalRepairWarehouseReceive: (id) => `/after-sales/cases/${id}/external-repair/warehouse-receive`,
+    externalRepairSend: (id) => `/after-sales/cases/${id}/external-repair/send`,
+    externalRepairReturn: (id) => `/after-sales/cases/${id}/external-repair/return`,
+    externalRepairDeliver: (id) => `/after-sales/cases/${id}/external-repair/deliver`,
   },
   supplierReturns: {
     list: "/supplier-returns",
@@ -177,5 +185,6 @@ export const API_ENDPOINTS = {
     detail: (id) => `/supplier-returns/${id}`,
     action: (id, action) => `/supplier-returns/${id}/actions/${action}`,
     evidence: (id) => `/supplier-returns/${id}/evidence`,
+    evidenceImage: (id) => `/supplier-returns/${id}/evidence/image`,
   },
 };

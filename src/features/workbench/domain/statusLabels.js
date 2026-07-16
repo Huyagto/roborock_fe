@@ -90,6 +90,17 @@ const WORKFLOW_STATUS_LABELS = {
   PARTIALLY_SETTLED: "Đối soát một phần",
   WAITING_SUPPLIER_RESOLUTION: "Chờ nhà cung cấp xử lý",
   SETTLED: "Đã đối soát",
+  WAITING_SUPERVISOR_REPAIR_APPROVAL: "Chờ Supervisor duyệt sửa ngoài",
+  TECHNICAL_REPAIR_REVIEW_REQUIRED: "Technical cần xử lý lại",
+  WAITING_OPERATIONS_REPAIR_APPROVAL: "Chờ Operations duyệt sửa ngoài",
+  SUPERVISOR_REPAIR_REVIEW_REQUIRED: "Supervisor cần xem xét lại",
+  WAITING_BOD_REPAIR_APPROVAL: "Chờ BOD duyệt sửa ngoài",
+  OPERATIONS_REPAIR_REVIEW_REQUIRED: "Operations cần xem xét lại",
+  WAITING_TECH_HANDOVER_TO_WAREHOUSE: "Chờ Technical bàn giao robot cho Warehouse",
+  WAITING_WAREHOUSE_EXTERNAL_RECEIPT: "Chờ Warehouse xác nhận nhận robot",
+  WAITING_WAREHOUSE_EXTERNAL_SEND: "Chờ Warehouse gửi sửa ngoài",
+  WAITING_EXTERNAL_REPAIR: "Đang sửa tại đơn vị bên ngoài",
+  WAITING_CUSTOMER_PICKUP: "Chờ khách nhận robot",
 };
 
 const TRANSFER_STATUS_LABELS = {

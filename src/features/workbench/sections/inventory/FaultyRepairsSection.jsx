@@ -36,7 +36,7 @@ export default function FaultyRepairsSection({
   canCreateSupplierReturn,
   can,
 }) {
-  const [view, setView] = useTaskView(["list", "stock", ...(canCreateRepair ? ["create"] : []), ...(canCreateSupplierReturn ? ["supplierReturn"] : [])], "list");
+  const [view, setView] = useTaskView(["list", "stock", "externalRepairs", ...(canCreateRepair ? ["create"] : []), ...(canCreateSupplierReturn ? ["supplierReturn"] : [])], "list");
   const [supplierReturnView, setSupplierReturnView] = useTaskView(["create", "tracking"], "create", "supplier-return");
   const [selectedId, setSelectedId] = useState(null);
   const [returnData, setReturnData] = useState({ warehouse: null, suppliers: [] });
@@ -121,6 +121,7 @@ export default function FaultyRepairsSection({
         items={[
           { id: "list", label: `Danh sách phiếu (${faultyProducts.length})` },
           { id: "stock", label: `Tồn kho lỗi (${faultyStock.length} SKU)` },
+          { id: "externalRepairs", label: "Sửa ngoài bảo hành" },
           ...(canCreateRepair ? [{ id: "create", label: "Tạo phiếu lỗi" }] : []),
           ...(canCreateSupplierReturn ? [{ id: "supplierReturn", label: "Tạo yêu cầu trả NCC" }] : []),
         ]}
@@ -225,6 +226,7 @@ export default function FaultyRepairsSection({
           emptyText="Kho chưa có sản phẩm lỗi."
         />
       </section> : null}
+      {view === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Robot khách sửa ngoài" description="Gửi robot ra đơn vị sửa ngoài, xác nhận nhận lại và bàn giao cho khách. Luồng này không thay đổi tồn kho bán được." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} /> : null}
       {selectedItem ? (
         <div className={styles.auditLogModalOverlay} onClick={() => setSelectedId(null)} role="presentation">
           <section className={styles.auditLogModal} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="faulty-receipt-detail-title">

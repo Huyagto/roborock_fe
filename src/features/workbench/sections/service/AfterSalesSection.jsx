@@ -4,6 +4,7 @@ import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
 import useTaskView from "@/features/workbench/hooks/useTaskView";
 import workbenchApi from "@/features/workbench/api/workbenchApi";
 import WorkflowCaseDetail from "@/features/workbench/sections/workflows/WorkflowCaseDetail";
+import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
 import { normalizeWorkbenchData } from "@/features/workbench/utils/workbenchShared";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
@@ -96,7 +97,7 @@ export default function AfterSalesSection({
   setMessage,
 }) {
   const [warrantyView, setWarrantyView] = useTaskView(["intake", "tracking"], "intake");
-  const [supervisorView, setSupervisorView] = useTaskView(["approvals", "faulty"], "approvals");
+  const [supervisorView, setSupervisorView] = useTaskView(["approvals", "externalRepairs", "faulty"], "approvals");
   const [orderLookup, setOrderLookup] = useState("");
   const [selectedComplaintId, setSelectedComplaintId] = useState("");
   const [complaintResolution, setComplaintResolution] = useState("");
@@ -613,6 +614,7 @@ export default function AfterSalesSection({
           ariaLabel="Chức năng bảo hành chi nhánh"
           items={[
             { id: "approvals", label: `Duyệt bảo hành (${warrantyApprovalRows.length})` },
+            { id: "externalRepairs", label: "Sửa ngoài bảo hành" },
             { id: "faulty", label: `Kho hàng lỗi (${faultyProducts.length})` },
           ]}
           onSelect={setSupervisorView}
@@ -675,6 +677,7 @@ export default function AfterSalesSection({
             emptyText="Chưa có hàng lỗi trong chi nhánh."
           />
         </section> : null}
+        {supervisorView === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Duyệt sửa chữa ngoài bảo hành" description="Xem đề nghị của Technical tại đúng chi nhánh, gửi Operations hoặc từ chối có lý do." can={can} roleName="STORE_SUPERVISOR" setMessage={setMessage} /> : null}
         {selectedWarrantyApproval ? (
           <WorkflowCaseDetail
             domain="afterSales"

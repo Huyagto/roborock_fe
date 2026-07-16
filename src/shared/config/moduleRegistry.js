@@ -48,7 +48,7 @@ export const ADMIN_MODULES = [
   { id: "transferHub", label: "Cung ứng", icon: Truck, permissions: ["inventory.read"] },
   { id: "faultyOps", label: "Hàng lỗi", icon: ShieldCheck, permissions: ["inventory.read"] },
   { id: "bodProcurement", label: "Nhập hàng từ nhà cung cấp", icon: Boxes, permissions: ["inventory.read"] },
-  { id: "bodFaulty", label: "Duyệt trả hàng NCC", icon: ShieldCheck, permissions: ["supplier_return.read"] },
+  { id: "bodFaulty", label: "Hậu mãi & hàng lỗi", icon: ShieldCheck, permissions: ["supplier_return.read", "after_sales.read"] },
   { id: "approvals", label: "Phê duyệt", icon: ClipboardList, permissions: ["workflow.approve"] },
 
   { id: "branch", label: "Chi nhánh", icon: Building2, permissions: ["branch.read"] },
@@ -123,7 +123,7 @@ const OPERATIONS_MODULE_OVERRIDES = {
   inventory: { label: "Tồn kho", tabLabel: "Tồn kho tổng", groupTabs: true },
   stockAlerts: { label: "Cảnh báo tồn", hidden: true, parentId: "inventory" },
   transferHub: { label: "Cung ứng" },
-  faultyOps: { label: "Trả hàng lỗi NCC", permissions: ["supplier_return.read"] },
+  faultyOps: { label: "Hậu mãi & hàng lỗi", permissions: ["supplier_return.read", "warranty.replacement_approve"] },
 };
 
 export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [

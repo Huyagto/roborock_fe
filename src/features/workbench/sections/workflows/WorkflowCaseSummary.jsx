@@ -13,6 +13,7 @@ const DOMAIN_LABELS = {
   shortages: "Thiếu hàng",
   purchaseOrders: "Đơn mua nhà cung cấp",
   afterSales: "Bảo hành / đổi trả",
+  externalRepairs: "Sửa ngoài bảo hành",
   supplierReturns: "Trả hàng nhà cung cấp",
 };
 
@@ -29,6 +30,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
   const partner = row.supplier?.name || row.customer?.fullName || row.customerName || "";
   const customerPhone = row.customer?.phone || "";
   const customerEmail = row.customer?.email || "";
+  const customerAddress = row.customer?.address || "";
   const requester = row.requester?.fullName || row.requestedByUser?.fullName || row.createdByUser?.fullName || "";
   const sourcing = row.sourcingDecision || row.sourcingSnapshot?.decision || "";
   const note = row.reason || row.note || row.description || "";
@@ -43,6 +45,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
         {partner ? <div><span>Đối tác / khách hàng</span><strong>{partner}</strong></div> : null}
         {customerPhone ? <div><span>Số điện thoại khách hàng</span><strong><a href={`tel:${customerPhone}`}>{customerPhone}</a></strong></div> : null}
         {customerEmail ? <div><span>Email khách hàng</span><strong><a href={`mailto:${customerEmail}`}>{customerEmail}</a></strong></div> : null}
+        {customerAddress ? <div><span>Địa chỉ khách hàng</span><strong>{customerAddress}</strong></div> : null}
         {requester ? <div><span>Người yêu cầu</span><strong>{requester}</strong></div> : null}
         {sourcing ? <div><span>Kết quả tìm nguồn</span><strong>{sourcing}</strong></div> : null}
       </div>
@@ -70,7 +73,22 @@ export default function WorkflowCaseSummary({ domain, row }) {
         </div>
       ) : null}
 
-      {domain === "afterSales" && row.history?.length ? (
+      {domain === "externalRepairs" && row.externalRepair ? (
+        <div className={styles.summaryNote}>
+          <span>Thông tin sửa ngoài</span>
+          <p>Lý do ngoài bảo hành: {row.externalRepair.outOfWarrantyReason || "-"}</p>
+          <p>Đề xuất sửa: {row.externalRepair.repairDescription || "-"}</p>
+          <p>Kết quả Technical: {row.inspectionNote || row.externalRepair.technicalInspectionNote || "-"}</p>
+          <p>Technical thực hiện: {row.assignedTech?.fullName || "-"}</p>
+          <p>Ngày mua: {row.sourceOrder?.createdAt ? new Date(row.sourceOrder.createdAt).toLocaleString("vi-VN") : "-"}</p>
+          <p>Ngày hết bảo hành: {row.warrantyEndDate ? new Date(row.warrantyEndDate).toLocaleString("vi-VN") : "-"}</p>
+          <p>Chi phí dự kiến: {row.externalRepair.estimatedRepairCost != null ? Number(row.externalRepair.estimatedRepairCost).toLocaleString("vi-VN") : "Chưa có"}</p>
+          <p>Nhà cung cấp sửa chữa: {row.externalRepair.externalRepairUnitName || "Chưa xác định"}</p>
+          <p>Kết quả sửa chữa: {row.externalRepair.externalRepairResult || "Chưa nhận lại"}</p>
+        </div>
+      ) : null}
+
+      {["afterSales", "externalRepairs"].includes(domain) && row.history?.length ? (
         <div className={styles.summaryItems}>
           <span>Lịch sử chuyển bước</span>
           {row.history.map((entry) => (

@@ -28,7 +28,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
 
 export default function WorkflowQueueTable({ domain, rows, busy, can, roleName, onOpen, onAction, onReceiptAction, onRefresh }) {
   const pagination = useClientPagination(rows);
-  const isAfterSales = domain === "afterSales";
+  const isAfterSales = ["afterSales", "externalRepairs"].includes(domain);
   return <><div className={styles.tableWrap}><table><thead><tr><th>Mã hồ sơ</th>{isAfterSales ? <><th>Sản phẩm</th><th>Mô tả lỗi</th></> : <th>Ngữ cảnh</th>}<th>Trạng thái</th><th>Cập nhật</th><th className={styles.actionsHead}>Hành động hợp lệ</th></tr></thead><tbody>{pagination.pagedItems.map((row) => {
     const normalizedRole = String(roleName || "").trim().toUpperCase();
     const resolutionMatches = (action) => !action.startsWith("approve-") || action === "approve-receipt" || ({ RETURN: "approve-return", EXCHANGE: "approve-exchange", WARRANTY: "approve-repair" }[row.type] === action);
