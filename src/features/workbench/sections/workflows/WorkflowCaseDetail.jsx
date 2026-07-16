@@ -9,11 +9,11 @@ import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels
 import styles from "./WorkflowCaseDetail.module.css";
 import adminStyles from "@/shared/ui/admin/AdminSurface.module.css";
 
-export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose, onUpdated }) {
+export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose, onUpdated, onSuccess }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isTechnicalAfterSales = domain === "afterSales" && String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
-  async function execute(handler) { setBusy(true); setError(""); try { await handler(); await onUpdated(); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
+  async function execute(handler, successMessage = "") { setBusy(true); setError(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
 
   useEffect(() => {
     function handleKeyDown(event) {

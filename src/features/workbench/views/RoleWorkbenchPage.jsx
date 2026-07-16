@@ -518,6 +518,7 @@ export default function RoleWorkbenchPage({ role: initialRoleScope }) {
     setInventoryPage, setInventorySearch, setInventoryWarehouseId, setOnlineOrderSearch, setOnlineOrderStatusFilter, setOpsFaultyEscalation, setOrderSearch, setPosCategory,
     setPosPage, setPosSaleForm, setPosSearch, setProcurementReceiveForm, setPromoCode, setPromoInput, setSelectedCustomerId, setSelectedInventoryId,
     setActiveId, setSelectedOrderId, setSelectedProductId, setSelectedTechTicketId, setServiceOrderForm, setStocktakingForm, setTechForm, setTicketForm, setTicketStatusFilter,
+    setFaultyProducts, setMessage, setError,
     setTransferForm, setUserBranchFilter, setUserCreateForm, simulateShippingDelivered, startCustomerCreate, startCustomerEdit, startEmployeeEdit,
     stocktakingForm, stocktakings, submitBranchReport, submitCustomerForm, submitCustomerTicket, submitFaultyProduct, submitOnlineOrderUpdate,
     submitOpsFaultyEscalation, submitPosSale, submitProcurementRequest, submitStocktaking, submitStocktakingReport, submitSupervisorProcurementRequest, submitTransfer, submitUserCreate,

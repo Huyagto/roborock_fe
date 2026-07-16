@@ -93,6 +93,7 @@ export default function AfterSalesSection({
   setTicketStatusFilter,
   updateCustomerTicketStatusAction,
   faultyProducts,
+  setMessage,
 }) {
   const [warrantyView, setWarrantyView] = useTaskView(["intake", "tracking"], "intake");
   const [supervisorView, setSupervisorView] = useTaskView(["approvals", "faulty"], "approvals");
@@ -681,6 +682,7 @@ export default function AfterSalesSection({
             can={can}
             roleName="STORE_SUPERVISOR"
             onClose={() => setSelectedWarrantyApproval(null)}
+            onSuccess={setMessage}
             onUpdated={async () => {
               setSelectedWarrantyApproval(null);
               await loadWarrantyApprovals();

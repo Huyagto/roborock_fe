@@ -47,6 +47,18 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
   }, [sources]);
 
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh]);
+  useEffect(() => {
+    if (normalizedRole !== "TECHNICAL_STAFF") return undefined;
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const interval = window.setInterval(refreshWhenVisible, 10000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [normalizedRole, refresh]);
   async function mutate(handler, fallback) { setBusy(true); setError(""); try { await handler(); await refresh(); return { ok: true }; } catch (cause) { const message = cause?.message || fallback; setError(message); setBusy(false); return { ok: false, error: message }; } }
   async function runAction(row, action) { return mutate(async () => { if (active === "shortages") await workbenchApi.updateStockShortage(row.id, action, {}); if (active === "purchaseOrders") await workbenchApi.updatePurchaseOrder(row.id, action, {}); if (active === "afterSales") await workbenchApi.updateAfterSalesCase(row.id, action, {}); if (active === "supplierReturns") await workbenchApi.updateSupplierReturn(row.id, action, {}); }, "Không thể cập nhật hồ sơ."); }
   async function runReceiptAction(orderId, receiptId, action, body = {}) { return mutate(() => workbenchApi.updatePurchaseOrderReceipt(orderId, receiptId, action, body), "Không thể cập nhật phiếu nhận."); }

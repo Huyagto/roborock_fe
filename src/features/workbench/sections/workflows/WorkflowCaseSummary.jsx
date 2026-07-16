@@ -62,6 +62,14 @@ export default function WorkflowCaseSummary({ domain, row }) {
         </div>
       ) : null}
 
+      {domain === "afterSales" && row.resolutionType === "REPLACEMENT" ? (
+        <div className={styles.summaryNote}>
+          <span>Kết quả đổi máy bảo hành</span>
+          <p>Kết quả xử lý: <strong>{row.resolutionNote || "Đã đổi sản phẩm bảo hành"}</strong></p>
+          <p>Hoàn tất lúc: {row.completedAt ? new Date(row.completedAt).toLocaleString("vi-VN") : "Chưa hoàn tất"}</p>
+        </div>
+      ) : null}
+
       {domain === "afterSales" && row.history?.length ? (
         <div className={styles.summaryItems}>
           <span>Lịch sử chuyển bước</span>

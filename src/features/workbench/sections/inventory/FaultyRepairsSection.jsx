@@ -30,6 +30,9 @@ export default function FaultyRepairsSection({
   canReceiveFromTech,
   Table,
   updateFaultyStatus,
+  setFaultyProducts,
+  setMessage,
+  setError,
   canCreateSupplierReturn,
   can,
 }) {
@@ -41,6 +44,7 @@ export default function FaultyRepairsSection({
   const [returnSearch, setReturnSearch] = useState("");
   const [returnError, setReturnError] = useState("");
   const [returnSuccess, setReturnSuccess] = useState("");
+  const [replacementBusy, setReplacementBusy] = useState(false);
   useEffect(() => {
     if (!canCreateSupplierReturn) return;
     workbenchApi.getSupplierReturnCandidates()
@@ -71,6 +75,24 @@ export default function FaultyRepairsSection({
     ));
   }, [returnData.warehouse?.faultyProducts, returnSearch]);
   const selectedReturnCount = supplierReturnCandidates.filter((item) => Number(returnForm.quantities[item.id] || 0) > 0).length;
+
+  async function completeWarrantyReplacement() {
+    if (!selectedItem?.afterSalesCaseId || !selectedItem?.warehouse?.id) return;
+    setReplacementBusy(true);
+    setError?.("");
+    try {
+      await workbenchApi.issueWarrantyReplacement(selectedItem.afterSalesCaseId, {
+        warehouseId: Number(selectedItem.warehouse.id),
+      });
+      setFaultyProducts?.((items) => items.filter((item) => item.id !== selectedItem.id));
+      setMessage?.(`Đã hoàn tất đổi máy bảo hành cho ${selectedItem.afterSalesCase.code}.`);
+      setSelectedId(null);
+    } catch (error) {
+      setError?.(error.message || "Không thể hoàn tất đổi máy bảo hành.");
+    } finally {
+      setReplacementBusy(false);
+    }
+  }
 
   function toggleSupplierReturnItem(item, checked) {
     setReturnForm((current) => ({
@@ -148,7 +170,7 @@ export default function FaultyRepairsSection({
         <div className={styles.panelHeader}>
           <div>
               <h2>Kho hàng lỗi</h2>
-              <p>Tiếp nhận hàng lỗi từ Technical và theo dõi chi tiết kết quả kiểm tra.</p>
+              <p>Xử lý các yêu cầu đổi sản phẩm đã được Supervisor chi nhánh phê duyệt.</p>
             </div>
           </div>
         <div className={styles.listCards}>
@@ -168,7 +190,7 @@ export default function FaultyRepairsSection({
               <div className={styles.ticketActions}>
                 {item.afterSalesCase ? <ViewDetailsButton label={`Xem chi tiết kiểm tra ${item.afterSalesCase.code}`} onClick={() => setSelectedId(item.id)} /> : null}
                 {canReceiveFromTech && item.afterSalesCaseId && item.status === "PENDING" ? (
-                  <button type="button" onClick={() => updateFaultyStatus(item.id, "WARRANTY")} disabled={loading}>Xác nhận đã nhận từ TECH</button>
+                  <button type="button" onClick={() => setSelectedId(item.id)} disabled={loading}>Xử lý đổi máy đã duyệt</button>
                 ) : canUpdateRepair ? (
                 <div className={styles.ticketActions}>
                   {["REPAIRING", "WARRANTY", "RESOLVED"].map((status) => (
@@ -181,7 +203,7 @@ export default function FaultyRepairsSection({
               </div>
             </article>
           ))}
-          {!pendingFromTech.length && <div className={styles.emptyBox}>Không có hàng lỗi mới từ TECH chờ tiếp nhận.</div>}
+          {!pendingFromTech.length && <div className={styles.emptyBox}>Không có yêu cầu đổi sản phẩm đã duyệt đang chờ kho xử lý.</div>}
         </div>
       </section> : null}
       {view === "stock" ? <section className={styles.panel}>
@@ -214,6 +236,7 @@ export default function FaultyRepairsSection({
               <div className={styles.orderDetailBlock}><span>Tình trạng lúc nhận</span><strong>{selectedItem.afterSalesCase.receivedCondition || "Chưa ghi nhận"}</strong></div>
               <div className={styles.orderDetailBlock}><span>Kết luận</span><strong>{selectedItem.afterSalesCase.inspectionResult || "Chưa có"}</strong></div>
               <div className={styles.orderDetailBlock}><span>Số lượng</span><strong>{selectedItem.quantity}</strong></div>
+              <div className={styles.orderDetailBlock}><span>Supervisor duyệt lúc</span><strong>{dateTime(selectedItem.afterSalesCase.approvedAt)}</strong></div>
             </div>
             <section className={styles.panel}>
               <div className={styles.panelHeader}><div><h2>Nội dung TECH đánh dấu</h2><p>Thông tin được ghi nhận trong bước kiểm tra kỹ thuật.</p></div></div>
@@ -223,6 +246,9 @@ export default function FaultyRepairsSection({
                 <span>Ghi chú: {selectedItem.afterSalesCase.inspectionNote || "Không có"}</span>
               </div>
             </section>
+            {canReceiveFromTech ? <div className={styles.formGrid}>
+              <div className={styles.formActions}><button type="button" disabled={replacementBusy} onClick={completeWarrantyReplacement}>{replacementBusy ? "Đang hoàn tất..." : "Xác nhận xuất sản phẩm đổi và hoàn tất"}</button></div>
+            </div> : null}
           </section>
         </div>
       ) : null}
