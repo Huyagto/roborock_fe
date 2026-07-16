@@ -4,7 +4,7 @@ import Modal from "@/shared/ui/overlay/Modal";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import supplyStyles from "./SupplyWorkspace.module.css";
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 6;
 const TERMINAL_STATUSES = new Set(["COMPLETED", "REJECTED", "CANCELLED"]);
 
 export default function OperationsTransferQueue({
@@ -71,6 +71,7 @@ export default function OperationsTransferQueue({
 
       <Table
         rows={pagedRows}
+        paginate={false}
         columns={[
           { key: "id", label: "Mã", render: (row) => `#${row.id}` },
           {

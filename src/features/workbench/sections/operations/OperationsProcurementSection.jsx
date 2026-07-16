@@ -100,6 +100,7 @@ export default function OperationsProcurementSection({
 
         <Table
           rows={visibleRows}
+          pageSize={6}
           columns={[
             {
               key: "request",

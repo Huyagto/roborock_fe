@@ -28,7 +28,7 @@ export default function ExecutiveWorkbenchRenderer(props) {
   }
 
   if (activeId === "transferHub" && canUseOperationsViews && !canUseBodViews) {
-    return <section className={styles.stack}><OperationsSupplySection operationsProcurementRows={props.operationsProcurementRows} transfers={props.transfers} loading={props.loading} Table={Table} PaginationControls={PaginationControls} dateTime={props.dateTime} updateTransferStatus={props.updateTransferStatus} updateProcurementStatusAction={props.updateProcurementStatusAction} createProcurementInternalTransferAction={props.createProcurementInternalTransferAction} /><WorkflowDomainSection domain="shortages" title="Phiếu thiếu hàng" description="Tiếp nhận nhu cầu thiếu hàng từ chi nhánh và điều phối nguồn cung." can={props.can} roleName="OPERATIONS_MANAGER" /><WorkflowDomainSection domain="purchaseOrders" title="Đơn mua nhà cung cấp" description="Theo dõi đơn mua nhà cung cấp phát sinh từ phương án cung ứng." can={props.can} roleName="OPERATIONS_MANAGER" /></section>;
+    return <OperationsSupplySection operationsProcurementRows={props.operationsProcurementRows} transfers={props.transfers} loading={props.loading} Table={Table} PaginationControls={PaginationControls} dateTime={props.dateTime} updateTransferStatus={props.updateTransferStatus} updateProcurementStatusAction={props.updateProcurementStatusAction} createProcurementInternalTransferAction={props.createProcurementInternalTransferAction} can={props.can} setMessage={props.setMessage} />;
   }
 
   if (activeId === "faultyOps" && canUseOperationsViews && !canUseBodViews) {

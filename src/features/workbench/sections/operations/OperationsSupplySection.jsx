@@ -2,10 +2,11 @@ import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import TransferDiscrepancyPanel from "../inventory/transfers/TransferDiscrepancyPanel";
+import WorkflowDomainSection from "../workflows/WorkflowDomainSection";
 import OperationsProcurementSection from "./OperationsProcurementSection";
 import OperationsTransferQueue from "./OperationsTransferQueue";
 
-const VIEWS = ["branch-requests", "transfer-progress"];
+const VIEWS = ["source-selection", "transfer-progress", "discrepancies", "shortages", "purchase-orders"];
 const ACTIONABLE_REQUEST_STATUSES = new Set(["SUPERVISOR_APPROVED", "OPS_REVIEWING"]);
 const TERMINAL_TRANSFER_STATUSES = new Set(["COMPLETED", "REJECTED", "CANCELLED"]);
 
@@ -19,14 +20,19 @@ export default function OperationsSupplySection({
   updateTransferStatus,
   updateProcurementStatusAction,
   createProcurementInternalTransferAction,
+  can,
+  setMessage,
 }) {
-  const [view, setView] = useTaskView(VIEWS, "branch-requests");
+  const [view, setView] = useTaskView(VIEWS, "source-selection", "supplyView");
   const requestCount = operationsProcurementRows.filter((row) => (
     ACTIONABLE_REQUEST_STATUSES.has(String(row.status || "").toUpperCase())
   )).length;
   const transferCount = transfers.filter((row) => (
     !TERMINAL_TRANSFER_STATUSES.has(String(row.status || "").toUpperCase())
   )).length;
+  const discrepancyCount = transfers.reduce((total, transfer) => (
+    total + (transfer.discrepancies || []).filter((item) => item.status === "OPEN").length
+  ), 0);
 
   return (
     <section className={styles.stack}>
@@ -34,13 +40,16 @@ export default function OperationsSupplySection({
         activeId={view}
         ariaLabel="Nhóm công việc cung ứng"
         items={[
-          { id: "branch-requests", label: `Yêu cầu từ chi nhánh (${requestCount})` },
-          { id: "transfer-progress", label: `Tiến độ chuyển kho (${transferCount})` },
+          { id: "source-selection", label: `Chọn nguồn (${requestCount})` },
+          { id: "transfer-progress", label: `Chuyển kho (${transferCount})` },
+          { id: "discrepancies", label: `Chênh lệch (${discrepancyCount})` },
+          { id: "shortages", label: "Phiếu thiếu hàng" },
+          { id: "purchase-orders", label: "Mua nhà cung cấp" },
         ]}
         onSelect={setView}
       />
 
-      {view === "branch-requests" ? (
+      {view === "source-selection" ? (
         <OperationsProcurementSection
           operationsProcurementRows={operationsProcurementRows}
           Table={Table}
@@ -51,17 +60,40 @@ export default function OperationsSupplySection({
       ) : null}
 
       {view === "transfer-progress" ? (
-        <>
-          <OperationsTransferQueue
-            transfers={transfers}
-            Table={Table}
-            PaginationControls={PaginationControls}
-            dateTime={dateTime}
-            loading={loading}
-            updateTransferStatus={updateTransferStatus}
-          />
-          <TransferDiscrepancyPanel transfers={transfers} isOperations loading={loading} />
-        </>
+        <OperationsTransferQueue
+          transfers={transfers}
+          Table={Table}
+          PaginationControls={PaginationControls}
+          dateTime={dateTime}
+          loading={loading}
+          updateTransferStatus={updateTransferStatus}
+        />
+      ) : null}
+
+      {view === "discrepancies" ? (
+        <TransferDiscrepancyPanel transfers={transfers} isOperations loading={loading} showEmpty />
+      ) : null}
+
+      {view === "shortages" ? (
+        <WorkflowDomainSection
+          domain="shortages"
+          title="Phiếu thiếu hàng"
+          description="Tiếp nhận nhu cầu thiếu hàng từ chi nhánh và điều phối nguồn cung."
+          can={can}
+          roleName="OPERATIONS_MANAGER"
+          setMessage={setMessage}
+        />
+      ) : null}
+
+      {view === "purchase-orders" ? (
+        <WorkflowDomainSection
+          domain="purchaseOrders"
+          title="Đơn mua nhà cung cấp"
+          description="Theo dõi đơn mua nhà cung cấp phát sinh từ phương án cung ứng."
+          can={can}
+          roleName="OPERATIONS_MANAGER"
+          setMessage={setMessage}
+        />
       ) : null}
     </section>
   );

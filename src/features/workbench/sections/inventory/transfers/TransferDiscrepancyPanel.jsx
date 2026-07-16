@@ -1,13 +1,25 @@
 "use client";
 import { useState } from "react";
 import { inventoryApi } from "@/features/workbench/api/inventoryApi";
+import { AdminEmptyState } from "@/shared/ui/admin/AdminLayout";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
-export default function TransferDiscrepancyPanel({ transfers, isOperations, loading }) {
+export default function TransferDiscrepancyPanel({ transfers, isOperations, loading, showEmpty = false }) {
   const [drafts, setDrafts] = useState({});
   const [closed, setClosed] = useState(new Set());
   const cases = transfers.flatMap((transfer) => (transfer.discrepancies || []).filter((item) => item.status === "OPEN" && !closed.has(item.id)).map((item) => ({ transfer, item })));
-  if (!isOperations || !cases.length) return null;
+  if (!isOperations) return null;
+  if (!cases.length) return showEmpty ? (
+    <section className={styles.panel}>
+      <div className={styles.panelHeader}>
+        <div>
+          <h2>Chênh lệch chuyển kho</h2>
+          <p>Các phiếu thiếu hoặc hư hỏng khi nhận hàng sẽ xuất hiện tại đây để Operations xử lý.</p>
+        </div>
+      </div>
+      <AdminEmptyState>Không có chênh lệch chuyển kho đang chờ xử lý.</AdminEmptyState>
+    </section>
+  ) : null;
   function update(id, field, value) { setDrafts((current) => ({ ...current, [id]: { type: "WRITE_OFF_LOSS", note: "", quantities: {}, ...current[id], [field]: value } })); }
   function quantityFor(discrepancyId, productId, fallback) { const value = drafts[discrepancyId]?.quantities?.[productId]; return value === undefined ? fallback : value; }
   function updateQuantity(discrepancyId, productId, quantity) { setDrafts((current) => ({ ...current, [discrepancyId]: { type: "WRITE_OFF_LOSS", note: "", quantities: {}, ...current[discrepancyId], quantities: { ...current[discrepancyId]?.quantities, [productId]: quantity } } })); }
