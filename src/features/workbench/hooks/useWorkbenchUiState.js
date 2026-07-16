@@ -56,6 +56,16 @@ export default function useWorkbenchUiState({ canCreatePosSale, user }) {
     else window.localStorage.removeItem(posCartStorageKey);
   }, [canCreatePosSale, posCart, posCartHydrated, posCartStorageKey]);
 
+  useEffect(() => {
+    if (!message) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setMessage("");
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
   return {
     auditLogPage, setAuditLogPage, message, setMessage, error, setError, loading, setLoading,
     initialLoading, setInitialLoading,

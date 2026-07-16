@@ -89,12 +89,21 @@
 }
 
 .sidebar {
+  position: sticky;
+  top: 0;
   display: flex;
   width: 248px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100vh;
+  max-height: 100dvh;
+  box-sizing: border-box;
   padding: 18px 12px;
+  align-self: flex-start;
   flex-direction: column;
   flex-shrink: 0;
+  overflow: hidden;
   border-right: 1px solid #e2e8f0;
   background: #f8fafc;
 }
@@ -165,10 +174,14 @@
 
 .navList {
   display: flex;
+  min-height: 0;
   flex: 1;
   flex-direction: column;
   gap: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 18px 0;
+  scrollbar-gutter: stable;
 }
 
 .navItem {
@@ -358,9 +371,14 @@
   }
 
   .sidebar {
+    position: static;
     width: 100%;
+    height: auto;
     min-height: auto;
+    max-height: none;
     padding: 12px;
+    align-self: stretch;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid #e2e8f0;
   }
@@ -373,7 +391,9 @@
     flex-direction: row;
     flex-wrap: wrap;
     overflow-x: visible;
+    overflow-y: visible;
     padding: 10px 0 12px;
+    scrollbar-gutter: auto;
   }
 
   .navItem {

@@ -3,20 +3,22 @@ import { createImportLine, createStocktakingLine, createTransferLine } from "@/f
 
 export default function useWorkbenchFormInitialization({ branches, inventory, posSaleForm, setFaultyForm, setImportForm, setPosSaleForm, setStocktakingForm, setTransferForm, transferForm, warehouses }) {
   useEffect(() => {
-    if (!posSaleForm.branchId && branches.length) {
-      window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(branches[0].id) })), 0);
+    const firstBranch = branches.find((branch) => branch?.id);
+    if (!posSaleForm.branchId && firstBranch) {
+      window.setTimeout(() => setPosSaleForm((current) => ({ ...current, branchId: String(firstBranch.id) })), 0);
     }
   }, [branches, posSaleForm.branchId, setPosSaleForm]);
 
   useEffect(() => {
-    if (!transferForm.fromWarehouseId && warehouses.length) {
+    const validWarehouses = warehouses.filter((warehouse) => warehouse?.id);
+    if (!transferForm.fromWarehouseId && validWarehouses.length) {
       window.setTimeout(() => {
-        const firstWarehouse = warehouses[0];
-        const firstCrossBranchWarehouse = warehouses.find((warehouse) => (
+        const firstWarehouse = validWarehouses[0];
+        const firstCrossBranchWarehouse = validWarehouses.find((warehouse) => (
           String(warehouse.id) !== String(firstWarehouse?.id)
           && String(warehouse.branch?.id || warehouse.branchId || "") !== String(firstWarehouse?.branch?.id || firstWarehouse?.branchId || "")
         ));
-        const fallbackDestinationWarehouse = warehouses.find((warehouse) => String(warehouse.id) !== String(firstWarehouse?.id));
+        const fallbackDestinationWarehouse = validWarehouses.find((warehouse) => String(warehouse.id) !== String(firstWarehouse?.id));
 
         setTransferForm((current) => ({
           ...current,
@@ -29,28 +31,29 @@ export default function useWorkbenchFormInitialization({ branches, inventory, po
         setStocktakingForm((current) => ({ ...current, warehouseId: String(firstWarehouse?.id || ""), items: current.items?.length ? current.items : [createStocktakingLine()] }));
       }, 0);
     }
-    if (!transferForm.productId && inventory.length) {
+    const firstInventory = inventory.find((row) => row?.product?.id);
+    if (!transferForm.productId && firstInventory) {
       window.setTimeout(() => {
         setTransferForm((current) => ({
           ...current,
-          productId: String(inventory[0].product.id),
-          items: (current.items || []).map((item, index) => (index === 0 && !item.productId ? { ...item, productId: String(inventory[0].product.id) } : item)),
+          productId: String(firstInventory.product.id),
+          items: (current.items || []).map((item, index) => (index === 0 && !item.productId ? { ...item, productId: String(firstInventory.product.id) } : item)),
         }));
         setImportForm((current) => ({
           ...current,
-          productId: String(inventory[0].product.id),
-          items: (current.items || []).map((item, index) => (index === 0 && !item.productId ? { ...item, productId: String(inventory[0].product.id) } : item)),
+          productId: String(firstInventory.product.id),
+          items: (current.items || []).map((item, index) => (index === 0 && !item.productId ? { ...item, productId: String(firstInventory.product.id) } : item)),
         }));
-        setFaultyForm((current) => ({ ...current, productId: String(inventory[0].product.id) }));
+        setFaultyForm((current) => ({ ...current, productId: String(firstInventory.product.id) }));
         setStocktakingForm((current) => ({
           ...current,
-          productId: String(inventory[0].product.id),
-          systemQuantity: String(inventory[0].availableQuantity),
+          productId: String(firstInventory.product.id),
+          systemQuantity: String(firstInventory.availableQuantity),
           items: (current.items || []).map((item, index) => (index === 0 && !item.productId
             ? {
                 ...item,
-                productId: String(inventory[0].product.id),
-                systemQuantity: String(inventory[0].availableQuantity),
+                productId: String(firstInventory.product.id),
+                systemQuantity: String(firstInventory.availableQuantity),
               }
             : item)),
         }));

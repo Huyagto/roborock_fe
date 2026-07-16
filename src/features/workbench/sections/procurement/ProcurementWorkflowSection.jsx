@@ -56,7 +56,7 @@ function BodApprovalWorkspace(props) {
 }
 
 function SupervisorApprovalWorkspace(props) {
-  const [view, setView] = useTaskView(["branchApprovals", "supplierReturns"], "branchApprovals", "approval-view");
+  const [view, setView] = useTaskView(["branchApprovals", "supplierReceipts", "supplierReturns"], "branchApprovals", "approval-view");
 
   return (
     <section className={styles.stack}>
@@ -65,11 +65,21 @@ function SupervisorApprovalWorkspace(props) {
         ariaLabel="Nhóm phê duyệt Supervisor"
         items={[
           { id: "branchApprovals", label: "Duyệt nghiệp vụ chi nhánh" },
+          { id: "supplierReceipts", label: "Phân công nhận hàng NCC" },
           { id: "supplierReturns", label: "Duyệt trả hàng NCC" },
         ]}
         onSelect={setView}
       />
       {view === "branchApprovals" ? <SupervisorApprovalsSection {...props} /> : null}
+      {view === "supplierReceipts" ? (
+        <WorkflowDomainSection
+          domain="purchaseOrders"
+          title="Phân công nhân viên nhận hàng nhà cung cấp"
+          description="Chọn Warehouse Staff của chi nhánh để nhận và kiểm tra từng phiếu hàng."
+          can={props.can}
+          roleName="STORE_SUPERVISOR"
+        />
+      ) : null}
       {view === "supplierReturns" ? (
         <WorkflowDomainSection
           domain="supplierReturns"

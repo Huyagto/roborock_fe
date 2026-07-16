@@ -73,7 +73,7 @@ export default function useWarehouseWorkbenchActions({
     }
   }
 
-  async function updateTransferStatus(id, status, items, note = "") {
+  async function updateTransferStatus(id, status, items, note = "", extra = {}) {
     if (!can("workflow.approve") && !can("transfer.update")) return;
     setLoading(true);
     setMessage("");
@@ -81,11 +81,31 @@ export default function useWarehouseWorkbenchActions({
 
     try {
       const physical = ["IN_TRANSIT", "PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RECEIVED", "DISCREPANCY_REPORTED", "COMPLETED"].includes(status);
-      const updated = await workbenchApi.updateTransferStatus(id, { status, items, note: note || undefined, idempotencyKey: physical ? crypto.randomUUID() : undefined });
+      const updated = await workbenchApi.updateTransferStatus(id, { status, items, note: note || undefined, idempotencyKey: physical ? crypto.randomUUID() : undefined, ...extra });
       setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật transfer.");
+      return updated;
     } catch (nextError) {
       setError(nextError.message);
+      return { error: nextError.message };
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function assignTransferReceiverAction(id, warehouseStaffId) {
+    setLoading(true);
+    setMessage("");
+    setError("");
+    try {
+      const updated = await workbenchApi.assignTransferReceiver(id, { warehouseStaffId: Number(warehouseStaffId) });
+      if (!updated?.id) throw new Error("API không trả về transfer sau khi phân công.");
+      setTransfers((current) => (current || []).filter(Boolean).map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+      setMessage("Đã phân công nhân viên kho nhận hàng.");
+      return updated;
+    } catch (nextError) {
+      setError(nextError.message);
+      return { error: nextError.message };
     } finally {
       setLoading(false);
     }
@@ -258,6 +278,6 @@ export default function useWarehouseWorkbenchActions({
     addImportItem, addStocktakingItem, addTransferItem, completePickRequest,
     exportTransferSlip, removeImportItem, removeStocktakingItem, removeTransferItem,
     submitFaultyProduct, submitStocktaking, submitStocktakingReport,
-    submitTransfer, updateImportItem, updateStocktakingItem, updateTransferItem, updateTransferStatus,
+    submitTransfer, updateImportItem, updateStocktakingItem, updateTransferItem, updateTransferStatus, assignTransferReceiverAction,
   };
 }

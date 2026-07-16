@@ -8,7 +8,7 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
   const fixedDomainKeys = fixedDomains.join("|");
   const allowedSourceKeys = WORKFLOW_SOURCES
     .filter((source) => (
-      can(source.permission)
+      (source.permissions || [source.permission]).some((permission) => can(permission))
       && (!fixedDomainKeys || fixedDomainKeys.split("|").includes(source.key))
       && !(source.key === "afterSales" && normalizedRole === "CUSTOMER_SERVICE_STAFF")
     ))
@@ -47,7 +47,7 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
   }, [sources]);
 
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh]);
-  async function mutate(handler, fallback) { setBusy(true); setError(""); try { await handler(); await refresh(); } catch (cause) { setError(cause?.message || fallback); setBusy(false); } }
+  async function mutate(handler, fallback) { setBusy(true); setError(""); try { await handler(); await refresh(); return { ok: true }; } catch (cause) { const message = cause?.message || fallback; setError(message); setBusy(false); return { ok: false, error: message }; } }
   async function runAction(row, action) { return mutate(async () => { if (active === "shortages") await workbenchApi.updateStockShortage(row.id, action, {}); if (active === "purchaseOrders") await workbenchApi.updatePurchaseOrder(row.id, action, {}); if (active === "afterSales") await workbenchApi.updateAfterSalesCase(row.id, action, {}); if (active === "supplierReturns") await workbenchApi.updateSupplierReturn(row.id, action, {}); }, "Không thể cập nhật hồ sơ."); }
   async function runReceiptAction(orderId, receiptId, action, body = {}) { return mutate(() => workbenchApi.updatePurchaseOrderReceipt(orderId, receiptId, action, body), "Không thể cập nhật phiếu nhận."); }
   async function openDetail(row) { setBusy(true); setError(""); try { const source = sources.find((item) => item.key === active); setOpened({ domain: active, row: source?.detail ? await source.detail(row.id) : row }); } catch (cause) { setError(cause?.message || "Không thể tải chi tiết hồ sơ."); } finally { setBusy(false); } }

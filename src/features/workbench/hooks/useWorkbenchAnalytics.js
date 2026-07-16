@@ -43,9 +43,13 @@ export default function useWorkbenchAnalytics({
   );
   const supervisorTransferRows = useMemo(() => {
     if (!canUseSupervisorViews || !assignedBranchIds.length) return [];
-    return transfers.filter((item) => (
-      assignedBranchIds.includes(String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || ""))
-    ));
+    return transfers.filter((item) => {
+      const fromBranchId = String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || "");
+      const toBranchId = String(item.toWarehouse?.branch?.id || item.toWarehouse?.branchId || "");
+      const status = String(item.status || "").toUpperCase();
+      return assignedBranchIds.includes(fromBranchId)
+        || (assignedBranchIds.includes(toBranchId) && ["IN_TRANSIT", "DESTINATION_RECEIVING", "DISCREPANCY_REPORTED"].includes(status));
+    });
   }, [assignedBranchIds, canUseSupervisorViews, transfers]);
   const warehouseTransferHistoryRows = useMemo(() => {
     if (!canUseWarehouseViews) return transfers;

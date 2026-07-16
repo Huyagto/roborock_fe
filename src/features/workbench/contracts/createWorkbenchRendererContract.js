@@ -250,6 +250,7 @@ export default function createWorkbenchRendererContract(scope) {
     submitPosSale: scope.submitPosSale,
     confirmProcurementReceipt: scope.confirmProcurementReceipt,
     updateTransferStatus: scope.updateTransferStatus,
+    assignTransferReceiverAction: scope.assignTransferReceiverAction,
     updateProcurementStatusAction: scope.updateProcurementStatusAction,
     createProcurementInternalTransferAction: scope.createProcurementInternalTransferAction,
     submitOpsFaultyEscalation: scope.submitOpsFaultyEscalation,

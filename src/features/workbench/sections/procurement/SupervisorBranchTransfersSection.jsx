@@ -1,85 +1,67 @@
 import { useState } from "react";
+import RejectReasonModal from "@/features/workbench/components/RejectReasonModal";
+import ReceiverAssignmentModal from "@/features/workbench/components/ReceiverAssignmentModal";
+import workbenchApi from "@/features/workbench/api/workbenchApi";
 import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
 import styles from "@/shared/ui/admin/AdminSurface.module.css";
 
 const PENDING_STATUSES = new Set(["WAITING_SOURCE_SUPERVISOR", "PENDING"]);
+const ASSIGNMENT_STATUSES = new Set(["IN_TRANSIT", "DESTINATION_RECEIVING"]);
 
-export default function SupervisorBranchTransfersSection({
-  supervisorTransferRows,
-  loading,
-  updateTransferStatus,
-  normalizeVietnameseText,
-  Table,
-}) {
+export default function SupervisorBranchTransfersSection({ supervisorTransferRows = [], loading, updateTransferStatus, assignTransferReceiverAction, normalizeVietnameseText, Table }) {
   const [selectedId, setSelectedId] = useState("");
-  const [rejectingId, setRejectingId] = useState("");
+  const [rejecting, setRejecting] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
-  const rows = supervisorTransferRows.filter((row) => PENDING_STATUSES.has(String(row.status || "").toUpperCase()));
+  const [rejectError, setRejectError] = useState("");
+  const [assigning, setAssigning] = useState(null);
+  const [receiverOptions, setReceiverOptions] = useState([]);
+  const [receiverId, setReceiverId] = useState("");
+  const [assignmentError, setAssignmentError] = useState("");
+  const rows = supervisorTransferRows.filter((row) => PENDING_STATUSES.has(String(row.status).toUpperCase()) || ASSIGNMENT_STATUSES.has(String(row.status).toUpperCase()) || row.status === "DISCREPANCY_REPORTED");
   const selected = rows.find((row) => String(row.id) === selectedId);
 
-  async function reject(row) {
-    if (rejectionReason.trim().length < 3) return;
-    await updateTransferStatus(row.id, "REJECTED", undefined, rejectionReason.trim());
-    setRejectingId("");
+  async function confirmReject() {
+    if (!rejecting || !rejectionReason.trim() || loading) return;
+    setRejectError("");
+    const result = await updateTransferStatus(rejecting.id, "REJECTED", undefined, rejectionReason.trim());
+    if (!result || result.error) { setRejectError(result?.error || "Không thể từ chối yêu cầu."); return; }
+    setRejecting(null);
     setRejectionReason("");
   }
 
-  return (
-    <section className={styles.stack}>
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Điều chuyển giữa các chi nhánh</h2>
-            <p>Supervisor nguồn kiểm tra đầy đủ tuyến kho, hàng hóa và tồn khả dụng trước khi duyệt.</p>
-          </div>
-        </div>
-        <Table
-          rows={rows}
-          columns={[
-            { key: "id", label: "Mã", render: (row) => `#${row.id}` },
-            { key: "procurement", label: "Procurement", render: (row) => row.procurementRequest?.id ? `#${row.procurementRequest.id}` : "-" },
-            { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse?.branch?.name || "-"} → ${row.toWarehouse?.branch?.name || "-"}` },
-            { key: "items", label: "Mặt hàng", render: (row) => `${row.items?.length || 0} dòng` },
-            {
-              key: "actions", label: "Thao tác", render: (row) => (
-                <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => setSelectedId(String(row.id))}>Xem chi tiết</button>
-                  <button type="button" onClick={() => updateTransferStatus(row.id, "WAITING_SOURCE_WAREHOUSE")} disabled={loading}>Đồng ý</button>
-                  <button type="button" onClick={() => { setRejectingId(String(row.id)); setRejectionReason(""); }} disabled={loading}>Từ chối</button>
-                </div>
-              ),
-            },
-          ]}
-          emptyText="Không có yêu cầu điều chuyển chờ Supervisor nguồn duyệt."
-        />
-      </section>
+  async function openAssignment(row) {
+    setAssigning(row);
+    setReceiverId(String(row.receiver?.id || ""));
+    setAssignmentError("");
+    try { setReceiverOptions(await workbenchApi.listTransferReceiverOptions(row.id)); }
+    catch (error) { setReceiverOptions([]); setAssignmentError(error.message); }
+  }
 
-      {selected ? (
-        <section className={styles.panel} aria-label={`Chi tiết transfer #${selected.id}`}>
-          <div className={styles.panelHeader}><div><h2>Chi tiết transfer #{selected.id}</h2><p>{getTransferStatusLabel(selected.status)}</p></div><button type="button" onClick={() => setSelectedId("")}>Đóng</button></div>
-          <div className={styles.orderDetailGrid}>
-            <div className={styles.orderDetailBlock}><span>Kho nguồn</span><strong>{selected.fromWarehouse?.name || "-"}</strong><p>{selected.fromWarehouse?.branch?.name || "-"}</p></div>
-            <div className={styles.orderDetailBlock}><span>Kho nhận</span><strong>{selected.toWarehouse?.name || "-"}</strong><p>{selected.toWarehouse?.branch?.name || "-"}</p></div>
-            <div className={styles.orderDetailBlock}><span>OPS tạo</span><strong>{selected.requester?.fullName || "-"}</strong><p>{normalizeVietnameseText(selected.note) || "Không có ghi chú"}</p></div>
-          </div>
-          <Table rows={selected.items || []} columns={[
-            { key: "product", label: "Sản phẩm", render: (item) => item.product?.name || "-" },
-            { key: "sku", label: "SKU", render: (item) => item.product?.sku || "-" },
-            { key: "quantity", label: "Số lượng" },
-          ]} emptyText="Transfer chưa có mặt hàng." />
-        </section>
-      ) : null}
+  async function confirmAssignment() {
+    if (!assigning || !receiverId || loading) return;
+    setAssignmentError("");
+    try {
+      if (typeof assignTransferReceiverAction !== "function") throw new Error("Chức năng phân công chưa sẵn sàng. Vui lòng tải lại trang.");
+      const result = await assignTransferReceiverAction(assigning.id, receiverId);
+      if (!result || result.error) { setAssignmentError(result?.error || "Không thể phân công người nhận."); return; }
+      setAssigning(null);
+    } catch (error) {
+      setAssignmentError(error?.message || "Không thể phân công người nhận.");
+    }
+  }
 
-      {rejectingId ? (
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}><div><h2>Từ chối transfer #{rejectingId}</h2><p>Lý do được lưu riêng trong lịch sử xử lý.</p></div></div>
-          <label>Lý do từ chối<textarea value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} /></label>
-          <div className={styles.formActions}>
-            <button type="button" onClick={() => reject(rows.find((row) => String(row.id) === rejectingId))} disabled={loading || rejectionReason.trim().length < 3}>Xác nhận từ chối</button>
-            <button type="button" onClick={() => setRejectingId("")} disabled={loading}>Hủy</button>
-          </div>
-        </section>
-      ) : null}
-    </section>
-  );
+  const entityInfo = (row) => [
+    { label: "Mã yêu cầu", value: `#${row?.id || "-"}` },
+    { label: "Chi nhánh gửi", value: row?.fromWarehouse?.branch?.name },
+    { label: "Chi nhánh nhận", value: row?.toWarehouse?.branch?.name },
+    { label: "Người tạo", value: row?.requester?.fullName || row?.requester?.email },
+  ];
+
+  return <section className={styles.stack}><section className={styles.panel}><div className={styles.panelHeader}><div><h2>Điều chuyển giữa các chi nhánh</h2><p>Duyệt tại chi nhánh gửi; khi hàng tới chi nhánh nhận, Supervisor phải phân công một Warehouse Staff cụ thể.</p></div></div><Table rows={rows} columns={[
+    { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+    { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse?.branch?.name || "-"} → ${row.toWarehouse?.branch?.name || "-"}` },
+    { key: "status", label: "Trạng thái", render: (row) => getTransferStatusLabel(row.status) },
+    { key: "receiver", label: "Người nhận", render: (row) => row.receiver?.fullName || "Chưa phân công" },
+    { key: "actions", label: "Thao tác", render: (row) => <div className={styles.inlineActions}><button type="button" onClick={() => setSelectedId(String(row.id))}>Xem chi tiết</button>{PENDING_STATUSES.has(row.status) ? <><button type="button" onClick={() => updateTransferStatus(row.id, "WAITING_SOURCE_WAREHOUSE")} disabled={loading}>Đồng ý</button><button type="button" onClick={() => { setRejecting(row); setRejectionReason(""); setRejectError(""); }} disabled={loading}>Từ chối</button></> : null}{ASSIGNMENT_STATUSES.has(row.status) ? <button type="button" onClick={() => openAssignment(row)} disabled={loading}>{row.receiver ? "Đổi người nhận" : "Phân công nhận hàng"}</button> : null}</div> },
+  ]} emptyText="Không có yêu cầu chuyển kho cần xử lý." /></section>{selected ? <section className={styles.panel}><div className={styles.panelHeader}><div><h2>Chi tiết transfer #{selected.id}</h2><p>{getTransferStatusLabel(selected.status)}</p></div><button type="button" onClick={() => setSelectedId("")}>Đóng</button></div><div className={styles.orderDetailGrid}>{entityInfo(selected).map((item) => <div className={styles.orderDetailBlock} key={item.label}><span>{item.label}</span><strong>{item.value || "-"}</strong></div>)}<div className={styles.orderDetailBlock}><span>Người nhận được phân công</span><strong>{selected.receiver?.fullName || "Chưa phân công"}</strong><p>{selected.assignedBySupervisor?.fullName ? `Bởi ${selected.assignedBySupervisor.fullName}` : ""} {selected.assignedAt ? `· ${new Date(selected.assignedAt).toLocaleString("vi-VN")}` : ""}</p></div></div><p>{normalizeVietnameseText(selected.note) || "Không có ghi chú"}</p></section> : null}<RejectReasonModal open={Boolean(rejecting)} title={`Từ chối transfer #${rejecting?.id || ""}`} description="Yêu cầu chỉ bị từ chối sau khi xác nhận lý do." entityInfo={entityInfo(rejecting)} reason={rejectionReason} onReasonChange={setRejectionReason} onCancel={() => !loading && setRejecting(null)} onConfirm={confirmReject} loading={loading} error={rejectError} /><ReceiverAssignmentModal open={Boolean(assigning)} title={`Phân công nhận transfer #${assigning?.id || ""}`} entityInfo={entityInfo(assigning)} options={receiverOptions} selectedId={receiverId} onSelect={setReceiverId} onCancel={() => !loading && setAssigning(null)} onConfirm={confirmAssignment} loading={loading} error={assignmentError} /></section>;
 }

@@ -82,7 +82,8 @@ export const STAFF_MODULES = [
   { id: "settings", label: "Thiết lập kỹ thuật", icon: Settings, permissions: ["system.setting.read"] },
 
   { id: "inventory", label: "Tồn kho", icon: Package, permissions: ["inventory.read"] },
-  { id: "outboundQueue", label: "Xuất / nhập kho", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
+  { id: "outboundQueue", label: "Hàng chờ xuất", icon: PackageCheck, permissions: ["inventory.outbound.create"] },
+  { id: "inboundQueue", label: "Hàng chờ nhận", icon: PackageCheck, permissions: ["inventory.inbound.create", "inventory.outbound.create"] },
   { id: "transferCreate", label: "Đề nghị bổ sung hàng", icon: Truck, permissions: ["inventory.outbound.create"] },
   { id: "transferHistory", label: "Lịch sử chuyển kho", icon: ReceiptText, permissions: ["inventory.outbound.create"] },
   { id: "stocktake", label: "Kiểm kê", icon: ClipboardList, permissions: ["stocktake.read"] },
@@ -167,6 +168,7 @@ export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "inventory",
   "repairs",
   "outboundQueue",
+  "inboundQueue",
   "transferCreate",
   "transferHistory",
   "stocktake",
@@ -175,9 +177,7 @@ export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   if (module.id === "repairs") return { ...module, label: "Kho hàng lỗi", permissions: ["after_sales.receive"] };
   if (module.id === "outboundQueue") return {
     ...module,
-    label: "Xuất / nhập kho",
-    tabLabel: "Xử lý xuất / nhập",
-    groupTabs: true,
+    label: "Hàng chờ xuất",
   };
   if (module.id === "transferCreate") return {
     ...module,

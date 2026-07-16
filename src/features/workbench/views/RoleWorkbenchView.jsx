@@ -10,6 +10,7 @@ export default function RoleWorkbenchView({
   error,
   items,
   message,
+  onClearMessage,
   onLogout,
   onSelect,
   rendererContract,
@@ -43,7 +44,26 @@ export default function RoleWorkbenchView({
       onLogout={onLogout}
       renderContent={() => (
         <section className={styles.page}>
-          {message ? <div className={styles.successBox}>{message}</div> : null}
+          {message ? (
+            <div
+              className={styles.workbenchToast}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.workbenchToastIcon} aria-hidden="true">
+                ✓
+              </span>
+              <span className={styles.workbenchToastMessage}>{message}</span>
+              <button
+                type="button"
+                className={styles.workbenchToastClose}
+                onClick={onClearMessage}
+                aria-label="Đóng thông báo"
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
           {error ? <div className={styles.errorBox}>{error}</div> : null}
           {groupedItems.length > 1 ? (
             <WorkbenchSubnav
