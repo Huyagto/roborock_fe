@@ -1,4 +1,4 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function AfterSalesIntakeFields({ form, setForm, maxQuantity = 1 }) {
   const needsSerial = form.componentType === "MAIN_DEVICE" && ["WARRANTY", "EXCHANGE"].includes(form.type);

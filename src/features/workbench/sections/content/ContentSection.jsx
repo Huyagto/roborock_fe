@@ -5,7 +5,7 @@ import ContentOverviewSection from "@/features/workbench/sections/content/Conten
 import ContentProductsSection from "@/features/workbench/sections/content/ContentProductsSection";
 import ContentHiddenProductsSection from "@/features/workbench/sections/content/ContentHiddenProductsSection";
 import ContentPageSectionsSection from "@/features/workbench/sections/content/ContentPageSectionsSection";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const CONTENT_SECTION_BY_ACTIVE_ID = {
   products: "products",

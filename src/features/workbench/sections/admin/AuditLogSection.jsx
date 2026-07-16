@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
-import { PaginationControls } from "@/features/workbench/components/WorkbenchPrimitives";
-import { formatAuditPrimitive, getAuditChanges } from "@/features/workbench/utils/auditLogHelpers";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { PaginationControls } from "@/shared/ui/admin/AdminDataTable";
+import { formatAuditPrimitive, getAuditChanges } from "./model/auditLogModel";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function AuditDetails({ auditLog, dateTime, onClose }) {
   const changes = useMemo(

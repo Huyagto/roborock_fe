@@ -1,12 +1,10 @@
-import {
-  getCustomerPublicLayoutData,
-  getServerBranches,
-} from "@/features/customer/api/customerServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import StoreIntroSection from "@/features/customer/store/StoreIntroSection/StoreIntroSection";
-import ShowroomGallerySection from "@/features/customer/store/ShowroomGallerySection/ShowroomGallerySection";
-import StoreLocatorSection from "@/features/customer/store/StoreLocatorSection/StoreLocatorSection";
-import StoreSupportSection from "@/features/customer/store/StoreSupportSection/StoreSupportSection";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import { getServerBranches } from "@/features/customer/store/api/storeServerApi";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import StoreIntroSection from "@/features/customer/store/store-intro-section/StoreIntroSection";
+import ShowroomGallerySection from "@/features/customer/store/showroom-gallery-section/ShowroomGallerySection";
+import StoreLocatorSection from "@/features/customer/store/store-locator-section/StoreLocatorSection";
+import StoreSupportSection from "@/features/customer/store/store-support-section/StoreSupportSection";
 
 import styles from "./page.module.css";
 

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { shippingApi } from "@/features/shipping/api/shippingApi";
+import { formatNumber } from "@/shared/lib/formatters";
 import styles from "./shipper.module.css";
 
 function money(value) {
-  return new Intl.NumberFormat("vi-VN").format(Number(value || 0));
+  return formatNumber(value);
 }
 
 function getRecipient(order) {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 import { useAuth } from "@/features/auth/components/AuthContext";
-import { formatPrice } from "../utils/cartUtils";
+import { formatCartPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 
 export default function CartOrderSummary({ totals, isLoading = false }) {
@@ -37,7 +37,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
         <div className={styles.summaryBreakdown}>
           <div className={styles.summaryRow}>
             <span className={styles.summaryLabel}>Tạm tính</span>
-            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : formatPrice(subtotal)}</span>
+            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : formatCartPrice(subtotal)}</span>
           </div>
           <div className={styles.summaryRow}>
             <span className={styles.summaryLabel}>Phí vận chuyển</span>
@@ -45,7 +45,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
           </div>
           <div className={styles.summaryRow}>
             <span className={styles.summaryLabel}>Thuế (VAT 10%)</span>
-            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : formatPrice(tax)}</span>
+            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : formatCartPrice(tax)}</span>
           </div>
         </div>
 
@@ -54,7 +54,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
             <span className={styles.totalLabel}>Tổng thanh toán</span>
             <span className={styles.totalVatNote}>Đã bao gồm VAT</span>
           </div>
-          <span className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatPrice(total)}</span>
+          <span className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatCartPrice(total)}</span>
         </div>
 
         <button

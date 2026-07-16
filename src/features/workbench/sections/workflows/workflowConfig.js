@@ -1,11 +1,11 @@
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { workflowApi } from "@/features/workbench/api/workflowApi";
 
 export const WORKFLOW_SOURCES = [
-  { key: "shortages", label: "Thiếu hàng", permission: "stock_shortage.read", list: () => workbenchApi.listStockShortages() },
-  { key: "purchaseOrders", label: "Đơn mua NCC", permission: "purchase_order.read", permissions: ["purchase_order.read", "goods_receipt.read"], list: () => workbenchApi.listPurchaseOrders(), detail: workbenchApi.getPurchaseOrder },
-  { key: "afterSales", label: "Bảo hành / đổi trả", permission: "after_sales.read", list: () => workbenchApi.listAfterSalesCases(), detail: workbenchApi.getAfterSalesCase },
-  { key: "externalRepairs", label: "Sửa ngoài bảo hành", permission: "after_sales.read", permissions: ["after_sales.read", "warranty.replacement_approve"], list: () => workbenchApi.listExternalRepairCases(), detail: workbenchApi.getAfterSalesCase },
-  { key: "supplierReturns", label: "Trả hàng NCC", permission: "supplier_return.read", list: () => workbenchApi.listSupplierReturns(), detail: workbenchApi.getSupplierReturn },
+  { key: "shortages", label: "Thiếu hàng", permission: "stock_shortage.read", list: () => workflowApi.listStockShortages() },
+  { key: "purchaseOrders", label: "Đơn mua NCC", permission: "purchase_order.read", permissions: ["purchase_order.read", "goods_receipt.read"], list: () => workflowApi.listPurchaseOrders(), detail: workflowApi.getPurchaseOrder },
+  { key: "afterSales", label: "Bảo hành / đổi trả", permission: "after_sales.read", list: () => workflowApi.listAfterSalesCases(), detail: workflowApi.getAfterSalesCase },
+  { key: "externalRepairs", label: "Sửa ngoài bảo hành", permission: "after_sales.read", permissions: ["after_sales.read", "warranty.replacement_approve"], list: () => workflowApi.listExternalRepairCases(), detail: workflowApi.getAfterSalesCase },
+  { key: "supplierReturns", label: "Trả hàng NCC", permission: "supplier_return.read", list: () => workflowApi.listSupplierReturns(), detail: workflowApi.getSupplierReturn },
 ];
 
 export const WORKFLOW_ACTIONS = {

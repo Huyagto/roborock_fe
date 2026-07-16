@@ -1,6 +1,6 @@
 import { useState } from "react";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { procurementApi } from "@/features/workbench/api/procurementApi";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { getOpsProcurementWaitingLabel, getProcurementStatusLabel } from "../../domain/procurementLabels";
 import SourcingDecisionPanel from "../procurement/SourcingDecisionPanel";
 import SourcingSnapshotSummary from "../procurement/SourcingSnapshotSummary";
@@ -41,7 +41,7 @@ export default function OperationsProcurementSection({
     setSourcingError("");
     setSourcingLoadingId(row.id);
     try {
-      const snapshot = await workbenchApi.getProcurementRequestSourceOptions(row.id);
+      const snapshot = await procurementApi.getProcurementRequestSourceOptions(row.id);
       setSourcingReview({ request: row, snapshot });
     } catch (error) {
       setSourcingError(error.message || "Không thể kiểm tra tồn kho giữa các chi nhánh.");

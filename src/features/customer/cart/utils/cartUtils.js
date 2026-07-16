@@ -1,7 +1,9 @@
+import { formatPrice } from "@/shared/lib/formatters";
+
 export const VAT_RATE = 0.1;
 
-export function formatPrice(value) {
-  return `${value.toLocaleString("vi-VN")} ₫`;
+export function formatCartPrice(value) {
+  return formatPrice(value, { unavailableLabel: "0 ₫", suffix: "₫" });
 }
 
 export function getCartTotals(items) {

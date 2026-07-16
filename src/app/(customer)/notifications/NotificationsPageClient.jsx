@@ -5,7 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
-import { customerApi } from "@/features/customer/api/customerApi";
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  updateNotificationStatus,
+} from "@/features/customer/notifications/api/notificationApi";
+import { formatDateTime } from "@/shared/lib/formatters";
 import styles from "./page.module.css";
 
 const PAGE_SIZE = 10;
@@ -33,7 +38,7 @@ export default function NotificationsPageClient() {
     setLoading(true);
     setError("");
     try {
-      const data = await customerApi.listNotifications({ page, limit: PAGE_SIZE, ...(readFilter ? { isRead: readFilter } : {}), ...(entityType ? { entityType } : {}) });
+      const data = await listNotifications({ page, limit: PAGE_SIZE, ...(readFilter ? { isRead: readFilter } : {}), ...(entityType ? { entityType } : {}) });
       setItems(data?.items || []);
       setPagination(data?.pagination || { page, total: 0, totalPages: 1 });
       setUnreadCount(Number(data?.unreadCount || 0));
@@ -50,7 +55,7 @@ export default function NotificationsPageClient() {
 
   async function setRead(notification, isRead) {
     try {
-      const updated = await customerApi.updateNotificationStatus(notification.id, isRead);
+      const updated = await updateNotificationStatus(notification.id, isRead);
       setItems((current) => current.map((item) => item.id === notification.id ? updated : item));
       setUnreadCount((current) => Math.max(0, current + (isRead ? -1 : 1)));
       window.dispatchEvent(new Event("customer-notifications-changed"));
@@ -59,7 +64,7 @@ export default function NotificationsPageClient() {
 
   async function markAllRead() {
     try {
-      await customerApi.markAllNotificationsRead();
+      await markAllNotificationsRead();
       setItems((current) => current.map((item) => ({ ...item, isRead: true })));
       setUnreadCount(0);
       window.dispatchEvent(new Event("customer-notifications-changed"));
@@ -87,7 +92,7 @@ export default function NotificationsPageClient() {
               return <article key={item.id} className={`${styles.notificationItem} ${item.isRead ? "" : styles.unreadItem}`}>
                 <div className={styles.itemTop}><strong>{item.title}</strong>{!item.isRead ? <span>Chưa đọc</span> : null}</div>
                 <p className={styles.itemMessage}>{item.message}</p>
-                <div className={styles.itemFooter}><time>{new Date(item.createdAt).toLocaleString("vi-VN")}</time><div>{href ? <Link href={href} onClick={() => !item.isRead && setRead(item, true)}>Xem chi tiết</Link> : null}<button type="button" onClick={() => setRead(item, !item.isRead)}>{item.isRead ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button></div></div>
+                <div className={styles.itemFooter}><time>{formatDateTime(item.createdAt)}</time><div>{href ? <Link href={href} onClick={() => !item.isRead && setRead(item, true)}>Xem chi tiết</Link> : null}<button type="button" onClick={() => setRead(item, !item.isRead)}>{item.isRead ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button></div></div>
               </article>;
             })}
             {!loading && !items.length ? <div className={styles.emptyState}>Không có thông báo phù hợp với bộ lọc hiện tại.</div> : null}

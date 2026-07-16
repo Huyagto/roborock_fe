@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import OrderDetailPage from "@/features/customer/orders/OrderDetailPage/OrderDetailPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import OrderDetailPage from "@/features/customer/orders/order-detail-page/OrderDetailPage";
 
 export const metadata = {
   title: "Chi tiết đơn hàng | RoboPremium",

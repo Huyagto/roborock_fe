@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import Modal from "@/shared/ui/overlay/Modal";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function InventorySection({
   mode = "default",
@@ -203,31 +204,7 @@ export default function InventorySection({
       </section>
 
       {!isOperationsTotal && selectedInventoryRow ? (
-        <div className={styles.auditLogModalOverlay} onClick={() => setSelectedInventoryId("")} role="presentation">
-          <section
-            className={styles.auditLogModal}
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="inventory-detail-title"
-          >
-            <div className={styles.panelHeader}>
-              <div>
-                <h2 id="inventory-detail-title">Chi tiết SKU</h2>
-                <p>
-                  {selectedInventoryRow.product?.name} ({selectedInventoryRow.product?.sku})
-                </p>
-              </div>
-              <button
-                type="button"
-                className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-                onClick={() => setSelectedInventoryId("")}
-                aria-label="Đóng chi tiết SKU"
-              >
-                ×
-              </button>
-            </div>
-
+        <Modal open onClose={() => setSelectedInventoryId("")} title="Chi tiết SKU" description={`${selectedInventoryRow.product?.name} (${selectedInventoryRow.product?.sku})`} className={styles.auditLogModal}>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}>
                 <span>Khả dụng</span>
@@ -270,8 +247,7 @@ export default function InventorySection({
                 emptyText="Chưa có lịch sử biến động kho trong phạm vi này."
               />
             </section>
-          </section>
-        </div>
+        </Modal>
       ) : null}
     </section>
   );

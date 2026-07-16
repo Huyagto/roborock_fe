@@ -3,23 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import {
-  buildCategoryForm,
-  CATEGORY_EMPTY,
-  CATEGORY_STATUS_OPTIONS,
-  contentApi,
   Field,
   FileField,
   getContentStatusLabel,
-  hasPermission,
-  normalizeItems,
   PanelHeader,
   SelectField,
-  slugify,
   StatusPill,
-  styles,
   TextAreaField,
-  useDeferredRefresh,
-} from "./contentSectionShared";
+} from "./components/ContentFormFields";
+import {
+  buildCategoryForm,
+  normalizeItems,
+  slugify,
+} from "./model/contentModel";
+import { CATEGORY_EMPTY, CATEGORY_STATUS_OPTIONS } from "./model/contentConfig";
+import useDeferredRefresh from "./hooks/useDeferredRefresh";
+import { contentApi } from "@/features/workbench/api/contentApi";
+import { hasPermission } from "@/shared/lib/access";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { contentCategorySchema } from "./contentSchemas";
 
 export default function ContentCategoriesSection({ user, onPreviewChange, refreshToken }) {

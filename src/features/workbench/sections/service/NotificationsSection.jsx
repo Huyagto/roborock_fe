@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { BellDot, RefreshCcw } from "lucide-react";
-import { PaginationControls, useClientPagination } from "@/features/workbench/components/WorkbenchPrimitives";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function isNotificationRead(item) {
   return Boolean(item?.readAt) || item?.isRead === true || item?.status === "READ";

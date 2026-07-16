@@ -1,10 +1,10 @@
 "use client";
 
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import BodOperationsSection from "./BodOperationsSection";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function BodProcurementWorkspace(props) {
   const [view, setView] = useTaskView(["purchaseOrders", "requestHistory"], "purchaseOrders", "procurement-view");

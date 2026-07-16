@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSection } from "@/features/customer/api/customerData";
+import { useSection } from "@/features/customer/content/hooks/useContentData";
 
 export default function KhamPhaSection({ initialSection = null }) {
   const { data: fetchedSection } = useSection(initialSection ? "" : "home.cta", initialSection);

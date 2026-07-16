@@ -1,14 +1,11 @@
 import { notFound } from "next/navigation";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import RobotHutBuiSection from "@/features/customer/products/RobotHutBuiSection/RobotHutBuiSection";
-import ProductCatalogSection from "@/features/customer/products/ProductCatalogSection/ProductCatalogSection";
-import BrandSlideshow from "@/features/customer/products/BrandSlideshow/BrandSlideshow";
-import {
-  getCustomerPublicLayoutData,
-  getServerCategories,
-  getServerRawProducts,
-  getServerSections,
-} from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import RobotHutBuiSection from "@/features/customer/products/robot-hut-bui-section/RobotHutBuiSection";
+import ProductCatalogSection from "@/features/customer/products/product-catalog-section/ProductCatalogSection";
+import BrandSlideshow from "@/features/customer/products/brand-slideshow/BrandSlideshow";
+import { getServerSections } from "@/features/customer/content/api/contentServerApi";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import { getServerCategories, getServerRawProducts } from "@/features/customer/products/api/productServerApi";
 
 const COLLECTION_SLUGS = new Set(["robot-hut-bui", "may-hut-bui-lau-nha"]);
 const COLLECTION_TITLES = {

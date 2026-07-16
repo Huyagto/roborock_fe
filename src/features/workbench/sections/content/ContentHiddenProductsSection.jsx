@@ -3,18 +3,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
-  CMS_TABLE_PAGE_SIZE,
   FilterBar,
-  formatMoney,
-  normalizeItems,
   PaginationControls,
   PanelHeader,
   StatusPill,
-  contentApi,
-  hasPermission,
-  styles,
-  useDeferredRefresh,
-} from "./contentSectionShared";
+} from "./components/ContentFormFields";
+import { formatMoney, normalizeItems } from "./model/contentModel";
+import { CMS_TABLE_PAGE_SIZE } from "./model/contentConfig";
+import useDeferredRefresh from "./hooks/useDeferredRefresh";
+import { contentApi } from "@/features/workbench/api/contentApi";
+import { hasPermission } from "@/shared/lib/access";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const DELETION_RETENTION_DAYS = 30;
 const DELETION_WARNING_DAYS = 7;

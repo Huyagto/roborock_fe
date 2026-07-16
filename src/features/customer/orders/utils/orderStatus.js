@@ -1,4 +1,5 @@
-import { normalizeWorkbenchData } from "@/shared/lib/textNormalization";
+import { normalizeVietnameseText } from "@/shared/lib/textNormalization";
+import { formatDate as formatSharedDate, formatVnd as formatSharedVnd } from "@/shared/lib/formatters";
 
 export const STATUS_META = {
   PENDING_CONFIRMATION: { label: "Chờ xác nhận", tab: "processing", tone: "processing" },
@@ -77,14 +78,14 @@ export function getTrackingSubtitle(status) {
 }
 
 export function formatVnd(value) {
-  return `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+  return formatSharedVnd(value);
 }
 
 export function formatOrderDate(value) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return formatSharedDate(date, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function mapOrderToCard(order) {
@@ -109,7 +110,7 @@ export function mapOrderToCard(order) {
       firstItem?.image ||
       PRODUCT_IMAGE_FALLBACK,
     createdAt: order?.createdAt,
-    branchName: normalizeWorkbenchData(order?.branch?.name || "-"),
+    branchName: normalizeVietnameseText(order?.branch?.name || "-"),
     totalAmount: order?.totalAmount,
   };
 }

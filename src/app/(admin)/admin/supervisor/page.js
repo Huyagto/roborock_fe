@@ -1,7 +1,5 @@
-import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
 
-export const metadata = { title: "Supervisor Workbench | RoboPremium", description: "Giám sát nhân sự, doanh thu và quy trình chi nhánh." };
-
-export default function SupervisorPage() {
+export default function Page() {
   return <RoleWorkbenchPage role="supervisor" />;
 }

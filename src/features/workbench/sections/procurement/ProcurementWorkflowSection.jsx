@@ -1,9 +1,9 @@
 import { useState } from "react";
 import OperationsApprovalsSection from "@/features/workbench/sections/operations/OperationsApprovalsSection";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import BodProcurementApprovalSection from "./BodProcurementApprovalSection";
 import { BranchReportCards } from "./ProcurementInboundSection";
 import SupervisorApprovalsSection from "./SupervisorApprovalsSection";

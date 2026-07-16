@@ -18,13 +18,7 @@ export function getReconciliationStatusLabel(value) {
 }
 
 export function formatReconciliationDate(value) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(date);
+  return formatDateTime(value);
 }
 
 export function isEmptyReconciliationRun(run) {
@@ -35,3 +29,4 @@ export function isEmptyReconciliationRun(run) {
     && Number(run.providerErrors || 0) === 0
     && !run.errorMessage;
 }
+import { formatDateTime } from "@/shared/lib/formatters";

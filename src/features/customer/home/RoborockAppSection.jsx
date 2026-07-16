@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { useSection } from "@/features/customer/api/customerData";
+import { useSection } from "@/features/customer/content/hooks/useContentData";
 
 const SLOT_CLASSES = [
   "app-photo-card--top-left",

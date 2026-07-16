@@ -1,8 +1,5 @@
-﻿import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
 
-export const metadata = { title: "Service Workbench | RoboPremium", description: "Xử lý đơn online, vận chuyển và hậu mãi." };
-
-export default function ServiceStaffPage() {
+export default function Page() {
   return <RoleWorkbenchPage role="service-staff" />;
 }
-

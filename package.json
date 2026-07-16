@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:text": "node text-quality.config.mjs"
+    "check:text": "node text-quality.config.mjs",
+    "check:architecture": "node scripts/check-frontend-architecture.mjs",
+    "clean:empty-dirs": "node scripts/remove-empty-directories.mjs src"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",

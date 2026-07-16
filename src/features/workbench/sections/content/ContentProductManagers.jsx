@@ -2,8 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { contentApi } from "@/features/workbench/api/contentApi";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import { formatMoney, normalizeItems, useDeferredRefresh } from "./contentSectionShared";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
+import { formatMoney, normalizeItems } from "./model/contentModel";
+import useDeferredRefresh from "./hooks/useDeferredRefresh";
 import { productVariantSchema } from "./contentSchemas";
 import { mediaFileSchema } from "@/shared/validation/schemas";
 

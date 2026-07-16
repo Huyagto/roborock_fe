@@ -1,7 +1,7 @@
 import { ClipboardPlus, Search } from "lucide-react";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
 
 export default function CustomerWorkbenchSection({

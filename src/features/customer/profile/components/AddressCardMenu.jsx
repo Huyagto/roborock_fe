@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MoreVertical, Pencil, Star, Trash2 } from "lucide-react";
-import styles from "../ProfilePage/ProfilePage.module.css";
+import styles from "../profile-page/ProfilePage.module.css";
 
 export default function AddressCardMenu({ profile, pendingAction, onEdit, onSetDefault, onDelete }) {
   const rootRef = useRef(null);

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import RejectReasonModal from "@/features/workbench/components/RejectReasonModal";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { formatDateTime } from "@/shared/lib/formatters";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const ISSUE_TYPES = [
   ["MISSING_ITEMS", "Thiếu hàng"],
@@ -20,41 +20,11 @@ export default function InboundQueueSection({
   const rows = transfers.filter((item) =>
     ["DESTINATION_RECEIVING", "PARTIALLY_RECEIVED"].includes(item.status),
   );
-  const [supplierOrders, setSupplierOrders] = useState([]);
-  const [supplierOrdersError, setSupplierOrdersError] = useState("");
   const [quantities, setQuantities] = useState({});
   const [issueTransfer, setIssueTransfer] = useState(null);
   const [issueType, setIssueType] = useState("MISSING_ITEMS");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const supplierReceiptRows = supplierOrders.flatMap((order) =>
-    (order.receipts || [])
-      .filter(
-        (receipt) =>
-          receipt?.id &&
-          ["DRAFT", "COUNTED", "QC_PENDING"].includes(receipt.status),
-      )
-      .map((receipt) => ({ order, receipt })),
-  );
-
-  useEffect(() => {
-    let active = true;
-    workbenchApi
-      .listPurchaseOrders()
-      .then((orders) => {
-        if (active) setSupplierOrders(Array.isArray(orders) ? orders : []);
-      })
-      .catch((cause) => {
-        if (active)
-          setSupplierOrdersError(
-            cause?.message || "Không tải được phiếu nhận từ nhà cung cấp.",
-          );
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const receiptItems = (transfer) =>
     (transfer.items || []).map((item) => ({
       productId: Number(item.product?.id || item.productId),
@@ -84,65 +54,7 @@ export default function InboundQueueSection({
   }
   return (
     <section className={styles.stack}>
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Phiếu nhận từ nhà cung cấp</h2>
-            <p>
-              Chỉ hiển thị phiếu nhận được Supervisor phân công trực tiếp cho
-              bạn.
-            </p>
-          </div>
-        </div>
-        {supplierOrdersError ? <p role="alert">{supplierOrdersError}</p> : null}
-        <div className={styles.listCards}>
-          {supplierReceiptRows.map(({ order, receipt }) => (
-            <article
-              key={`supplier-receipt-${receipt.id}`}
-              className={styles.ticketCard}
-            >
-              <div className={styles.ticketTop}>
-                <strong>
-                  {receipt.receiptCode || `Phiếu nhận #${receipt.id}`}
-                </strong>
-                <span>{order.supplier?.name || "Nhà cung cấp"}</span>
-              </div>
-              <p>
-                {order.warehouse?.branch?.name || "-"} /{" "}
-                {order.warehouse?.name || "-"}
-              </p>
-              <div className={styles.queueItemList}>
-                {(receipt.items || []).map((item) => (
-                  <div className={styles.queueItemRow} key={item.id}>
-                    <strong>
-                      {item.product?.name || `Sản phẩm #${item.productId}`}
-                    </strong>
-                    <span>Số lượng: {item.quantity}</span>
-                  </div>
-                ))}
-              </div>
-              <div className={styles.formActions}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    document
-                      .getElementById("supplier-receipt-actions")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
-                >
-                  Đi tới thao tác xác nhận
-                </button>
-              </div>
-            </article>
-          ))}
-          {!supplierReceiptRows.length && !supplierOrdersError ? (
-            <div className={styles.emptyBox}>
-              Không có phiếu nhận nhà cung cấp được phân công cho bạn.
-            </div>
-          ) : null}
-        </div>
-      </section>
-      <div id="supplier-receipt-actions">
+      <div>
         <WorkflowDomainSection
           domain="purchaseOrders"
           title="Xác nhận phiếu nhận nhà cung cấp"
@@ -172,7 +84,7 @@ export default function InboundQueueSection({
                 Phân công bởi{" "}
                 {transfer.assignedBySupervisor?.fullName || "Supervisor"}
                 {transfer.assignedAt
-                  ? ` · ${new Date(transfer.assignedAt).toLocaleString("vi-VN")}`
+                  ? ` · ${formatDateTime(transfer.assignedAt)}`
                   : ""}
               </p>
               <div className={styles.queueItemList}>

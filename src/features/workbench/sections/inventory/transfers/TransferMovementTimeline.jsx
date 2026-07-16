@@ -1,4 +1,4 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function TransferMovementTimeline({ movements = [], dateTime }) {
   if (!movements.length) return <div className={styles.emptyBox}>Chưa có movement vật lý.</div>;

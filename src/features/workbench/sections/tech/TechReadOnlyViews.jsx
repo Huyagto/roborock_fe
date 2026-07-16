@@ -1,4 +1,4 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { getTechStatusLabel } from "./techStatusLabels";
 
 export default function TechReadOnlyViews({ activeId, dateTime, getTechClassificationLabel, getTechRecommendationLabel, Table, techHistoryRows }) {

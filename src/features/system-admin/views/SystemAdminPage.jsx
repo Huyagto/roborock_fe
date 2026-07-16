@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import AccessManagementPage from "@/features/permissions/views/AccessManagementPage/AccessManagementPage";
+import { formatDate } from "@/shared/lib/formatters";
+import AccessManagementPage from "@/features/permissions/views/access-management-page/AccessManagementPage";
 import SystemLogsSection from "@/features/system-admin/sections/SystemLogsSection";
 import SystemUsersSection from "@/features/system-admin/sections/SystemUsersSection";
 import SystemBranchesSection from "@/features/system-admin/sections/SystemBranchesSection";
 import useSystemAdminController from "@/features/system-admin/hooks/useSystemAdminController";
 import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import { Table, PaginationControls } from "@/features/workbench/components/WorkbenchPrimitives";
+import styles from "@/features/system-admin/views/SystemAdmin.module.css";
+import { Table, PaginationControls } from "@/shared/ui/admin/AdminDataTable";
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 
 const SYSTEM_ITEMS = [
@@ -58,14 +59,13 @@ const ServerTable = (props) => <Table {...props} paginate={false} />;
 const LOG_TYPES = new Set(["login", "activity", "errors"]);
 
 function dateTime(value) {
-  if (!value) return "-";
-  return new Intl.DateTimeFormat("vi-VN", {
+  return formatDate(value, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  });
 }
 
 export default function SystemAdminPage() {

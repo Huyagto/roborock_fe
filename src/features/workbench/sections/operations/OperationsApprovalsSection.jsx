@@ -1,7 +1,7 @@
 import { BellDot } from "lucide-react";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const VIEWS = ["overview", "transfers", "procurement", "notifications"];
 

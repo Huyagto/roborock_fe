@@ -1,6 +1,7 @@
 import ReportDataTable from "../ReportDataTable";
 import styles from "../ReportCenter.module.css";
 import { formatReportCurrency } from "./revenue.utils";
+import { formatNumber } from "@/shared/lib/formatters";
 
 export default function RevenueTable({ rows, money, loading, error, pagination, PaginationControls }) {
   const columns = [
@@ -8,7 +9,7 @@ export default function RevenueTable({ rows, money, loading, error, pagination, 
     { key: "posRevenue", label: "POS", render: (row) => formatReportCurrency(row.posRevenue, money) },
     { key: "onlineRevenue", label: "Online", render: (row) => formatReportCurrency(row.onlineRevenue, money) },
     { key: "totalRevenue", label: "Tổng doanh thu", render: (row) => <strong>{formatReportCurrency(row.totalRevenue, money)}</strong> },
-    { key: "totalOrders", label: "Tổng đơn", render: (row) => new Intl.NumberFormat("vi-VN").format(row.totalOrders) },
+    { key: "totalOrders", label: "Tổng đơn", render: (row) => formatNumber(row.totalOrders) },
   ];
 
   return (

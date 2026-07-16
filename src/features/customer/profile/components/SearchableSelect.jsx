@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import styles from "../ProfilePage/ProfilePage.module.css";
+import styles from "../profile-page/ProfilePage.module.css";
 
 function normalizeSearch(value) {
   return value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");

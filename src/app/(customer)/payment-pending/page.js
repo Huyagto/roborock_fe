@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import PaymentPendingPage from "@/features/customer/payment-pending/PaymentPendingPage/PaymentPendingPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import PaymentPendingPage from "@/features/customer/payment-pending/payment-pending-page/PaymentPendingPage";
 import { customerSearchParamsSchema, parseSearchParams } from "@/shared/validation/searchParams";
 
 export const metadata = {

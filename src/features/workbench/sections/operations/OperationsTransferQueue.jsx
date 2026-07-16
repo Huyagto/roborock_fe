@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import Modal from "@/shared/ui/overlay/Modal";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import supplyStyles from "./SupplyWorkspace.module.css";
 
 const PAGE_SIZE = 8;
@@ -122,31 +123,7 @@ export default function OperationsTransferQueue({
       />
 
       {selected ? (
-        <div className={styles.auditLogModalOverlay} onClick={() => setSelectedId("")} role="presentation">
-          <section
-            className={styles.auditLogModal}
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="operations-transfer-detail-title"
-          >
-            <div className={styles.panelHeader}>
-              <div>
-                <h2 id="operations-transfer-detail-title">Chi tiết transfer #{selected.id}</h2>
-                <p>
-                  {selected.fromWarehouse?.branch?.name || "-"} → {selected.toWarehouse?.branch?.name || "-"}
-                </p>
-              </div>
-              <button
-                type="button"
-                className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-                onClick={() => setSelectedId("")}
-                aria-label={`Đóng chi tiết transfer #${selected.id}`}
-              >
-                ×
-              </button>
-            </div>
-
+        <Modal open onClose={() => setSelectedId("")} title={`Chi tiết transfer #${selected.id}`} description={`${selected.fromWarehouse?.branch?.name || "-"} → ${selected.toWarehouse?.branch?.name || "-"}`} className={styles.auditLogModal}>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}>
                 <span>Trạng thái</span>
@@ -255,8 +232,7 @@ export default function OperationsTransferQueue({
                 </div>
               </section>
             ) : null}
-          </section>
-        </div>
+        </Modal>
       ) : null}
     </section>
   );

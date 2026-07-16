@@ -1,10 +1,7 @@
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import ProductDetailPage from "@/features/customer/products/ProductDetail/ProductDetailPage";
-import {
-  getCustomerPublicLayoutData,
-  getServerProduct,
-  getServerProducts,
-} from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import ProductDetailPage from "@/features/customer/products/product-detail/ProductDetailPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import { getServerProduct, getServerProducts } from "@/features/customer/products/api/productServerApi";
 
 export const dynamic = "force-dynamic";
 

@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  BANNER_EMPTY,
   buildBannerForm,
   buildVideoForm,
-  contentApi,
-  hasPermission,
   inferPageFromSection,
   normalizeItems,
   previewPathFromPageKey,
-  useDeferredRefresh,
-  VIDEO_EMPTY,
-} from "./contentSectionShared";
+} from "./model/contentModel";
+import { BANNER_EMPTY, VIDEO_EMPTY } from "./model/contentConfig";
+import useDeferredRefresh from "./hooks/useDeferredRefresh";
+import { contentApi } from "@/features/workbench/api/contentApi";
+import { hasPermission } from "@/shared/lib/access";
 import ContentMediaView from "./ContentMediaView";
 import { bannerSchema, videoSchema } from "./contentSchemas";
 

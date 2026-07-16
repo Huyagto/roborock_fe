@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 
-import { customerApi } from "@/features/customer/api/customerApi";
+import { getSection } from "@/features/customer/content/api/contentApi";
 
 function buildHeroPayload(section) {
   const sectionMedia = Array.isArray(section?.media) ? section.media : [];
@@ -38,7 +38,7 @@ export default function HomeSection({ initialSection = null }) {
       setVideoReady(false);
 
       try {
-        const section = await customerApi.getSection("home.hero").catch(() => null);
+        const section = await getSection("home.hero").catch(() => null);
         const payload = buildHeroPayload(section);
 
         if (!cancelled) {

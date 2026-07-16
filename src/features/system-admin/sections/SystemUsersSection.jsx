@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
+import styles from "@/features/system-admin/views/SystemAdmin.module.css";
+import useTaskView from "@/shared/hooks/useTaskView";
 
 const STATUS_LABELS = {
   ACTIVE: "Đang hoạt động",

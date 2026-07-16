@@ -1,5 +1,5 @@
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import styles from "@/features/system-admin/views/SystemAdmin.module.css";
 import { AdminPanel, AdminPanelHeader, AdminStack } from "@/shared/ui/admin/AdminLayout";
 import logStyles from "./SystemLogsSection.module.css";
 

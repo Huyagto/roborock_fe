@@ -1,11 +1,11 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
+import useTaskView from "@/shared/hooks/useTaskView";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
   getProcurementSupplierName,
-} from "../../utils/procurementOptionHelpers";
+} from "../procurement/model/procurementOptionModel";
 
 function getWarehouseAvailableQuantity(option, warehouseId) {
   return Number(option?.availableQuantityByWarehouse?.[String(warehouseId)] || 0);

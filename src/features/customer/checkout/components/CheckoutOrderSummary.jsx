@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { formatNumber } from "@/shared/lib/formatters";
 
 import styles from "./CheckoutComponents.module.css";
 
@@ -14,7 +15,7 @@ function ArrowRightIcon() {
 }
 
 function formatVnd(value) {
-  return Number(value || 0).toLocaleString("vi-VN");
+  return formatNumber(value);
 }
 
 export default function CheckoutOrderSummary({

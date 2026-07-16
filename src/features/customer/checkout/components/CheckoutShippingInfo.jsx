@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { customerApi } from "@/features/customer/api/customerApi";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import useVietnamAdministrativeAreas from "@/features/customer/address/hooks/useVietnamAdministrativeAreas";
 import styles from "./CheckoutComponents.module.css";
 
 function normalize(value) {
@@ -19,20 +19,6 @@ function composeAddress(value) {
     .join(", ");
 }
 
-function mapProvinceRow(row) {
-  return {
-    provinceId: String(row?.provinceId ?? row?.code ?? ""),
-    provinceName: row?.provinceName || row?.name || "",
-  };
-}
-
-function mapWardRow(row) {
-  return {
-    wardCode: String(row?.wardCode ?? row?.code ?? ""),
-    wardName: row?.wardName || row?.name || "",
-  };
-}
-
 export default function CheckoutShippingInfo({
   shipping,
   onChange,
@@ -45,9 +31,15 @@ export default function CheckoutShippingInfo({
   onUseCustomShipping,
 }) {
   const shippingRef = useRef(shipping);
-  const [provinces, setProvinces] = useState([]);
-  const [wards, setWards] = useState([]);
-  const [locationError, setLocationError] = useState("");
+  const { provinces: provinceRows, wards: wardRows, error: locationError } = useVietnamAdministrativeAreas(shipping.provinceId);
+  const provinces = useMemo(
+    () => provinceRows.map((row) => ({ provinceId: row.code, provinceName: row.name })),
+    [provinceRows],
+  );
+  const wards = useMemo(
+    () => wardRows.map((row) => ({ wardCode: row.code, wardName: row.name })),
+    [wardRows],
+  );
   const requiresAdministrativeRefresh = !useCustomShipping && (!shipping.provinceId || !shipping.wardCode);
 
   useEffect(() => {
@@ -61,76 +53,17 @@ export default function CheckoutShippingInfo({
   }, [onChange]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    customerApi.listAdministrativeProvinces()
-      .then((rows) => {
-        if (cancelled) return;
-        const nextRows = rows.map(mapProvinceRow).filter((row) => row.provinceId);
-        setProvinces(nextRows);
-        setLocationError("");
-
-        if (!shipping.provinceId && shipping.provinceName) {
-          const matched = nextRows.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
-          if (matched) {
-            updateAddressSelection(
-              {
-                provinceId: String(matched.provinceId),
-                provinceName: matched.provinceName,
-              },
-              "hydrateProvinceId",
-            );
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setProvinces([]);
-          setLocationError("Không thể tải danh sách tỉnh/thành phố mới.");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [shipping.provinceId, shipping.provinceName, updateAddressSelection]);
+    if (!shipping.provinceId && shipping.provinceName) {
+      const matched = provinces.find((row) => locationNameMatches(row.provinceName, shipping.provinceName));
+      if (matched) updateAddressSelection({ provinceId: matched.provinceId, provinceName: matched.provinceName }, "hydrateProvinceId");
+    }
+  }, [provinces, shipping.provinceId, shipping.provinceName, updateAddressSelection]);
 
   useEffect(() => {
-    if (!shipping.provinceId) return;
-
-    let cancelled = false;
-
-    customerApi.listAdministrativeWards(shipping.provinceId)
-      .then((rows) => {
-        if (cancelled) return;
-        const nextRows = rows.map(mapWardRow).filter((row) => row.wardCode);
-        setWards(nextRows);
-        setLocationError("");
-
-        if (!shipping.wardCode && shipping.wardName) {
-          const matched = nextRows.find((row) => locationNameMatches(row.wardName, shipping.wardName));
-          if (matched) {
-            updateAddressSelection(
-              {
-                wardCode: String(matched.wardCode),
-                wardName: matched.wardName,
-              },
-              "hydrateWardCode",
-            );
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setWards([]);
-          setLocationError("Không thể tải danh sách phường/xã/đặc khu mới.");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [shipping.provinceId, shipping.wardCode, shipping.wardName, updateAddressSelection]);
+    if (!shipping.provinceId || shipping.wardCode || !shipping.wardName) return;
+    const matched = wards.find((row) => locationNameMatches(row.wardName, shipping.wardName));
+    if (matched) updateAddressSelection({ wardCode: matched.wardCode, wardName: matched.wardName }, "hydrateWardCode");
+  }, [shipping.provinceId, shipping.wardCode, shipping.wardName, updateAddressSelection, wards]);
 
   function updateField(field, value) {
     const nextValue = field === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;

@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { customerApi } from "@/features/customer/api/customerApi";
-import { splitVietnameseAddress } from "@/features/customer/shared/addressParsing";
+import { splitVietnameseAddress } from "@/features/customer/address/model/addressParsing";
+import useVietnamAdministrativeAreas from "@/features/customer/address/hooks/useVietnamAdministrativeAreas";
 import SearchableSelect from "./SearchableSelect";
-import styles from "../ProfilePage/ProfilePage.module.css";
+import styles from "../profile-page/ProfilePage.module.css";
 import { profileInputSchema } from "../api/profileSchemas";
 import { publicEnv } from "@/shared/validation/env";
 
@@ -59,48 +59,28 @@ export default function ProfileForm({ initialValue = EMPTY_FORM, submitting, sub
     street: initialAddress.street,
     isDefault: Boolean(initialValue.isDefault),
   });
-  const [provinces, setProvinces] = useState([]);
-  const [wards, setWards] = useState([]);
   const [provinceCode, setProvinceCode] = useState("");
   const [wardCode, setWardCode] = useState("");
-  const [locationLoading, setLocationLoading] = useState({ provinces: true, wards: false });
-  const [locationError, setLocationError] = useState("");
+  const { provinces, wards, loading: locationLoading, error: locationError } = useVietnamAdministrativeAreas(provinceCode);
   const [validation, setValidation] = useState("");
   const [addressVerified, setAddressVerified] = useState(false);
   const [placeId, setPlaceId] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    customerApi.listAdministrativeProvinces()
-      .then((data) => {
-        if (cancelled) return;
-        const items = data.map((item) => ({ code: item.code ?? item.provinceId, name: item.name ?? item.provinceName }));
-        setProvinces(items);
-        const matched = items.find((item) => item.name === initialAddress.provinceName);
-        if (matched) setProvinceCode(String(matched.code));
-        setLocationError("");
-      })
-      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách tỉnh/thành phố mới. Vui lòng thử lại."); })
-      .finally(() => { if (!cancelled) setLocationLoading((current) => ({ ...current, provinces: false })); });
-    return () => { cancelled = true; };
-  }, [initialAddress.provinceName]);
+    if (provinceCode || !initialAddress.provinceName) return;
+    const matched = provinces.find((item) => item.name === initialAddress.provinceName);
+    if (!matched) return;
+    const timer = window.setTimeout(() => setProvinceCode(String(matched.code)), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialAddress.provinceName, provinceCode, provinces]);
 
   useEffect(() => {
-    if (!provinceCode) return;
-    let cancelled = false;
-    customerApi.listAdministrativeWards(provinceCode)
-      .then((data) => {
-        if (cancelled) return;
-        const items = data.map((item) => ({ code: item.code ?? item.wardCode, name: item.name ?? item.wardName }));
-        setWards(items);
-        const matched = items.find((item) => item.name === initialAddress.wardName);
-        if (matched) setWardCode(String(matched.code));
-        setLocationError("");
-      })
-      .catch(() => { if (!cancelled) setLocationError("Không thể tải danh sách phường/xã/đặc khu mới. Vui lòng thử lại."); })
-      .finally(() => { if (!cancelled) setLocationLoading((current) => ({ ...current, wards: false })); });
-    return () => { cancelled = true; };
-  }, [provinceCode, initialAddress.wardName]);
+    if (wardCode || !initialAddress.wardName) return;
+    const matched = wards.find((item) => item.name === initialAddress.wardName);
+    if (!matched) return;
+    const timer = window.setTimeout(() => setWardCode(String(matched.code)), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialAddress.wardName, wardCode, wards]);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,8 +122,9 @@ export default function ProfileForm({ initialValue = EMPTY_FORM, submitting, sub
   }
 
   function changeProvince(code) {
-    setProvinceCode(code); setWardCode(""); setWards([]); setValidation(""); setLocationError("");
-    setLocationLoading((current) => ({ ...current, wards: Boolean(code) }));
+    setProvinceCode(code);
+    setWardCode("");
+    setValidation("");
   }
 
   async function submit(event) {

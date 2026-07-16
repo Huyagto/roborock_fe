@@ -1,48 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
+import Modal from "@/shared/ui/overlay/Modal";
 
 function ProcurementRequestDetails({ request, Table, onClose }) {
   const items = Array.isArray(request.items) ? request.items : [];
   const totalQuantity = items.reduce((total, item) => total + Number(item.quantity || 0), 0);
 
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   return (
-    <div className={styles.auditLogModalOverlay} onClick={onClose} role="presentation">
-      <section
-        className={styles.auditLogModal}
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="procurement-request-detail-title"
-      >
-        <div className={styles.panelHeader}>
-          <div>
-            <h2 id="procurement-request-detail-title">Chi tiết yêu cầu nhập #{request.id}</h2>
-            <p>Kiểm tra mặt hàng, số lượng và ghi chú trước khi phê duyệt.</p>
-          </div>
-          <button
-            type="button"
-            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-            onClick={onClose}
-            aria-label="Đóng chi tiết yêu cầu nhập"
-            autoFocus
-          >
-            ×
-          </button>
-        </div>
-
+    <Modal open onClose={onClose} title={`Chi tiết yêu cầu nhập #${request.id}`} description="Kiểm tra mặt hàng, số lượng và ghi chú trước khi phê duyệt." className={styles.auditLogModal}>
         <div className={styles.auditLogDetail}>
           <div className={styles.orderDetailGrid}>
             <div className={styles.orderDetailBlock}>
@@ -77,8 +46,7 @@ function ProcurementRequestDetails({ request, Table, onClose }) {
             <p>{String(request.note || "").trim() || "Không có ghi chú."}</p>
           </div>
         </div>
-      </section>
-    </div>
+    </Modal>
   );
 }
 

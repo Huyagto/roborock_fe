@@ -1,5 +1,6 @@
 import styles from "./ReportCenter.module.css";
 import { formatReportCurrency } from "./revenue/revenue.utils";
+import { formatNumber } from "@/shared/lib/formatters";
 
 export default function ReportKpiGrid({ summary, money, loading }) {
   if (loading) {
@@ -10,7 +11,7 @@ export default function ReportKpiGrid({ summary, money, loading }) {
     { label: "Tổng doanh thu", value: formatReportCurrency(summary.totalRevenue, money), emphasis: true },
     { label: "Doanh thu POS", value: formatReportCurrency(summary.posRevenue, money) },
     { label: "Doanh thu Online", value: formatReportCurrency(summary.onlineRevenue, money) },
-    { label: "Tổng đơn", value: new Intl.NumberFormat("vi-VN").format(summary.totalOrders) },
+    { label: "Tổng đơn", value: formatNumber(summary.totalOrders) },
   ];
 
   return (

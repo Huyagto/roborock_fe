@@ -1,8 +1,5 @@
-﻿import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
 
-export const metadata = { title: "Warehouse Workbench | RoboPremium", description: "Nhập, xuất, kiểm kê và chuyển kho RoboPremium." };
-
-export default function WarehouseStaffPage() {
+export default function Page() {
   return <RoleWorkbenchPage role="warehouse-staff" />;
 }
-

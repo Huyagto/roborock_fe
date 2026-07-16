@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import SupportFlowPage from "@/features/customer/support/SupportFlowPage/SupportFlowPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import SupportFlowPage from "@/features/customer/support/support-flow-page/SupportFlowPage";
 
 export const metadata = { title: "Khiếu nại | Hỗ trợ Roborock" };
 export default async function Page() {

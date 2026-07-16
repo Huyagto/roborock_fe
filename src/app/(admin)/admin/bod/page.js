@@ -1,7 +1,5 @@
-import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
 
-export const metadata = { title: "BOD Workbench | RoboPremium", description: "Điều hành, phê duyệt và báo cáo toàn hệ thống RoboPremium." };
-
-export default function BodWorkbenchPage() {
+export default function Page() {
   return <RoleWorkbenchPage role="bod" />;
 }

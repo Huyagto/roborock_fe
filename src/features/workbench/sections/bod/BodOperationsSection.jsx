@@ -1,10 +1,10 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { getFaultyStatusLabel } from "@/features/workbench/domain/statusLabels";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
   getProcurementSupplierName,
-} from "../../utils/procurementOptionHelpers";
+} from "../procurement/model/procurementOptionModel";
 
 function getProcurementStatusLabel(status) {
   switch (String(status || "").toUpperCase()) {

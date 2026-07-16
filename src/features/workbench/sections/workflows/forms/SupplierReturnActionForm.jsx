@@ -1,5 +1,5 @@
 import { useState } from "react";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { workflowApi } from "@/features/workbench/api/workflowApi";
 import styles from "../WorkflowCaseDetail.module.css";
 
 const settlementStatuses = ["SUPPLIER_RECEIVED", "PARTIALLY_SETTLED", "WAITING_SUPPLIER_RESOLUTION"];
@@ -56,10 +56,10 @@ export default function SupplierReturnActionForm({ row, can, roleName, busy, exe
 
       <label>Ghi chú<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
       <div className={styles.actions}>
-        {row.status === "BOD_APPROVED" && isOps && can("supplier_return.ops_review") ? <button type="button" disabled={busy || !rma} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "rma", { supplierRmaCode: rma, note }))}>Ghi nhận RMA</button> : null}
-        {row.status === "PACKED" && isWarehouse && can("supplier_return.ship") ? <button type="button" disabled={busy || !tracking} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "ship", { trackingNumber: tracking, note }))}>Xác nhận xuất trả</button> : null}
-        {settlementStatuses.includes(row.status) && isOps && can("supplier_return.settle") ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "settle", { note, settlements: settlementRows }))}>Ghi nhận đối soát</button> : null}
-        {["WAITING_SUPPLIER_RESOLUTION", "PARTIALLY_SETTLED"].includes(row.status) && isWarehouse && can("supplier_return.receive_replacement") ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => execute(() => workbenchApi.updateSupplierReturn(row.id, "receive-replacement", { note, replacements: replacementRows }))}>Xác nhận nhận hàng đổi</button> : null}
+        {row.status === "BOD_APPROVED" && isOps && can("supplier_return.ops_review") ? <button type="button" disabled={busy || !rma} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "rma", { supplierRmaCode: rma, note }))}>Ghi nhận RMA</button> : null}
+        {row.status === "PACKED" && isWarehouse && can("supplier_return.ship") ? <button type="button" disabled={busy || !tracking} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "ship", { trackingNumber: tracking, note }))}>Xác nhận xuất trả</button> : null}
+        {settlementStatuses.includes(row.status) && isOps && can("supplier_return.settle") ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "settle", { note, settlements: settlementRows }))}>Ghi nhận đối soát</button> : null}
+        {["WAITING_SUPPLIER_RESOLUTION", "PARTIALLY_SETTLED"].includes(row.status) && isWarehouse && can("supplier_return.receive_replacement") ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "receive-replacement", { note, replacements: replacementRows }))}>Xác nhận nhận hàng đổi</button> : null}
       </div>
     </section>
   );

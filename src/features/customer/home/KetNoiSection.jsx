@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { contactFormSchema } from '@/features/customer/shared/customerUiSchemas';
+import { contactFormSchema } from "@/features/customer/contact/model/contactSchema";
 
 export default function KetNoiSection() {
   const [form, setForm] = useState({ name: '', email: '', comment: '' });

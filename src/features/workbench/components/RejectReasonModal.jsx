@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import { useRef } from "react";
+import Modal from "@/shared/ui/overlay/Modal";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function RejectReasonModal({
   open,
@@ -20,31 +21,11 @@ export default function RejectReasonModal({
 }) {
   const textareaRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !loading) onCancel();
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    textareaRef.current?.focus();
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [loading, onCancel, open]);
-
   if (!open) return null;
   const trimmedReason = reason.trim();
 
   return (
-    <div className={styles.auditLogModalOverlay} role="presentation">
-      <section className={styles.auditLogModal} role="dialog" aria-modal="true" aria-labelledby="reject-modal-title">
-        <div className={styles.panelHeader}>
-          <div><h2 id="reject-modal-title">{title}</h2><p>{description}</p></div>
-        </div>
-        <div className={styles.auditLogDetail}>
+    <Modal open={open} onClose={onCancel} closeDisabled={loading} title={title} description={description} initialFocusRef={textareaRef} className={styles.auditLogModal} bodyClassName={styles.auditLogDetail}>
           <div className={styles.orderDetailGrid}>
             {entityInfo.map((item) => <div className={styles.orderDetailBlock} key={item.label}><span>{item.label}</span><strong>{item.value || "-"}</strong></div>)}
           </div>
@@ -59,8 +40,6 @@ export default function RejectReasonModal({
             <button type="button" onClick={onCancel} disabled={loading}>Hủy</button>
             <button type="button" onClick={onConfirm} disabled={loading || !trimmedReason}>{loading ? "Đang xử lý..." : confirmLabel}</button>
           </div>
-        </div>
-      </section>
-    </div>
+    </Modal>
   );
 }

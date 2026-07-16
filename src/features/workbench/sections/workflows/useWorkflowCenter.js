@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { workflowApi } from "@/features/workbench/api/workflowApi";
 import { WORKFLOW_SOURCES } from "./workflowConfig";
 
 export default function useWorkflowCenter(can, initialDomain = "", roleName = "", fixedDomains = []) {
@@ -53,20 +53,22 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
     return () => window.removeEventListener("workbench:workflow-refresh", refreshFromWorkbench);
   }, [refresh]);
   useEffect(() => {
-    if (normalizedRole !== "TECHNICAL_STAFF") return undefined;
+    const refreshFromRealtime = (event) => {
+      if (!busy && event.detail?.type === "workflow.changed") void refresh();
+    };
     const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refresh(); };
-    const interval = window.setInterval(refreshWhenVisible, 10000);
+    window.addEventListener("robo:realtime", refreshFromRealtime);
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
-      window.clearInterval(interval);
+      window.removeEventListener("robo:realtime", refreshFromRealtime);
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [normalizedRole, refresh]);
+  }, [busy, refresh]);
   async function mutate(handler, fallback) { setBusy(true); setError(""); try { await handler(); await refresh(); return { ok: true }; } catch (cause) { const message = cause?.message || fallback; setError(message); setBusy(false); return { ok: false, error: message }; } }
-  async function runAction(row, action) { return mutate(async () => { if (active === "shortages") await workbenchApi.updateStockShortage(row.id, action, {}); if (active === "purchaseOrders") await workbenchApi.updatePurchaseOrder(row.id, action, {}); if (active === "afterSales") await workbenchApi.updateAfterSalesCase(row.id, action, {}); if (active === "supplierReturns") await workbenchApi.updateSupplierReturn(row.id, action, {}); }, "Không thể cập nhật hồ sơ."); }
-  async function runReceiptAction(orderId, receiptId, action, body = {}) { return mutate(() => workbenchApi.updatePurchaseOrderReceipt(orderId, receiptId, action, body), "Không thể cập nhật phiếu nhận."); }
+  async function runAction(row, action) { return mutate(async () => { if (active === "shortages") await workflowApi.updateStockShortage(row.id, action, {}); if (active === "purchaseOrders") await workflowApi.updatePurchaseOrder(row.id, action, {}); if (active === "afterSales") await workflowApi.updateAfterSalesCase(row.id, action, {}); if (active === "supplierReturns") await workflowApi.updateSupplierReturn(row.id, action, {}); }, "Không thể cập nhật hồ sơ."); }
+  async function runReceiptAction(orderId, receiptId, action, body = {}) { return mutate(() => workflowApi.updatePurchaseOrderReceipt(orderId, receiptId, action, body), "Không thể cập nhật phiếu nhận."); }
   async function openDetail(row) { setBusy(true); setError(""); try { const source = sources.find((item) => item.key === active); setOpened({ domain: active, row: source?.detail ? await source.detail(row.id) : row }); } catch (cause) { setError(cause?.message || "Không thể tải chi tiết hồ sơ."); } finally { setBusy(false); } }
   async function refreshOpened() { await refresh(); if (opened) await openDetail(opened.row); }
 

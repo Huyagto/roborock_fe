@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { operationsApi } from "@/features/workbench/api/operationsApi";
 import DataLoadingState from "@/shared/ui/feedback/DataLoadingState";
 import {
   formatReconciliationDate,
@@ -124,7 +124,7 @@ export default function PaymentReconciliationPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRuns(await workbenchApi.listPaymentReconciliationRuns({ limit: 20 }));
+      setRuns(await operationsApi.listPaymentReconciliationRuns({ limit: 20 }));
     } catch (cause) {
       setError(cause.message || "Không tải được lịch sử đối soát.");
     } finally {
@@ -141,7 +141,7 @@ export default function PaymentReconciliationPanel() {
     setBusy(true);
     setError("");
     try {
-      await workbenchApi.reconcilePayments({ limit: 100 });
+      await operationsApi.reconcilePayments({ limit: 100 });
       await load();
     } catch (cause) {
       setError(cause.message || "Không thể chạy đối soát.");

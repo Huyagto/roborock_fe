@@ -1,6 +1,6 @@
 import { AdminPanel, AdminPanelHeader, AdminStack } from "@/shared/ui/admin/AdminLayout";
-import WorkbenchSubnav from "@/features/workbench/components/WorkbenchSubnav";
-import useTaskView from "@/features/workbench/hooks/useTaskView";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
 
 export default function OperationsStockAlertsSection({ lowStockRows, operationsSlowMovingRows, Table, dateTime }) {
   const [view, setView] = useTaskView(["low-stock", "slow-moving"], "low-stock");

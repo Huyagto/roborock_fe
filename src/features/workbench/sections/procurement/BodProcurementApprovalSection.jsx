@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import SourcingSnapshotSummary from "./SourcingSnapshotSummary";
+import Modal from "@/shared/ui/overlay/Modal";
 
 function BodProcurementDetails({
   request,
@@ -12,15 +13,6 @@ function BodProcurementDetails({
   onClose,
 }) {
   const [rejectionReason, setRejectionReason] = useState("");
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === "Escape" && !loading) onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [loading, onClose]);
-
   async function rejectRequest() {
     const completed = await updateProcurementStatusAction(
       request.id,
@@ -43,37 +35,7 @@ function BodProcurementDetails({
   }
 
   return (
-    <div
-      className={styles.auditLogModalOverlay}
-      onClick={() => {
-        if (!loading) onClose();
-      }}
-      role="presentation"
-    >
-      <section
-        className={styles.auditLogModal}
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bod-procurement-detail-title"
-      >
-        <div className={styles.panelHeader}>
-          <div>
-            <h2 id="bod-procurement-detail-title">Chi tiết yêu cầu #{request.id}</h2>
-            <p>Sau khi duyệt, hệ thống tự tạo đơn mua hàng từ nhà cung cấp cho toàn bộ mặt hàng trong yêu cầu.</p>
-          </div>
-          <button
-            type="button"
-            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-            onClick={onClose}
-            disabled={loading}
-            aria-label="Đóng chi tiết yêu cầu"
-            autoFocus
-          >
-            ×
-          </button>
-        </div>
-
+    <Modal open onClose={onClose} closeDisabled={loading} title={`Chi tiết yêu cầu #${request.id}`} description="Sau khi duyệt, hệ thống tự tạo đơn mua hàng từ nhà cung cấp cho toàn bộ mặt hàng trong yêu cầu." className={styles.auditLogModal}>
         <div className={styles.auditLogDetail}>
           <div className={styles.ticketCard}>
             <div className={styles.ticketTop}><strong>Kiểm tra nguồn nội bộ</strong></div>
@@ -135,8 +97,7 @@ function BodProcurementDetails({
             Bước tiếp theo: hệ thống tạo đơn mua hàng ở trạng thái nháp để BOD kiểm tra trước khi gửi nhà cung cấp.
           </div>
         </div>
-      </section>
-    </div>
+    </Modal>
   );
 }
 

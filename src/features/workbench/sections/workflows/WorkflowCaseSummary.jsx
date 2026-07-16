@@ -1,4 +1,5 @@
 import { getWorkflowStatusLabel, getWorkflowTypeLabel } from "@/features/workbench/domain/statusLabels";
+import { formatDateTime, formatNumber } from "@/shared/lib/formatters";
 import styles from "./WorkflowCaseDetail.module.css";
 
 function compact(values) {
@@ -74,7 +75,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
         <div className={styles.summaryNote}>
           <span>Kết quả đổi máy bảo hành</span>
           <p>Kết quả xử lý: <strong>{row.resolutionNote || "Đã đổi sản phẩm bảo hành"}</strong></p>
-          <p>Hoàn tất lúc: {row.completedAt ? new Date(row.completedAt).toLocaleString("vi-VN") : "Chưa hoàn tất"}</p>
+          <p>Hoàn tất lúc: {row.completedAt ? formatDateTime(row.completedAt) : "Chưa hoàn tất"}</p>
         </div>
       ) : null}
 
@@ -85,9 +86,9 @@ export default function WorkflowCaseSummary({ domain, row }) {
           <p>Đề xuất sửa: {row.externalRepair.repairDescription || "-"}</p>
           <p>Kết quả Technical: {row.inspectionNote || row.externalRepair.technicalInspectionNote || "-"}</p>
           <p>Technical thực hiện: {row.assignedTech?.fullName || "-"}</p>
-          <p>Ngày mua: {row.sourceOrder?.createdAt ? new Date(row.sourceOrder.createdAt).toLocaleString("vi-VN") : "-"}</p>
-          <p>Ngày hết bảo hành: {row.warrantyEndDate ? new Date(row.warrantyEndDate).toLocaleString("vi-VN") : "-"}</p>
-          <p>Chi phí dự kiến: {row.externalRepair.estimatedRepairCost != null ? Number(row.externalRepair.estimatedRepairCost).toLocaleString("vi-VN") : "Chưa có"}</p>
+          <p>Ngày mua: {row.sourceOrder?.createdAt ? formatDateTime(row.sourceOrder.createdAt) : "-"}</p>
+          <p>Ngày hết bảo hành: {row.warrantyEndDate ? formatDateTime(row.warrantyEndDate) : "-"}</p>
+          <p>Chi phí dự kiến: {row.externalRepair.estimatedRepairCost != null ? formatNumber(row.externalRepair.estimatedRepairCost) : "Chưa có"}</p>
           <p>Nhà cung cấp sửa chữa: {row.externalRepair.externalRepairUnitName || "Chưa xác định"}</p>
           <p>Kết quả sửa chữa: {row.externalRepair.externalRepairResult || "Chưa nhận lại"}</p>
         </div>
@@ -100,7 +101,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
             <div key={entry.id}>
               <strong>{getWorkflowStatusLabel(entry.toStatus)}</strong>
               <span>{entry.actor?.fullName || `Người dùng #${entry.changedBy}`} · {entry.actor?.role?.name || "Không rõ vai trò"}</span>
-              <span>{entry.note || "Không có ghi chú"} · {new Date(entry.createdAt).toLocaleString("vi-VN")}</span>
+              <span>{entry.note || "Không có ghi chú"} · {formatDateTime(entry.createdAt)}</span>
             </div>
           ))}
         </div>

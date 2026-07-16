@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const dispatchStatuses = ["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"];
 const receiveStatuses = ["DESTINATION_RECEIVING", "PARTIALLY_RECEIVED"];

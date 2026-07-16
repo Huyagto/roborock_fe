@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useProducts } from '@/features/customer/api/customerData';
+import { useProducts } from '@/features/customer/products/hooks/useProductData';
 
 const CTA_THUMB_COLLAPSED_COUNT = 5;
 

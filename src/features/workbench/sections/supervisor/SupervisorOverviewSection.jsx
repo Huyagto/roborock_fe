@@ -1,4 +1,4 @@
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import ReportsWorkspace from "@/features/workbench/sections/reports/ReportsWorkspace";
 
 export default function SupervisorOverviewSection({

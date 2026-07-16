@@ -1,4 +1,4 @@
-import Image from "next/image";
+import BrandMark from "@/shared/ui/branding/BrandMark";
 import styles from "./AppRouteLoading.module.css";
 
 const THEMES = {
@@ -39,7 +39,7 @@ export default function AppRouteLoading({ variant = "customer", fullscreen = fal
           <div className={styles.blockingLogoWrap} aria-hidden="true">
             <div className={styles.blockingLogoHalo} />
             <div className={styles.blockingLogoBadge}>
-              <Image className={styles.blockingLogoIcon} src="/icon.png" alt="" width={64} height={64} priority />
+              <BrandMark className={styles.blockingLogoIcon} />
             </div>
           </div>
 

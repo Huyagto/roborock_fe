@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import RejectReasonModal from "@/features/workbench/components/RejectReasonModal";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { workflowApi } from "@/features/workbench/api/workflowApi";
+import { formatNumber } from "@/shared/lib/formatters";
 import styles from "../WorkflowCaseDetail.module.css";
 
 const DECISION_CONFIG = {
@@ -35,7 +36,7 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
 
   function submitDecision(approved, reason) {
     return execute(
-      () => workbenchApi.decideExternalRepair(row.id, decision.stage, { approved, reason }),
+      () => workflowApi.decideExternalRepair(row.id, decision.stage, { approved, reason }),
       approved ? `Đã phê duyệt yêu cầu sửa ngoài bảo hành ${row.code}.` : `Đã từ chối yêu cầu sửa ngoài bảo hành ${row.code}.`,
     );
   }
@@ -46,7 +47,7 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
     <h4>Sửa chữa ngoài bảo hành</h4>
     {record.id ? <div className={styles.meta}>
       <span>Khách đồng ý sửa có phí: <strong>{record.customerRepairConsent ? "Có" : "Không"}</strong></span>
-      {role !== "TECHNICAL_STAFF" ? <span>Chi phí dự kiến: <strong>{record.estimatedRepairCost != null ? Number(record.estimatedRepairCost).toLocaleString("vi-VN") : "Chưa có"}</strong></span> : null}
+      {role !== "TECHNICAL_STAFF" ? <span>Chi phí dự kiến: <strong>{record.estimatedRepairCost != null ? formatNumber(record.estimatedRepairCost) : "Chưa có"}</strong></span> : null}
       <span>Nhà cung cấp sản phẩm: <strong>{record.externalRepairUnitName || "Chưa xác định"}</strong></span>
     </div> : null}
 
@@ -54,7 +55,7 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
       <label className={styles.confirmation}><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>Khách đã đồng ý sửa chữa có phí</span></label>
       <label>Lý do ngoài bảo hành<textarea value={outOfWarrantyReason} onChange={(event) => setOutOfWarrantyReason(event.target.value)} /></label>
       <label>Ghi chú<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !consent || outOfWarrantyReason.trim().length < 3} onClick={() => execute(() => workbenchApi.requestExternalRepair(row.id, { customerRepairConsent: true, outOfWarrantyReason, note: note || undefined }), `Đã gửi yêu cầu sửa ngoài bảo hành ${row.code} đến Supervisor.`)}>Gửi Supervisor duyệt</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || !consent || outOfWarrantyReason.trim().length < 3} onClick={() => execute(() => workflowApi.requestExternalRepair(row.id, { customerRepairConsent: true, outOfWarrantyReason, note: note || undefined }), `Đã gửi yêu cầu sửa ngoài bảo hành ${row.code} đến Supervisor.`)}>Gửi Supervisor duyệt</button></div>
     </> : null}
 
     {canDecide ? <>
@@ -68,19 +69,19 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
 
     {role === "TECHNICAL_STAFF" && ["WAITING_TECH_HANDOVER_TO_WAREHOUSE", "WAITING_WAREHOUSE_EXTERNAL_SEND"].includes(row.status) && !record.technicalHandedOverAt && can("warranty.inspect") ? <>
       <label>Ghi chú bàn giao cho Warehouse<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.handoverExternalRepairToWarehouse(row.id, { note: note || undefined }), `Đã bàn giao robot của ${row.code} cho Warehouse.`)}>Xác nhận bàn giao robot cho Warehouse</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workflowApi.handoverExternalRepairToWarehouse(row.id, { note: note || undefined }), `Đã bàn giao robot của ${row.code} cho Warehouse.`)}>Xác nhận bàn giao robot cho Warehouse</button></div>
     </> : null}
 
     {role === "WAREHOUSE_STAFF" && row.status === "WAITING_WAREHOUSE_EXTERNAL_RECEIPT" && can("warranty.supplier_dispatch") ? <>
       <label>Ghi chú nhận robot<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.receiveExternalRepairAtWarehouse(row.id, { note: note || undefined }), `Đã xác nhận Warehouse nhận robot của ${row.code}.`)}>Xác nhận đã nhận robot từ Technical</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workflowApi.receiveExternalRepairAtWarehouse(row.id, { note: note || undefined }), `Đã xác nhận Warehouse nhận robot của ${row.code}.`)}>Xác nhận đã nhận robot từ Technical</button></div>
     </> : null}
 
     {role === "WAREHOUSE_STAFF" && row.status === "WAITING_WAREHOUSE_EXTERNAL_SEND" && can("warranty.supplier_dispatch") ? <>
       <label>Nhà cung cấp của sản phẩm<input value={record.externalRepairUnitName || "Chưa xác định được nhà cung cấp"} disabled /></label>
       <label>Ngày gửi<input type="datetime-local" value={sentDate} onChange={(event) => setSentDate(event.target.value)} /></label>
       <label>Ghi chú bàn giao<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !record.supplierId} onClick={() => execute(() => workbenchApi.sendExternalRepair(row.id, { sentExternalAt: sentDate ? new Date(sentDate).toISOString() : undefined, note: note || undefined }), `Đã xác nhận gửi robot của ${row.code} đến nhà cung cấp.`)}>Xác nhận gửi robot đến nhà cung cấp</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || !record.supplierId} onClick={() => execute(() => workflowApi.sendExternalRepair(row.id, { sentExternalAt: sentDate ? new Date(sentDate).toISOString() : undefined, note: note || undefined }), `Đã xác nhận gửi robot của ${row.code} đến nhà cung cấp.`)}>Xác nhận gửi robot đến nhà cung cấp</button></div>
     </> : null}
 
     {role === "WAREHOUSE_STAFF" && row.status === "WAITING_EXTERNAL_REPAIR" && can("warranty.supplier_dispatch") ? <>
@@ -88,12 +89,12 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
       <label>Kết quả sửa chữa<textarea value={repairResult} onChange={(event) => setRepairResult(event.target.value)} /></label>
       <label>Chi phí thực tế<input type="number" min="0" value={actualRepairCost} onChange={(event) => setActualRepairCost(event.target.value)} /></label>
       <label>Ghi chú<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || repairResult.trim().length < 3} onClick={() => execute(() => workbenchApi.returnExternalRepair(row.id, { returnedFromExternalAt: returnedDate ? new Date(returnedDate).toISOString() : undefined, externalRepairResult: repairResult, actualRepairCost: actualRepairCost === "" ? undefined : Number(actualRepairCost), note: note || undefined }), `Đã xác nhận robot của ${row.code} sửa xong và chờ khách nhận.`)}>Xác nhận đã nhận robot sửa xong</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || repairResult.trim().length < 3} onClick={() => execute(() => workflowApi.returnExternalRepair(row.id, { returnedFromExternalAt: returnedDate ? new Date(returnedDate).toISOString() : undefined, externalRepairResult: repairResult, actualRepairCost: actualRepairCost === "" ? undefined : Number(actualRepairCost), note: note || undefined }), `Đã xác nhận robot của ${row.code} sửa xong và chờ khách nhận.`)}>Xác nhận đã nhận robot sửa xong</button></div>
     </> : null}
 
     {role === "WAREHOUSE_STAFF" && row.status === "WAITING_CUSTOMER_PICKUP" && can("warranty.supplier_dispatch") ? <>
       <label>Ghi chú bàn giao<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workbenchApi.deliverExternalRepair(row.id, { note: note || undefined }), `Đã bàn giao robot của ${row.code} cho khách.`)}>Xác nhận đã bàn giao cho khách</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workflowApi.deliverExternalRepair(row.id, { note: note || undefined }), `Đã bàn giao robot của ${row.code} cho khách.`)}>Xác nhận đã bàn giao cho khách</button></div>
     </> : null}
   </section>;
 }

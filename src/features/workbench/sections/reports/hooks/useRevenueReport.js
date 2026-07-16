@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { getReportRevenueSourceOrders } from "@/features/workbench/view-models/analyticsSelectors";
-import { buildRevenuePeriodRows } from "@/features/workbench/view-models/shared";
+import { getReportRevenueSourceOrders } from "@/features/workbench/sections/reports/model/analyticsSelectors";
+import { buildRevenuePeriodRows } from "@/features/workbench/sections/reports/model/revenueSelectors";
 import { filterOrdersByRange, REVENUE_PAGE_SIZE, summarizeRevenue } from "../revenue/revenue.utils";
 
 export default function useRevenueReport({ active, groupBy, range, posOrders, onlineOrders }) {

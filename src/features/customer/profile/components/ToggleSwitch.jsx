@@ -1,4 +1,4 @@
-import styles from "../ProfilePage/ProfilePage.module.css";
+import styles from "../profile-page/ProfilePage.module.css";
 
 export default function ToggleSwitch({ checked, onChange, label }) {
   return (

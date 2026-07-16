@@ -1,43 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FileText, Printer, Search } from "lucide-react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
-import styles from "@/shared/ui/admin/AdminSurface.module.css";
+import Modal from "@/shared/ui/overlay/Modal";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function PosOrderDetailsModal({ order, canUseSupervisorViews, getCustomerContact, getCustomerLabel, getPosOrderStatusLabel, money, dateTime, branches, onAfterSales, onClose }) {
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   return (
-    <div className={styles.auditLogModalOverlay} onClick={onClose} role="presentation">
-      <section
-        className={styles.auditLogModal}
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pos-order-detail-title"
-      >
-        <div className={styles.panelHeader}>
-          <div>
-            <h2 id="pos-order-detail-title">Chi tiết đơn tại quầy #{order.id}</h2>
-            <p>Thông tin chi tiết của đơn bán tại chi nhánh.</p>
-          </div>
-          <button
-            type="button"
-            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-            onClick={onClose}
-            aria-label="Đóng chi tiết đơn tại quầy"
-            autoFocus
-          >
-            ×
-          </button>
-        </div>
-
+    <Modal open onClose={onClose} title={`Chi tiết đơn tại quầy #${order.id}`} description="Thông tin chi tiết của đơn bán tại chi nhánh." className={styles.auditLogModal}>
         <div className={styles.auditLogDetail}>
           <div className={styles.orderDetailGrid}>
             <div className={styles.orderDetailBlock}>
@@ -102,8 +71,7 @@ function PosOrderDetailsModal({ order, canUseSupervisorViews, getCustomerContact
             </div>
           ) : null}
         </div>
-      </section>
-    </div>
+    </Modal>
   );
 }
 
@@ -111,7 +79,7 @@ export default function PosOrdersSection({
   canUseSupervisorViews,
   orderSearch,
   setOrderSearch,
-  posOrderRows = [],
+  posSaleHistoryRows = [],
   getCustomerLabel,
   getPosOrderStatusLabel,
   money,
@@ -135,13 +103,13 @@ export default function PosOrdersSection({
 }) {
   const [page, setPage] = useState(1);
   const pageSize = 8;
-  const totalPages = Math.max(1, Math.ceil(posOrderRows.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(posSaleHistoryRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
 
   const pagedRows = useMemo(() => {
     const start = (safePage - 1) * pageSize;
-    return posOrderRows.slice(start, start + pageSize);
-  }, [posOrderRows, safePage]);
+    return posSaleHistoryRows.slice(start, start + pageSize);
+  }, [posSaleHistoryRows, safePage]);
 
   async function openAfterSalesRequest(order) {
     const customerId = String(order.customer?.id || order.customerId || "");
@@ -238,7 +206,7 @@ export default function PosOrdersSection({
         <PaginationControls
           page={safePage}
           totalPages={totalPages}
-          totalItems={posOrderRows.length}
+          totalItems={posSaleHistoryRows.length}
           pageSize={pageSize}
           onPageChange={setPage}
         />

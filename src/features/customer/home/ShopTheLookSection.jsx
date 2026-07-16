@@ -6,7 +6,8 @@ import Link from "next/link";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { useProducts, useSection } from "@/features/customer/api/customerData";
+import { useSection } from "@/features/customer/content/hooks/useContentData";
+import { useProducts } from "@/features/customer/products/hooks/useProductData";
 
 function getSectionProductSlug(item) {
   if (item?.itemKey) return String(item.itemKey).trim();

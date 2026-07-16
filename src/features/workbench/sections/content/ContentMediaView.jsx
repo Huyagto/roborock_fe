@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { CONTENT_STATUS_OPTIONS, Field, FileField, PAGE_OPTIONS, PanelHeader, SelectField, StatusPill, styles, TextAreaField, VIDEO_SECTION_OPTIONS } from "./contentSectionShared";
+import { CONTENT_STATUS_OPTIONS, PAGE_OPTIONS, VIDEO_SECTION_OPTIONS } from "./model/contentConfig";
+import { Field, FileField, PanelHeader, SelectField, StatusPill, TextAreaField } from "./components/ContentFormFields";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function MediaCard({ title, subtitle, image, status, sortOrder, onEdit, onRemove, canEdit, canDelete, emptyLabel }) {
   return (

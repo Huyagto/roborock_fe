@@ -1,7 +1,7 @@
 ﻿import Image from "next/image";
 import { Trash2 } from "lucide-react";
 
-import { formatPrice } from "../utils/cartUtils";
+import { formatCartPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 
 export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
@@ -23,7 +23,7 @@ export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
             <h3 className={styles.itemName}>{item.name}</h3>
             <p className={styles.itemSku}>SKU: {item.sku}</p>
           </div>
-          <span className={styles.itemPrice}>{formatPrice(item.price)}</span>
+          <span className={styles.itemPrice}>{formatCartPrice(item.price)}</span>
         </div>
 
         <div className={styles.itemBottomRow}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { hasPermission } from "@/shared/lib/access";
-import { styles } from "./contentSectionShared";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function StatTile({ label, value }) {
   return (

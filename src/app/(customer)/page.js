@@ -5,12 +5,10 @@ import ShopTheLookSection from "@/features/customer/home/ShopTheLookSection";
 import RoborockAppSection from "@/features/customer/home/RoborockAppSection";
 import CTASection from "@/features/customer/home/CTASection";
 import KetNoiSection from "@/features/customer/home/KetNoiSection";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
-import {
-  getCustomerPublicLayoutData,
-  getServerSections,
-  getServerProducts,
-} from "@/features/customer/api/customerServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
+import { getServerSections } from "@/features/customer/content/api/contentServerApi";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import { getServerProducts } from "@/features/customer/products/api/productServerApi";
 
 export default async function CustomerPage() {
   const [layoutData, homeSections, homeProducts] = await Promise.all([

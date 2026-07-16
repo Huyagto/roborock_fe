@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import workbenchApi from "@/features/workbench/api/workbenchApi";
+import { workflowApi } from "@/features/workbench/api/workflowApi";
 import styles from "../WorkflowCaseDetail.module.css";
 
 export default function EvidenceSection({ domain, row, busy, execute }) {
@@ -37,8 +37,8 @@ export default function EvidenceSection({ domain, row, busy, execute }) {
   async function save() {
     if (!file) return;
     await execute(async () => {
-      if (domain === "afterSales") await workbenchApi.uploadAfterSalesEvidenceImage(row.id, file);
-      else await workbenchApi.uploadSupplierReturnEvidenceImage(row.id, file);
+      if (domain === "afterSales") await workflowApi.uploadAfterSalesEvidenceImage(row.id, file);
+      else await workflowApi.uploadSupplierReturnEvidenceImage(row.id, file);
       clearFile();
     }, "Đã tải ảnh chứng từ.");
   }

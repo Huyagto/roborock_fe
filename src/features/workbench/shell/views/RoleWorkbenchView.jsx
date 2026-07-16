@@ -1,0 +1,81 @@
+import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import WorkbenchSectionRenderer from "./WorkbenchSectionRenderer";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
+
+export default function RoleWorkbenchView({
+  activeId,
+  assignedBranches,
+  currentBranchId,
+  error,
+  items,
+  message,
+  onClearMessage,
+  onLogout,
+  onSelect,
+  rendererContract,
+  user,
+}) {
+  const activeItem = items.find((item) => item.id === activeId);
+  const parentItem = activeItem?.hidden
+    ? items.find((item) => item.id === activeItem.parentId)
+    : null;
+  const shellActiveId = parentItem?.id || activeId;
+  const pageTitle = parentItem?.label || activeItem?.label || "Workbench";
+  const groupRoot = parentItem || activeItem;
+  const groupedItems = groupRoot?.groupTabs
+    ? [
+        { id: groupRoot.id, label: groupRoot.tabLabel || groupRoot.label },
+        ...items
+          .filter((item) => item.parentId === groupRoot.id)
+          .map((item) => ({ id: item.id, label: item.tabLabel || item.label })),
+      ]
+    : [];
+
+  return (
+    <AdminWorkbenchShell
+      user={user}
+      pageTitle={pageTitle}
+      items={items.filter((item) => !item.hidden)}
+      activeId={shellActiveId}
+      assignedBranches={assignedBranches}
+      currentBranchId={currentBranchId}
+      onSelect={onSelect}
+      onLogout={onLogout}
+      renderContent={() => (
+        <section className={styles.page}>
+          {message ? (
+            <div
+              className={styles.workbenchToast}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.workbenchToastIcon} aria-hidden="true">
+                ✓
+              </span>
+              <span className={styles.workbenchToastMessage}>{message}</span>
+              <button
+                type="button"
+                className={styles.workbenchToastClose}
+                onClick={onClearMessage}
+                aria-label="Đóng thông báo"
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
+          {error ? <div className={styles.errorBox}>{error}</div> : null}
+          {groupedItems.length > 1 ? (
+            <WorkbenchSubnav
+              ariaLabel={groupRoot.label}
+              items={groupedItems}
+              activeId={activeId}
+              onSelect={onSelect}
+            />
+          ) : null}
+          <WorkbenchSectionRenderer {...rendererContract} />
+        </section>
+      )}
+    />
+  );
+}

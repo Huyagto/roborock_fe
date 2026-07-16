@@ -5,7 +5,7 @@ import Image from "next/image";
 
 import { motion, useReducedMotion } from "motion/react";
 
-import { useProducts } from "@/features/customer/api/customerData";
+import { useProducts } from "@/features/customer/products/hooks/useProductData";
 
 const ArrowIcon = ({ color = "#343538" }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -25,9 +25,10 @@ function clamp(value, min, max) {
 
 export default function FeatureSection({ initialProducts = null }) {
   const sliderRef = useRef(null);
-  const isPausedRef = useRef(false);
+  const dragRef = useRef({ pointerId: null, startX: 0, startScrollLeft: 0, moved: false });
+  const suppressClickUntilRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [cardsPerView, setCardsPerView] = useState(2);
+  const [cardsPerView, setCardsPerView] = useState(3);
   const { data: products = [] } = useProducts({ limit: 12 }, initialProducts);
   const shouldReduceMotion = useReducedMotion();
 
@@ -35,6 +36,7 @@ export default function FeatureSection({ initialProducts = null }) {
     () =>
       products
         .filter((item) => item.image)
+        .slice(0, 12)
         .map((item) => ({
           ...item,
           title: item.name,
@@ -53,12 +55,13 @@ export default function FeatureSection({ initialProducts = null }) {
     if (!element) return undefined;
 
     const updateCardsPerView = () => {
-      const width = element.clientWidth;
-      if (width < 768) {
-        setCardsPerView(1);
-        return;
-      }
-      setCardsPerView(2);
+      const firstCard = element.querySelector(".collection-card");
+      if (!firstCard) return;
+
+      const styles = window.getComputedStyle(element);
+      const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
+      const cardWidth = firstCard.getBoundingClientRect().width;
+      setCardsPerView(Math.max(1, Math.floor((element.clientWidth + gap) / (cardWidth + gap))));
     };
 
     updateCardsPerView();
@@ -80,34 +83,93 @@ export default function FeatureSection({ initialProducts = null }) {
     if (!target) return;
 
     element.scrollTo({
-      left: target.offsetLeft,
+      left: target.offsetLeft - element.offsetLeft,
       behavior: shouldReduceMotion ? "auto" : "smooth",
     });
   }, [safeActiveIndex, shouldReduceMotion]);
 
-  useEffect(() => {
-    if (shouldReduceMotion || maxIndex <= 0) return undefined;
+  const pageCount = Math.ceil(visibleCollections.length / cardsPerView);
+  const pageStarts = Array.from(
+    new Set(Array.from({ length: pageCount }, (_, index) => Math.min(index * cardsPerView, maxIndex))),
+  );
+  const activePage = pageStarts.reduce(
+    (closest, start, index) => (Math.abs(start - safeActiveIndex) < Math.abs(pageStarts[closest] - safeActiveIndex) ? index : closest),
+    0,
+  );
 
-    const intervalId = window.setInterval(() => {
-      if (isPausedRef.current || document.hidden) return;
-
-      setActiveIndex((current) => (current >= maxIndex ? 0 : current + 1));
-    }, 3200);
-
-    return () => window.clearInterval(intervalId);
-  }, [maxIndex, shouldReduceMotion]);
-
-  const setPaused = (paused) => {
-    isPausedRef.current = paused;
+  const goToPage = (page) => {
+    setActiveIndex(pageStarts[page] || 0);
   };
 
   const navigate = (direction) => {
-    setActiveIndex((current) => {
-      const next = current + direction;
-      if (next < 0) return maxIndex;
-      if (next > maxIndex) return 0;
-      return next;
-    });
+    const nextPage = (activePage + direction + pageStarts.length) % pageStarts.length;
+    goToPage(nextPage);
+  };
+
+  const startDragging = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    const element = event.currentTarget;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: element.scrollLeft,
+      moved: false,
+    };
+    element.setPointerCapture(event.pointerId);
+    element.dataset.dragging = "true";
+  };
+
+  const dragSlider = (event) => {
+    const drag = dragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - drag.startX;
+    if (Math.abs(distance) > 5) drag.moved = true;
+    if (!drag.moved) return;
+
+    event.preventDefault();
+    event.currentTarget.scrollLeft = drag.startScrollLeft - distance;
+  };
+
+  const finishDragging = (event) => {
+    const drag = dragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    const element = event.currentTarget;
+    if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    delete element.dataset.dragging;
+
+    if (drag.moved) {
+      suppressClickUntilRef.current = window.performance.now() + 500;
+      const cards = element.querySelectorAll(".collection-card");
+      const nearestPage = pageStarts.reduce((closest, start, index) => {
+        const card = cards[start];
+        const closestCard = cards[pageStarts[closest]];
+        if (!card || !closestCard) return closest;
+        const target = card.offsetLeft - element.offsetLeft;
+        const closestTarget = closestCard.offsetLeft - element.offsetLeft;
+        return Math.abs(target - element.scrollLeft) < Math.abs(closestTarget - element.scrollLeft)
+          ? index
+          : closest;
+      }, 0);
+      const targetCard = cards[pageStarts[nearestPage]];
+      if (targetCard) {
+        element.scrollTo({
+          left: targetCard.offsetLeft - element.offsetLeft,
+          behavior: shouldReduceMotion ? "auto" : "smooth",
+        });
+      }
+      goToPage(nearestPage);
+    }
+
+    dragRef.current.pointerId = null;
+  };
+
+  const preventClickAfterDrag = (event) => {
+    if (window.performance.now() >= suppressClickUntilRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   if (!visibleCollections.length) return null;
@@ -118,10 +180,11 @@ export default function FeatureSection({ initialProducts = null }) {
         <div
           className="collection-slider"
           ref={sliderRef}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
+          onPointerDown={startDragging}
+          onPointerMove={dragSlider}
+          onPointerUp={finishDragging}
+          onPointerCancel={finishDragging}
+          onClickCapture={preventClickAfterDrag}
         >
           {visibleCollections.map((item) => (
             <motion.a
@@ -190,13 +253,14 @@ export default function FeatureSection({ initialProducts = null }) {
             </div>
 
             <div className="collection-dots" aria-label="Điều hướng bộ sưu tập">
-              {Array.from({ length: maxIndex + 1 }).map((_, index) => (
+              {pageStarts.map((_, index) => (
                 <button
                   key={index}
                   type="button"
-                  className={`collection-dot${safeActiveIndex === index ? " collection-dot--active" : ""}`}
-                  onClick={() => setActiveIndex(index)}
-                  aria-label={`Slide ${index + 1}`}
+                  className={`collection-dot${activePage === index ? " collection-dot--active" : ""}`}
+                  onClick={() => goToPage(index)}
+                  aria-label={`Nhóm sản phẩm ${index + 1} trên ${pageCount}`}
+                  aria-current={activePage === index ? "true" : undefined}
                 />
               ))}
             </div>

@@ -1,4 +1,4 @@
-import WarrantyCheckPage from "@/features/customer/support/WarrantyCheckPage/WarrantyCheckPage";
+import WarrantyCheckPage from "@/features/customer/support/warranty-check-page/WarrantyCheckPage";
 
 export const metadata = {
   title: "Tra cứu bảo hành của tôi | RoboPremium",

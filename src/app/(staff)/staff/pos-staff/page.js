@@ -1,8 +1,5 @@
-﻿import RoleWorkbenchPage from "@/features/workbench/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
 
-export const metadata = { title: "POS Workbench | RoboPremium", description: "Bán hàng tại quầy và quản lý đơn POS." };
-
-export default function PosStaffPage() {
+export default function Page() {
   return <RoleWorkbenchPage role="pos-staff" />;
 }
-

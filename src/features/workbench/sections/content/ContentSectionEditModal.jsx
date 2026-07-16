@@ -1,14 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
-import {
-  CONTENT_STATUS_OPTIONS,
-  Field,
-  SelectField,
-  styles,
-  TextAreaField,
-} from "./contentSectionShared";
+import Modal from "@/shared/ui/overlay/Modal";
+import { CONTENT_STATUS_OPTIONS } from "./model/contentConfig";
+import { Field, SelectField, TextAreaField } from "./components/ContentFormFields";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export default function ContentSectionEditModal({
   canUpdate,
@@ -20,50 +16,18 @@ export default function ContentSectionEditModal({
   selectedMeta,
   setForm,
 }) {
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape" && !loading) onClose();
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [loading, onClose]);
-
   const mediaPreview = form.videoUrl || form.posterUrl || form.imageUrl;
   const canPreviewMedia = /^(https?:\/\/|\/|blob:|data:)/i.test(mediaPreview || "");
 
   return (
-    <div className={styles.auditLogModalOverlay} onClick={loading ? undefined : onClose} role="presentation">
-      <section
-        className={`${styles.auditLogModal} ${styles.contentEditModal}`}
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="content-section-editor-title"
-      >
-        <header className={styles.panelHeader}>
-          <div>
-            <h2 id="content-section-editor-title">{selectedMeta?.label || "Chỉnh sửa nội dung"}</h2>
-            <p>{selectedMeta?.note || "Cập nhật nội dung đang hiển thị trên trang khách hàng."}</p>
-          </div>
-          <button
-            type="button"
-            className={`${styles.secondaryActionButton} ${styles.modalCloseButton}`}
-            onClick={onClose}
-            disabled={loading}
-            aria-label="Đóng trình chỉnh sửa nội dung"
-            autoFocus
-          >
-            ×
-          </button>
-        </header>
-
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={loading}
+      title={selectedMeta?.label || "Chỉnh sửa nội dung"}
+      description={selectedMeta?.note || "Cập nhật nội dung đang hiển thị trên trang khách hàng."}
+      className={`${styles.auditLogModal} ${styles.contentEditModal}`}
+    >
         {error ? <div className={styles.errorBox}>{error}</div> : null}
 
         {loading ? (
@@ -112,7 +76,6 @@ export default function ContentSectionEditModal({
             </footer>
           </form>
         )}
-      </section>
-    </div>
+    </Modal>
   );
 }

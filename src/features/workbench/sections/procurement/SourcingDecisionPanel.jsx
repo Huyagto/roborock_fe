@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import styles from "./SourcingDecisionPanel.module.css";
+import Modal from "@/shared/ui/overlay/Modal";
 
 export default function SourcingDecisionPanel({
   review,
@@ -14,49 +15,18 @@ export default function SourcingDecisionPanel({
   );
   const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
 
-  useEffect(() => {
-    if (!review) return undefined;
-
-    function handleKeyDown(event) {
-      if (event.key === "Escape" && !loading) onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [loading, onClose, review]);
-
   if (!review) return null;
 
   const selectedId = selectedWarehouseId || String(sources[0]?.warehouseId || "");
   const hasSufficientSource = sources.length > 0;
 
   return (
-    <div
-      className={styles.overlay}
-      onClick={() => {
-        if (!loading) onClose();
-      }}
-      role="presentation"
-    >
-      <section
-        className={styles.panel}
-        aria-labelledby="sourcing-decision-title"
-        aria-modal="true"
-        role="dialog"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header className={styles.header}>
-          <div>
-            <h3 id="sourcing-decision-title">Chọn nguồn cho yêu cầu #{review.request.id}</h3>
-            <p>
-              {hasSufficientSource
-                ? `${sources.length} chi nhánh có thể cấp đủ toàn bộ số lượng.`
-                : "Không có chi nhánh nào đủ toàn bộ số lượng yêu cầu."}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} disabled={loading} autoFocus>Đóng</button>
-        </header>
-
+    <Modal open onClose={onClose} closeDisabled={loading} title={`Chọn nguồn cho yêu cầu #${review.request.id}`} description={hasSufficientSource ? `${sources.length} chi nhánh có thể cấp đủ toàn bộ số lượng.` : "Không có chi nhánh nào đủ toàn bộ số lượng yêu cầu."} className={styles.panel} footer={
+      <div className={styles.actions}>
+        {hasSufficientSource ? <button type="button" className={styles.primary} disabled={loading || !selectedId} onClick={() => onCreateTransfer(Number(selectedId))}>{loading ? "Đang tạo…" : "Tạo yêu cầu chuyển kho"}</button> : null}
+        <button type="button" className={hasSufficientSource ? "" : styles.primary} disabled={loading} onClick={onSubmitProcurement}>{loading ? "Đang gửi…" : "Gửi BOD mua từ nhà cung cấp"}</button>
+      </div>
+    }>
         {hasSufficientSource ? (
           <div className={styles.sourceList} role="radiogroup" aria-label="Chi nhánh cấp hàng">
             {sources.map((source) => {
@@ -91,22 +61,6 @@ export default function SourcingDecisionPanel({
           </p>
         )}
 
-        <footer className={styles.actions}>
-          {hasSufficientSource ? (
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={loading || !selectedId}
-              onClick={() => onCreateTransfer(Number(selectedId))}
-            >
-              {loading ? "Đang tạo…" : "Tạo yêu cầu chuyển kho"}
-            </button>
-          ) : null}
-          <button type="button" className={hasSufficientSource ? "" : styles.primary} disabled={loading} onClick={onSubmitProcurement}>
-            {loading ? "Đang gửi…" : "Gửi BOD mua từ nhà cung cấp"}
-          </button>
-        </footer>
-      </section>
-    </div>
+    </Modal>
   );
 }

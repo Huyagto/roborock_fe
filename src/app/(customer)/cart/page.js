@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/api/customerServerData";
-import CartPage from "@/features/customer/cart/CartPage/CartPage";
-import CustomerPublicPageShell from "@/features/customer/layout/CustomerPublicPageShell";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import CartPage from "@/features/customer/cart/cart-page/CartPage";
+import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
 
 export default async function Page() {
   const layoutData = await getCustomerPublicLayoutData();

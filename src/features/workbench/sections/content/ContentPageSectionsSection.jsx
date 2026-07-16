@@ -3,15 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 import {
   buildSectionForm,
-  contentApi,
-  hasPermission,
   mapSectionMeta,
-  PanelHeader,
-  SECTION_EMPTY,
-  SECTION_OPTIONS,
-  SelectField,
-  styles,
-} from "./contentSectionShared";
+} from "./model/contentModel";
+import { SECTION_EMPTY, SECTION_OPTIONS } from "./model/contentConfig";
+import { PanelHeader, SelectField } from "./components/ContentFormFields";
+import { contentApi } from "@/features/workbench/api/contentApi";
+import { hasPermission } from "@/shared/lib/access";
+import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { pageSectionSchema } from "./contentSchemas";
 import ContentSectionEditModal from "./ContentSectionEditModal";
 
