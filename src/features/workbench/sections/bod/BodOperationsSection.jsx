@@ -32,14 +32,14 @@ function getProcurementStatusLabel(status) {
 export default function BodOperationsSection({
   section = "overview",
   setActiveId,
-  importForm,
+  importForm = {},
   setImportForm,
-  warehouses,
-  procurementProductOptions,
+  warehouses = [],
+  procurementProductOptions = [],
   procurementProductOptionMap,
   submitProcurementRequest,
   loading,
-  procurementRequests,
+  procurementRequests = [],
   Table,
   dateTime,
   importReceipts,
@@ -50,13 +50,6 @@ export default function BodOperationsSection({
   const procurementRows = procurementRequests
     .slice()
     .sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0));
-  const selectedProcurementOption = findSelectedProcurementOption({
-    productId: importForm.productId,
-    procurementProductOptions,
-    procurementProductOptionMap,
-  });
-  const selectedSupplierName = getProcurementSupplierName(selectedProcurementOption);
-
   if (section === "overview") {
     return (
       <section className={styles.stack}>
@@ -141,6 +134,13 @@ export default function BodOperationsSection({
   }
 
   if (section === "imports") {
+    const selectedProcurementOption = findSelectedProcurementOption({
+      productId: importForm.productId,
+      procurementProductOptions,
+      procurementProductOptionMap,
+    });
+    const selectedSupplierName = getProcurementSupplierName(selectedProcurementOption);
+
     return (
       <section className={styles.stack}>
         <section className={styles.panel}>

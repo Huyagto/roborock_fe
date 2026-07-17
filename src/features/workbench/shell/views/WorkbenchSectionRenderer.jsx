@@ -36,7 +36,7 @@ export default function WorkbenchSectionRenderer(contract) {
   if (canUseServiceViews && CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerServiceRenderer {...serviceProps} />;
   if (EXECUTIVE_SECTION_IDS.has(activeId)) {
     const actions = selectFields(contract.actions, ["updateTransferStatus", "updateProcurementStatusAction", "createProcurementInternalTransferAction"]);
-    return <ExecutiveWorkbenchRenderer {...base} {...contract.operations} {...contract.administration} {...contract.reporting} {...contract.procurement} {...contract.warehouse} {...contract.pos} {...contract.service} {...actions} />;
+    return <ExecutiveWorkbenchRenderer {...base} {...contract.operations} {...contract.administration} {...contract.reporting} {...contract.inventory} {...contract.procurement} {...contract.warehouse} {...contract.pos} {...contract.service} {...actions} />;
   }
   if (canUseTechViews && TECHNICAL_SECTION_IDS.has(activeId)) {
     const actions = selectFields(contract.actions, ["updateFaultyStatus"]);

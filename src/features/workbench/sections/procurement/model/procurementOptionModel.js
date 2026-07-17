@@ -18,17 +18,18 @@ export function getProcurementSupplierName(option) {
 
 export function findSelectedProcurementOption({
   productId,
-  procurementProductOptions,
+  procurementProductOptions = [],
   procurementProductOptionMap,
 }) {
   const selectedId = String(productId || "");
   if (!selectedId) return null;
+  const options = Array.isArray(procurementProductOptions) ? procurementProductOptions : [];
 
   return (
-    procurementProductOptions.find(
+    options.find(
       (option) => getProcurementProductId(option) === selectedId,
     )
-    || procurementProductOptionMap.get(selectedId)
+    || procurementProductOptionMap?.get?.(selectedId)
     || null
   );
 }

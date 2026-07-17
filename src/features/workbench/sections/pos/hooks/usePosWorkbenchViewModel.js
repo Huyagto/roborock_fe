@@ -29,11 +29,15 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
         updatedAt: row.updatedAt,
       };
 
-      current.availableQuantity += Number(row.availableQuantity || 0);
-      current.reservedQuantity += Number(row.reservedQuantity || 0);
-      current.sellableQuantity += Number(
-        row.sellableQuantity ?? Math.max(Number(row.availableQuantity || 0) - Number(row.reservedQuantity || 0), 0),
+      const availableQuantity = Math.max(Number(row.availableQuantity || 0), 0);
+      const reservedQuantity = Math.max(Number(row.reservedQuantity || 0), 0);
+      const sellableQuantity = Math.min(
+        availableQuantity,
+        Math.max(Number(row.sellableQuantity ?? availableQuantity - reservedQuantity), 0),
       );
+      current.availableQuantity += availableQuantity;
+      current.reservedQuantity += reservedQuantity;
+      current.sellableQuantity += sellableQuantity;
       current.faultyQuantity += Number(row.faultyQuantity || 0);
       current.warehouses.push(row.warehouse?.name || row.warehouse?.code || "Kho chi nhánh");
       if (new Date(row.updatedAt) > new Date(current.updatedAt)) current.updatedAt = row.updatedAt;

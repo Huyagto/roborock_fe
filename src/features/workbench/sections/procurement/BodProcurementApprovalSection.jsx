@@ -80,9 +80,14 @@ function BodProcurementDetails({
             <p>{request.note || "Không có ghi chú."}</p>
           </div>
 
-          <label>
-            Lý do từ chối (bắt buộc khi từ chối)
-            <textarea value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} />
+          <label className={styles.rejectReasonField}>
+            <span>Lý do từ chối:</span>
+            <textarea
+              value={rejectionReason}
+              onChange={(event) => setRejectionReason(event.target.value)}
+              placeholder="Nhập lý do từ chối yêu cầu"
+              disabled={loading}
+            />
           </label>
           <div className={styles.ticketActions}>
             <button type="button" onClick={rejectRequest} disabled={loading || rejectionReason.trim().length < 3}>
