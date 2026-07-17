@@ -14,7 +14,25 @@ export default function useWarehousePickActions({ can, setError, setInventory, s
       setPickRequests(nextPickRequests || []);
       if (nextInventory) setInventory(nextInventory || []);
       setMessage(type === "online" ? "Đã xuất hàng và bàn giao cho shipper mock." : "Đã hoàn tất lấy hàng và cập nhật tồn kho.");
-    } catch (cause) { setError(cause.message); } finally { setLoading(false); }
+    } catch (cause) {
+      setError(cause?.code === "INSUFFICIENT_INVENTORY" || cause?.message === "Insufficient branch inventory"
+        ? "Tồn kho tại chi nhánh không đủ để xuất số lượng được yêu cầu."
+        : cause.message);
+    } finally { setLoading(false); }
   }
-  return { completePickRequest };
+  async function rejectPickRequest(type, id, reason) {
+    if (!can("inventory.outbound.create")) return null;
+    setLoading(true); setMessage(""); setError("");
+    try {
+      const updated = await inventoryApi.rejectWarehousePickRequest(type, id, { reason: reason.trim() });
+      const nextPickRequests = await inventoryApi.listWarehousePickRequests();
+      setPickRequests(nextPickRequests || []);
+      setMessage(`Đã gửi lý do từ chối yêu cầu xuất ${type === "online" ? "đơn online" : "đơn POS"} #${id}.`);
+      return updated;
+    } catch (cause) {
+      setError(cause.message);
+      return null;
+    } finally { setLoading(false); }
+  }
+  return { completePickRequest, rejectPickRequest };
 }

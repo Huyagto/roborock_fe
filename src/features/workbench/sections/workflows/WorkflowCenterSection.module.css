@@ -27,7 +27,7 @@
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .actions button { min-height: 32px; padding: 0 10px; font-size: 12px; }
 .receiptLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: #475569; font-weight: 650; }
-.receiptLine .actions { margin-left: auto; }
+.receiptLine .actions { margin-left: 0; }
 .error { margin: 0; border-bottom: 1px solid #cbd5e1; background: #fff; color: #b91c1c; padding: 10px 16px; font-size: 13px; font-weight: 650; }
 .empty, .loading { color: #64748b; text-align: center !important; }
 .loading { margin: 0; padding: 10px 16px; font-size: 12px; }

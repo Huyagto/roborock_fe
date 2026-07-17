@@ -56,8 +56,8 @@ export default function WorkbenchSectionRenderer(contract) {
   if ((INVENTORY_SECTION_IDS.has(activeId) && !(activeId === "repairs" && canUseTechViews)) || isInventoryTicket) {
     const actions = selectFields(contract.actions, [
       "submitTransfer", "addTransferItem", "removeTransferItem", "updateTransferItem",
-      "submitProcurementRequest", "addImportItem", "removeImportItem", "updateImportItem",
-      "completePickRequest", "submitStocktaking", "submitStocktakingReport", "approveStocktakingReport",
+      "submitProcurementRequest", "submitSupervisorProcurementRequest", "addImportItem", "removeImportItem", "updateImportItem",
+      "completePickRequest", "rejectPickRequest", "submitStocktaking", "submitStocktakingReport", "approveStocktakingReport",
       "addStocktakingItem", "removeStocktakingItem", "updateStocktakingItem", "submitFaultyProduct",
       "confirmProcurementReceipt", "updateTransferStatus", "assignTransferReceiverAction", "exportTransferSlip",
     ]);

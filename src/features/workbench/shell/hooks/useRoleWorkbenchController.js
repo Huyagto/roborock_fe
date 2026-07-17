@@ -390,6 +390,7 @@ export default function useRoleWorkbenchController({ role: initialRoleScope }) {
     items: navigationItems,
     message,
     onClearMessage: () => setMessage(""),
+    onClearError: () => setError(""),
     onLogout: logout,
     onSelect: handleActiveIdChange,
     rendererContract: sectionRendererProps,

@@ -93,6 +93,11 @@ export default function NotificationsSection({
         <div className={styles.notificationListPanel}>
           {pagination.pagedItems.map((item) => {
             const read = isNotificationRead(item);
+            const notificationText = `${item.title || ""} ${item.message || ""}`;
+            const warehouseOrderActionUrl = /(?:POS|online order|đơn online).*(?:lấy hàng|xuất hàng)|(?:lấy hàng|xuất hàng).*(?:POS|online order|đơn online)/i.test(notificationText)
+              ? "/staff/warehouse-staff?section=outboundQueue&queue=orders"
+              : "";
+            const resolvedActionUrl = item.actionUrl || warehouseOrderActionUrl;
 
             return (
               <article key={item.id} className={`${styles.notificationCard} ${!read ? styles.notificationCardUnread : ""}`}>
@@ -108,12 +113,12 @@ export default function NotificationsSection({
                   Tạo lúc: {dateTime(item.createdAt)}
                 </small>
                 <div className={styles.notificationFooter}>
-                  {item.actionUrl ? (
+                  {resolvedActionUrl ? (
                     <button className={styles.notificationOpenAction} type="button" onClick={async () => {
                       if (!read) await markNotificationRead(item.id);
                       const actionUrl = item.title === "Chờ nhận hàng lỗi từ Technical"
                         ? "/staff/warehouse-staff?section=repairs"
-                        : item.actionUrl;
+                        : resolvedActionUrl;
                       window.location.assign(actionUrl);
                     }} disabled={loading}>Mở nghiệp vụ</button>
                   ) : null}

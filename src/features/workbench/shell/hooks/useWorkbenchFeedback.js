@@ -12,5 +12,11 @@ export default function useWorkbenchFeedback() {
     return () => window.clearTimeout(timer);
   }, [message]);
 
+  useEffect(() => {
+    if (!error) return undefined;
+    const timer = window.setTimeout(() => setError(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
   return { message, setMessage, error, setError, loading, setLoading, initialLoading, setInitialLoading };
 }

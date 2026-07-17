@@ -10,6 +10,7 @@ export default function RoleWorkbenchView({
   error,
   items,
   message,
+  onClearError,
   onClearMessage,
   onLogout,
   onSelect,
@@ -31,6 +32,9 @@ export default function RoleWorkbenchView({
           .map((item) => ({ id: item.id, label: item.tabLabel || item.label })),
       ]
     : [];
+  const visibleError = error === "Insufficient branch inventory"
+    ? "Tồn kho tại chi nhánh không đủ để xuất số lượng được yêu cầu."
+    : error;
 
   return (
     <AdminWorkbenchShell
@@ -44,7 +48,24 @@ export default function RoleWorkbenchView({
       onLogout={onLogout}
       renderContent={() => (
         <section className={styles.page}>
-          {message ? (
+          {visibleError ? (
+            <div
+              className={`${styles.workbenchToast} ${styles.workbenchToastError}`}
+              role="alert"
+              aria-live="assertive"
+            >
+              <span className={styles.workbenchToastIcon} aria-hidden="true">!</span>
+              <span className={styles.workbenchToastMessage}>{visibleError}</span>
+              <button
+                type="button"
+                className={styles.workbenchToastClose}
+                onClick={onClearError}
+                aria-label="Đóng thông báo lỗi"
+              >
+                ×
+              </button>
+            </div>
+          ) : message ? (
             <div
               className={styles.workbenchToast}
               role="status"
@@ -64,7 +85,6 @@ export default function RoleWorkbenchView({
               </button>
             </div>
           ) : null}
-          {error ? <div className={styles.errorBox}>{error}</div> : null}
           {groupedItems.length > 1 ? (
             <WorkbenchSubnav
               ariaLabel={groupRoot.label}

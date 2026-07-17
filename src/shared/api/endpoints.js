@@ -115,6 +115,7 @@ export const API_ENDPOINTS = {
     posOrderCancel: (id) => `/workbench/pos-orders/${id}/cancel`,
     warehousePickRequests: "/workbench/warehouse-pick-requests",
     completeWarehousePickRequest: (type, id) => `/workbench/warehouse-pick-requests/${type}/${id}/complete`,
+    rejectWarehousePickRequest: (type, id) => `/workbench/warehouse-pick-requests/${type}/${id}/reject`,
     importReceipts: "/workbench/import-receipts",
     stocktakingCreate: "/workbench/stocktakings",
     faultyCreate: "/workbench/faulty-products",

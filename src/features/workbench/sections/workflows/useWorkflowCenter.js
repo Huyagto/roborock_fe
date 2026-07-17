@@ -39,12 +39,12 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
 
   const refresh = useCallback(async () => {
     setBusy(true); setError("");
-    const results = await Promise.all(sources.map(async (source) => { try { return [source.key, await source.list() || []]; } catch (cause) { return [source.key, [], cause]; } }));
+    const results = await Promise.all(sources.map(async (source) => { try { return [source.key, await source.list(normalizedRole) || []]; } catch (cause) { return [source.key, [], cause]; } }));
     setData(Object.fromEntries(results.map(([key, rows]) => [key, rows])));
     const failure = results.find((result) => result[2]);
     if (failure) setError(failure[2]?.message || "Không tải được một phần dữ liệu.");
     setBusy(false);
-  }, [sources]);
+  }, [normalizedRole, sources]);
 
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh]);
   useEffect(() => {

@@ -178,6 +178,8 @@ export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   if (module.id === "outboundQueue") return {
     ...module,
     label: "Hàng chờ xuất",
+    tabLabel: "Hàng chờ xuất",
+    groupTabs: true,
   };
   if (module.id === "transferCreate") return {
     ...module,

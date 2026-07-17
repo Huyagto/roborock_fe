@@ -14,6 +14,7 @@ export default function useStocktakingActions({ can, inventory, setError, setLoa
       const validation = stocktakingSchema.safeParse({ ...stocktakingForm, items });
       if (!validation.success) return setError(validation.error.issues[0]?.message || "Dữ liệu kiểm kê không hợp lệ.");
       if (!items.length || items.some((item) => !item.productId)) return setError("Vui lòng chọn ít nhất một sản phẩm để kiểm kê.");
+      if (new Set(items.map((item) => item.productId)).size !== items.length) return setError("Mỗi sản phẩm chỉ được xuất hiện một lần trong đợt kiểm kê.");
       const created = await inventoryApi.createStocktaking({ warehouseId: Number(stocktakingForm.warehouseId), note: stocktakingForm.note, items });
       setStocktakings((current) => [created, ...current]);
       setStocktakingForm((current) => ({

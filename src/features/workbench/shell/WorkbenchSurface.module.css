@@ -2604,6 +2604,28 @@
   line-height: 1;
 }
 
+.workbenchToastError {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.workbenchToastError .workbenchToastIcon {
+  background: #dc2626;
+}
+
+.workbenchToastError .workbenchToastClose {
+  color: #991b1b;
+}
+
+.workbenchToastError .workbenchToastClose:hover {
+  background: #fee2e2;
+}
+
+.workbenchToastError .workbenchToastClose:focus-visible {
+  outline-color: #dc2626;
+}
+
 .workbenchToastMessage {
   min-width: 0;
   flex: 1;

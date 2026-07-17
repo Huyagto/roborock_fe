@@ -1,7 +1,9 @@
 import { useState } from "react";
 import RejectReasonModal from "@/features/workbench/components/RejectReasonModal";
+import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import { formatDateTime } from "@/shared/lib/formatters";
+import Modal from "@/shared/ui/overlay/Modal";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const ISSUE_TYPES = [
@@ -16,15 +18,18 @@ export default function InboundQueueSection({
   updateTransferStatus,
   loading,
   can,
+  setMessage,
 }) {
   const rows = transfers.filter((item) =>
     ["DESTINATION_RECEIVING", "PARTIALLY_RECEIVED"].includes(item.status),
   );
   const [quantities, setQuantities] = useState({});
+  const [selectedTransferId, setSelectedTransferId] = useState(null);
   const [issueTransfer, setIssueTransfer] = useState(null);
   const [issueType, setIssueType] = useState("MISSING_ITEMS");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const selectedTransfer = rows.find((item) => Number(item.id) === Number(selectedTransferId)) || null;
   const receiptItems = (transfer) =>
     (transfer.items || []).map((item) => ({
       productId: Number(item.product?.id || item.productId),
@@ -61,6 +66,7 @@ export default function InboundQueueSection({
           description="Kiểm tra và xác nhận các phiếu được Supervisor phân công trực tiếp cho bạn."
           can={can}
           roleName="WAREHOUSE_STAFF"
+          setMessage={setMessage}
         />
       </div>
       <section className={styles.panel}>
@@ -87,60 +93,8 @@ export default function InboundQueueSection({
                   ? ` · ${formatDateTime(transfer.assignedAt)}`
                   : ""}
               </p>
-              <div className={styles.queueItemList}>
-                {(transfer.items || []).map((item) => {
-                  const productId = item.product?.id || item.productId;
-                  const key = `${transfer.id}-${productId}`;
-                  const expected = item.dispatchedQuantity || item.quantity;
-                  return (
-                    <label className={styles.queueItemRow} key={item.id}>
-                      <strong>
-                        {item.product?.name || "-"} ({item.product?.sku || "-"})
-                      </strong>
-                      <span>Dự kiến: {expected}</span>
-                      <span>Thực nhận</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max={expected}
-                        value={quantities[key] ?? expected}
-                        onChange={(event) =>
-                          setQuantities((current) => ({
-                            ...current,
-                            [key]: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-              <div className={styles.formActions}>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() =>
-                    updateTransferStatus(
-                      transfer.id,
-                      "COMPLETED",
-                      receiptItems(transfer),
-                    )
-                  }
-                >
-                  Xác nhận nhận đủ
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setIssueTransfer(transfer);
-                    setReason("");
-                    setError("");
-                  }}
-                >
-                  Báo vấn đề
-                </button>
-              </div>
+              <div className={styles.ticketMeta}><span>{transfer.items?.length || 0} sản phẩm</span><span>{transfer.note || "Không có ghi chú"}</span></div>
+              <div className={styles.ticketActions}><ViewDetailsButton label={`Xem chi tiết transfer #${transfer.id}`} onClick={() => setSelectedTransferId(transfer.id)} disabled={loading} /></div>
             </article>
           ))}
           {!rows.length ? (
@@ -150,6 +104,31 @@ export default function InboundQueueSection({
           ) : null}
         </div>
       </section>
+      <Modal
+        open={Boolean(selectedTransfer)}
+        onClose={() => !loading && setSelectedTransferId(null)}
+        closeDisabled={loading}
+        title={`Chi tiết phiếu nhận transfer #${selectedTransfer?.id || ""}`}
+        description="Kiểm tra nguồn gửi, ghi chú và số lượng thực nhận trước khi xác nhận."
+        className={styles.auditLogModal}
+        bodyClassName={styles.auditLogDetail}
+      >
+        {selectedTransfer ? <div className={styles.stack}>
+          <div className={styles.orderDetailGrid}>
+            <div className={styles.orderDetailBlock}><span>Chi nhánh gửi</span><strong>{selectedTransfer.fromWarehouse?.branch?.name || "-"}</strong><p>{selectedTransfer.fromWarehouse?.name || "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Chi nhánh nhận</span><strong>{selectedTransfer.toWarehouse?.branch?.name || "-"}</strong><p>{selectedTransfer.toWarehouse?.name || "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Người phân công</span><strong>{selectedTransfer.assignedBySupervisor?.fullName || "Supervisor"}</strong><p>{selectedTransfer.assignedAt ? formatDateTime(selectedTransfer.assignedAt) : "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{selectedTransfer.status}</strong></div>
+          </div>
+          <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Ghi chú phiếu điều chuyển</strong></div><p>{selectedTransfer.note || "Không có ghi chú."}</p></div>
+          <div className={styles.queueItemList}>{(selectedTransfer.items || []).map((item) => { const productId = item.product?.id || item.productId; const key = `${selectedTransfer.id}-${productId}`; const expected = item.dispatchedQuantity || item.quantity; return <label className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"} ({item.product?.sku || "-"})</strong><span>Dự kiến: {expected}</span><span>Thực nhận</span><input type="number" min="0" max={expected} value={quantities[key] ?? expected} onChange={(event) => setQuantities((current) => ({ ...current, [key]: event.target.value }))} /></label>; })}</div>
+          <div className={styles.formActions}>
+            <button type="button" disabled={loading} onClick={() => setSelectedTransferId(null)}>Đóng</button>
+            <button type="button" disabled={loading} onClick={() => { setIssueTransfer(selectedTransfer); setSelectedTransferId(null); setReason(""); setError(""); }}>Báo vấn đề</button>
+            <button type="button" disabled={loading} onClick={async () => { const result = await updateTransferStatus(selectedTransfer.id, "COMPLETED", receiptItems(selectedTransfer)); if (!result?.error) setSelectedTransferId(null); }}>{loading ? "Đang xác nhận..." : "Xác nhận nhận đủ"}</button>
+          </div>
+        </div> : null}
+      </Modal>
       <RejectReasonModal
         open={Boolean(issueTransfer)}
         title={`Báo vấn đề transfer #${issueTransfer?.id || ""}`}

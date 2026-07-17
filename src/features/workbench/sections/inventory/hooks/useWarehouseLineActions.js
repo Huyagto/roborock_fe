@@ -1,7 +1,7 @@
 import { createImportLine, createStocktakingLine, createTransferLine } from "@/features/workbench/domain/workbenchPublicApi";
 import { findSelectedProcurementOption, getProcurementProductId } from "@/features/workbench/sections/procurement/model/procurementOptionModel";
 
-export default function useWarehouseLineActions({ getInventorySystemQuantity, importForm, procurementProductOptionMap, procurementProductOptions, setImportForm, setStocktakingForm, setTransferForm, transferForm, transferSourceProductOptions }) {
+export default function useWarehouseLineActions({ getInventorySystemQuantity, importForm, inventory, procurementProductOptionMap, procurementProductOptions, setImportForm, setStocktakingForm, setTransferForm, transferForm, transferSourceProductOptions }) {
   function updateTransferItem(index, field, value) {
     setTransferForm((current) => {
       const nextItems = (current.items || []).map((item, itemIndex) => (
@@ -112,6 +112,7 @@ export default function useWarehouseLineActions({ getInventorySystemQuantity, im
         const nextItem = { ...item, [field]: value };
         if (field === "productId") {
           nextItem.systemQuantity = String(getInventorySystemQuantity(current.warehouseId, value));
+          nextItem.actualQuantity = nextItem.systemQuantity;
         }
         return nextItem;
       });
@@ -127,13 +128,25 @@ export default function useWarehouseLineActions({ getInventorySystemQuantity, im
   }
 
   function addStocktakingItem() {
-    setStocktakingForm((current) => ({
-      ...current,
-      items: [
-        ...(current.items || []),
-        createStocktakingLine(current.items?.[0]?.productId || current.productId, getInventorySystemQuantity(current.warehouseId, current.items?.[0]?.productId || current.productId)),
-      ],
-    }));
+    setStocktakingForm((current) => {
+      const selectedIds = new Set((current.items || []).map((item) => String(item.productId)).filter(Boolean));
+      const nextProductId = inventory.find((row) => (
+        String(row.warehouse?.id || row.warehouseId) === String(current.warehouseId)
+        && !selectedIds.has(String(row.product?.id || row.productId))
+      ))?.product?.id || inventory.find((row) => (
+        String(row.warehouse?.id || row.warehouseId) === String(current.warehouseId)
+        && !selectedIds.has(String(row.productId))
+      ))?.productId;
+      if (!nextProductId) return current;
+      const productId = String(nextProductId);
+      return {
+        ...current,
+        items: [
+          ...(current.items || []),
+          createStocktakingLine(productId, getInventorySystemQuantity(current.warehouseId, productId)),
+        ],
+      };
+    });
   }
 
   function removeStocktakingItem(index) {

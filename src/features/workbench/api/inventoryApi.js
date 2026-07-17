@@ -22,5 +22,6 @@ export const inventoryApi = {
   escalateFaultyProduct: (body) => apiResource.post(API_ENDPOINTS.workbench.faultyProductEscalations, body),
   listWarehousePickRequests: () => apiResource.get(API_ENDPOINTS.workbench.warehousePickRequests),
   completeWarehousePickRequest: (type, id) => apiResource.patch(API_ENDPOINTS.workbench.completeWarehousePickRequest(type, id), {}),
+  rejectWarehousePickRequest: (type, id, body) => apiResource.patch(API_ENDPOINTS.workbench.rejectWarehousePickRequest(type, id), body),
   listImportReceipts: (params = {}) => apiResource.get(API_ENDPOINTS.workbench.importReceipts, { query: params }),
 };
