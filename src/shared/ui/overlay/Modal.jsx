@@ -8,6 +8,25 @@ const focusableSelector = [
   "input:not([disabled])", "select:not([disabled])", "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+function lockBodyScroll() {
+  const body = document.body;
+  const lockCount = Number(body.dataset.modalScrollLockCount || 0);
+  if (lockCount === 0) body.dataset.modalPreviousOverflow = body.style.overflow;
+  body.dataset.modalScrollLockCount = String(lockCount + 1);
+  body.style.overflow = "hidden";
+
+  return () => {
+    const nextCount = Math.max(0, Number(body.dataset.modalScrollLockCount || 1) - 1);
+    if (nextCount > 0) {
+      body.dataset.modalScrollLockCount = String(nextCount);
+      return;
+    }
+    body.style.overflow = body.dataset.modalPreviousOverflow || "";
+    delete body.dataset.modalScrollLockCount;
+    delete body.dataset.modalPreviousOverflow;
+  };
+}
+
 export default function Modal({
   open,
   onClose,
@@ -16,6 +35,7 @@ export default function Modal({
   children,
   footer,
   closeDisabled = false,
+  closeOnBackdrop = true,
   initialFocusRef,
   className = "",
   bodyClassName = "",
@@ -23,18 +43,25 @@ export default function Modal({
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const closeDisabledRef = useRef(closeDisabled);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    closeDisabledRef.current = closeDisabled;
+  }, [closeDisabled, onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
     const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
+    const unlockBodyScroll = lockBodyScroll();
     const dialog = dialogRef.current;
     const focusables = () => [...(dialog?.querySelectorAll(focusableSelector) || [])];
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !closeDisabled) {
+      if (event.key === "Escape" && !closeDisabledRef.current) {
         event.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (event.key !== "Tab") return;
@@ -51,15 +78,14 @@ export default function Modal({
       }
     };
 
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
     window.requestAnimationFrame(() => (initialFocusRef?.current || focusables()[0] || dialog)?.focus());
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockBodyScroll();
       window.removeEventListener("keydown", handleKeyDown);
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
-  }, [closeDisabled, initialFocusRef, onClose, open]);
+  }, [initialFocusRef, open]);
 
   if (!open) return null;
 
@@ -68,7 +94,7 @@ export default function Modal({
       className={styles.backdrop}
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !closeDisabled) onClose?.();
+        if (event.target === event.currentTarget && closeOnBackdrop && !closeDisabled) onClose?.();
       }}
     >
       <section

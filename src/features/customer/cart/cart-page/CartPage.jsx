@@ -7,7 +7,7 @@ import { useCart } from "../hooks/useCart";
 import styles from "./CartPage.module.css";
 
 export default function CartPage() {
-  const { items, itemCount, totals, isLoading, decreaseQuantity, increaseQuantity, removeItem } = useCart();
+  const { items, itemCount, totals, isLoading, changeQuantity, decreaseQuantity, increaseQuantity, removeItem } = useCart();
 
   return (
     <main className={styles.cartPage}>
@@ -19,6 +19,7 @@ export default function CartPage() {
             isLoading={isLoading}
             onDecrease={decreaseQuantity}
             onIncrease={increaseQuantity}
+            onQuantityChange={changeQuantity}
             onRemove={removeItem}
           />
           {/* <CartPromoBanner /> */}

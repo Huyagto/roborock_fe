@@ -32,7 +32,7 @@ export default function ExecutiveWorkbenchRenderer(props) {
   }
 
   if (activeId === "faultyOps" && canUseOperationsViews && !canUseBodViews) {
-    return <section className={styles.stack}><WorkflowDomainSection domain="externalRepairs" title="Duyệt sửa chữa ngoài bảo hành" description="Tiếp nhận hồ sơ đã được Supervisor chi nhánh duyệt và trình BOD." can={props.can} roleName="OPERATIONS_MANAGER" setMessage={props.setMessage} /><WorkflowDomainSection domain="supplierReturns" title="Trả hàng lỗi cho nhà cung cấp" description="Tiếp nhận hồ sơ Warehouse đã được Supervisor duyệt, trình BOD và theo dõi RMA, giao nhận, đối soát với nhà cung cấp." can={props.can} roleName="OPERATIONS_MANAGER" setMessage={props.setMessage} /></section>;
+    return <section className={styles.stack}><WorkflowDomainSection domain="externalRepairs" title="Duyệt sửa chữa ngoài bảo hành" description="Tiếp nhận hồ sơ đã được Supervisor chi nhánh duyệt và trình BOD." can={props.can} roleName="OPERATIONS_MANAGER" setMessage={props.setMessage} enableHistory /><WorkflowDomainSection domain="supplierReturns" title="Trả hàng lỗi cho nhà cung cấp" description="Tiếp nhận hồ sơ Warehouse đã được Supervisor duyệt, trình BOD và theo dõi RMA, giao nhận, đối soát với nhà cung cấp." can={props.can} roleName="OPERATIONS_MANAGER" setMessage={props.setMessage} /></section>;
   }
 
   if (activeId === "bodProcurement" && canUseBodViews) {
@@ -40,7 +40,7 @@ export default function ExecutiveWorkbenchRenderer(props) {
   }
 
   if (activeId === "bodFaulty" && canUseBodViews) {
-    return <section className={styles.stack}><WorkflowDomainSection domain="externalRepairs" title="Phê duyệt sửa chữa ngoài bảo hành" description="Quyết định yêu cầu đã được Supervisor và Operations thẩm định trước khi chuyển Warehouse." can={props.can} roleName="BOD" setMessage={props.setMessage} /><WorkflowDomainSection domain="supplierReturns" title="Phê duyệt trả hàng lỗi cho NCC" description="Xem hồ sơ đã đi qua Warehouse, Supervisor và Operations trước khi quyết định duyệt hoặc từ chối." can={props.can} roleName="BOD" setMessage={props.setMessage} /></section>;
+    return <section className={styles.stack}><WorkflowDomainSection domain="externalRepairs" title="Phê duyệt sửa chữa ngoài bảo hành" description="Quyết định yêu cầu đã được Supervisor và Operations thẩm định trước khi chuyển Warehouse." can={props.can} roleName="BOD" setMessage={props.setMessage} enableHistory /><WorkflowDomainSection domain="supplierReturns" title="Phê duyệt trả hàng lỗi cho NCC" description="Xem hồ sơ đã đi qua Warehouse, Supervisor và Operations trước khi quyết định duyệt hoặc từ chối." can={props.can} roleName="BOD" setMessage={props.setMessage} /></section>;
   }
 
   return null;

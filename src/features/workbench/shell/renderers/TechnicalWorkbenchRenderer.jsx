@@ -1,18 +1,69 @@
+"use client";
+
 import { Table } from "@/shared/ui/admin/AdminDataTable";
 import TechWorkbenchSection from "@/features/workbench/sections/tech/TechWorkbenchSection";
 import TechnicalWalkInRepairSection from "@/features/workbench/sections/tech/TechnicalWalkInRepairSection";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
+import useTaskView from "@/shared/hooks/useTaskView";
+import SectionTabs from "@/shared/ui/navigation/SectionTabs";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 export const TECHNICAL_SECTION_IDS = new Set(["diagnostics", "quality"]);
 
+const TECHNICAL_WARRANTY_STATUS_ORDER = [
+  "SUBMITTED",
+  "SERVICE_REVIEWING",
+  "WAITING_CUSTOMER",
+  "WAITING_FOR_PRODUCT",
+  "APPROVED_FOR_RECEIPT",
+  "SERIAL_MISMATCH",
+  "PRODUCT_RECEIVED",
+  "TECH_RECHECK_REQUIRED",
+  "TECH_INSPECTING",
+  "INSPECTING",
+  "WAITING_REPLACEMENT_APPROVAL",
+  "REPLACEMENT_APPROVED",
+  "WAITING_CUSTOMER_SUPPLIER_CONFIRMATION",
+  "WAITING_SUPPLIER_DISPATCH",
+  "TECHNICAL_REPAIR_REVIEW_REQUIRED",
+  "WAITING_SUPERVISOR_REPAIR_APPROVAL",
+  "WAITING_OPERATIONS_REPAIR_APPROVAL",
+  "WAITING_BOD_REPAIR_APPROVAL",
+  "WAITING_TECH_HANDOVER_TO_WAREHOUSE",
+  "WAITING_WAREHOUSE_EXTERNAL_RECEIPT",
+  "WAITING_WAREHOUSE_EXTERNAL_SEND",
+  "WAITING_EXTERNAL_REPAIR",
+  "READY_TO_DELIVER_REPLACEMENT",
+  "READY_TO_RETURN",
+  "WAITING_CUSTOMER_PICKUP",
+  "COMPLETED",
+  "REJECTED",
+  "CANCELLED",
+];
+
 export default function TechnicalWorkbenchRenderer(props) {
+  const [qualityView, setQualityView] = useTaskView(["warranty", "history"], "warranty", "subview");
+
   if (props.activeId === "quality") {
     return (
       <section className={styles.stack}>
-        <TechnicalWalkInRepairSection setMessage={props.setMessage} />
-        <WorkflowDomainSection domain="afterSales" title="Đơn bảo hành cần xử lý" description="Kiểm tra bảo hành và tạo đề nghị sửa có phí bên ngoài ngay trong chi tiết hồ sơ khi sản phẩm hết hoặc không đủ điều kiện bảo hành." can={props.can} roleName="TECHNICAL_STAFF" setMessage={props.setMessage} />
-        <TechWorkbenchSection {...props} Table={Table} />
+        <SectionTabs
+          activeId={qualityView}
+          ariaLabel="Quản lý đơn bảo hành kỹ thuật"
+          items={[
+            { id: "warranty", label: "Đơn bảo hành" },
+            { id: "history", label: "Lịch sử" },
+          ]}
+          onSelect={setQualityView}
+        />
+        {qualityView === "warranty" ? (
+          <>
+            <TechnicalWalkInRepairSection setMessage={props.setMessage} />
+            <WorkflowDomainSection domain="afterSales" title="Đơn bảo hành" can={props.can} roleName="TECHNICAL_STAFF" setMessage={props.setMessage} enableStatusFilter statusOrder={TECHNICAL_WARRANTY_STATUS_ORDER} typeFilter="WARRANTY" />
+          </>
+        ) : (
+          <TechWorkbenchSection {...props} activeId="quality" Table={Table} />
+        )}
       </section>
     );
   }

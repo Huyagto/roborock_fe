@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { listProducts } from "@/features/customer/products/api/productApi";
 import { useCart } from "@/features/customer/cart/hooks/useCart";
+import { normalizeSearchText } from "@/features/customer/products/model/productMappingPrimitives";
 import {
   CATEGORY_API_SLUGS,
   belongsToCollection,
@@ -24,6 +25,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
   const activeSlug = categorySlug || productSlug || initialProduct?.category?.slug || "robot-hut-bui";
   const apiCategorySlug = CATEGORY_API_SLUGS[activeSlug] || activeSlug;
   const trimmedQuery = searchQuery.trim();
+  const normalizedQuery = normalizeSearchText(trimmedQuery);
   const querySignature = `${apiCategorySlug}:${trimmedQuery}`;
   const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
   const [recentlyAddedId, setRecentlyAddedId] = useState(null);
@@ -105,11 +107,12 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
     return Array.from(variants).sort((left, right) => left.localeCompare(right, "vi"));
   }, [allProducts]);
   const filteredProducts = useMemo(() => sortProducts(allProducts.filter((product) => {
+    if (normalizedQuery && !product.searchText.includes(normalizedQuery)) return false;
     if (selectedGroup !== "all" && product.rawFamilyKey !== selectedGroup) return false;
     if (selectedVariant !== "all" && !product.availableVariants.includes(selectedVariant)) return false;
     if (inStockOnly && product.rawStatus !== "ACTIVE") return false;
     return product.numericPrice >= appliedPrice.min && product.numericPrice <= appliedPrice.max;
-  }), sortValue), [allProducts, appliedPrice, inStockOnly, selectedGroup, selectedVariant, sortValue]);
+  }), sortValue), [allProducts, appliedPrice, inStockOnly, normalizedQuery, selectedGroup, selectedVariant, sortValue]);
 
   const page = pageSelection.signature === querySignature ? pageSelection.page : 1;
   const pageSize = initialProduct ? 1 : 12;

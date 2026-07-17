@@ -41,5 +41,98 @@
 .evidenceList { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .evidenceItem { display: grid; overflow: hidden; gap: 8px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 8px; color: #334155; font-size: 12px; font-weight: 700; text-decoration: none; }
 .evidenceItem img { width: 100%; height: 120px; border-radius: 6px; object-fit: cover; }
+
+.warrantyModal.warrantyModal {
+  display: flex;
+  width: min(75vw, 1000px);
+  height: 90vh;
+  max-height: 90vh;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.warrantyModal > header,
+.warrantyModal > footer {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  background: #fff;
+}
+
+.warrantyModalBody.warrantyModalBody {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+
+.warrantyDetail {
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  align-items: start;
+  padding: 24px;
+}
+
+.warrantyDetail > .error,
+.warrantyDetail > .meta,
+.warrantyDetail > .summary {
+  grid-column: 1 / -1;
+}
+
+.warrantySummary .summaryGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.warrantySummary .historySection {
+  grid-column: 1 / -1;
+}
+
+.warrantySummary .historySection > div {
+  grid-template-columns: minmax(150px, 0.7fr) minmax(180px, 1fr) minmax(260px, 1.5fr);
+}
+
+.modalFooterButton {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 18px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modalFooterButton:hover {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+
+.modalFooterButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .warrantyModal.warrantyModal {
+    width: 95vw;
+    height: 90vh;
+    max-height: 90vh;
+  }
+
+  .warrantyDetail,
+  .warrantySummary .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .warrantyDetail > * {
+    grid-column: 1;
+  }
+
+  .warrantySummary .historySection > div {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) { .line { grid-template-columns: 1fr 1fr; } .line strong { grid-column: 1 / -1; } .summaryItems > div { grid-template-columns: 1fr; gap: 4px; } }
 @media (max-width: 600px) { .evidencePending { grid-template-columns: 88px minmax(0, 1fr); } .evidencePending img { width: 88px; height: 66px; } .evidencePending .evidenceRemove { grid-column: 1 / -1; } }

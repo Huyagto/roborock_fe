@@ -67,7 +67,7 @@ export default function AfterSalesDecisionForm({ row, can, roleName, busy, execu
     ? <WarrantyWorkflowForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} />
     : null;
   if (isTechnicalStaff) return warrantyWorkflow;
-  return <>{warrantyWorkflow}<section>
+  return <>{warrantyWorkflow}{row.type !== "WARRANTY" ? <section>
     <h4>Chính sách và quyết định</h4>
     <div className={styles.meta}><span>Bộ phận: <strong>{row.componentType || "MAIN_DEVICE"}</strong></span><span>Hạn đổi: <strong>{policy.exchangeExpiresAt ? new Date(policy.exchangeExpiresAt).toLocaleDateString("vi-VN") : "Không áp dụng"}</strong></span><span>Hạn bảo hành: <strong>{policy.warrantyExpiresAt ? new Date(policy.warrantyExpiresAt).toLocaleDateString("vi-VN") : "Cần thẩm định"}</strong></span></div>
     {row.type === "RETURN" ? <p className={styles.error}>Trả hàng/hoàn tiền không phải quyền mặc định trong chính sách nguồn và cần BOD phê duyệt ngoại lệ.</p> : null}
@@ -79,5 +79,5 @@ export default function AfterSalesDecisionForm({ row, can, roleName, busy, execu
       {row.status === "RETURN_APPROVED" && can("after_sales.refund") ? <button type="button" disabled={busy || !amount} onClick={() => execute(() => workflowApi.refundAfterSalesCase(row.id, { amount: Number(amount) }, crypto.randomUUID()))}>Hoàn tiền sandbox</button> : null}
       {row.status === "EXCHANGE_APPROVED" && can("after_sales.approve") ? <button type="button" disabled={busy} onClick={() => execute(() => workflowApi.createAfterSalesReplacement(row.id, { priceDifference: Number(amount || 0), note }))}>Tạo đơn đổi</button> : null}
     </div>
-  </section></>;
+  </section> : null}</>;
 }

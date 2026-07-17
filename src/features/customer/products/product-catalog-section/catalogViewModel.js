@@ -81,7 +81,7 @@ export function mapCatalogProduct(product, fallbackCategorySlug) {
     categorySlug,
     href: mapped.slug ? `/products/${routeCategorySlug}/${mapped.slug}` : "",
     searchText: normalizeSearchText(
-      `${mapped.name || ""} ${mapped.vendor || ""} ${mapped.categoryName || ""} ${product.category?.name || ""}`,
+      `${mapped.name || ""} ${getProductSku(product)} ${mapped.slug || ""} ${mapped.vendor || ""} ${mapped.categoryName || ""} ${product.category?.name || ""}`,
     ),
     rawFamilyKey: resolveFamilyKey(product),
     availableVariants: getAvailableVariants(product),

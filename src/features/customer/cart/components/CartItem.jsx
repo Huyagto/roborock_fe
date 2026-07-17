@@ -1,10 +1,20 @@
 ﻿import Image from "next/image";
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
 
 import { formatCartPrice } from "../utils/cartUtils";
 import styles from "./CartComponents.module.css";
 
-export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
+export default function CartItem({ item, onDecrease, onIncrease, onQuantityChange, onRemove }) {
+  const [quantityDraft, setQuantityDraft] = useState(null);
+
+  function commitQuantity() {
+    if (quantityDraft === null) return;
+    const quantity = Math.min(99, Math.max(1, Math.trunc(Number(quantityDraft) || 1)));
+    setQuantityDraft(null);
+    onQuantityChange(quantity);
+  }
+
   return (
     <article className={`${styles.cartItem} ${item.active ? styles.cartItemActive : ""}`}>
       <div className={styles.itemImageWrapper}>
@@ -28,16 +38,29 @@ export default function CartItem({ item, onDecrease, onIncrease, onRemove }) {
 
         <div className={styles.itemBottomRow}>
           <div className={styles.qtyControl}>
-            <button className={styles.qtyBtn} onClick={onDecrease} aria-label="Giảm số lượng">
+            <button type="button" className={styles.qtyBtn} onClick={onDecrease} aria-label="Giảm số lượng">
               -
             </button>
-            <span className={styles.qtyValue}>{item.qty}</span>
-            <button className={styles.qtyBtn} onClick={onIncrease} aria-label="Tăng số lượng">
+            <input
+              className={styles.qtyValue}
+              type="number"
+              min="1"
+              max="99"
+              inputMode="numeric"
+              aria-label={`Số lượng ${item.name}`}
+              value={quantityDraft ?? item.qty}
+              onChange={(event) => setQuantityDraft(event.target.value)}
+              onBlur={commitQuantity}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+            />
+            <button type="button" className={styles.qtyBtn} onClick={onIncrease} aria-label="Tăng số lượng">
               +
             </button>
           </div>
 
-          <button className={styles.removeBtn} onClick={onRemove}>
+          <button type="button" className={styles.removeBtn} onClick={onRemove}>
             <Trash2 size={12} strokeWidth={2.2} />
             Gỡ bỏ
           </button>

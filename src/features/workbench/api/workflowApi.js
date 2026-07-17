@@ -37,7 +37,7 @@ export const workflowApi = {
   approveWarrantyReplacement: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyReplacementApproval(id), body),
   issueWarrantyReplacement: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyIssueReplacement(id), body),
   dispatchWarrantySupplier: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyDispatchSupplier(id), body),
-  listExternalRepairCases: () => apiResource.get(API_ENDPOINTS.afterSales.cases, { query: { flow: "externalRepair" } }),
+  listExternalRepairCases: (params = {}) => apiResource.get(API_ENDPOINTS.afterSales.cases, { query: { flow: "externalRepair", ...params } }),
   requestExternalRepair: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.externalRepairRequest(id), body),
   decideExternalRepair: (id, stage, body) => apiResource.post(API_ENDPOINTS.afterSales.externalRepairDecision(id, stage), body),
   handoverExternalRepairToWarehouse: (id, body = {}) => apiResource.post(API_ENDPOINTS.afterSales.externalRepairTechnicalHandover(id), body),

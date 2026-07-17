@@ -1,0 +1,64 @@
+.requestTable {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.requestTable th {
+  padding-right: 10px;
+  padding-left: 10px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.requestTable td {
+  overflow-wrap: anywhere;
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.codeColumn {
+  width: 15%;
+}
+
+.typeColumn {
+  width: 13%;
+}
+
+.subjectColumn {
+  width: auto;
+}
+
+.statusColumn {
+  width: 14%;
+}
+
+.warrantyColumn {
+  width: 16%;
+}
+
+.dateColumn {
+  width: 13%;
+}
+
+.actionColumn {
+  width: 9%;
+}
+
+.compactCell {
+  min-width: 0;
+}
+
+.compactCell strong {
+  max-width: 100%;
+}
+
+.ticketCode {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.statusBadge {
+  white-space: normal;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { getToken } from "@/shared/api/client";
@@ -99,6 +99,19 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
   const userIdentity = user?.id || user?.email || "";
   const [items, setItems] = useState([]);
   const [isReady, setIsReady] = useState(false);
+  const itemsRef = useRef(items);
+  const quantityTimersRef = useRef(new Map());
+  const quantityVersionsRef = useRef(new Map());
+  const quantityRequestChainsRef = useRef(new Map());
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => () => {
+    quantityTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    quantityTimersRef.current.clear();
+  }, []);
 
   useEffect(() => {
     if (authLoading) {
@@ -199,25 +212,66 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     notifyItemAdded(nextItem, quantity);
   }
 
-  async function changeQuantity(id, quantity) {
-    if (isAuthenticated) {
-      const nextItems = mapBackendCart(await updateCartItem(id, quantity));
-      setItems(nextItems);
-      broadcastCart(nextItems);
+  function changeQuantity(id, quantity) {
+    const key = String(id);
+    const nextQuantity = Math.min(99, Math.max(1, Math.trunc(Number(quantity) || 1)));
+    const nextItems = itemsRef.current.map((item) => String(item.id) === key ? { ...item, qty: nextQuantity } : item);
+
+    itemsRef.current = nextItems;
+    setItems(nextItems);
+    if (!isAuthenticated) {
+      saveGuestCart(nextItems);
       return;
     }
-    const nextItems = items.map((item) => String(item.id) === String(id) ? { ...item, qty: quantity } : item);
-    setItems(nextItems);
-    saveGuestCart(nextItems);
+
+    broadcastCart(nextItems);
+    const version = (quantityVersionsRef.current.get(key) || 0) + 1;
+    quantityVersionsRef.current.set(key, version);
+    window.clearTimeout(quantityTimersRef.current.get(key));
+
+    const timer = window.setTimeout(() => {
+      quantityTimersRef.current.delete(key);
+      const previousRequest = quantityRequestChainsRef.current.get(key) || Promise.resolve();
+      const request = previousRequest
+        .catch(() => undefined)
+        .then(() => updateCartItem(id, nextQuantity))
+        .then((cart) => {
+          if (quantityVersionsRef.current.get(key) !== version) return;
+          const syncedItems = mapBackendCart(cart);
+          itemsRef.current = syncedItems;
+          setItems(syncedItems);
+          broadcastCart(syncedItems);
+        })
+        .catch(async () => {
+          if (quantityVersionsRef.current.get(key) !== version) return;
+          try {
+            const syncedItems = mapBackendCart(await getCart());
+            itemsRef.current = syncedItems;
+            setItems(syncedItems);
+            broadcastCart(syncedItems);
+          } catch {
+            // Keep the optimistic quantity when the cart cannot be refreshed.
+          }
+        })
+        .finally(() => {
+          if (quantityRequestChainsRef.current.get(key) === request) {
+            quantityRequestChainsRef.current.delete(key);
+          }
+        });
+
+      quantityRequestChainsRef.current.set(key, request);
+    }, 250);
+
+    quantityTimersRef.current.set(key, timer);
   }
 
   function increaseQuantity(id) {
-    const item = items.find((entry) => String(entry.id) === String(id));
+    const item = itemsRef.current.find((entry) => String(entry.id) === String(id));
     if (item) return changeQuantity(id, item.qty + 1);
   }
 
   function decreaseQuantity(id) {
-    const item = items.find((entry) => String(entry.id) === String(id));
+    const item = itemsRef.current.find((entry) => String(entry.id) === String(id));
     if (item) return changeQuantity(id, Math.max(1, item.qty - 1));
   }
 
@@ -252,6 +306,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     isReady,
     isLoading: authLoading || !isReady,
     addItem,
+    changeQuantity,
     increaseQuantity,
     decreaseQuantity,
     removeItem,

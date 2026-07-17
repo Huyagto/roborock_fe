@@ -40,7 +40,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
   const purchaseBranch = row.sourceOrder?.branch?.name || "";
 
   return (
-    <section className={styles.summary} aria-label="Thông tin ra quyết định">
+    <section className={`${styles.summary} ${domain === "afterSales" ? styles.warrantySummary : ""}`} aria-label="Thông tin ra quyết định">
       <div className={styles.summaryGrid}>
         <div><span>Loại hồ sơ</span><strong>{getWorkflowTypeLabel(row.type, DOMAIN_LABELS[domain] || "Hồ sơ nghiệp vụ")}</strong></div>
         <div><span>Trạng thái</span><strong>{getWorkflowStatusLabel(row.status)}</strong></div>
@@ -95,7 +95,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
       ) : null}
 
       {["afterSales", "externalRepairs"].includes(domain) && row.history?.length ? (
-        <div className={styles.summaryItems}>
+        <div className={`${styles.summaryItems} ${styles.historySection}`}>
           <span>Lịch sử chuyển bước</span>
           {row.history.map((entry) => (
             <div key={entry.id}>

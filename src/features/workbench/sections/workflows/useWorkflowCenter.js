@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { workflowApi } from "@/features/workbench/api/workflowApi";
 import { WORKFLOW_SOURCES } from "./workflowConfig";
 
-export default function useWorkflowCenter(can, initialDomain = "", roleName = "", fixedDomains = []) {
+export default function useWorkflowCenter(can, initialDomain = "", roleName = "", fixedDomains = [], listView = "queue") {
   const normalizedRole = String(roleName || "").trim().toUpperCase();
   const fixedDomainKeys = fixedDomains.join("|");
   const allowedSourceKeys = WORKFLOW_SOURCES
@@ -39,12 +39,12 @@ export default function useWorkflowCenter(can, initialDomain = "", roleName = ""
 
   const refresh = useCallback(async () => {
     setBusy(true); setError("");
-    const results = await Promise.all(sources.map(async (source) => { try { return [source.key, await source.list(normalizedRole) || []]; } catch (cause) { return [source.key, [], cause]; } }));
+    const results = await Promise.all(sources.map(async (source) => { try { return [source.key, await source.list(normalizedRole, source.key === "externalRepairs" ? { view: listView } : undefined) || []]; } catch (cause) { return [source.key, [], cause]; } }));
     setData(Object.fromEntries(results.map(([key, rows]) => [key, rows])));
     const failure = results.find((result) => result[2]);
     if (failure) setError(failure[2]?.message || "Không tải được một phần dữ liệu.");
     setBusy(false);
-  }, [normalizedRole, sources]);
+  }, [listView, normalizedRole, sources]);
 
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh]);
   useEffect(() => {

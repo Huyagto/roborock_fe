@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { workflowApi } from "@/features/workbench/api/workflowApi";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
+import WarrantyReplacementHistorySection from "@/features/workbench/sections/workflows/WarrantyReplacementHistorySection";
 import SupplierReturnWorkspace from "./components/SupplierReturnWorkspace";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
@@ -28,7 +29,7 @@ export default function FaultyRepairsSection({
   canCreateSupplierReturn,
   can,
 }) {
-  const [view, setView] = useTaskView(["list", "stock", "externalRepairs", ...(canCreateRepair ? ["create"] : []), ...(canCreateSupplierReturn ? ["supplierReturn"] : [])], "list");
+  const [view, setView] = useTaskView(["list", "warrantyHistory", "stock", "externalRepairs", ...(canCreateRepair ? ["create"] : []), ...(canCreateSupplierReturn ? ["supplierReturn"] : [])], "list");
   const [selectedId, setSelectedId] = useState(null);
   const [replacementBusy, setReplacementBusy] = useState(false);
 
@@ -69,6 +70,7 @@ export default function FaultyRepairsSection({
         ariaLabel="Chức năng hàng lỗi"
         items={[
           { id: "list", label: `Danh sách phiếu (${faultyProducts.length})` },
+          { id: "warrantyHistory", label: "Lịch sử bảo hành" },
           { id: "stock", label: `Tồn kho lỗi (${faultyStock.length} SKU)` },
           { id: "externalRepairs", label: "Sửa ngoài bảo hành" },
           ...(canCreateRepair ? [{ id: "create", label: "Tạo phiếu lỗi" }] : []),
@@ -156,6 +158,7 @@ export default function FaultyRepairsSection({
           {!pendingFromTech.length && <div className={styles.emptyBox}>Không có yêu cầu đổi sản phẩm đã duyệt đang chờ kho xử lý.</div>}
         </div>
       </section> : null}
+      {view === "warrantyHistory" ? <WarrantyReplacementHistorySection can={can} roleName="WAREHOUSE_STAFF" /> : null}
       {view === "stock" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
@@ -175,7 +178,7 @@ export default function FaultyRepairsSection({
           emptyText="Kho chưa có sản phẩm lỗi."
         />
       </section> : null}
-      {view === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Robot khách sửa ngoài" description="Gửi robot ra đơn vị sửa ngoài, xác nhận nhận lại và bàn giao cho khách. Luồng này không thay đổi tồn kho bán được." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} /> : null}
+      {view === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Robot khách sửa ngoài" description="Gửi robot đến nhà cung cấp sửa chữa và theo dõi các hồ sơ Warehouse đã xử lý." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} enableHistory /> : null}
       {selectedItem ? (
         <Modal open onClose={() => setSelectedId(null)} title="Chi tiết kiểm tra" description={`${selectedItem.afterSalesCase.code} · ${selectedItem.product.name}`} className={styles.auditLogModal}>
             <div className={styles.orderDetailGrid}>

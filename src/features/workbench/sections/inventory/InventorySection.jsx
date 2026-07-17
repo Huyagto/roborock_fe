@@ -204,7 +204,7 @@ export default function InventorySection({
       </section>
 
       {!isOperationsTotal && selectedInventoryRow ? (
-        <Modal open onClose={() => setSelectedInventoryId("")} title="Chi tiết SKU" description={`${selectedInventoryRow.product?.name} (${selectedInventoryRow.product?.sku})`} className={styles.auditLogModal}>
+        <Modal open onClose={() => setSelectedInventoryId("")} title="Chi tiết SKU" description={`${selectedInventoryRow.product?.name} (${selectedInventoryRow.product?.sku})`} className={`${styles.auditLogModal} ${styles.skuDetailModal}`} bodyClassName={styles.skuDetailModalBody}>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}>
                 <span>Khả dụng</span>

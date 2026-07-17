@@ -12,24 +12,34 @@ import styles from "./WorkflowCaseDetail.module.css";
 import adminStyles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import Modal from "@/shared/ui/overlay/Modal";
 
-export default function WorkflowCaseDetail({ domain, row, can, roleName, onClose, onUpdated, onSuccess }) {
+export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnly = false, onClose, onUpdated, onSuccess }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isWarranty = domain === "afterSales";
   const isTechnicalRole = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
   const isTechnicalAfterSales = ["afterSales", "externalRepairs"].includes(domain) && isTechnicalRole;
   async function execute(handler, successMessage = "") { setBusy(true); setError(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
 
-  return <Modal open onClose={onClose} closeDisabled={busy} title={`Chi tiết hồ sơ ${row.code || `#${row.id}`}`} description={getWorkflowStatusLabel(row.status)} className={adminStyles.auditLogModal}>
-      <div className={`${styles.detail} ${adminStyles.auditLogDetail}`}>
+  return <Modal
+    open
+    onClose={onClose}
+    closeDisabled={busy}
+    title={`Chi tiết hồ sơ ${row.code || `#${row.id}`}`}
+    description={getWorkflowStatusLabel(row.status)}
+    className={`${adminStyles.auditLogModal} ${isWarranty ? styles.warrantyModal : ""}`}
+    bodyClassName={isWarranty ? styles.warrantyModalBody : ""}
+    footer={isWarranty ? <button type="button" className={styles.modalFooterButton} onClick={onClose} disabled={busy}>Đóng</button> : null}
+  >
+      <div className={`${styles.detail} ${adminStyles.auditLogDetail} ${isWarranty ? styles.warrantyDetail : ""}`}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={styles.meta}><span>Cập nhật: <strong>{formatDateTime(row.updatedAt || row.createdAt || row.requestedAt)}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
-        {domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {domain === "externalRepairs" ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {["afterSales", "externalRepairs", "supplierReturns"].includes(domain) && !isTechnicalAfterSales ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} /> : null}
+        {!readOnly && domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
+        {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
+        {!readOnly && domain === "externalRepairs" ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
+        {!readOnly && domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
+        {!readOnly && ["afterSales", "externalRepairs", "supplierReturns"].includes(domain) && !isTechnicalAfterSales ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} /> : null}
       </div>
   </Modal>;
 }

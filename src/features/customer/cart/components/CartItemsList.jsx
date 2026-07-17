@@ -1,7 +1,7 @@
 ﻿import CartItem from "./CartItem";
 import styles from "./CartComponents.module.css";
 
-export default function CartItemsList({ items, isLoading = false, onDecrease, onIncrease, onRemove }) {
+export default function CartItemsList({ items, isLoading = false, onDecrease, onIncrease, onQuantityChange, onRemove }) {
   if (isLoading) {
     return (
       <div className={styles.itemsList}>
@@ -32,6 +32,7 @@ export default function CartItemsList({ items, isLoading = false, onDecrease, on
           item={item}
           onDecrease={() => onDecrease(item.id)}
           onIncrease={() => onIncrease(item.id)}
+          onQuantityChange={(quantity) => onQuantityChange(item.id, quantity)}
           onRemove={() => onRemove(item.id)}
         />
       ))}

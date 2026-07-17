@@ -7,12 +7,13 @@ import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels
 import useTaskView from "@/shared/hooks/useTaskView";
 import WorkflowCaseDetail from "@/features/workbench/sections/workflows/WorkflowCaseDetail";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
+import WarrantyReplacementHistorySection from "@/features/workbench/sections/workflows/WarrantyReplacementHistorySection";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { getServiceTicketStatusLabel } from "./serviceSectionShared";
 
 export default function WarrantySupervisorView({ contract }) {
   const { can, setMessage, faultyProducts, Table, getCustomerLabel, dateTime } = contract;
-  const [view, setView] = useTaskView(["approvals", "externalRepairs", "faulty"], "approvals");
+  const [view, setView] = useTaskView(["approvals", "warrantyHistory", "externalRepairs", "faulty"], "approvals");
   const [rows, setRows] = useState([]);
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -40,6 +41,7 @@ export default function WarrantySupervisorView({ contract }) {
     <section className={styles.stack}>
       <WorkbenchSubnav activeId={view} ariaLabel="Chức năng bảo hành chi nhánh" items={[
         { id: "approvals", label: `Duyệt bảo hành (${rows.length})` },
+        { id: "warrantyHistory", label: "Lịch sử bảo hành" },
         { id: "externalRepairs", label: "Sửa ngoài bảo hành" },
         { id: "faulty", label: `Kho hàng lỗi (${faultyProducts.length})` },
       ]} onSelect={setView} />
@@ -73,7 +75,8 @@ export default function WarrantySupervisorView({ contract }) {
         ]} emptyText="Chưa có hàng lỗi trong chi nhánh." />
       </section> : null}
 
-      {view === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Duyệt sửa chữa ngoài bảo hành" description="Xem đề nghị của Technical tại đúng chi nhánh, gửi Operations hoặc từ chối có lý do." can={can} roleName="STORE_SUPERVISOR" setMessage={setMessage} /> : null}
+      {view === "warrantyHistory" ? <WarrantyReplacementHistorySection can={can} roleName="STORE_SUPERVISOR" /> : null}
+      {view === "externalRepairs" ? <WorkflowDomainSection domain="externalRepairs" title="Duyệt sửa chữa ngoài bảo hành" description="Xem đề nghị của Technical tại đúng chi nhánh, gửi Operations hoặc từ chối có lý do." can={can} roleName="STORE_SUPERVISOR" setMessage={setMessage} enableHistory /> : null}
       {selected ? <WorkflowCaseDetail domain="afterSales" row={selected} can={can} roleName="STORE_SUPERVISOR" onClose={() => setSelected(null)} onSuccess={setMessage} onUpdated={async () => { setSelected(null); await loadApprovals(); }} /> : null}
     </section>
   );

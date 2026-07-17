@@ -73,7 +73,6 @@ export default function CheckoutShippingInfo({
 
   function selectProvince(provinceId) {
     const selected = provinces.find((row) => String(row.provinceId) === provinceId);
-    setWards([]);
     updateAddressSelection(
       {
         provinceId,
