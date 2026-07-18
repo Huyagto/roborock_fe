@@ -68,6 +68,10 @@
 .compactToolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
 .searchField { display: grid; width: min(420px, 100%); gap: 6px; color: #334155; font-size: 12px; font-weight: 700; }
 .searchField input { min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 12px; font: inherit; }
+.userFilters { display: grid; min-width: 0; flex: 1; grid-template-columns: minmax(240px, 420px) repeat(2, minmax(170px, 230px)); gap: 10px; }
+.userFilters .searchField { width: 100%; }
+.filterField { display: grid; min-width: 0; gap: 6px; color: #334155; font-size: 12px; font-weight: 700; }
+.filterField select { width: 100%; min-width: 0; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; padding: 0 12px; font: inherit; }
 .resultCount,
 .protectedLabel { color: #526071; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .truncatedCell { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -77,8 +81,64 @@
 .successBox { border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
 .errorBox { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; }
 
+.adminToast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 100100;
+  display: flex;
+  width: min(420px, calc(100vw - 32px));
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: #f0fdf4;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  color: #166534;
+}
+
+.adminToastError {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.adminToastIcon { flex: 0 0 21px; }
+
+.adminToastMessage {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.adminToastClose {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+}
+
+.adminToastClose:hover { background: rgb(22 163 74 / 10%); }
+.adminToastError .adminToastClose:hover { background: #fee2e2; }
+.adminToastClose:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
 @media (max-width: 720px) {
   .formGrid { grid-template-columns: 1fr; }
   .fullSpan { grid-column: auto; }
   .compactToolbar { align-items: stretch; flex-direction: column; }
+  .userFilters { grid-template-columns: 1fr; }
+  .adminToast { top: 16px; right: 16px; }
 }

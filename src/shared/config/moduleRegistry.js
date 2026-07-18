@@ -32,7 +32,6 @@ function pickModules(modules, ids) {
 export const ADMIN_MODULES = [
   { id: "overview", label: "Tổng quan hệ thống", icon: LayoutDashboard, permissions: ["analytics.read"] },
   { id: "users", label: "Người dùng", icon: UsersRound, permissions: ["user.read"] },
-  { id: "roles", label: "Phân quyền", icon: ShieldCheck, permissions: ["role.read"] },
   { id: "logs", label: "Nhật ký hệ thống", icon: FileText, permissions: ["audit_log.read"] },
   { id: "settings", label: "Cấu hình", icon: Settings, permissions: ["system.setting.read"] },
 

@@ -8,8 +8,6 @@ export const MODULE_NAV_GROUPS = [
     basePath: "/admin/system-admin",
     features: [
       { key: "users", label: "Người dùng", href: "/admin/system-admin", permission: "user.read" },
-      { key: "roles", label: "Phân quyền", href: "/admin/system-admin", permission: "role.read" },
-      { key: "permissions", label: "Permission catalog", href: "/admin/system-admin", permission: "role.read" },
     ],
   },
 ];

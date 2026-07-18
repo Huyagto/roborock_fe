@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { formatDate } from "@/shared/lib/formatters";
-import AccessManagementPage from "@/features/permissions/views/access-management-page/AccessManagementPage";
 import SystemLogsSection from "@/features/system-admin/sections/SystemLogsSection";
 import SystemUsersSection from "@/features/system-admin/sections/SystemUsersSection";
 import SystemBranchesSection from "@/features/system-admin/sections/SystemBranchesSection";
@@ -15,8 +15,6 @@ import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 
 const SYSTEM_ITEMS = [
   { id: "users", label: "Người dùng", permissions: ["user.read", "user.update"] },
-  { id: "roles", label: "Vai trò", permissions: ["role.read", "user.read", "user.update"] },
-  { id: "permissions", label: "Phân quyền", permissions: ["role.read", "permission.assign"] },
   { id: "branches", label: "Chi nhánh", permissions: ["branch.read", "branch.create", "branch.update"] },
   { id: "logs", label: "Nhật ký hệ thống", permissions: ["audit_log.read"] },
 ];
@@ -48,9 +46,10 @@ const EMPTY_BRANCH_FORM = {
   district: "",
   phone: "",
   email: "",
-  openingHours: "",
   managerId: "",
-  sortOrder: "0",
+  addressLine: "",
+  provinceCode: "",
+  wardCode: "",
   status: "ACTIVE",
 };
 
@@ -74,33 +73,26 @@ export default function SystemAdminPage() {
   const searchParams = useSearchParams();
   const requestedLogType = searchParams.get("logType");
   const activeLogType = LOG_TYPES.has(requestedLogType) ? requestedLogType : "login";
+  const requestedSection = searchParams.get("section");
+  const initialActiveId = SYSTEM_ITEMS.some((item) => item.id === requestedSection) ? requestedSection : "users";
   const {
-    user, logout, activeId, setActiveId, loading, initialLoading, message, error, pageTitle,
+    user, logout, activeId, setActiveId, loading, initialLoading, message, error, clearMessage, clearError, pageTitle,
     managerOptions, assignableRoles, canAssignBranchesForRole, branches, users,
     userForm, setUserForm, userEdit, setUserEdit, branchForm, setBranchForm,
     loginLogs, activityLogs, errorLogs, loginLogPagination, activityLogPagination,
     errorLogPagination, setLoginLogPage, setActivityLogPage, setErrorLogPage,
+    logDateFrom, logDateTo, setLogDateFrom, setLogDateTo, clearLogDates,
     submitUserCreate, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit,
-    toggleUserStatus, submitBranch, startBranchEdit, toggleBranchStatus,
+    toggleUserStatus, submitBranch, startBranchEdit, resetBranchForm, toggleBranchStatus,
   } = useSystemAdminController({
-    SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION, activeLogType,
+    SYSTEM_ITEMS, EMPTY_USER_FORM, EMPTY_USER_EDIT, EMPTY_BRANCH_FORM, EMPTY_PAGINATION, activeLogType, initialActiveId,
   });
-  const rawRequestedSection = searchParams.get("section");
-  const requestedSection = rawRequestedSection === "access" ? "roles" : rawRequestedSection;
 
   useEffect(() => {
     if (requestedSection && SYSTEM_ITEMS.some((item) => item.id === requestedSection) && requestedSection !== activeId) {
       setActiveId(requestedSection);
     }
   }, [activeId, requestedSection, setActiveId]);
-
-  useEffect(() => {
-    if (rawRequestedSection !== "access") return;
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("section", "roles");
-    params.delete("view");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [pathname, rawRequestedSection, router, searchParams]);
 
   const selectSection = useCallback((nextId) => {
     setActiveId(nextId);
@@ -110,16 +102,16 @@ export default function SystemAdminPage() {
     params.delete("subview");
     if (nextId === "logs") params.set("logType", activeLogType);
     else params.delete("logType");
-    window.history.pushState(window.history.state, "", `${pathname}?${params.toString()}`);
-  }, [activeLogType, pathname, searchParams, setActiveId]);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [activeLogType, pathname, router, searchParams, setActiveId]);
 
   const selectLogType = useCallback((nextLogType) => {
     if (!LOG_TYPES.has(nextLogType)) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("section", "logs");
     params.set("logType", nextLogType);
-    window.history.pushState(window.history.state, "", `${pathname}?${params.toString()}`);
-  }, [pathname, searchParams]);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   if (initialLoading) {
     return <AppRouteLoading variant="admin" fullscreen immediate />;
@@ -135,12 +127,26 @@ export default function SystemAdminPage() {
       pageTitle={pageTitle}
       renderContent={() => (
         <section className={styles.page}>
-          {message ? <div className={styles.successBox}>{message}</div> : null}
-          {error ? <div className={styles.errorBox}>{error}</div> : null}
+          {error ? (
+            <div className={`${styles.adminToast} ${styles.adminToastError}`} role="alert" aria-live="assertive">
+              <CircleAlert className={styles.adminToastIcon} size={21} aria-hidden="true" />
+              <span className={styles.adminToastMessage}>{error}</span>
+              <button type="button" className={styles.adminToastClose} onClick={clearError} aria-label="Đóng thông báo lỗi" title="Đóng">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          ) : message ? (
+            <div className={styles.adminToast} role="status" aria-live="polite">
+              <CircleCheck className={styles.adminToastIcon} size={21} aria-hidden="true" />
+              <span className={styles.adminToastMessage}>{message}</span>
+              <button type="button" className={styles.adminToastClose} onClick={clearMessage} aria-label="Đóng thông báo" title="Đóng">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
           {activeId === "users" ? <SystemUsersSection Table={Table} userForm={userForm} setUserForm={setUserForm} assignableRoles={assignableRoles} canAssignBranchesForRole={canAssignBranchesForRole} branches={branches} submitUserCreate={submitUserCreate} loading={loading} users={users} userEdit={userEdit} setUserEdit={setUserEdit} toggleUserBranch={toggleUserBranch} saveUserEdit={saveUserEdit} cancelUserEdit={cancelUserEdit} startUserEdit={startUserEdit} toggleUserStatus={toggleUserStatus} /> : null}
-          {["roles", "permissions"].includes(activeId) ? <AccessManagementPage initialView="roles" accessMode={activeId} userGroup="all" hideLogout embedded showAuditView={false} /> : null}
-          {activeId === "branches" ? <SystemBranchesSection Table={Table} branchForm={branchForm} setBranchForm={setBranchForm} managerOptions={managerOptions} submitBranch={submitBranch} loading={loading} branches={branches} startBranchEdit={startBranchEdit} toggleBranchStatus={toggleBranchStatus} /> : null}
-          {activeId === "logs" ? <SystemLogsSection activeLogType={activeLogType} onLogTypeChange={selectLogType} loading={loading} Table={ServerTable} PaginationControls={PaginationControls} dateTime={dateTime} loginLogs={loginLogs} loginLogPagination={loginLogPagination} setLoginLogPage={setLoginLogPage} activityLogs={activityLogs} activityLogPagination={activityLogPagination} setActivityLogPage={setActivityLogPage} errorLogs={errorLogs} errorLogPagination={errorLogPagination} setErrorLogPage={setErrorLogPage} /> : null}
+          {activeId === "branches" ? <SystemBranchesSection Table={Table} branchForm={branchForm} setBranchForm={setBranchForm} managerOptions={managerOptions} submitBranch={submitBranch} loading={loading} branches={branches} startBranchEdit={startBranchEdit} resetBranchForm={resetBranchForm} toggleBranchStatus={toggleBranchStatus} /> : null}
+          {activeId === "logs" ? <SystemLogsSection activeLogType={activeLogType} onLogTypeChange={selectLogType} loading={loading} Table={ServerTable} PaginationControls={PaginationControls} dateTime={dateTime} logDateFrom={logDateFrom} logDateTo={logDateTo} setLogDateFrom={setLogDateFrom} setLogDateTo={setLogDateTo} clearLogDates={clearLogDates} loginLogs={loginLogs} loginLogPagination={loginLogPagination} setLoginLogPage={setLoginLogPage} activityLogs={activityLogs} activityLogPagination={activityLogPagination} setActivityLogPage={setActivityLogPage} errorLogs={errorLogs} errorLogPagination={errorLogPagination} setErrorLogPage={setErrorLogPage} /> : null}
         </section>
       )}
     />

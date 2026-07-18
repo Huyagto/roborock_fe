@@ -35,7 +35,7 @@ export default function useSystemUserActions({
     setUserEdit({
       userId: String(row.id), fullName: row.fullName || "", email: row.email || "", password: "",
       roleId: String(row.role?.id || ""), status: row.status || "ACTIVE",
-      branchIds: row.branches?.slice(0, 1).map((branch) => Number(branch.id)) || [],
+      branchIds: row.branches?.filter((branch) => branch.status === "ACTIVE").slice(0, 1).map((branch) => Number(branch.id)) || [],
     });
   }
   const cancelUserEdit = () => setUserEdit(emptyUserEdit);

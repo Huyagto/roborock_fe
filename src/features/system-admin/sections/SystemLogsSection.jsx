@@ -61,6 +61,11 @@ export default function SystemLogsSection({
   Table,
   PaginationControls,
   dateTime,
+  logDateFrom,
+  logDateTo,
+  setLogDateFrom,
+  setLogDateTo,
+  clearLogDates,
   loginLogs,
   loginLogPagination,
   setLoginLogPage,
@@ -74,6 +79,11 @@ export default function SystemLogsSection({
   return (
     <AdminStack>
       <WorkbenchSubnav activeId={activeLogType} ariaLabel="Loại nhật ký hệ thống" items={LOG_TABS} onSelect={onLogTypeChange} />
+      <div className={logStyles.dateFilters}>
+        <label><span>Từ ngày</span><input type="date" value={logDateFrom} max={logDateTo || undefined} onChange={(event) => setLogDateFrom(event.target.value)} /></label>
+        <label><span>Đến ngày</span><input type="date" value={logDateTo} min={logDateFrom || undefined} onChange={(event) => setLogDateTo(event.target.value)} /></label>
+        <button type="button" onClick={clearLogDates} disabled={loading || (!logDateFrom && !logDateTo)}>Xóa lọc</button>
+      </div>
 
       {activeLogType === "login" ? (
         <LogPanel

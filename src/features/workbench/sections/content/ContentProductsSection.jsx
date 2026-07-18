@@ -20,7 +20,7 @@ import useContentProducts from "./hooks/useContentProducts";
 
 export default function ContentProductsSection({ user, onPreviewChange, setActiveId }) {
   const {
-    canCreate, canUpdate, categories, closeDrawer, error, form, includeDeleted,
+    canCreate, canDelete, canUpdate, categories, closeDrawer, error, form, includeDeleted,
     isDrawerOpen, items, load, loading, message, openCreate, openEdit, pagedItems,
     query, remove, safePage, save, selected, setForm, setIncludeDeleted, setPage,
     setQuery, setStatus, status, totalPages,

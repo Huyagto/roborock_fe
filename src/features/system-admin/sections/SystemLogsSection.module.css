@@ -2,7 +2,62 @@
   min-height: 420px;
 }
 
+.dateFilters {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.dateFilters label {
+  display: grid;
+  gap: 6px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dateFilters input {
+  min-width: 170px;
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 10px;
+  color: #0f172a;
+  font: inherit;
+}
+
+.dateFilters button {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 14px;
+  color: #334155;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dateFilters button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 @media (max-width: 720px) {
+  .dateFilters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dateFilters input,
+  .dateFilters button {
+    width: 100%;
+  }
+
   .logContent {
     min-height: 320px;
   }

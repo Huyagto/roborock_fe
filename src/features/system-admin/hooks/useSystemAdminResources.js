@@ -20,6 +20,8 @@ export default function useSystemAdminResources({
   const [loginLogPage, setLoginLogPage] = useState(1);
   const [activityLogPage, setActivityLogPage] = useState(1);
   const [errorLogPage, setErrorLogPage] = useState(1);
+  const [logDateFrom, setLogDateFromState] = useState("");
+  const [logDateTo, setLogDateToState] = useState("");
   const [loginLogPagination, setLoginLogPagination] = useState(emptyPagination);
   const [activityLogPagination, setActivityLogPagination] = useState(emptyPagination);
   const [errorLogPagination, setErrorLogPagination] = useState(emptyPagination);
@@ -46,19 +48,23 @@ export default function useSystemAdminResources({
   }
 
   async function loadLogs() {
+    const dateQuery = {
+      ...(logDateFrom ? { from: new Date(`${logDateFrom}T00:00:00.000`).toISOString() } : {}),
+      ...(logDateTo ? { to: new Date(`${logDateTo}T23:59:59.999`).toISOString() } : {}),
+    };
     if (activeLogType === "activity") {
-      const data = await permissionsApi.listActivityLogs({ limit: 20, page: activityLogPage });
+      const data = await permissionsApi.listActivityLogs({ limit: 20, page: activityLogPage, ...dateQuery });
       setActivityLogs(data?.items || []);
       setActivityLogPagination(data?.pagination || emptyPagination);
       return;
     }
     if (activeLogType === "errors") {
-      const data = await permissionsApi.listErrorLogs({ limit: 20, page: errorLogPage });
+      const data = await permissionsApi.listErrorLogs({ limit: 20, page: errorLogPage, ...dateQuery });
       setErrorLogs(data?.items || []);
       setErrorLogPagination(data?.pagination || emptyPagination);
       return;
     }
-    const data = await permissionsApi.listLoginLogs({ limit: 20, page: loginLogPage });
+    const data = await permissionsApi.listLoginLogs({ limit: 20, page: loginLogPage, ...dateQuery });
     setLoginLogs(data?.items || []);
     setLoginLogPagination(data?.pagination || emptyPagination);
   }
@@ -72,7 +78,7 @@ export default function useSystemAdminResources({
         await loadBaseData();
       } else if (activeId === "branches") {
         const [nextUsers, nextBranches] = await Promise.all([
-          permissionsApi.listUsers({ scope: "backoffice" }),
+          permissionsApi.listUsers({ scope: "backoffice", roleName: "STORE_SUPERVISOR" }),
           permissionsApi.listBranches(),
         ]);
         setUsers(nextUsers || []);
@@ -94,12 +100,35 @@ export default function useSystemAdminResources({
     if (!enabled) return undefined;
     const timer = window.setTimeout(() => void loadDataEvent(), 0);
     return () => window.clearTimeout(timer);
-  }, [activeId, activeLogType, activeLogPage, enabled]);
+  }, [activeId, activeLogType, activeLogPage, enabled, logDateFrom, logDateTo]);
+
+  function resetLogPages() {
+    setLoginLogPage(1);
+    setActivityLogPage(1);
+    setErrorLogPage(1);
+  }
+
+  function setLogDateFrom(value) {
+    setLogDateFromState(value);
+    resetLogPages();
+  }
+
+  function setLogDateTo(value) {
+    setLogDateToState(value);
+    resetLogPages();
+  }
+
+  function clearLogDates() {
+    setLogDateFromState("");
+    setLogDateToState("");
+    resetLogPages();
+  }
 
   return {
     users, roles, branches, loginLogs, activityLogs, errorLogs,
     loginLogPagination, activityLogPagination, errorLogPagination,
     setLoginLogPage, setActivityLogPage, setErrorLogPage,
+    logDateFrom, logDateTo, setLogDateFrom, setLogDateTo, clearLogDates,
     loadData, setLoading,
     loading: loading || Boolean(currentViewKey && currentViewKey !== loadedViewKey),
     initialLoading: !hasCompletedInitialLoad && Boolean(currentViewKey && currentViewKey !== loadedViewKey),

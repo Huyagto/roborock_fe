@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import useSystemAdminResources from "./useSystemAdminResources";
 import useSystemBranchActions from "./useSystemBranchActions";
@@ -11,11 +11,14 @@ export default function useSystemAdminController({
   EMPTY_BRANCH_FORM,
   EMPTY_PAGINATION,
   activeLogType = "login",
+  initialActiveId = "users",
 }) {
   const { user, logout } = useAuth();
-  const [activeId, setActiveId] = useState("users");
+  const [activeId, setActiveId] = useState(initialActiveId);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const clearMessage = useCallback(() => setMessage(""), []);
+  const clearError = useCallback(() => setError(""), []);
   const resources = useSystemAdminResources({
     activeId,
     activeLogType,
@@ -45,7 +48,7 @@ export default function useSystemAdminController({
     [activeId, SYSTEM_ITEMS],
   );
   const managerOptions = useMemo(
-    () => resources.users.filter((item) => item.role?.name !== "CUSTOMER"),
+    () => resources.users.filter((item) => item.role?.name === "STORE_SUPERVISOR"),
     [resources.users],
   );
   const assignableRoles = useMemo(
@@ -60,6 +63,8 @@ export default function useSystemAdminController({
     setActiveId,
     message,
     error,
+    clearMessage,
+    clearError,
     pageTitle,
     managerOptions,
     assignableRoles,

@@ -16,13 +16,14 @@ const mapWard = (row) => ({
   name: row?.wardName || row?.name || "",
 });
 
-export default function useVietnamAdministrativeAreas(provinceCode = "") {
+export default function useVietnamAdministrativeAreas(provinceCode = "", enabled = true) {
   const [provinces, setProvinces] = useState([]);
   const [wards, setWards] = useState([]);
   const [loading, setLoading] = useState({ provinces: true, wards: false });
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let cancelled = false;
     listAdministrativeProvinces()
       .then((rows) => {
@@ -37,10 +38,10 @@ export default function useVietnamAdministrativeAreas(provinceCode = "") {
         if (!cancelled) setLoading((current) => ({ ...current, provinces: false }));
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!provinceCode) {
+    if (!enabled || !provinceCode) {
       return undefined;
     }
 
@@ -62,7 +63,7 @@ export default function useVietnamAdministrativeAreas(provinceCode = "") {
       });
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [provinceCode]);
+  }, [enabled, provinceCode]);
 
   return { provinces, wards, loading, error };
 }

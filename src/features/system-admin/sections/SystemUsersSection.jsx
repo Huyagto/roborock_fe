@@ -23,13 +23,23 @@ const ROLE_LABELS = {
 export default function SystemUsersSection({ Table, userForm, setUserForm, assignableRoles, canAssignBranchesForRole, branches, submitUserCreate, loading, users, userEdit, setUserEdit, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus }) {
   const [view, setView] = useTaskView(["list", "create"]);
   const [search, setSearch] = useState("");
+  const [branchFilter, setBranchFilter] = useState("ALL");
+  const [roleFilter, setRoleFilter] = useState("ALL");
+  const activeBranches = useMemo(() => branches.filter((branch) => branch.status === "ACTIVE"), [branches]);
+  const roleFilterOptions = useMemo(() => Array.from(new Map(users
+    .filter((item) => item.role?.name)
+    .map((item) => [item.role.name, item.role])).values()), [users]);
   const visibleUsers = useMemo(() => {
     const keyword = search.trim().toLocaleLowerCase("vi");
-    if (!keyword) return users;
-    return users.filter((item) => [item.fullName, item.email, ROLE_LABELS[item.role?.name]]
-      .filter(Boolean)
-      .some((value) => String(value).toLocaleLowerCase("vi").includes(keyword)));
-  }, [search, users]);
+    return users.filter((item) => {
+      if (roleFilter !== "ALL" && item.role?.name !== roleFilter) return false;
+      if (branchFilter !== "ALL" && !item.branches?.some((branch) => String(branch.id) === branchFilter)) return false;
+      if (!keyword) return true;
+      return [item.fullName, item.email, ROLE_LABELS[item.role?.name]]
+        .filter(Boolean)
+        .some((value) => String(value).toLocaleLowerCase("vi").includes(keyword));
+    });
+  }, [branchFilter, roleFilter, search, users]);
   return (
     <section className={styles.stack}>
       {view === "create" ? <section className={styles.panel}>
@@ -67,7 +77,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
                 }))}
               >
                 <option value="">Chọn chi nhánh</option>
-                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                {activeBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
               </select>
             </div>
           ) : null}
@@ -85,10 +95,26 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
           </div><button type="button" onClick={() => setView("create")}>Tạo tài khoản</button>
         </div>
         <div className={styles.compactToolbar}>
-          <label className={styles.searchField}>
-            <span>Tìm tài khoản</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tên, email hoặc vai trò…" />
-          </label>
+          <div className={styles.userFilters}>
+            <label className={styles.searchField}>
+              <span>Tìm tài khoản</span>
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tên, email hoặc vai trò…" />
+            </label>
+            <label className={styles.filterField}>
+              <span>Chi nhánh</span>
+              <select value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)}>
+                <option value="ALL">Tất cả chi nhánh</option>
+                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+              </select>
+            </label>
+            <label className={styles.filterField}>
+              <span>Vai trò</span>
+              <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+                <option value="ALL">Tất cả vai trò</option>
+                {roleFilterOptions.map((role) => <option key={role.name} value={role.name}>{ROLE_LABELS[role.name] || role.name}</option>)}
+              </select>
+            </label>
+          </div>
           <span className={styles.resultCount}>{visibleUsers.length}/{users.length} tài khoản</span>
         </div>
         <Table
@@ -138,7 +164,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
                 ? (
                   <select className={styles.inlineSelect} value={String(userEdit.branchIds[0] || "")} onChange={(event) => toggleUserBranch(event.target.value)}>
                     <option value="">Chọn chi nhánh</option>
-                    {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                    {activeBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
                   </select>
                 )
                 : row.branches?.map((branch) => branch.name).join(", ") || "-",

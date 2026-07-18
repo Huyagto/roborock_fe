@@ -150,7 +150,7 @@ export default function useContentProducts({ user, onPreviewChange }) {
   function setStatus(value) { setStatusState(value); setPage(1); }
 
   return {
-    canCreate, canUpdate, categories, closeDrawer, error, form, includeDeleted,
+    canCreate, canDelete, canUpdate, categories, closeDrawer, error, form, includeDeleted,
     isDrawerOpen, items, load, loading, message, openCreate, openEdit, pagedItems,
     query, remove, safePage, save, selected, setForm, setIncludeDeleted, setPage,
     setQuery, setStatus, status, totalPages,
