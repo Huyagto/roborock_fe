@@ -20,10 +20,15 @@ export const contentCategorySchema = z.object({
 }).passthrough();
 
 export const productVariantSchema = z.object({
-  name: z.string().trim().min(1, "Vui lòng nhập tên biến thể.").max(150),
-  sku: z.string().trim().min(1, "Vui lòng nhập SKU.").max(100),
-  price: z.coerce.number().nonnegative(),
-  stock: z.coerce.number().int().nonnegative(),
+  name: z.string().trim().min(1, "Vui lòng nhập tên biến thể.").max(120),
+  sku: z.string().trim().min(1, "Vui lòng nhập SKU.").max(80),
+  colorName: z.string().trim().max(80),
+  colorHex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Mã màu không hợp lệ."),
+  thumbnail: z.string().trim().max(500),
+  priceOnline: z.string().trim().min(1, "Vui lòng nhập giá online.").pipe(z.coerce.number().finite().nonnegative("Giá online không hợp lệ.")),
+  pricePos: optionalNumber.refine((value) => value === "" || value >= 0, "Giá POS không hợp lệ."),
+  sortOrder: z.coerce.number().int().nonnegative("Thứ tự hiển thị không hợp lệ."),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 }).passthrough();
 
 export const pageSectionSchema = z.object({

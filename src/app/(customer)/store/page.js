@@ -14,10 +14,12 @@ export const metadata = {
     "Khám phá hệ thống 10+ cửa hàng trải nghiệm Roborock uy tín tại Việt Nam. Bảo hành chính hãng, tư vấn tận tâm, giao hàng miễn phí.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function StorePage() {
   const [layoutData, branches] = await Promise.all([
     getCustomerPublicLayoutData(),
-    getServerBranches(),
+    getServerBranches({}, { next: { revalidate: 0 } }),
   ]);
 
   return (

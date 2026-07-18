@@ -20,10 +20,6 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
   const [stores, setStores] = useState(initialStores);
 
   useEffect(() => {
-    if (initialStores.length) {
-      return undefined;
-    }
-
     let cancelled = false;
 
     listBranches()
@@ -42,7 +38,7 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
     return () => {
       cancelled = true;
     };
-  }, [initialStores]);
+  }, []);
 
   const cities = useMemo(
     () => ["Tất cả", ...new Set(stores.map((store) => store.city).filter(Boolean))],

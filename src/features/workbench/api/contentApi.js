@@ -120,7 +120,12 @@ export const contentApi = {
     return apiRequest(`${API_ENDPOINTS.contentManagement.products}/${productId}/images`);
   },
 
-  createProductImage(productId, body) {
+  createProductImage(productId, { file, alt, sortOrder, isPrimary } = {}) {
+    const body = new FormData();
+    if (file) body.append("image", file);
+    if (alt) body.append("alt", alt);
+    if (sortOrder !== undefined) body.append("sortOrder", String(sortOrder));
+    if (isPrimary !== undefined) body.append("isPrimary", String(Boolean(isPrimary)));
     return apiRequest(`${API_ENDPOINTS.contentManagement.products}/${productId}/images`, {
       method: "POST",
       body,

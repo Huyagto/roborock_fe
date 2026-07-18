@@ -10,6 +10,7 @@ import {
   getProductSku,
   getSubcollections,
   mapCatalogProduct,
+  normalizeProductGroup,
   sortProducts,
 } from "./catalogViewModel";
 
@@ -18,26 +19,32 @@ function getPriceRange(products) {
   return { min: prices.length ? Math.min(...prices) : 0, max: prices.length ? Math.max(...prices) : 0 };
 }
 
-export default function useProductCatalog({ categorySlug, productSlug, searchQuery = "", initialProduct, initialProducts }) {
+export default function useProductCatalog({ categorySlug, productSlug, searchQuery = "", initialGroup = "all", initialProduct, initialProducts }) {
   const router = useRouter();
   const { addItem } = useCart();
   const feedbackTimerRef = useRef(null);
+  const collectionScoped = Boolean(categorySlug || productSlug);
   const activeSlug = categorySlug || productSlug || initialProduct?.category?.slug || "robot-hut-bui";
   const apiCategorySlug = CATEGORY_API_SLUGS[activeSlug] || activeSlug;
   const trimmedQuery = searchQuery.trim();
   const normalizedQuery = normalizeSearchText(trimmedQuery);
-  const querySignature = `${apiCategorySlug}:${trimmedQuery}`;
+  const routeGroup = normalizeProductGroup(initialGroup);
+  const querySignature = `${apiCategorySlug}:${trimmedQuery}:${routeGroup}`;
   const [pageSelection, setPageSelection] = useState({ signature: querySignature, page: 1 });
   const [recentlyAddedId, setRecentlyAddedId] = useState(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [loading, setLoading] = useState(!initialProduct && !initialProducts?.length);
   const [error, setError] = useState(null);
   const [allProducts, setAllProducts] = useState(() => {
-    if (initialProducts?.length) return initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
+    if (initialProducts?.length) {
+      const mapped = initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
+      return collectionScoped ? mapped.filter((product) => belongsToCollection(product, apiCategorySlug)) : mapped;
+    }
     return initialProduct ? [mapCatalogProduct(initialProduct, apiCategorySlug)] : [];
   });
   const [filterOpen, setFilterOpen] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState("all");
+  const [groupSelection, setGroupSelection] = useState(() => ({ routeGroup, value: routeGroup }));
+  const selectedGroup = groupSelection.routeGroup === routeGroup ? groupSelection.value : routeGroup;
   const [selectedVariant, setSelectedVariant] = useState("all");
   const [sortValue, setSortValue] = useState("featured");
   const [inStockOnly, setInStockOnly] = useState(false);
@@ -51,8 +58,11 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
     async function loadProducts() {
       if (initialProducts?.length) {
         const mapped = initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
-        const range = getPriceRange(mapped);
-        setAllProducts(mapped);
+        const collectionProducts = collectionScoped
+          ? mapped.filter((product) => belongsToCollection(product, apiCategorySlug))
+          : mapped;
+        const range = getPriceRange(collectionProducts);
+        setAllProducts(collectionProducts);
         setPriceRange(range);
         setAppliedPrice(range);
         setLoading(false);
@@ -80,7 +90,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
         setAllProducts(mapped);
         setPriceRange(range);
         setAppliedPrice(range);
-        setSelectedGroup("all");
+        setGroupSelection({ routeGroup, value: routeGroup });
         setSelectedVariant("all");
         setSortValue("featured");
         setInStockOnly(false);
@@ -95,7 +105,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
     }
     void loadProducts();
     return () => { cancelled = true; };
-  }, [apiCategorySlug, initialProduct, initialProducts, trimmedQuery]);
+  }, [apiCategorySlug, collectionScoped, initialProduct, initialProducts, routeGroup, trimmedQuery]);
 
   const subcollections = useMemo(
     () => getSubcollections(allProducts, apiCategorySlug, trimmedQuery),
@@ -120,6 +130,10 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
   const totalPages = Math.ceil(totalProducts / pageSize);
   const currentPage = Math.min(page, totalPages || 1);
   const paginatedProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function setSelectedGroup(nextGroup) {
+    setGroupSelection({ routeGroup, value: normalizeProductGroup(nextGroup) });
+  }
 
   function openProduct(href) {
     if (!href) return;

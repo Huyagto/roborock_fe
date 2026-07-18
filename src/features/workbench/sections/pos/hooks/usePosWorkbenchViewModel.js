@@ -66,7 +66,13 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
         || product.name?.toLowerCase().includes(query)
         || product.sku?.toLowerCase().includes(query)
         || getPromotionLabel(product).toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
+      const isVisible = product.status === "ACTIVE" && ["ACTIVE", "OUT_OF_STOCK"].includes(product.displayStatus);
+      return isVisible && matchesCategory && matchesSearch;
+    }).sort((left, right) => {
+      const orderDifference = Number(right.product?.sortOrder || 0) - Number(left.product?.sortOrder || 0);
+      if (orderDifference !== 0) return orderDifference;
+
+      return String(left.product?.name || "").localeCompare(String(right.product?.name || ""), "vi");
     });
   }, [posCategory, posInventoryRows, posSearch]);
 

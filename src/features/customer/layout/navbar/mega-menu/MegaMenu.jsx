@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { listProducts } from "@/features/customer/products/api/productApi";
 import MegaMenuProductGrid from "./MegaMenuProductGrid";
 import { MENU_DATA } from "./megaMenuConfig";
-import { buildMenuData, dedupeById } from "./megaMenuModel";
+import { buildMenuData, dedupeById, getMenuGroupHref } from "./megaMenuModel";
 import { itemVariants, panelVariants } from "./megaMenuMotion";
 
 export default function MegaMenu({ open, type = "robot", onClose, initialProducts = null }) {
@@ -105,7 +105,7 @@ export default function MegaMenu({ open, type = "robot", onClose, initialProduct
                 {visibleGroups.map((group) => (
                   <li key={group.key}>
                     <a
-                      href={menu.href}
+                      href={getMenuGroupHref(menu.href, group.key)}
                       className={`mega-menu__series${group.key === activeGroup.key ? " mega-menu__series--active" : ""}${menuLoading ? " mega-menu__series--loading" : ""}`}
                       onMouseEnter={() => setActiveGroupKey(group.key)}
                       onFocus={() => setActiveGroupKey(group.key)}

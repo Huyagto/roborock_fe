@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { createPortal } from "react-dom";
+import { Check } from "lucide-react";
 import {
   Field,
   FilterBar,
@@ -11,19 +13,20 @@ import {
   StatusPill,
   TextAreaField,
 } from "./components/ContentFormFields";
-import { formatMoney } from "./model/contentModel";
+import { formatMoney, getProductThumbnail } from "./model/contentModel";
 import { CMS_TABLE_PAGE_SIZE, PRODUCT_STATUS_OPTIONS } from "./model/contentConfig";
 import { hasPermission } from "@/shared/lib/access";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
-import { ProductImagesManager, ProductVariantsManager } from "./ContentProductManagers";
+import { ProductImagesManager } from "./ContentProductManagers";
+import ProductVariantsManager from "./ProductVariantsManager";
 import useContentProducts from "./hooks/useContentProducts";
 
 export default function ContentProductsSection({ user, onPreviewChange, setActiveId }) {
   const {
-    canCreate, canDelete, canUpdate, categories, closeDrawer, error, form, includeDeleted,
+    canCreate, canDelete, canUpdate, categories, categoryId, closeDrawer, error, form,
     isDrawerOpen, items, load, loading, message, openCreate, openEdit, pagedItems,
-    query, remove, safePage, save, selected, setForm, setIncludeDeleted, setPage,
-    setQuery, setStatus, status, totalPages,
+    query, remove, safePage, save, saving, selected, setCategoryId, setForm, setPage,
+    setQuery, totalPages,
   } = useContentProducts({ user, onPreviewChange });
   return (
     <section className={styles.panel}>
@@ -40,22 +43,23 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
           </>
         )}
       />
-      <FilterBar
-        query={query}
-        setQuery={(value) => { setQuery(value); setPage(1); }}
-        status={status}
-        setStatus={(value) => { setStatus(value); setPage(1); }}
-        statusOptions={PRODUCT_STATUS_OPTIONS}
-        onRefresh={load}
-      />
-      <div className={styles.filterBar}>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={includeDeleted} onChange={(event) => setIncludeDeleted(event.target.checked)} />
-          Hiển thị cả sản phẩm đã ẩn
+      <FilterBar>
+        <label>
+          Tìm kiếm
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên, SKU..." />
         </label>
-      </div>
+        <label>
+          Danh mục
+          <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+            <option value="">Tất cả danh mục</option>
+            {categories.map((category) => <option key={category.id} value={String(category.id)}>{category.name}</option>)}
+          </select>
+        </label>
+        <button type="button" className={styles.secondaryActionButton} onClick={() => { setQuery(""); setCategoryId(""); }}>Xóa lọc</button>
+        <button type="button" className={styles.secondaryActionButton} onClick={load}>Tải lại</button>
+      </FilterBar>
       {error && <div className={styles.errorBox}>{error}</div>}
-      {message && <div className={styles.successBox}>{message}</div>}
+      {message && <div className={styles.workbenchToast} role="status"><span className={styles.workbenchToastIcon} aria-hidden="true"><Check size={15} /></span><span className={styles.workbenchToastMessage}>{message}</span></div>}
       <div className={`${styles.tableCard} ${styles.productTableCard}`}>
         <table className={`${styles.table} ${styles.productTable}`}>
           <thead>
@@ -74,7 +78,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
               <tr key={item.id}>
                 <td>
                   <div className={styles.nameCell}>
-                    {item.thumbnail ? <Image className={styles.thumb} src={item.thumbnail} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}
+                    {getProductThumbnail(item) ? <Image className={styles.thumb} src={getProductThumbnail(item)} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}
                     <div>
                       <strong>{item.name}</strong>
                     </div>
@@ -103,8 +107,12 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
         </table>
         <PaginationControls page={safePage} totalPages={totalPages} totalItems={items.length} pageSize={CMS_TABLE_PAGE_SIZE} onPageChange={setPage} />
       </div>
-      {isDrawerOpen && (
-        <div className={styles.drawerOverlay} role="presentation" onClick={closeDrawer}>
+      {isDrawerOpen && typeof document !== "undefined" ? createPortal(
+        <div
+          className={styles.drawerOverlay}
+          role="presentation"
+          onMouseDown={(event) => event.target === event.currentTarget && closeDrawer()}
+        >
           <aside className={styles.drawer} role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
             <div className={styles.drawerHeader}>
               <div>
@@ -112,14 +120,14 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                 <h3>{selected?.name || "Thông tin sản phẩm"}</h3>
                 <p>Bộ form này bao phủ thông tin, giá, thuộc tính, thông số kỹ thuật, thương hiệu, bộ ảnh và SKU biến thể.</p>
               </div>
-              <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
+              <button type="button" className={styles.ghostButton} onClick={closeDrawer} disabled={saving}>Hủy</button>
             </div>
-            <form className={styles.drawerBody} onSubmit={save}>
+            <form className={styles.drawerBody} onSubmit={save} noValidate>
+              {error ? <div className={styles.errorBox} role="alert">{error}</div> : null}
               <section className={styles.formSection}>
                 <div className={styles.sectionTitleRow}><h4>Thông tin cơ bản</h4></div>
                 <div className={styles.formGrid}>
                   <Field label="Tên sản phẩm" value={form.name} required onChange={(value) => setForm((current) => ({ ...current, name: value }))} />
-                  <Field label="SKU chính" value={form.sku} onChange={(value) => setForm((current) => ({ ...current, sku: value }))} />
                   <Field label="Thương hiệu" value={form.brand} onChange={(value) => setForm((current) => ({ ...current, brand: value }))} />
                   <Field label="Badge / nhãn KM" value={form.badge} onChange={(value) => setForm((current) => ({ ...current, badge: value }))} />
                   <SelectField label="Danh mục" value={form.categoryId} required options={categories.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Chọn danh mục" onChange={(value) => setForm((current) => ({ ...current, categoryId: value }))} />
@@ -134,7 +142,7 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
                   <Field label="Giá online / khuyến mại" type="number" value={form.priceOnline} required onChange={(value) => setForm((current) => ({ ...current, priceOnline: value }))} />
                   <Field label="Giá POS" type="number" value={form.pricePos} onChange={(value) => setForm((current) => ({ ...current, pricePos: value }))} />
                   <SelectField label="Trạng thái hiển thị" value={form.displayStatus} options={PRODUCT_STATUS_OPTIONS.map((value) => ({ value, label: getContentStatusLabel(value) }))} onChange={(value) => setForm((current) => ({ ...current, displayStatus: value }))} />
-                  <Field label="Thứ tự hiển thị" type="number" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
+                  <Field label="Ưu tiên hiển thị (số lớn đứng trước)" type="number" min="0" value={form.sortOrder} onChange={(value) => setForm((current) => ({ ...current, sortOrder: value }))} />
                   <Field label="Meta title" value={form.metaTitle} onChange={(value) => setForm((current) => ({ ...current, metaTitle: value }))} />
                   <TextAreaField label="Meta description" value={form.metaDescription} onChange={(value) => setForm((current) => ({ ...current, metaDescription: value }))} rows={3} />
                 </div>
@@ -149,20 +157,21 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
               </section>
               <details className={styles.formSection}>
                 <summary className={styles.sectionTitleRow}><h4>SKU / biến thể</h4><span>{selected?.id ? "Mở để quản lý SKU và giá từng biến thể." : "Lưu sản phẩm trước để thêm biến thể."}</span></summary>
-                {selected?.id ? <ProductVariantsManager productId={selected.id} canEdit={canUpdate} /> : <div className={styles.placeholderBox}>Biến thể sẽ khả dụng sau khi sản phẩm được tạo.</div>}
+                {selected?.id ? <ProductVariantsManager productId={selected.id} canEdit={canUpdate} onChange={load} /> : <div className={styles.placeholderBox}>Biến thể sẽ khả dụng sau khi sản phẩm được tạo.</div>}
               </details>
               <details className={styles.formSection}>
                 <summary className={styles.sectionTitleRow}><h4>Bộ ảnh sản phẩm</h4><span>{selected?.id ? "Mở để quản lý ảnh và ảnh đại diện." : "Lưu sản phẩm trước để thêm ảnh."}</span></summary>
-                {selected?.id ? <ProductImagesManager productId={selected.id} canEdit={hasPermission(user, "product_image.create") || hasPermission(user, "product_image.update") || hasPermission(user, "product_image.delete")} /> : <div className={styles.placeholderBox}>Thông tin ảnh sẽ hiện sau khi sản phẩm được tạo.</div>}
+                {selected?.id ? <ProductImagesManager productId={selected.id} canEdit={hasPermission(user, "product_image.create") || hasPermission(user, "product_image.update") || hasPermission(user, "product_image.delete")} onChange={load} /> : <div className={styles.placeholderBox}>Thông tin ảnh sẽ hiện sau khi sản phẩm được tạo.</div>}
               </details>
               <div className={styles.stickyActions}>
-                <button type="button" className={styles.ghostButton} onClick={closeDrawer}>Hủy</button>
-                <button type="submit" className={styles.primaryButton} disabled={loading}>{selected ? "Lưu thay đổi" : "Tạo sản phẩm"}</button>
+                <button type="button" className={styles.ghostButton} onClick={closeDrawer} disabled={saving}>Hủy</button>
+                <button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? "Đang lưu..." : selected ? "Lưu thay đổi" : "Tạo sản phẩm"}</button>
               </div>
             </form>
           </aside>
-        </div>
-      )}
+        </div>,
+        document.body,
+      ) : null}
     </section>
   );
 }

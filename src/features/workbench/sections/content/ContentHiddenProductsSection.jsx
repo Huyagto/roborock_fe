@@ -15,17 +15,6 @@ import { contentApi } from "@/features/workbench/api/contentApi";
 import { hasPermission } from "@/shared/lib/access";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
-const DELETION_RETENTION_DAYS = 30;
-const DELETION_WARNING_DAYS = 7;
-
-function getDeletionMeta(item) {
-  if (!item?.deletedAt) return null;
-  const deletedAt = new Date(item.deletedAt);
-  const deadline = new Date(deletedAt.getTime() + (DELETION_RETENTION_DAYS * 24 * 60 * 60 * 1000));
-  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
-  return { daysLeft, isWarning: daysLeft <= DELETION_WARNING_DAYS };
-}
-
 export default function ContentHiddenProductsSection({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
@@ -84,8 +73,6 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange }) 
     return items.slice(start, start + CMS_TABLE_PAGE_SIZE);
   }, [items, safePage]);
 
-  const warningCount = useMemo(() => items.filter((item) => getDeletionMeta(item)?.isWarning).length, [items]);
-
   const restore = async (item) => {
     if (!canUpdate) return;
     setLoading(true);
@@ -124,7 +111,7 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange }) 
 
   return (
     <section className={styles.panel}>
-      <PanelHeader kicker="Product recycle bin" title="Sản phẩm ẩn và ngừng bán" description={`Quản lý sản phẩm ẩn/xóa mềm. Hiện có ${warningCount} sản phẩm gần tới hạn xóa.`} />
+      <PanelHeader kicker="Product recycle bin" title="Sản phẩm ẩn và ngừng bán" description="Sản phẩm xóa mềm vẫn được lưu trong hệ thống và có thể khôi phục." />
       <FilterBar query={query} setQuery={(value) => { setQuery(value); setPage(1); }} status="" setStatus={() => {}} statusOptions={[]} onRefresh={load} />
       {error && <div className={styles.errorBox}>{error}</div>}
       {message && <div className={styles.successBox}>{message}</div>}
@@ -136,24 +123,21 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange }) 
               <th>SKU</th>
               <th>Giá</th>
               <th>Trạng thái</th>
-              <th>Cảnh báo</th>
+              <th>Lưu trữ</th>
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {pagedItems.map((item) => {
-              const deletionMeta = getDeletionMeta(item);
-              return (
+            {pagedItems.map((item) => (
                 <tr key={item.id}>
                   <td><div className={styles.nameCell}>{item.thumbnail ? <Image className={styles.thumb} src={item.thumbnail} alt={item.name} width={56} height={56} sizes="56px" /> : <div className={styles.thumbPlaceholder}>No image</div>}<div><strong>{item.name}</strong><span>{item.shortDescription || item.slug}</span></div></div></td>
                   <td>{item.sku || "-"}</td>
                   <td>{formatMoney(item.priceOnline)}</td>
                   <td><StatusPill value={item.deletedAt ? "SOFT_DELETED" : (item.status || item.displayStatus)} /></td>
-                  <td>{deletionMeta ? <span className={deletionMeta.isWarning ? styles.errorBox : ""}>{deletionMeta.daysLeft} ngày còn lại</span> : <span>Đang ẩn, chưa xóa mềm</span>}</td>
+                  <td>{item.deletedAt ? <span>Đã xóa mềm, có thể khôi phục</span> : <span>Đang ẩn, chưa xóa mềm</span>}</td>
                   <td><div className={styles.rowActions}>{canUpdate && <button type="button" onClick={() => restore(item)}>Khôi phục</button>}{!item.deletedAt && canDelete && <button type="button" className={styles.ghostDangerButton} onClick={() => softDelete(item)}>Xóa mềm</button>}</div></td>
                 </tr>
-              );
-            })}
+            ))}
             {!items.length && <tr><td colSpan={6} className={styles.emptyRow}>{loading ? "Đang tải dữ liệu..." : "Chưa có sản phẩm ẩn."}</td></tr>}
           </tbody>
         </table>

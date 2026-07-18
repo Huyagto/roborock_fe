@@ -12,7 +12,6 @@ function buildProductPayload(form, selected) {
   return {
     name: form.name,
     slug: selected?.slug || slugify(form.name),
-    sku: form.sku || undefined,
     brand: form.brand || undefined,
     badge: form.badge || undefined,
     shortDescription: form.shortDescription || undefined,
@@ -35,9 +34,9 @@ export default function useContentProducts({ user, onPreviewChange }) {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [query, setQueryState] = useState("");
-  const [status, setStatusState] = useState("");
-  const [includeDeleted, setIncludeDeleted] = useState(false);
+  const [categoryId, setCategoryIdState] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isDrawerOpen, setDrawerOpen] = useState(false);
@@ -61,7 +60,7 @@ export default function useContentProducts({ user, onPreviewChange }) {
     setError("");
     try {
       const [productsData, categoriesData] = await Promise.all([
-        contentApi.listProducts({ limit: 100, search: query, status, includeDeleted }),
+        contentApi.listProducts({ limit: 100, search: query, categoryId: categoryId || undefined }),
         contentApi.list("categories", { limit: 100 }),
       ]);
       setItems(normalizeItems(productsData).filter((item) => (
@@ -75,7 +74,7 @@ export default function useContentProducts({ user, onPreviewChange }) {
     } finally {
       setLoading(false);
     }
-  }, [includeDeleted, query, status]);
+  }, [categoryId, query]);
 
   useDeferredRefresh(load);
 
@@ -109,7 +108,7 @@ export default function useContentProducts({ user, onPreviewChange }) {
       setError(validation.error.issues[0]?.message || "Dữ liệu sản phẩm không hợp lệ.");
       return;
     }
-    setLoading(true);
+    setSaving(true);
     setError("");
     setMessage("");
     try {
@@ -126,7 +125,7 @@ export default function useContentProducts({ user, onPreviewChange }) {
     } catch (cause) {
       setError(cause.message);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   }
 
@@ -147,12 +146,12 @@ export default function useContentProducts({ user, onPreviewChange }) {
   }
 
   function setQuery(value) { setQueryState(value); setPage(1); }
-  function setStatus(value) { setStatusState(value); setPage(1); }
+  function setCategoryId(value) { setCategoryIdState(value); setPage(1); }
 
   return {
-    canCreate, canDelete, canUpdate, categories, closeDrawer, error, form, includeDeleted,
+    canCreate, canDelete, canUpdate, categories, categoryId, closeDrawer, error, form,
     isDrawerOpen, items, load, loading, message, openCreate, openEdit, pagedItems,
-    query, remove, safePage, save, selected, setForm, setIncludeDeleted, setPage,
-    setQuery, setStatus, status, totalPages,
+    query, remove, safePage, save, saving, selected, setCategoryId, setForm, setPage,
+    setQuery, totalPages,
   };
 }

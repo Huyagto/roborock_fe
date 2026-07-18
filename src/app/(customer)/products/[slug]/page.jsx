@@ -29,8 +29,10 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ProductCollectionPage({ params }) {
+export default async function ProductCollectionPage({ params, searchParams }) {
   const { slug } = await params;
+  const { group = "all" } = await searchParams;
+  const initialGroup = Array.isArray(group) ? group[0] : group;
 
   if (!COLLECTION_SLUGS.has(slug)) {
     notFound();
@@ -46,7 +48,7 @@ export default async function ProductCollectionPage({ params }) {
   return (
     <CustomerPublicPageShell layoutData={layoutData}>
       <RobotHutBuiSection collection={{ slug }} initialCategories={categories} />
-      <ProductCatalogSection categorySlug={slug} productSlug={slug} initialProducts={initialProducts} />
+      <ProductCatalogSection categorySlug={slug} productSlug={slug} initialGroup={initialGroup} initialProducts={initialProducts} />
       <BrandSlideshow initialSections={productSections} />
     </CustomerPublicPageShell>
   );

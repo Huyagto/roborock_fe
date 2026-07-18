@@ -176,19 +176,19 @@ export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   if (module.id === "repairs") return { ...module, label: "Kho hàng lỗi", permissions: ["after_sales.receive"] };
   if (module.id === "outboundQueue") return {
     ...module,
-    label: "Hàng chờ xuất",
-    tabLabel: "Hàng chờ xuất",
+    label: "Điều phối kho",
+    tabLabel: "Chờ xuất kho",
     groupTabs: true,
   };
   if (module.id === "transferCreate") return {
     ...module,
-    label: "Đề nghị bổ sung hàng",
+    label: "Bổ sung hàng",
     hidden: true,
     parentId: "outboundQueue",
   };
   if (module.id === "transferHistory") return {
     ...module,
-    label: "Lịch sử luân chuyển",
+    label: "Lịch sử điều chuyển",
     hidden: true,
     parentId: "outboundQueue",
   };

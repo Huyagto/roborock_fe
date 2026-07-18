@@ -34,7 +34,7 @@ export const SECTION_OPTIONS = [
 ];
 
 export const PRODUCT_EMPTY = {
-  name: "", sku: "", brand: "", badge: "", shortDescription: "", description: "", categoryId: "",
+  name: "", brand: "", badge: "", shortDescription: "", description: "", categoryId: "",
   featuresText: "", specificationsText: "", priceOnline: "", pricePos: "", warrantyMonths: "24",
   metaTitle: "", metaDescription: "", displayStatus: "ACTIVE", isFeatured: false, sortOrder: 0,
 };

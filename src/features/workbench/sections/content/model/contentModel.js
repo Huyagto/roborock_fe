@@ -21,6 +21,14 @@ export function formatMoney(value) {
   return formatNumber(value);
 }
 
+export function getProductThumbnail(item = {}) {
+  const images = Array.isArray(item.images) ? item.images : [];
+  return images.find((image) => image.isPrimary)?.imageUrl
+    || item.thumbnail
+    || images[0]?.imageUrl
+    || "";
+}
+
 export function toDateInput(value) {
   if (!value) return "";
   return new Date(value).toISOString().slice(0, 16);
@@ -130,7 +138,6 @@ export function buildCategoryForm(item = {}) {
 export function buildProductForm(item = {}) {
   return {
     name: item.name || "",
-    sku: item.sku || "",
     brand: item.brand || "",
     badge: item.badge || "",
     shortDescription: item.shortDescription || "",

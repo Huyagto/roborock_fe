@@ -1,3 +1,4 @@
+import { useState } from "react";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import useTaskView from "@/shared/hooks/useTaskView";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
@@ -9,6 +10,23 @@ import {
 
 function getWarehouseAvailableQuantity(option, warehouseId) {
   return Number(option?.availableQuantityByWarehouse?.[String(warehouseId)] || 0);
+}
+
+function normalizeProductSearch(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
+
+function matchesProductSearch(option, query) {
+  const normalizedQuery = normalizeProductSearch(query);
+  if (!normalizedQuery) return true;
+  const product = option.product || option;
+  return normalizeProductSearch(`${product.name || ""} ${product.sku || ""}`).includes(normalizedQuery);
 }
 
 function getSelectableOptions(options, selectedIds, currentProductId, warehouseId) {
@@ -47,6 +65,7 @@ export default function WarehouseProcurementRequestSection({
   loading,
 }) {
   const [view, setView] = useTaskView(["list", "create"]);
+  const [productSearches, setProductSearches] = useState({});
   const selectedIds = new Set(
     (importForm.items || [])
       .map((item) => String(item.productId || ""))
@@ -111,6 +130,12 @@ export default function WarehouseProcurementRequestSection({
                   currentProductId,
                   importForm.warehouseId,
                 );
+                const productSearch = productSearches[index] || "";
+                const matchingOptions = selectableOptions.filter((option) => matchesProductSearch(option, productSearch));
+                const filteredOptions = selectableOptions.filter((option) => (
+                  getProcurementProductId(option) === currentProductId
+                  || matchingOptions.includes(option)
+                ));
                 const productMeta = findSelectedProcurementOption({
                   productId: currentProductId,
                   procurementProductOptions,
@@ -122,20 +147,37 @@ export default function WarehouseProcurementRequestSection({
                     <div className={`${styles.transferLineGrid} ${styles.warehouseProcurementLine}`}>
                       <label>
                         Sản phẩm
-                        <select value={item.productId} onChange={(event) => updateImportItem(index, "productId", event.target.value)}>
-                          <option value="">Chọn sản phẩm</option>
-                          {selectableOptions.map((option) => {
-                            const productId = getProcurementProductId(option);
+                        <div className={styles.productSearchSelect}>
+                          <input
+                            type="search"
+                            value={productSearch}
+                            aria-label={`Tìm sản phẩm dòng ${index + 1}`}
+                            placeholder="Tìm theo tên hoặc SKU"
+                            onChange={(event) => setProductSearches((current) => ({ ...current, [index]: event.target.value }))}
+                          />
+                          <select
+                            value={item.productId}
+                            aria-label={`Chọn sản phẩm dòng ${index + 1}`}
+                            onChange={(event) => {
+                              updateImportItem(index, "productId", event.target.value);
+                              setProductSearches((current) => ({ ...current, [index]: "" }));
+                            }}
+                          >
+                            <option value="">Chọn sản phẩm</option>
+                            {filteredOptions.map((option) => {
+                              const productId = getProcurementProductId(option);
 
-                            return (
-                              <option key={productId} value={productId}>
-                                {option.product?.name || option.name || "Sản phẩm"}
-                                {option.product?.sku ? ` (${option.product.sku})` : ""}
-                                {` — Tồn: ${getWarehouseAvailableQuantity(option, importForm.warehouseId)}`}
-                              </option>
-                            );
-                          })}
-                        </select>
+                              return (
+                                <option key={productId} value={productId}>
+                                  {option.product?.name || option.name || "Sản phẩm"}
+                                  {option.product?.sku ? ` (${option.product.sku})` : ""}
+                                  {` — Tồn: ${getWarehouseAvailableQuantity(option, importForm.warehouseId)}`}
+                                </option>
+                              );
+                            })}
+                            {productSearch && !matchingOptions.length ? <option value="" disabled>Không tìm thấy sản phẩm</option> : null}
+                          </select>
+                        </div>
                       </label>
                       <label>
                         Tồn khả dụng

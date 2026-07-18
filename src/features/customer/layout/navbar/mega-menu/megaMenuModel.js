@@ -1,4 +1,5 @@
 import { normalizeColorLabel } from "@/features/customer/products/model/productPresentation";
+import { normalizeProductGroup } from "@/features/customer/products/product-catalog-section/catalogViewModel";
 import { formatPrice } from "@/shared/lib/formatters";
 import { ACCESSORY_KEYWORDS, CATEGORY_ROUTE_SLUGS, KNOWN_FAMILIES, MENU_DATA } from "./megaMenuConfig";
 
@@ -45,6 +46,12 @@ function getProductHref(product) {
   const categorySlug = getCategoryRouteSlug(product.category?.slug || product.categorySlug || "");
   const slug = product.slug || slugify(product.name || product.title || product.id);
   return `/products/${categorySlug}/${slug}`;
+}
+
+export function getMenuGroupHref(baseHref, groupKey) {
+  const normalizedGroup = normalizeProductGroup(groupKey);
+  if (normalizedGroup === "all") return baseHref;
+  return `${baseHref}?group=${encodeURIComponent(normalizedGroup)}#product-grid`;
 }
 
 function getVariantSwatches(product) {

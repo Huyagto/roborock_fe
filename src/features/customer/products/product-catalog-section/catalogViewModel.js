@@ -36,6 +36,22 @@ export const PRODUCT_FAMILIES = [
   { key: "accessories", label: "Phụ kiện" },
 ];
 
+const GROUP_KEY_ALIASES = {
+  q5: "q-series",
+  q7: "q-series",
+  q8: "q-series",
+  h5: "h-series",
+  h60: "h-series",
+};
+
+const PRODUCT_GROUP_KEYS = new Set(["all", ...PRODUCT_FAMILIES.map((family) => family.key)]);
+
+export function normalizeProductGroup(value) {
+  const key = String(value || "all").trim().toLowerCase();
+  const normalizedKey = GROUP_KEY_ALIASES[key] || key;
+  return PRODUCT_GROUP_KEYS.has(normalizedKey) ? normalizedKey : "all";
+}
+
 export const SORT_OPTIONS = [
   { value: "featured", label: "Bán chạy nhất" },
   { value: "price-asc", label: "Giá tăng dần" },
@@ -87,6 +103,7 @@ export function mapCatalogProduct(product, fallbackCategorySlug) {
     availableVariants: getAvailableVariants(product),
     numericPrice: getProductNumericPrice(product),
     rawStatus: product.status || "ACTIVE",
+    displayOrder: Number(product.sortOrder ?? 0),
   };
 }
 
@@ -179,32 +196,10 @@ export function getAccessoryCollectionType(product) {
 }
 
 export function belongsToCollection(product, categorySlug) {
-  const collectionType = getCollectionType(categorySlug);
   const normalizedCategorySlug = normalizeSearchText(product.category?.slug || product.categorySlug || "");
-  const familyKey = resolveFamilyKey(product);
+  const apiCategorySlug = CATEGORY_API_SLUGS[categorySlug] || categorySlug;
 
-  if (familyKey === "accessories") {
-    return getAccessoryCollectionType(product) === collectionType;
-  }
-
-  if (collectionType === "robot") {
-    return (
-      normalizedCategorySlug === "robot-hut-bui" ||
-      normalizedCategorySlug === "dung-dich" ||
-      familyKey === "saros" ||
-      familyKey === "qrevo" ||
-      familyKey === "q-series" ||
-      familyKey === "s8"
-    );
-  }
-
-  return (
-    normalizedCategorySlug === "may-hut-bui" ||
-    familyKey === "f25" ||
-    familyKey === "flexi" ||
-    familyKey === "dyad" ||
-    familyKey === "h-series"
-  );
+  return normalizedCategorySlug === normalizeSearchText(apiCategorySlug);
 }
 
 export function resolveFamilyKey(product) {
@@ -271,9 +266,10 @@ export function sortProducts(products, sortValue) {
       break;
     default:
       nextProducts.sort((left, right) => {
-        const leftVariants = left.availableVariants.length;
-        const rightVariants = right.availableVariants.length;
-        return rightVariants - leftVariants || left.name.localeCompare(right.name, "vi");
+        const orderDifference = right.displayOrder - left.displayOrder;
+        if (orderDifference !== 0) return orderDifference;
+
+        return left.name.localeCompare(right.name, "vi");
       });
   }
 
