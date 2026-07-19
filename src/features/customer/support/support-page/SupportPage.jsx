@@ -93,7 +93,7 @@ function DetailModal({ reference, onClose }) {
               {item.order?.code || item.posOrder?.code || "—"}
             </p>
             <p>
-              <strong>Serial</strong>
+              <strong>Mã thiết bị</strong>
               {item.actualSerialNumber ||
                 item.serialNumber ||
                 item.faultyProduct?.serialNumber ||

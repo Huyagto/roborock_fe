@@ -24,7 +24,7 @@ const CONTENT = {
     points: [
       "Trợ lý lấy đúng đơn hàng và sản phẩm thuộc tài khoản của bạn.",
       "Thời hạn bảo hành được kiểm tra tự động trước khi tạo yêu cầu.",
-      "Technical chỉ kết luận sau khi nhận đúng máy và xác minh serial thực tế.",
+      "Technical chỉ kết luận sau khi nhận đúng máy và xác minh mã thiết bị trên phiếu.",
     ],
     note: "Sản phẩm hết bảo hành vẫn có thể được tiếp nhận kiểm tra và gửi nhà cung cấp khi bạn đồng ý.",
   },

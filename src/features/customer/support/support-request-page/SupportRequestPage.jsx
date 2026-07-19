@@ -145,11 +145,15 @@ export default function SupportRequestPage() {
   }, [availableProducts, form.productId, form.type, selectedOrder]);
 
   const promptSuggestions = QUICK_PROMPTS[form.type] || QUICK_PROMPTS.GENERAL;
-  const canUploadEvidence = form.type === "PRODUCT_FAULT" || form.type === "WARRANTY";
+  const canUploadEvidence = form.type === "PRODUCT_FAULT";
 
   function updateField(key, value) {
     setError("");
     setSuccessTicket(null);
+    if (key === "type" && value === "WARRANTY") {
+      selectedFiles.forEach((item) => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
+      setSelectedFiles([]);
+    }
 
     setForm((current) => {
       if (key === "type") {

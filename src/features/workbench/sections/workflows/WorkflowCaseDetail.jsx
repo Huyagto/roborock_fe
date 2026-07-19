@@ -17,7 +17,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
   const [error, setError] = useState("");
   const isWarranty = domain === "afterSales";
   const isTechnicalRole = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
-  const isTechnicalAfterSales = ["afterSales", "externalRepairs"].includes(domain) && isTechnicalRole;
+  const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && ["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status);
   async function execute(handler, successMessage = "") { setBusy(true); setError(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
 
   return <Modal
@@ -39,7 +39,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
         {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "externalRepairs" ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {!readOnly && ["afterSales", "externalRepairs", "supplierReturns"].includes(domain) && !isTechnicalAfterSales ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} /> : null}
+        {["afterSales", "externalRepairs", "supplierReturns"].includes(domain) ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} canUpload={domain === "supplierReturns" ? !readOnly : canUploadReceiptEvidence} /> : null}
       </div>
   </Modal>;
 }

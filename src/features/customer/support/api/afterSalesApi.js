@@ -13,10 +13,6 @@ export function createAfterSalesCase(body) {
   return apiResource.post(API_ENDPOINTS.afterSales.myCases, body);
 }
 
-export function addAfterSalesEvidence(id, body) {
-  return apiResource.post(API_ENDPOINTS.afterSales.myEvidence(id), body);
-}
-
 export function confirmWarrantySupplierReturn(id, approved) {
   return apiResource.post(API_ENDPOINTS.afterSales.warrantySupplierConsent(id), { approved });
 }

@@ -98,16 +98,16 @@ export function WarrantyIntakeView({ contract }) {
           selectLabel="Chọn đơn" emptyOption="Chọn đơn bán tại quầy" orders={orders} selectedOrderId={ticketForm.posOrderId}
           selectedOrder={selectedOrder} disabled={!ticketForm.customerId || loadingCustomerHistory} dateTime={dateTime} money={money}
           radioName="posTicketProduct" selectedItemId={ticketForm.orderItemId}
-          onSelectItem={(item) => setTicketForm((current) => ({ ...current, orderItemId: String(item.id), productId: String(item.productId || item.product?.id || "") }))}
+          onSelectItem={(item) => setTicketForm((current) => ({ ...current, orderItemId: String(item.id), productId: String(item.productId || item.product?.id || ""), serialNumber: "", requestedQuantity: "1" }))}
           emptyText="Không tìm thấy đơn POS phù hợp."
           onSelectOrder={(orderId) => {
-            setTicketForm((current) => ({ ...current, posOrderId: orderId, orderItemId: "", productId: "" }));
+            setTicketForm((current) => ({ ...current, posOrderId: orderId, orderItemId: "", productId: "", serialNumber: "" }));
             setSelectedOrderId?.(String(orderId || ""));
           }}
         >
           <label>Loại yêu cầu<select value={ticketForm.type} onChange={(event) => setTicketForm((current) => ({ ...current, type: event.target.value }))}><option value="RETURN">Trả hàng / hoàn tiền ngoại lệ</option><option value="EXCHANGE">Đổi mới trong 15 ngày</option><option value="WARRANTY">Bảo hành</option></select></label>
         </AfterSalesOrderSelector>
-        <AfterSalesIntakeFields form={ticketForm} setForm={setTicketForm} maxQuantity={selectedItem?.quantity || 1} />
+        <AfterSalesIntakeFields form={ticketForm} setForm={setTicketForm} maxQuantity={selectedItem?.quantity || 1} deviceUnits={selectedItem?.deviceUnits || []} />
         <label className={styles.fullSpan}>Lý do<textarea value={ticketForm.reason} onChange={(event) => setTicketForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Mô tả lỗi, tình trạng máy hoặc mong muốn đổi trả của khách" /></label>
         <label className={styles.fullSpan}>Ghi chú thêm<textarea value={ticketForm.note} onChange={(event) => setTicketForm((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: khách mang đủ phụ kiện, cần gọi lại trước 18h..." /></label>
         <div className={styles.formActions}><button type="button" onClick={submitCustomerTicket} disabled={loading}>Tạo yêu cầu</button></div>

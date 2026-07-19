@@ -65,7 +65,7 @@ const WORKFLOW_STATUS_LABELS = {
   SERVICE_REVIEWING: "Dịch vụ đang tiếp nhận",
   WAITING_FOR_PRODUCT: "Chờ tiếp nhận sản phẩm",
   APPROVED_FOR_RECEIPT: "Được phép nhận sản phẩm",
-  SERIAL_MISMATCH: "Serial sản phẩm không khớp",
+  SERIAL_MISMATCH: "Mã thiết bị không khớp",
   WAITING_CUSTOMER: "Chờ khách hàng",
   PRODUCT_RECEIVED: "Đã nhận sản phẩm",
   TECH_RECHECK_REQUIRED: "Technical cần kiểm tra lại",

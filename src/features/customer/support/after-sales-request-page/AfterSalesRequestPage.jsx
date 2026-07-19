@@ -18,7 +18,7 @@ import styles from "./AfterSalesRequestPage.module.css";
 const STATUS_LABELS = {
   SUBMITTED: "Đã gửi yêu cầu",
   WAITING_FOR_PRODUCT: "Chờ tiếp nhận sản phẩm",
-  SERIAL_MISMATCH: "Cần xác minh lại serial",
+  SERIAL_MISMATCH: "Cần xác minh lại mã thiết bị",
   PRODUCT_RECEIVED: "Đã tiếp nhận sản phẩm",
   TECH_INSPECTING: "Kỹ thuật đang kiểm tra",
   WAITING_REPLACEMENT_APPROVAL: "Chờ duyệt đổi máy",

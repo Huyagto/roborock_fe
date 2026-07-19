@@ -166,7 +166,6 @@ export const API_ENDPOINTS = {
     myCases: "/after-sales/my-cases",
     myWarrantyItems: "/after-sales/my-warranty-items",
     myCase: (id) => `/after-sales/my-cases/${id}`,
-    myEvidence: (id) => `/after-sales/my-cases/${id}/evidence`,
     warrantyReceive: (id) => `/after-sales/cases/${id}/warranty/receive`,
     warrantyStartInspection: (id) => `/after-sales/cases/${id}/warranty/start-inspection`,
     warrantyInspection: (id) => `/after-sales/cases/${id}/warranty/inspection`,

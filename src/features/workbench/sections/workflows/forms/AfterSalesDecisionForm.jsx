@@ -6,7 +6,7 @@ const rejectionReasons = [
   ["OUT_OF_WARRANTY", "Hết thời hạn bảo hành"], ["INVALID_PURCHASE_PROOF", "Chứng từ mua hàng không hợp lệ"],
   ["SEAL_DAMAGED", "Tem bảo hành bị mất hoặc rách"], ["UNAUTHORIZED_REPAIR", "Đã sửa chữa ngoài hệ thống"],
   ["NORMAL_WEAR", "Hao mòn tự nhiên"], ["CUSTOMER_DAMAGE", "Hư hỏng do người dùng"],
-  ["SERIAL_INVALID", "Serial không hợp lệ"], ["EXTERNAL_CAUSE", "Tác động bên ngoài hoặc bất khả kháng"],
+  ["SERIAL_INVALID", "Mã thiết bị không hợp lệ"], ["EXTERNAL_CAUSE", "Tác động bên ngoài hoặc bất khả kháng"],
   ["MISUSE_OR_ENVIRONMENT", "Sử dụng sai hướng dẫn hoặc môi trường"], ["NON_VN_MARKET", "Không thuộc thị trường Việt Nam"],
   ["UNAUTHORIZED_ACCESSORY", "Phụ kiện hoặc phần mềm không chính hãng"], ["NO_FAULT_FOUND", "Không phát hiện lỗi"],
 ];
@@ -36,13 +36,14 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
         <span>Sản phẩm khách đã gửi</span>
         <strong>{row.product?.name || `Sản phẩm #${row.productId}`}</strong>
         <small>SKU: {row.product?.sku || "Chưa có"} · Số lượng: {row.requestedQuantity}</small>
+        <small>Mã thiết bị: {row.serialNumber || "Chưa xác định"}</small>
       </div>
       <label>Tình trạng khi nhận<textarea value={receivedCondition} onChange={(event) => setReceivedCondition(event.target.value)} /></label>
-      <label className={styles.confirmation}><input type="checkbox" checked={productConfirmed} onChange={(event) => setProductConfirmed(event.target.checked)} /> <span>Đã đối chiếu đúng sản phẩm khách gửi với đơn hàng</span></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !productConfirmed || receivedCondition.trim().length < 3} onClick={() => execute(() => workflowApi.receiveWarrantyProduct(row.id, { productConfirmed, receivedCondition, receivedAccessories: [], handoverImages: [] }))}>Xác nhận tiếp nhận sản phẩm</button></div>
+      <label className={styles.confirmation}><input type="checkbox" checked={productConfirmed} onChange={(event) => setProductConfirmed(event.target.checked)} /> <span>Đã đối chiếu đúng sản phẩm và mã thiết bị với phiếu bảo hành</span></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !productConfirmed || !row.serialNumber || receivedCondition.trim().length < 3} onClick={() => execute(() => workflowApi.receiveWarrantyProduct(row.id, { deviceCode: row.serialNumber, productConfirmed, receivedCondition, receivedAccessories: [], handoverImages: [] }))}>Xác nhận tiếp nhận sản phẩm</button></div>
     </> : null}
     {["PRODUCT_RECEIVED", "TECH_RECHECK_REQUIRED"].includes(row.status) && can("warranty.inspect") ? <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workflowApi.startWarrantyInspection(row.id))}>{row.status === "TECH_RECHECK_REQUIRED" ? "Kiểm tra lại theo yêu cầu" : "Bắt đầu kiểm tra"}</button></div> : null}
-    {row.status === "SERIAL_MISMATCH" ? <p className={styles.error}>Serial thực nhận không khớp. Không thể tiếp tục kiểm tra cho đến khi hồ sơ được xác minh lại.</p> : null}
+    {row.status === "SERIAL_MISMATCH" ? <p className={styles.error}>Mã thiết bị thực nhận không khớp. Không thể tiếp tục kiểm tra cho đến khi hồ sơ được xác minh lại.</p> : null}
     {["TECH_INSPECTING", "INSPECTING"].includes(row.status) && can("warranty.inspect") ? <>
       <fieldset><legend>Danh sách kiểm tra</legend>{inspectionChecks.map((item) => <label key={item}><input type="checkbox" checked={checks.includes(item)} onChange={() => toggle(setChecks, checks, item)} /> {item}</label>)}</fieldset>
       <fieldset><legend>Lỗi phát hiện</legend>{warrantyFaults.map((item) => <label key={item}><input type="checkbox" checked={faults.includes(item)} onChange={() => toggle(setFaults, faults, item)} /> {item}</label>)}</fieldset>

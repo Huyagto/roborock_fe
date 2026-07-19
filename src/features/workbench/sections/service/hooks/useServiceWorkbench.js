@@ -82,7 +82,7 @@ export default function useServiceWorkbench({
     if (!isOnline && !sourceOrderId) { setError("Vui lòng chọn đơn hàng trước khi tạo yêu cầu."); return; }
     if (!isOnline && (!ticketForm.orderItemId || !ticketForm.productId)) { setError("Vui lòng chọn sản phẩm cần hậu mãi."); return; }
     if (["WARRANTY", "EXCHANGE"].includes(ticketForm.type) && ticketForm.componentType === "MAIN_DEVICE" && !ticketForm.serialNumber.trim()) {
-      setError("Vui lòng nhập serial thân máy để xác thực bảo hành hoặc đổi mới."); return;
+      setError("Vui lòng chọn mã thiết bị cần bảo hành hoặc đổi mới."); return;
     }
     if (ticketForm.type === "EXCHANGE" && !ticketForm.originalBoxIntact) {
       setError("Đổi mới yêu cầu sản phẩm còn nguyên hộp và phụ kiện."); return;
@@ -132,7 +132,7 @@ export default function useServiceWorkbench({
         type: ticketForm.type,
         componentType: ticketForm.componentType,
         requestedQuantity: Number(ticketForm.requestedQuantity || 1),
-        ...(ticketForm.serialNumber.trim() ? { serialNumber: ticketForm.serialNumber.trim() } : {}),
+        ...(ticketForm.serialNumber.trim() ? { deviceCode: ticketForm.serialNumber.trim() } : {}),
         originalBoxIntact: Boolean(ticketForm.originalBoxIntact),
         sealIntact: Boolean(ticketForm.sealIntact),
         unauthorizedRepair: Boolean(ticketForm.unauthorizedRepair),
