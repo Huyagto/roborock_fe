@@ -17,7 +17,9 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
   const [error, setError] = useState("");
   const isWarranty = domain === "afterSales";
   const isTechnicalRole = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
-  const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && ["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status);
+  const hasReceiptEvidence = (row.evidence || []).some((item) => item.type === "RECEIPT_PHOTO");
+  const canRecoverMissingReceiptEvidence = ["TECH_INSPECTING", "INSPECTING"].includes(row.status) && !hasReceiptEvidence;
+  const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && (["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status) || canRecoverMissingReceiptEvidence);
   async function execute(handler, successMessage = "") { setBusy(true); setError(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
 
   return <Modal

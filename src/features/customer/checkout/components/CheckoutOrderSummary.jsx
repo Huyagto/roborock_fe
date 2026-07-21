@@ -73,7 +73,10 @@ export default function CheckoutOrderSummary({
         </div>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Phí vận chuyển</span>
-          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(shippingFee)} VNĐ (tạm tính)`}</span>
+          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(shippingFee)} VNĐ
+          
+          
+           `}</span>
         </div>
       </div>
 
