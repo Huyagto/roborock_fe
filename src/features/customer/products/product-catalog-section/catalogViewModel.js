@@ -142,6 +142,9 @@ export function normalizeKey(value) {
 }
 
 export function isAccessoryProduct(product) {
+  const normalizedCategorySlug = normalizeSearchText(product.category?.slug || product.categorySlug || "");
+  if (["phu-kien", "dung-dich"].includes(normalizedCategorySlug)) return true;
+
   const haystack = normalizeSearchText(`${product.name || ""} ${product.slug || ""}`);
   return [
     "phu-kien",
@@ -202,6 +205,13 @@ export function belongsToCollection(product, categorySlug) {
   return normalizedCategorySlug === normalizeSearchText(apiCategorySlug);
 }
 
+export function belongsToCatalogUniverse(product, categorySlug) {
+  if (belongsToCollection(product, categorySlug)) return true;
+  if (!isAccessoryProduct(product)) return false;
+
+  return getAccessoryCollectionType(product) === getCollectionType(categorySlug);
+}
+
 export function resolveFamilyKey(product) {
   if (isAccessoryProduct(product)) return "accessories";
 
@@ -219,9 +229,9 @@ export function resolveFamilyKey(product) {
   return "all";
 }
 
-export function getSubcollections(products, apiCategorySlug, trimmedQuery) {
+export function getSubcollections(products, apiCategorySlug, trimmedQuery, collectionScoped = true) {
   const counts = products.reduce((accumulator, product) => {
-    accumulator.all += 1;
+    if (!collectionScoped || belongsToCollection(product, apiCategorySlug)) accumulator.all += 1;
     if (product.rawFamilyKey && product.rawFamilyKey !== "all") {
       accumulator[product.rawFamilyKey] = (accumulator[product.rawFamilyKey] || 0) + 1;
     }

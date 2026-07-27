@@ -11,7 +11,7 @@ import {
   MapPin,
   Plus,
   RotateCw,
-  ShieldCheck,
+  // ShieldCheck,
   ShoppingBag,
   User,
 } from "lucide-react";
@@ -19,14 +19,14 @@ import {
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { useProfiles } from "../hooks/useProfiles";
 import AddressCardMenu from "../components/AddressCardMenu";
-import ToggleSwitch from "../components/ToggleSwitch";
+// import ToggleSwitch from "../components/ToggleSwitch";
 import ProfileForm from "../components/ProfileForm";
 import styles from "./ProfilePage.module.css";
 
 const NAV_ITEMS = [
   { key: "personal", label: "Thông tin cá nhân", icon: User },
   { key: "address", label: "Địa chỉ đã lưu", icon: MapPin },
-  { key: "security", label: "Bảo mật", icon: ShieldCheck },
+  // { key: "security", label: "Bảo mật", icon: ShieldCheck },
 ];
 
 function displayName(user) {
@@ -40,7 +40,7 @@ export default function ProfilePage({ redirectTo = "" }) {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [activeNav, setActiveNav] = useState("personal");
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
+  // const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const redirectTarget = redirectTo;
 
   function goToSection(key) {
@@ -95,7 +95,7 @@ export default function ProfilePage({ redirectTo = "" }) {
                 className={styles.outlineButton}
                 onClick={() => router.push("/support")}
               >
-                <Bell size={14} /> Yêu cầu hỗ trợ
+                <Bell size={14} /> Yêu cầu hỗ trợ của tôi
               </button>
             </div>
           </header>
@@ -223,7 +223,7 @@ export default function ProfilePage({ redirectTo = "" }) {
                 className={`${styles.splitGrid} ${styles.splitGridSingle}`}
                 hidden={activeNav !== "security"}
               >
-                <section
+                {/* <section
                   className={styles.card}
                   aria-labelledby="security-title"
                   hidden={activeNav !== "security"}
@@ -244,7 +244,7 @@ export default function ProfilePage({ redirectTo = "" }) {
                       Quản lý thiết bị đã đăng nhập <ChevronRight size={16} />
                     </button>
                   </div>
-                </section>
+                </section> */}
 
               </div>
             </div>

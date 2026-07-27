@@ -5,6 +5,7 @@ import { useCart } from "@/features/customer/cart/hooks/useCart";
 import { normalizeSearchText } from "@/features/customer/products/model/productMappingPrimitives";
 import {
   CATEGORY_API_SLUGS,
+  belongsToCatalogUniverse,
   belongsToCollection,
   getProductNumericPrice,
   getProductSku,
@@ -38,7 +39,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
   const [allProducts, setAllProducts] = useState(() => {
     if (initialProducts?.length) {
       const mapped = initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
-      return collectionScoped ? mapped.filter((product) => belongsToCollection(product, apiCategorySlug)) : mapped;
+      return collectionScoped ? mapped.filter((product) => belongsToCatalogUniverse(product, apiCategorySlug)) : mapped;
     }
     return initialProduct ? [mapCatalogProduct(initialProduct, apiCategorySlug)] : [];
   });
@@ -59,7 +60,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
       if (initialProducts?.length) {
         const mapped = initialProducts.map((product) => mapCatalogProduct(product.source || product, apiCategorySlug));
         const collectionProducts = collectionScoped
-          ? mapped.filter((product) => belongsToCollection(product, apiCategorySlug))
+          ? mapped.filter((product) => belongsToCatalogUniverse(product, apiCategorySlug))
           : mapped;
         const range = getPriceRange(collectionProducts);
         setAllProducts(collectionProducts);
@@ -85,7 +86,7 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
         if (cancelled) return;
         const mapped = data
           .map((product) => mapCatalogProduct(product, apiCategorySlug))
-          .filter((product) => belongsToCollection(product, apiCategorySlug));
+          .filter((product) => belongsToCatalogUniverse(product, apiCategorySlug));
         const range = getPriceRange(mapped);
         setAllProducts(mapped);
         setPriceRange(range);
@@ -108,8 +109,8 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
   }, [apiCategorySlug, collectionScoped, initialProduct, initialProducts, routeGroup, trimmedQuery]);
 
   const subcollections = useMemo(
-    () => getSubcollections(allProducts, apiCategorySlug, trimmedQuery),
-    [allProducts, apiCategorySlug, trimmedQuery],
+    () => getSubcollections(allProducts, apiCategorySlug, trimmedQuery, collectionScoped),
+    [allProducts, apiCategorySlug, collectionScoped, trimmedQuery],
   );
   const variantOptions = useMemo(() => {
     const variants = new Set();
@@ -118,11 +119,12 @@ export default function useProductCatalog({ categorySlug, productSlug, searchQue
   }, [allProducts]);
   const filteredProducts = useMemo(() => sortProducts(allProducts.filter((product) => {
     if (normalizedQuery && !product.searchText.includes(normalizedQuery)) return false;
+    if (collectionScoped && selectedGroup === "all" && !belongsToCollection(product, apiCategorySlug)) return false;
     if (selectedGroup !== "all" && product.rawFamilyKey !== selectedGroup) return false;
     if (selectedVariant !== "all" && !product.availableVariants.includes(selectedVariant)) return false;
     if (inStockOnly && product.rawStatus !== "ACTIVE") return false;
     return product.numericPrice >= appliedPrice.min && product.numericPrice <= appliedPrice.max;
-  }), sortValue), [allProducts, appliedPrice, inStockOnly, normalizedQuery, selectedGroup, selectedVariant, sortValue]);
+  }), sortValue), [allProducts, apiCategorySlug, appliedPrice, collectionScoped, inStockOnly, normalizedQuery, selectedGroup, selectedVariant, sortValue]);
 
   const page = pageSelection.signature === querySignature ? pageSelection.page : 1;
   const pageSize = initialProduct ? 1 : 12;

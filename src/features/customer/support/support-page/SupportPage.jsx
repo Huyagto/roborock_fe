@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Headphones,
+  // Headphones,
   Search,
-  ShieldCheck,
+  // ShieldCheck,
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
@@ -243,7 +243,7 @@ export default function SupportPage({ initialTab = "support" }) {
           <h1>Yêu cầu của tôi</h1>
           <span>Theo dõi yêu cầu hỗ trợ và hồ sơ bảo hành của bạn.</span>
         </div>
-        <div className={styles.headingActions}>
+        {/* <div className={styles.headingActions}>
           <Link href="/support/new">
             <Headphones size={18} />
             Gửi yêu cầu hỗ trợ
@@ -252,7 +252,7 @@ export default function SupportPage({ initialTab = "support" }) {
             <ShieldCheck size={18} />
             Tạo yêu cầu bảo hành
           </Link>
-        </div>
+        </div> */}
       </section>
 
       <section className={styles.workspace}>

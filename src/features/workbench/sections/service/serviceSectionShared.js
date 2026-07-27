@@ -19,6 +19,26 @@ export const SERVICE_TICKET_STATUS_OPTIONS = [
   "CANCELLED",
 ];
 
+const ONLINE_PAYMENT_METHODS = new Set(["VNPAY", "MOMO"]);
+const PAID_PAYMENT_STATUSES = new Set(["SUCCEEDED", "PARTIALLY_REFUNDED"]);
+
+export function getOnlineOrderPaymentLabel(order) {
+  const paymentMethod = String(order?.paymentMethod || "").toUpperCase();
+  if (!ONLINE_PAYMENT_METHODS.has(paymentMethod)) return null;
+
+  const paymentStatuses = (Array.isArray(order?.payments) ? order.payments : [])
+    .filter((payment) => String(payment?.method || "").toUpperCase() === paymentMethod)
+    .map((payment) => String(payment?.status || "").toUpperCase());
+
+  if (paymentStatuses.some((status) => PAID_PAYMENT_STATUSES.has(status))) {
+    return "Đã thanh toán";
+  }
+  if (paymentStatuses.includes("REFUNDED")) {
+    return "Đã hoàn tiền";
+  }
+  return "Chưa thanh toán";
+}
+
 const SERVICE_TICKET_STATUS_LABELS = {
   OPEN: "Mới tiếp nhận",
   SERVICE_REVIEWING: "CSKH đang xử lý",

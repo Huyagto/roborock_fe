@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 
 const SUPPORT_ITEMS = [
   { label: "Bảo hành", href: "/support/warranty" },
-  { label: "Tra cứu bảo hành", href: "/support/warranty-check" },
+  // { label: "Tra cứu bảo hành", href: "/support/warranty-check" },
   { label: "Khiếu nại", href: "/support/complaint" },
   { label: "Yêu cầu hỗ trợ của tôi", href: "/support" },
 ];

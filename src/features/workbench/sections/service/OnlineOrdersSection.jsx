@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
-import { ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
+import { getOnlineOrderPaymentLabel, ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
 import SupervisorOnlineOrdersView from "./components/SupervisorOnlineOrdersView";
 
 export default function OnlineOrdersSection({
@@ -110,7 +110,11 @@ export default function OnlineOrdersSection({
               >
                 <strong>#{order.id} • {getCustomerLabel(order.customer)}</strong>
                 <span>{order.branch?.name || "-"} • {getOnlineOrderStatusLabel(order.status)}</span>
-                <small>{money(order.totalAmount)} đ • {dateTime(order.createdAt)}</small>
+                <small>
+                  {money(order.totalAmount)} đ
+                  {getOnlineOrderPaymentLabel(order) ? ` • ${order.paymentMethod}: ${getOnlineOrderPaymentLabel(order)}` : ""}
+                  {` • ${dateTime(order.createdAt)}`}
+                </small>
               </button>
             ))}
             {!filteredOnlineOrders.length ? <div className={styles.emptyBox}>Chưa có đơn online phù hợp bộ lọc.</div> : null}
@@ -127,7 +131,12 @@ export default function OnlineOrdersSection({
             </div>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}><span>Trạng thái hiện tại</span><strong>{getOnlineOrderStatusLabel(selectedOnlineOrder.status)}</strong><p>{selectedOnlineOrder.branch?.name || "-"}</p></div>
-              <div className={styles.orderDetailBlock}><span>Thanh toán</span><strong>{selectedOnlineOrder.paymentMethod || "-"}</strong><p>{money(selectedOnlineOrder.totalAmount)} đ</p></div>
+              <div className={styles.orderDetailBlock}>
+                <span>Thanh toán</span>
+                <strong>{selectedOnlineOrder.paymentMethod || "-"}</strong>
+                <p>{getOnlineOrderPaymentLabel(selectedOnlineOrder) || `${money(selectedOnlineOrder.totalAmount)} đ`}</p>
+                {getOnlineOrderPaymentLabel(selectedOnlineOrder) ? <p>{money(selectedOnlineOrder.totalAmount)} đ</p> : null}
+              </div>
               <div className={styles.orderDetailBlock}>
                 <span>Vận đơn</span><strong>{selectedOnlineOrder.shippingOrderCode || "Chưa tạo"}</strong><p>{selectedOnlineOrder.shippingProvider || "-"}</p>
                 {selectedOnlineOrder.status === "SHIPPING" && selectedOnlineOrder.trackingUrl ? <a href={selectedOnlineOrder.trackingUrl} target="_blank" rel="noreferrer">Theo dõi vận đơn</a> : null}
@@ -198,6 +207,7 @@ export default function OnlineOrdersSection({
             { key: "branch", label: "Chi nhánh", render: (row) => row.branch?.name || "-" },
             { key: "status", label: "Trạng thái", render: (row) => getOnlineOrderStatusLabel(row.status) },
             { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
+            { key: "payment", label: "Thanh toán", render: (row) => getOnlineOrderPaymentLabel(row) || row.paymentMethod || "-" },
             {
               key: "actions",
               label: "Thao tác",

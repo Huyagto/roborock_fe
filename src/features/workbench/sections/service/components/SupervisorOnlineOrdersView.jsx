@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import Modal from "@/shared/ui/overlay/Modal";
 import { parseShippingAddress } from "@/features/workbench/domain/workbenchPublicApi";
-import { ONLINE_ORDER_STATUS_OPTIONS } from "../serviceSectionShared";
+import { getOnlineOrderPaymentLabel, ONLINE_ORDER_STATUS_OPTIONS } from "../serviceSectionShared";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusLabel, money, dateTime, onClose }) {
@@ -13,7 +13,12 @@ function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusL
       <div className={styles.auditLogDetail}>
         <div className={styles.orderDetailGrid}>
           <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{getOnlineOrderStatusLabel(order.status)}</strong><p>{order.branch?.name || "-"}</p></div>
-          <div className={styles.orderDetailBlock}><span>Thanh toán</span><strong>{order.paymentMethod || "-"}</strong><p>{money(order.totalAmount)} đ</p></div>
+          <div className={styles.orderDetailBlock}>
+            <span>Thanh toán</span>
+            <strong>{order.paymentMethod || "-"}</strong>
+            <p>{getOnlineOrderPaymentLabel(order) || `${money(order.totalAmount)} đ`}</p>
+            {getOnlineOrderPaymentLabel(order) ? <p>{money(order.totalAmount)} đ</p> : null}
+          </div>
           <div className={styles.orderDetailBlock}><span>Vận đơn</span><strong>{order.shippingOrderCode || "Chưa tạo vận đơn"}</strong><p>{order.shippingProvider || "-"}</p></div>
         </div>
         <div className={styles.orderDetailGrid}>
@@ -54,6 +59,7 @@ export default function SupervisorOnlineOrdersView({
           { key: "branch", label: "Chi nhánh", render: (order) => order.branch?.name || "-" },
           { key: "status", label: "Trạng thái", render: (order) => getOnlineOrderStatusLabel(order.status) },
           { key: "total", label: "Tổng tiền", render: (order) => `${money(order.totalAmount)} đ` },
+          { key: "payment", label: "Thanh toán", render: (order) => getOnlineOrderPaymentLabel(order) || order.paymentMethod || "-" },
           { key: "createdAt", label: "Ngày tạo", render: (order) => dateTime(order.createdAt) },
           { key: "actions", label: "Thao tác", render: (order) => <div className={styles.inlineActions}><ViewDetailsButton label={`Xem chi tiết đơn online #${order.id}`} onClick={() => setSelectedOrderId(String(order.id))} /></div> },
         ]} emptyText="Chưa có đơn online phù hợp bộ lọc." />
