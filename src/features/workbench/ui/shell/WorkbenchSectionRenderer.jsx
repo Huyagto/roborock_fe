@@ -49,8 +49,7 @@ export default function WorkbenchSectionRenderer(contract) {
   if (CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerCareRenderer {...serviceProps} />;
   if (POS_CHECKOUT_SECTION_IDS.has(activeId)) {
     const actions = selectFields(contract.actions, [
-      "addProductToCart", "requestWarehouseForPosProduct", "applyPromoCode", "updateCartQuantity",
-      "updateCashReceived", "cashChange", "cashShortage", "posCartSubtotal", "promoDiscount",
+      "addProductToCart", "requestWarehouseForPosProduct", "updateCartQuantity",
       "posCartTotal", "submitPosSale", "safePosPage", "posTotalPages",
     ]);
     return <PosWorkbenchRenderer {...base} {...contract.pos} {...contract.customers} {...actions} />;

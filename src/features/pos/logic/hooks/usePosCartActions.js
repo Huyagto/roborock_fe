@@ -1,23 +1,12 @@
 import { useCallback } from "react";
 import {
-  POS_PROMOTION_PRESETS,
   getProductBasePrice,
   getProductSalePrice,
   getPromotionLabel,
 } from "@/features/pos/logic/model/posModel";
-import {
-  posCashSchema,
-  posQuantitySchema,
-} from "@/features/pos/logic/model/posSchemas";
+import { posQuantitySchema } from "@/features/pos/logic/model/posSchemas";
 
-export default function usePosCartActions({ posInventoryRows, promoInput, setCashReceived, setError, setMessage, setPosCart, setPromoCode }) {
-  const updateCashReceived = useCallback((value) => {
-    const normalized = String(value || "").replace(/\D/g, "");
-    if (!normalized) { setCashReceived(""); return; }
-    const validation = posCashSchema.safeParse(normalized);
-    if (validation.success) setCashReceived(String(validation.data));
-  }, [setCashReceived]);
-
+export default function usePosCartActions({ posInventoryRows, setError, setPosCart }) {
   const addProductToCart = useCallback((productRow) => {
     const product = productRow?.product || productRow;
     const maxQuantity = Number(productRow?.sellableQuantity ?? product?.sellableQuantity ?? 0);
@@ -35,12 +24,5 @@ export default function usePosCartActions({ posInventoryRows, promoInput, setCas
     setPosCart((current) => current.map((item) => item.productId === productId ? { ...item, quantity: Math.min(validation.data, stockLimit || validation.data) } : item).filter((item) => item.quantity > 0));
   }, [posInventoryRows, setError, setPosCart]);
 
-  const applyPromoCode = useCallback(() => {
-    const nextCode = promoInput.trim().toUpperCase();
-    if (!nextCode) { setPromoCode(""); setMessage("Đã gỡ mã giảm giá."); return; }
-    if (!POS_PROMOTION_PRESETS[nextCode]) { setError("Mã giảm giá không hợp lệ cho POS."); return; }
-    setPromoCode(nextCode); setMessage(`Đã áp dụng ${POS_PROMOTION_PRESETS[nextCode].label}.`); setError("");
-  }, [promoInput, setError, setMessage, setPromoCode]);
-
-  return { addProductToCart, applyPromoCode, updateCartQuantity, updateCashReceived };
+  return { addProductToCart, updateCartQuantity };
 }

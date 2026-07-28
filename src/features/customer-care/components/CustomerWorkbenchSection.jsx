@@ -1,6 +1,4 @@
-import { ClipboardPlus, Search } from "lucide-react";
-import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
-import useTaskView from "@/shared/hooks/useTaskView";
+import { Search } from "lucide-react";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 import {
   getCustomerStatusLabel,
@@ -32,10 +30,8 @@ export default function CustomerWorkbenchSection({
   loading,
   customerForm,
   setCustomerForm,
-  startCustomerCreate,
   submitCustomerForm,
 }) {
-  const [posCustomerView, setPosCustomerView] = useTaskView(["list", "create"], "list");
   if (canUseServiceViews && !canUseSupervisorViews) {
     const selectedCustomer = customers.find((customer) => String(customer.id) === String(selectedCustomerId)) || filteredCustomers[0] || null;
     const customerRelatedTickets = filteredServiceTickets.filter((ticket) => String(ticket.customer?.id || ticket.customerId || "") === String(selectedCustomer?.id || ""));
@@ -176,24 +172,9 @@ export default function CustomerWorkbenchSection({
 
   return (
     <section className={styles.stack}>
-      <WorkbenchSubnav
-        activeId={posCustomerView}
-        ariaLabel="Chức năng khách hàng tại quầy"
-        items={[
-          { id: "list", label: `Danh sách khách hàng (${filteredCustomers.length})` },
-          { id: "create", label: "Tạo khách hàng" },
-        ]}
-        onSelect={setPosCustomerView}
-      />
       <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Khách hàng tại quầy</h2>
-            <p>Chọn khách cho đơn và tạo nhanh khách hàng POS mới. Nhân viên POS không chỉnh sửa hồ sơ tại đây.</p>
-          </div>
-        </div>
-        <div className={styles.posCustomerLayout}>
-          {posCustomerView === "list" ? <div className={styles.posCustomerList}>
+        <div className={styles.posCustomerCreateLayout}>
+          <div className={styles.posCustomerList}>
             <div className={styles.posSearchBox}>
               <Search size={17} strokeWidth={2} />
               <input
@@ -217,18 +198,12 @@ export default function CustomerWorkbenchSection({
               ))}
               {!filteredCustomers.length ? <div className={styles.emptyBox}>Chưa tìm thấy khách hàng phù hợp.</div> : null}
             </div>
-          </div> : null}
+          </div>
 
-          {posCustomerView === "create" ? <section className={styles.customerFormPanel}>
-            <div className={styles.panelHeader}>
+          <section className={styles.customerFormPanel}>
+            <div className={styles.customerFormHeading}>
               <div>
-                <h2>Tạo khách hàng POS mới</h2>
-                <p>Chỉ dùng để tạo nhanh khách hàng mới cho đơn POS đang thao tác.</p>
-              </div>
-              <div className={styles.inlineActions}>
-                <button type="button" onClick={startCustomerCreate}>
-                  <ClipboardPlus size={14} strokeWidth={2} />
-                </button>
+                <h3>Tạo khách hàng</h3>
               </div>
             </div>
             <div className={styles.formGrid}>
@@ -258,7 +233,7 @@ export default function CustomerWorkbenchSection({
                 </button>
               </div>
             </div>
-          </section> : null}
+          </section>
         </div>
       </section>
     </section>

@@ -1,9 +1,3 @@
-export const POS_PROMOTION_PRESETS = {
-  POS10: { code: "POS10", label: "Giảm 10%", type: "percent", value: 10, description: "Áp dụng cho đơn tại quầy từ 2 sản phẩm." },
-  MEMBER5: { code: "MEMBER5", label: "Ưu đãi khách thành viên", type: "percent", value: 5, description: "Giảm nhẹ cho khách đã có hồ sơ." },
-  SAVE50: { code: "SAVE50", label: "Trừ 50.000đ", type: "fixed", value: 50000, description: "Dùng cho đơn từ 1.000.000đ." },
-};
-
 export const getProductSalePrice = (product) => Number(product?.pricePos || product?.priceOnline || product?.price || 0);
 
 export function getProductBasePrice(product) {
@@ -12,3 +6,27 @@ export function getProductBasePrice(product) {
 }
 
 export const getPromotionLabel = (product) => product?.promotionName || product?.promotionLabel || product?.campaignName || "";
+
+export function getPosPaymentConfirmationMessage(paymentMethod, totalAmount) {
+  if (paymentMethod === "CASH") {
+    return `Đã nhận ${Number(totalAmount || 0).toLocaleString("vi-VN")} đ tiền mặt. Đơn hàng đã hoàn tất.`;
+  }
+  return "Đã xác nhận thanh toán và hoàn tất đơn hàng tại quầy.";
+}
+
+export function buildPaidPosSalePayload({
+  branchId,
+  customerId,
+  paymentMethod,
+  note,
+  items,
+}) {
+  return {
+    branchId,
+    customerId,
+    paymentMethod,
+    markAsPaid: true,
+    note,
+    items,
+  };
+}

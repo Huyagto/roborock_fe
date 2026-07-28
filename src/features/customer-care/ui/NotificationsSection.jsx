@@ -8,8 +8,6 @@ function isNotificationRead(item) {
 }
 
 export default function NotificationsSection({
-  title,
-  description,
   notifications,
   getNotificationTitle,
   getNotificationBody,
@@ -18,6 +16,7 @@ export default function NotificationsSection({
   markAllNotificationsRead,
   loading,
   onRefresh,
+  hideWorkflowActions = false,
 }) {
   const [readFilter, setReadFilter] = useState("all");
 
@@ -45,10 +44,29 @@ export default function NotificationsSection({
   return (
     <section className={styles.stack}>
       <section className={`${styles.panel} ${styles.notificationPagePanel}`}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>{title}</h2>
-            <p>{description}</p>
+        <div className={styles.notificationToolbar}>
+          <div className={styles.segmented}>
+            <button
+              type="button"
+              className={readFilter === "all" ? styles.segmentedActive : styles.segmentedButton}
+              onClick={() => selectFilter("all")}
+            >
+              Tất cả ({notifications.length})
+            </button>
+            <button
+              type="button"
+              className={readFilter === "unread" ? styles.segmentedActive : styles.segmentedButton}
+              onClick={() => selectFilter("unread")}
+            >
+              Chưa đọc ({unreadCount})
+            </button>
+            <button
+              type="button"
+              className={readFilter === "read" ? styles.segmentedActive : styles.segmentedButton}
+              onClick={() => selectFilter("read")}
+            >
+              Đã đọc ({readCount})
+            </button>
           </div>
           {onRefresh || unreadCount > 0 ? (
             <div className={styles.inlineActions}>
@@ -64,30 +82,6 @@ export default function NotificationsSection({
               ) : null}
             </div>
           ) : null}
-        </div>
-
-        <div className={styles.segmented}>
-          <button
-            type="button"
-            className={readFilter === "all" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => selectFilter("all")}
-          >
-            Tất cả ({notifications.length})
-          </button>
-          <button
-            type="button"
-            className={readFilter === "unread" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => selectFilter("unread")}
-          >
-            Chưa đọc ({unreadCount})
-          </button>
-          <button
-            type="button"
-            className={readFilter === "read" ? styles.segmentedActive : styles.segmentedButton}
-            onClick={() => selectFilter("read")}
-          >
-            Đã đọc ({readCount})
-          </button>
         </div>
 
         <div className={styles.notificationListPanel}>
@@ -113,7 +107,7 @@ export default function NotificationsSection({
                   Tạo lúc: {dateTime(item.createdAt)}
                 </small>
                 <div className={styles.notificationFooter}>
-                  {resolvedActionUrl ? (
+                  {!hideWorkflowActions && resolvedActionUrl ? (
                     <button className={styles.notificationOpenAction} type="button" onClick={async () => {
                       if (!read) await markNotificationRead(item.id);
                       const actionUrl = item.title === "Chờ nhận hàng lỗi từ Technical"

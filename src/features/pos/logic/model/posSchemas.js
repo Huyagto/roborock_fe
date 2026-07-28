@@ -23,5 +23,3 @@ export const posQuantitySchema = z.coerce.number()
   .int()
   .min(0)
   .max(99);
-
-export const posCashSchema = z.coerce.number().nonnegative();

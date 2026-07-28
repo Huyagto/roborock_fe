@@ -3,7 +3,7 @@ function pick(source, fields) {
 }
 
 const CORE_FIELDS = [
-  "activeId", "loading", "initialLoading", "error", "overview", "inventory", "faultyProducts",
+  "activeId", "roleScope", "loading", "initialLoading", "error", "overview", "inventory", "faultyProducts",
   "setFaultyProducts", "setMessage", "setError", "isBranchWorkbench", "can", "canCreatePosSale",
   "canUseSupervisorViews", "canUseOperationsViews", "canUseBodViews", "canUseServiceViews",
   "canUseTechViews", "canCreateOutbound", "branches", "currentWorkbenchBranchId", "transfers",
@@ -39,8 +39,8 @@ const CUSTOMER_FIELDS = [
 const POS_FIELDS = [
   "posInventoryRows", "filteredPosInventory", "unreadNotificationsCount", "posSearch", "setPosSearch", "setPosPage",
   "posCategory", "setPosCategory", "posCategories", "pagedPosInventory", "selectedProductId", "setSelectedProductId",
-  "selectedProductRow", "posCart", "selectedCustomer", "promoInput", "setPromoInput", "promoCode", "setPromoCode",
-  "appliedPromotion", "posSaleForm", "setPosSaleForm", "cashReceived", "myPosOrders", "lastInvoiceOrderId",
+  "selectedProductRow", "posCart", "selectedCustomer", "posSaleForm", "setPosSaleForm",
+  "myPosOrders", "lastInvoiceOrderId",
 ];
 const PROCUREMENT_FIELDS = [
   "importForm", "importReceipts", "setImportForm", "suppliers", "procurementReceiveForm", "setProcurementReceiveForm",
@@ -71,8 +71,8 @@ const ACTION_FIELDS = [
   "submitUserCreate", "startEmployeeEdit", "cancelEmployeeEdit", "toggleEmployeeBranch", "saveEmployeeEdit",
   "toggleEmployeeStatus", "startCustomerEdit", "startCustomerCreate", "submitCustomerForm", "markNotificationRead",
   "markAllNotificationsRead", "refreshNotifications", "addProductToCart", "requestWarehouseForPosProduct",
-  "applyPromoCode", "updateCartQuantity", "updateCashReceived", "cashChange", "cashShortage", "posCartSubtotal",
-  "promoDiscount", "posCartTotal", "submitPosSale", "confirmProcurementReceipt", "updateTransferStatus",
+  "updateCartQuantity",
+  "posCartTotal", "submitPosSale", "confirmProcurementReceipt", "updateTransferStatus",
   "assignTransferReceiverAction", "updateProcurementStatusAction", "createProcurementInternalTransferAction",
   "submitOpsFaultyEscalation", "submitSupervisorProcurementRequest", "money", "formatCountBadge", "getCustomerLabel",
   "getCustomerContact", "getNotificationTitle", "getNotificationBody", "getTicketTypeLabel", "getTechClassificationLabel",

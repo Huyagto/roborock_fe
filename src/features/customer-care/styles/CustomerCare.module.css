@@ -30,6 +30,27 @@
 .notificationCardUnread { composes: notificationCardUnread from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationFooter { composes: notificationFooter from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationListPanel { composes: notificationListPanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 12px;
+}
+.notificationToolbar .segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: visible;
+  margin: 0;
+}
+.notificationToolbar .segmented button {
+  min-width: 0;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.notificationToolbar .inlineActions {
+  justify-self: auto;
+}
 .notificationOpenAction { composes: notificationOpenAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationPagePanel { composes: notificationPagePanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationReadAction { composes: notificationReadAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
@@ -42,6 +63,13 @@
 .panel { composes: panel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .panelHeader { composes: panelHeader from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .posCustomerLayout { composes: posCustomerLayout from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posCustomerCreateLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+}
 .posCustomerList { composes: posCustomerList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .posSearchBox { composes: posSearchBox from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .posTicketItemList { composes: posTicketItemList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
@@ -54,3 +82,34 @@
 .stack { composes: stack from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .tableActionButton { composes: tableActionButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .ticketCompactRow { composes: ticketCompactRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+
+.customerFormHeading h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 980px) {
+  .posCustomerCreateLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .notificationToolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .notificationToolbar .inlineActions {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 560px) {
+  .notificationToolbar .segmented {
+    grid-template-columns: 1fr;
+  }
+
+  .notificationToolbar .inlineActions {
+    justify-self: stretch;
+  }
+}

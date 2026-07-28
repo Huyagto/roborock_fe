@@ -2,11 +2,10 @@ import { useEffect, useMemo } from "react";
 import { getCustomerLabel } from "@/shared/lib/commercePresentation";
 import { POS_PRODUCT_PAGE_SIZE } from "@/features/pos/logic/model/posConstants";
 import {
-  POS_PROMOTION_PRESETS,
   getPromotionLabel,
 } from "@/features/pos/logic/model/posModel";
 
-export default function usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user }) {
+export default function usePosWorkbenchViewModel({ branches, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user }) {
   const posCartSubtotal = useMemo(() => {
     return posCart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
   }, [posCart]);
@@ -102,21 +101,7 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
       || null;
   }, [filteredPosInventory, posInventoryRows, selectedProductId]);
 
-  const normalizedPromoCode = promoCode.trim().toUpperCase();
-  const appliedPromotion = POS_PROMOTION_PRESETS[normalizedPromoCode] || null;
-  const promoDiscount = useMemo(() => {
-    if (!appliedPromotion) return 0;
-    if (appliedPromotion.code === "POS10" && posCart.length < 2) return 0;
-    if (appliedPromotion.code === "SAVE50" && posCartSubtotal < 1000000) return 0;
-    if (appliedPromotion.type === "percent") {
-      return Math.round((posCartSubtotal * appliedPromotion.value) / 100);
-    }
-    return Math.min(posCartSubtotal, Number(appliedPromotion.value || 0));
-  }, [appliedPromotion, posCart.length, posCartSubtotal]);
-
-  const posCartTotal = Math.max(0, posCartSubtotal - promoDiscount);
-  const cashChange = Math.max(0, Number(cashReceived || 0) - posCartTotal);
-  const cashShortage = Math.max(0, posCartTotal - Number(cashReceived || 0));
+  const posCartTotal = posCartSubtotal;
 
   const myPosOrders = useMemo(() => {
     const myId = String(user?.id || "");
@@ -186,5 +171,5 @@ export default function usePosWorkbenchViewModel({ branches, cashReceived, custo
   }, [notifications]);
 
 
-  return { posCartSubtotal, posScopedInventory, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, normalizedPromoCode, appliedPromotion, promoDiscount, posCartTotal, cashChange, cashShortage, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount };
+  return { posCartSubtotal, posScopedInventory, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, posCartTotal, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount };
 }

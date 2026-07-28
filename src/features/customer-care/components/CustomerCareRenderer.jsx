@@ -13,8 +13,6 @@ export default function CustomerCareRenderer(props) {
   if (props.activeId === "warranty") return <AfterSalesSection {...props} Table={Table} />;
   return (
     <NotificationsSection
-      title="Thông báo nội bộ"
-      description="Các thông báo liên quan đến đơn hàng, kho lấy hàng và phối hợp hậu mãi."
       notifications={props.notifications}
       getNotificationTitle={props.getNotificationTitle}
       getNotificationBody={props.getNotificationBody}
@@ -23,6 +21,7 @@ export default function CustomerCareRenderer(props) {
       markAllNotificationsRead={props.markAllNotificationsRead}
       loading={props.loading}
       onRefresh={props.refreshNotifications}
+      hideWorkflowActions={props.roleScope === "pos-staff"}
     />
   );
 }
