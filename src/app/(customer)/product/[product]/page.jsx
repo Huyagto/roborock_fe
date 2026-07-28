@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import ProductDetailPage from "@/features/customer/products/product-detail/ProductDetailPage";
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import { getServerProduct, getServerProducts } from "@/features/customer/products/api/productServerApi";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import ProductDetailPage from "@/features/catalog/components/detail/ProductDetailPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import { getServerProduct, getServerProducts } from "@/features/catalog/logic/api/catalogServerGateway";
 
 export const dynamic = "force-dynamic";
 

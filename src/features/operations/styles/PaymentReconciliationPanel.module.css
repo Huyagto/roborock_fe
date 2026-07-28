@@ -1,0 +1,288 @@
+/* Operations payment reconciliation panel. */
+.panel {
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.header p {
+  max-width: 70ch;
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.header button,
+.historyToolbar button {
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.header button {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border-color: #111827;
+  background: #111827;
+  color: #fff;
+}
+
+.header button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.header button:focus-visible,
+.historyToolbar button:focus-visible,
+.history summary:focus-visible {
+  outline: 2px solid #ef233c;
+  outline-offset: 2px;
+}
+
+.latestResult,
+.emptyState {
+  padding: 18px 24px;
+}
+
+.runHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.runHeader strong {
+  font-size: 14px;
+}
+
+.runHeader p {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 12px;
+}
+
+.statusSuccess,
+.statusWarning {
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statusSuccess {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.statusWarning {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0 0;
+  border-block: 1px solid #e2e8f0;
+}
+
+.metrics > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.metrics > div + div {
+  border-left: 1px solid #e2e8f0;
+}
+
+.metrics dt {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.metrics dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.resultNote,
+.errorNote,
+.emptyState,
+.emptyHistory {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.errorNote,
+.errorBox {
+  color: #b91c1c;
+}
+
+.errorBox {
+  margin: 16px 24px 0;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fff5f5;
+  font-size: 13px;
+}
+
+.history {
+  border-top: 1px solid #e2e8f0;
+}
+
+.history summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.history summary::-webkit-details-marker {
+  display: none;
+}
+
+.history summary::after {
+  margin-left: auto;
+  color: #475569;
+  content: "Mở";
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history[open] summary::after {
+  content: "Thu gọn";
+}
+
+.historyCount {
+  min-width: 22px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.historyBody {
+  border-top: 1px solid #e2e8f0;
+}
+
+.historyToolbar {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 24px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+}
+
+.historyToolbar button {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableWrap th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tableWrap td small {
+  display: block;
+  margin-top: 4px;
+  color: #b91c1c;
+}
+
+.emptyHistory {
+  padding: 0 24px 16px;
+}
+
+@media (max-width: 720px) {
+  .header,
+  .runHeader,
+  .historyToolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .header button {
+    width: 100%;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metrics > div + div {
+    border-left: 0;
+  }
+
+  .metrics > div:nth-child(even) {
+    border-left: 1px solid #e2e8f0;
+  }
+
+  .metrics > div:nth-child(n + 3) {
+    border-top: 1px solid #e2e8f0;
+  }
+}

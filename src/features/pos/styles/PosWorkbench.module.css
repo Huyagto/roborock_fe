@@ -1,0 +1,824 @@
+/*
+ * POS reuses the shared operational surface for common tables and catalog
+ * controls. Checkout-specific rules stay local so the sales flow can evolve
+ * without changing unrelated workbench screens.
+ */
+
+.auditLogDetail { composes: auditLogDetail from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.auditLogDetailBlock { composes: auditLogDetailBlock from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.auditLogModal { composes: auditLogModal from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.emptyBox { composes: emptyBox from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.formActions { composes: formActions from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.inlineActions { composes: inlineActions from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.listCards { composes: listCards from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.metricCard { composes: metricCard from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.metricGrid { composes: metricGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderDetailBlock { composes: orderDetailBlock from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderDetailGrid { composes: orderDetailGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderItemRow { composes: orderItemRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderItemsList { composes: orderItemsList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.panel { composes: panel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.panelHeader {
+  composes: panelHeader from "../../../shared/ui/operations/OperationalSurface.module.css";
+  padding: 12px 14px;
+}
+.posCatalog { composes: posCatalog from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posCategoryActive { composes: posCategoryActive from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posCategoryTabs {
+  composes: posCategoryTabs from "../../../shared/ui/operations/OperationalSurface.module.css";
+  gap: 6px;
+}
+.posCategoryTabs button {
+  min-height: 40px;
+}
+.posOrderToolbar {
+  composes: posOrderToolbar from "../../../shared/ui/operations/OperationalSurface.module.css";
+  padding: 12px 14px 10px;
+}
+.posOrderActions {
+  display: flex;
+  min-width: 198px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.posOrderPrimaryActions {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  gap: 6px;
+}
+.posOrderPrimaryActions button,
+.posOrderActionButton {
+  display: inline-flex;
+  width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #bdc9d8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #26364a;
+  cursor: pointer;
+}
+.posOrderPrimaryActions button:hover,
+.posOrderActionButton:hover {
+  border-color: #8292a6;
+  background: #f8fafc;
+}
+.posOrderCancelButton {
+  width: 60px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid #f1a9b4;
+  border-radius: 8px;
+  background: #fff5f6;
+  color: #a13d48;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.posOrderCancelSlot {
+  width: 60px;
+  min-height: 40px;
+}
+.posOrderCancelButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.posOrderPrimaryActions button:focus-visible,
+.posOrderCancelButton:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
+}
+.posSearchBox {
+  composes: posSearchBox from "../../../shared/ui/operations/OperationalSurface.module.css";
+  min-height: 40px;
+}
+.posToolbar {
+  composes: posToolbar from "../../../shared/ui/operations/OperationalSurface.module.css";
+  gap: 8px;
+  padding: 10px 12px;
+}
+.posWorkbench { composes: posWorkbench from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productFooter {
+  composes: productFooter from "../../../shared/ui/operations/OperationalSurface.module.css";
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+.productFooter b,
+.productFooter small {
+  white-space: nowrap;
+}
+.productFooter small {
+  padding: 4px 6px;
+}
+.productGrid {
+  composes: productGrid from "../../../shared/ui/operations/OperationalSurface.module.css";
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 8px;
+  padding: 10px;
+}
+.productImageFallback { composes: productImageFallback from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productInspector { composes: productInspector from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productInspectorContent { composes: productInspectorContent from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productInspectorGrid { composes: productInspectorGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productInspectorMeta { composes: productInspectorMeta from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productInspectorVisual { composes: productInspectorVisual from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productMedia {
+  composes: productMedia from "../../../shared/ui/operations/OperationalSurface.module.css";
+  min-height: 88px;
+}
+.productPromoLabel { composes: productPromoLabel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productRequestButton {
+  composes: productRequestButton from "../../../shared/ui/operations/OperationalSurface.module.css";
+  min-height: 40px;
+}
+.productSku { composes: productSku from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productTile {
+  composes: productTile from "../../../shared/ui/operations/OperationalSurface.module.css";
+  min-height: 214px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 8px;
+  cursor: default;
+}
+.productDetailsButton {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: 88px auto auto minmax(0, 1fr);
+  align-content: start;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.productDetailsButton:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
+}
+.productTileDisabled { composes: productTileDisabled from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.productTileSelected { composes: productTileSelected from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.stack { composes: stack from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.strikePrice { composes: strikePrice from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.tableMainCell { composes: tableMainCell from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.ticketCard { composes: ticketCard from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.ticketMeta { composes: ticketMeta from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.ticketTop { composes: ticketTop from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+
+.posLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(460px, 500px);
+  gap: 12px;
+  align-items: start;
+}
+
+.posCartPanel {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  height: calc(100vh - 24px);
+  max-height: calc(100vh - 24px);
+  flex-direction: column;
+  overflow: hidden;
+  border-color: #cfd8e3;
+  background: #ffffff;
+}
+
+.posCartHeader {
+  display: flex;
+  min-height: 60px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #dfe4ea;
+  background: #ffffff;
+}
+
+.cartHeaderTitle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.cartCount {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ef233c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartHeaderTitle h2,
+.sectionHeading h3 {
+  margin: 0;
+  color: #111827;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.cartHeaderTitle h2 {
+  font-size: 16px;
+}
+
+.sectionHeading p,
+.customerContact {
+  margin: 3px 0 0;
+  color: #526071;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.customerSection {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 11px 14px;
+}
+
+.customerSection {
+  border-bottom: 1px solid #dfe4ea;
+  background: #f8fafc;
+}
+
+.sectionHeading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHeading h3 {
+  font-size: 14px;
+}
+
+.sectionHeading p {
+  margin-top: 2px;
+}
+
+.manageCustomerButton {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #bdc9d8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #26364a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.customerSelect {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #aebdce;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 0 36px 0 12px;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+}
+
+.customerContact {
+  min-height: 17px;
+}
+
+.cartSection {
+  display: flex;
+  min-height: 170px;
+  flex: 1 1 260px;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cartSection > .sectionHeading {
+  flex: 0 0 auto;
+  padding: 10px 14px 6px;
+}
+
+.cartList {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px;
+  scrollbar-gutter: stable;
+}
+
+.cartLine {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.cartLine:last-child {
+  border-bottom: 0;
+}
+
+.cartThumb {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d8e0e9;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.cartThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cartThumb span {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 5px;
+  color: #526071;
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cartInfo {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.cartInfo > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cartInfo > span {
+  overflow: hidden;
+  color: #526071;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartInfo > small {
+  color: #526071;
+  font-size: 11px;
+}
+
+.cartInfo > b {
+  margin-top: 2px;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartControls {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+
+.cartStepper {
+  display: grid;
+  width: 112px;
+  grid-template-columns: 40px 32px 40px;
+  overflow: hidden;
+  border: 1px solid #bdc9d8;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.cartStepper button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: #ffffff;
+  color: #26364a;
+  cursor: pointer;
+}
+
+.cartStepper button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.cartStepper button:disabled {
+  color: #a0aabd;
+  cursor: not-allowed;
+}
+
+.cartStepper strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartRemoveButton {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: #a13d48;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.posEmptyCart {
+  display: flex;
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: #69778a;
+  text-align: left;
+}
+
+.posEmptyCart strong {
+  color: #26364a;
+  font-size: 13px;
+}
+
+.posEmptyCart p {
+  max-width: 35ch;
+  margin: 3px 0 0;
+  color: #526071;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cartCheckoutBar {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 11px 14px 12px;
+  border-top: 1px solid #dfe4ea;
+  background: #ffffff;
+}
+
+.posPaymentModal {
+  width: min(580px, 100%);
+}
+
+.paymentModalBody {
+  display: grid;
+  gap: 16px;
+}
+
+.paymentMethodGroup {
+  display: grid;
+  gap: 7px;
+}
+
+.paymentMethodGroup > span {
+  color: #37475a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.paymentMethodGroup > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.paymentMethodGroup button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid #bdc9d8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #37475a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.paymentMethodGroup button:hover {
+  border-color: #8292a6;
+  background: #f8fafc;
+}
+
+.paymentMethodGroup .paymentMethodActive {
+  border-color: #ef233c;
+  background: #ef233c;
+  color: #ffffff;
+}
+
+.paymentConfirmation,
+.nonCashNotice {
+  display: flex;
+  min-height: 88px;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 8px;
+}
+
+.paymentConfirmation {
+  border: 1px solid #f1a9b4;
+  background: #fff5f6;
+  color: #8f1425;
+}
+
+.nonCashNotice {
+  border: 1px solid #d8e0e9;
+  background: #f8fafc;
+  color: #37475a;
+}
+
+.paymentConfirmation > div,
+.nonCashNotice > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.paymentConfirmation span,
+.nonCashNotice span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.paymentConfirmation strong,
+.nonCashNotice strong {
+  color: #111827;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.paymentConfirmation p,
+.nonCashNotice p {
+  margin: 2px 0 0;
+  color: #526071;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.noteField > span {
+  color: #37475a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.noteField small {
+  color: #69778a;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.noteField {
+  display: grid;
+  gap: 6px;
+}
+
+.noteField textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid #aebdce;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 9px 11px;
+  color: #111827;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.primaryCheckoutButton {
+  display: inline-flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #ef233c;
+  border-radius: 8px;
+  background: #ef233c;
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.primaryCheckoutButton:hover:not(:disabled) {
+  border-color: #d51d34;
+  background: #d51d34;
+}
+
+.primaryCheckoutButton:disabled {
+  border-color: #d3dbe5;
+  background: #e8edf3;
+  color: #69778a;
+  cursor: not-allowed;
+}
+
+.paymentModalActions {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(120px, 0.65fr) minmax(0, 1.35fr);
+  gap: 10px;
+}
+
+.paymentCancelButton,
+.paymentConfirmButton {
+  min-height: 48px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.paymentCancelButton {
+  border: 1px solid #bdc9d8;
+  background: #ffffff;
+  color: #26364a;
+}
+
+.paymentCancelButton:hover:not(:disabled) {
+  border-color: #8292a6;
+  background: #f8fafc;
+}
+
+.paymentConfirmButton {
+  border: 1px solid #ef233c;
+  background: #ef233c;
+  color: #ffffff;
+}
+
+.paymentConfirmButton:hover:not(:disabled) {
+  border-color: #d51d34;
+  background: #d51d34;
+}
+
+.paymentCancelButton:disabled,
+.paymentConfirmButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.invoiceSecondaryActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.invoiceSecondaryActions button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #bdc9d8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #26364a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.manageCustomerButton:hover,
+.invoiceSecondaryActions button:hover {
+  border-color: #8292a6;
+  background: #f8fafc;
+}
+
+.manageCustomerButton:focus-visible,
+.customerSelect:focus-visible,
+.cartStepper button:focus-visible,
+.cartRemoveButton:focus-visible,
+.paymentMethodGroup button:focus-visible,
+.noteField textarea:focus-visible,
+.primaryCheckoutButton:focus-visible,
+.paymentCancelButton:focus-visible,
+.paymentConfirmButton:focus-visible,
+.invoiceSecondaryActions button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .posLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 450px);
+  }
+}
+
+@media (max-width: 980px) {
+  .posLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .posCartPanel {
+    position: static;
+    height: auto;
+    max-height: none;
+  }
+
+  .cartList {
+    max-height: 340px;
+  }
+}
+
+@media (max-width: 560px) {
+  .posCartHeader {
+    align-items: flex-start;
+  }
+
+  .sectionHeading {
+    align-items: flex-start;
+  }
+
+  .cartLine {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .cartThumb {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cartControls {
+    grid-column: 2;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .paymentMethodGroup > div,
+  .invoiceSecondaryActions,
+  .paymentModalActions {
+    grid-template-columns: 1fr;
+  }
+
+}

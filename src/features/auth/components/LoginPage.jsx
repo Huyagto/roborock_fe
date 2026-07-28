@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
-import useLoginController from "../hooks/useLoginController";
-import LoginForm from "./LoginForm";
-import styles from "./LoginPage.module.css";
+import useLoginController from "../logic/hooks/useLoginController";
+import LoginForm from "../ui/LoginForm";
+import styles from "../styles/LoginPage.module.css";
 
 function BrandLogo({ linked }) {
   const logo = <Image src="https://api.builder.io/api/v1/image/assets/TEMP/25b2304515d78037fbd1bc21cbd219d628d451bc?width=400" alt="Roborock Vietnam" className={styles.logoImg} width={150} height={48} priority />;

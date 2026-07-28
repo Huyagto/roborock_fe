@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import LoginPage from "@/features/auth/components/LoginPage";
-import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/features/auth/domain/roleAccess";
-import { useAuth } from "@/features/auth/components/AuthContext";
+import { getDashboardPathForUser, getLegacyDashboardPathForRole, getUserRoleValue } from "@/features/auth/logic/domain/roleAccess";
+import { useAuth } from "@/features/auth/ui/AuthContext";
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 
 export default function AdminPage() {

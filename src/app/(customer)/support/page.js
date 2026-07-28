@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import SupportPage from "@/features/customer/support/support-page/SupportPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import SupportPage from "@/features/support/components/support-page/SupportPage";
 
 export const metadata = {
   title: "Hỗ trợ khách hàng | Roborock Vietnam",

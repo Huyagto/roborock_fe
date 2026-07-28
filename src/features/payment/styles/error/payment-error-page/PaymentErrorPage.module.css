@@ -1,0 +1,22 @@
+.errorPage {
+  composes: pageShell from "../../../../customer/shared/styles/CustomerSurface.module.css";
+  padding-bottom: 96px;
+}
+
+.errorLayout {
+  composes: pageContainer from "../../../../customer/shared/styles/CustomerSurface.module.css";
+  max-width: 1024px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+@media (max-width: 640px) {
+  .errorPage {
+    padding-bottom: 48px;
+  }
+
+  .errorLayout {
+    gap: 32px;
+  }
+}

@@ -1,4 +1,4 @@
-import RoleWorkbenchPage from "@/features/workbench/shell/views/RoleWorkbenchPage";
+import RoleWorkbenchPage from "@/features/workbench/components/shell/RoleWorkbenchPage";
 
 export default function Page() {
   return <RoleWorkbenchPage role="pos-staff" />;

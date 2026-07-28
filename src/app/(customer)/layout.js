@@ -1,7 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
-import { AuthProvider } from "@/features/auth/components/AuthContext";
+import { AuthProvider } from "@/features/auth/ui/AuthContext";
 import GoogleAuthProvider from "@/features/auth/components/GoogleAuthProvider";
-import CustomerClientWidgets from "@/features/customer/layout/shell/CustomerClientWidgets";
+import CustomerClientWidgets from "@/features/customer/layout/ui/shell/CustomerClientWidgets";
 import "./globals.css";
 
 const geistSans = Geist({

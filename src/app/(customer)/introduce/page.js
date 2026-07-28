@@ -1,7 +1,7 @@
-import IntroducePageView from "@/features/customer/introduce/IntroducePageView";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import { getServerSections } from "@/features/customer/content/api/contentServerApi";
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
+import IntroducePageView from "@/features/customer/introduce/components/IntroducePageView";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import { getServerSections } from "@/features/content/logic/api/contentServerGateway";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
 
 export const metadata = {
   title: "Giới Thiệu | Roborock Vietnam",

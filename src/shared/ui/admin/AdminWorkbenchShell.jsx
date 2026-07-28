@@ -109,14 +109,12 @@ export default function AdminWorkbenchShell({
           ))}
         </div>
 
-        <div className={styles.scopeBox}>
-          <span className={styles.scopeLabel}>Phạm vi quản lý</span>
-          <p>
-            {hasBranchContext
-              ? "Chỉ hiển thị công việc thuộc chi nhánh được phân công."
-              : "Chỉ hiển thị công việc thuộc phạm vi được giao."}
-          </p>
-        </div>
+        {!hasBranchContext ? (
+          <div className={styles.scopeBox}>
+            <span className={styles.scopeLabel}>Phạm vi quản lý</span>
+            <p>Chỉ hiển thị công việc thuộc phạm vi được giao.</p>
+          </div>
+        ) : null}
 
         <div className={styles.userSection}>
           <div className={styles.userInfo}>

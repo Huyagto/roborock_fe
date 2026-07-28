@@ -5,7 +5,7 @@ import {
   getSectionProductSlug,
   resolveSectionProducts,
   wrapIndex,
-} from "../../../../src/features/customer/home/shopTheLookUtils.js";
+} from "../../../../src/features/customer/home/logic/shopTheLookUtils.js";
 
 test("section product mapping ignores stale CMS links and keeps catalog routes", () => {
   const products = [{

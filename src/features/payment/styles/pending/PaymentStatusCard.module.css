@@ -1,0 +1,212 @@
+.statusCard {
+  composes: contentFrame from "../../../customer/shared/styles/CustomerSurface.module.css";
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* Left sidebar */
+.statusSidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 48px;
+  width: 406px;
+  flex-shrink: 0;
+  border-right: 1px solid #f3f4f6;
+  background: #fcfcfc;
+  align-self: stretch;
+}
+
+.spinnerWrapper {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+}
+
+.spinnerSvg {
+  width: 128px;
+  height: 128px;
+  transform: rotate(-90deg);
+  animation: spin 2s linear infinite;
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes spin {
+  from { transform: rotate(-90deg); }
+  to   { transform: rotate(270deg); }
+}
+
+.spinnerArc {
+  animation: arcPulse 2s ease-in-out infinite;
+}
+
+@keyframes arcPulse {
+  0%, 100% { stroke-dasharray: 268.8 362.24; }
+  50%       { stroke-dasharray: 180 362.24; }
+}
+
+.cardIconWrapper {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.statusLabel {
+  color: #9ca3af;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statusBadge {
+  display: inline-flex;
+  padding: 5px 14px 4px;
+  border-radius: 9999px;
+  background: #f3f4f6;
+  color: #343538;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18.5px;
+}
+
+/* Right details */
+.statusDetails {
+  flex: 1;
+  min-width: 0;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-self: stretch;
+}
+
+.detailsTitle {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a1a;
+  line-height: 26.5px;
+  margin: 0 0 16px;
+}
+
+.detailsDescription {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: #6b7280;
+  line-height: 21.5px;
+  margin: 0;
+}
+
+.errorText {
+  margin: 14px 0 0;
+  color: var(--state-error, #b44949);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.detailsDivider {
+  width: 100%;
+  height: 1px;
+  background: #f3f4f6;
+  margin: 32px 0 33px;
+}
+
+.detailsMeta {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metaLabel {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #9ca3af;
+  line-height: 13.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metaValue {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 24px;
+}
+
+/* Action buttons */
+.detailsActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.primaryBtn {
+  composes: primaryButton from "../../../customer/shared/styles/CustomerSurface.module.css";
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 21.5px;
+  flex: 1;
+}
+
+.secondaryBtn {
+  composes: secondaryButton from "../../../customer/shared/styles/CustomerSurface.module.css";
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 21.5px;
+  cursor: pointer;
+  flex: 1;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .statusCard {
+    flex-direction: column;
+  }
+
+  .statusSidebar {
+    width: 100%;
+    padding: 32px 24px;
+    border-right: none;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .statusDetails {
+    padding: 32px 24px;
+  }
+
+  .detailsMeta {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .detailsActions {
+    flex-direction: column;
+  }
+
+  .primaryBtn,
+  .secondaryBtn {
+    width: 100%;
+  }
+}

@@ -7,7 +7,7 @@ import {
   getSystemErrorCodeLabel,
   getSystemErrorMessageLabel,
   getSystemHttpStatusLabel,
-} from "../../../src/features/system-admin/model/systemLogLabels.js";
+} from "../../../src/features/system-admin/logic/model/systemLogLabels.js";
 
 test("translates system-admin activity log values", () => {
   assert.equal(getSystemActivityModuleLabel("workbench"), "Vận hành");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getLogoutRedirectPath } from "../../../src/features/auth/domain/logoutRedirect.js";
+import { getLogoutRedirectPath } from "../../../src/features/auth/logic/domain/logoutRedirect.js";
 
 test("returns the matching internal login page after logout", () => {
   assert.equal(getLogoutRedirectPath("/admin/bod"), "/admin");

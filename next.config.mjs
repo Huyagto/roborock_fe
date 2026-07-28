@@ -33,7 +33,7 @@ const nextConfig = {
         protocol: "https",
         hostname: "lv.roborock.com",
         port: "",
-        pathname: "/**",
+        pathname: "/cdn/**",
       },
       {
         protocol: "https",
@@ -44,6 +44,12 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "cdn.shopify.com",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "lv.roborock.com",
         port: "",
         pathname: "/**",
       },

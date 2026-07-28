@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import PaymentErrorPage from "@/features/customer/payment-error/payment-error-page/PaymentErrorPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import PaymentErrorPage from "@/features/payment/components/error/payment-error-page/PaymentErrorPage";
 
 export const metadata = {
   title: "Payment Unsuccessful | RoboPremium",

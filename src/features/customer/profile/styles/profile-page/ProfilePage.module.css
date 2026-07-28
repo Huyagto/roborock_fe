@@ -1,0 +1,135 @@
+.page { composes: pageShell from "../../../shared/styles/CustomerSurface.module.css"; color: #0A0A0A; }
+.container { composes: pageContainer from "../../../shared/styles/CustomerSurface.module.css"; width: 100%; max-width: 1232px; display: flex; flex-direction: column; gap: 40px; }
+
+.pageHeader { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.pageHeader h1 { margin: 0 0 8px; font-size: 30px; font-weight: 700; line-height: 1.2; color: #0A0A0A; }
+.pageHeader p { margin: 0; color: #6B7280; font-size: 16px; line-height: 1.6; max-width: 52ch; }
+.headerActions { display: flex; align-items: center; gap: 12px; }
+.outlineButton { composes: secondaryButton from "../../../shared/styles/CustomerSurface.module.css"; font-weight: 600; }
+
+.grid { display: flex; align-items: flex-start; gap: 32px; }
+
+.sidebar { width: 320px; flex: 0 0 320px; display: flex; flex-direction: column; gap: 20px; }
+
+.sideNav { composes: sectionCard from "../../../shared/styles/CustomerSurface.module.css"; display: flex; flex-direction: column; overflow: hidden; }
+.sideNavItem { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border: 0; border-bottom: 1px solid #F4F5F6; background: #FFF; color: #374151; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .18s ease, transform .18s ease, color .18s ease; }
+.sideNavItem:last-child { border-bottom: 0; }
+.sideNavItem:hover { background: #F7F8FA; color: #343538; transform: translateX(2px); }
+.sideNavLabel { display: flex; align-items: center; gap: 12px; }
+.sideNavItemActive, .sideNavItemActive:hover { background: #000; color: #fff; }
+.sideNavItemActive svg { color: #fff; }
+
+.logoutButton { display: flex; align-items: center; gap: 12px; padding: 0 8px; height: 20px; border: 0; background: transparent; color: #EF4444; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; align-self: flex-start; }
+
+.mainContent { flex: 1; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+.card { composes: sectionCard from "../../../shared/styles/CustomerSurface.module.css"; padding: 33px; }
+.card > h2 { margin: 0 0 24px; font-size: 20px; font-weight: 700; color: #0A0A0A; }
+
+.cardHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.cardHeader h2 { margin: 0; font-size: 20px; font-weight: 700; color: #343538; }
+.editLink { border: 0; background: transparent; color: #343538; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.infoGrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 20px; }
+.infoField { display: flex; flex-direction: column; gap: 4px; padding-bottom: 9px; border-bottom: 1px solid #F3F4F6; }
+.infoLabel { color: #9CA3AF; font-size: 12px; }
+.infoValue { color: #0A0A0A; font-size: 16px; font-weight: 500; }
+
+.primaryButton { composes: primaryButton from "../../../shared/styles/CustomerSurface.module.css"; }
+.secondaryButton { composes: secondaryButton from "../../../shared/styles/CustomerSurface.module.css"; }
+
+.addressList { display: flex; flex-direction: column; gap: 16px; }
+.addressCard { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border: 1px solid #EDF1F4; border-radius: 18px; background: #FFF; }
+.editingAddress { width: 100%; }
+.addressIcon { display: grid; place-items: center; width: 20px; height: 20px; color: #9CA3AF; flex-shrink: 0; margin-top: 2px; }
+.addressInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.addressMeta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.addressName { color: #0A0A0A; font-size: 16px; font-weight: 700; }
+.defaultBadge { padding: 2px 8px; border-radius: 4px; background: #4DF0E0; color: #0A0A0A; font-size: 10px; font-weight: 700; }
+.addressText { margin: 0; color: #6B7280; font-size: 14px; overflow-wrap: anywhere; }
+
+.addressMenu { position: relative; flex-shrink: 0; }
+.addressMenuTrigger { display: grid; place-items: center; width: 24px; height: 24px; border: 0; background: transparent; color: #9CA3AF; cursor: pointer; }
+.addressMenuTrigger:hover { color: #374151; }
+.addressMenuList { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 168px; padding: 6px; border: 1px solid #E5E7EB; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(24, 25, 27, .14); display: flex; flex-direction: column; }
+.addressMenuList button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: #374151; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.addressMenuList button:hover:not(:disabled) { background: #F9FAFB; }
+.addressMenuList button:disabled { cursor: not-allowed; opacity: .58; }
+.addressMenuDanger { color: #EF4444 !important; }
+
+.formCard { padding: 22px; margin-bottom: 4px; border: 1px solid #E5E7EB; border-radius: 18px; background: #F9FAFB; }
+.formHeading { margin-bottom: 18px; }
+.formHeading h3 { margin: 0; font-size: 16px; font-weight: 700; color: #0A0A0A; }
+.formHeading p { margin: 4px 0 0; color: #6B7280; font-size: 13px; }
+.form { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 15px; }
+.field { position: relative; display: flex; flex-direction: column; gap: 7px; }
+.field label { font-size: 13px; font-weight: 700; color: #0A0A0A; }
+.field label b { color: #EF4444; }
+.field input, .field textarea, .field select { width: 100%; padding: 12px 14px; color: #0A0A0A; border: 1px solid rgba(17, 24, 39, 0.08); border-radius: 16px; outline: none; background: #fff; font: inherit; font-size: 14px; resize: vertical; transition: border-color .2s, box-shadow .2s; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: #343538; box-shadow: 0 0 0 3px rgba(52, 53, 56, .08); }
+.field select:disabled { color: #9CA3AF; cursor: not-allowed; background: #F3F4F6; }
+.field small { position: absolute; right: 8px; top: 2px; color: #9CA3AF; font-size: 10px; }
+.combobox { position: relative; }
+.combobox input { padding-right: 38px; cursor: pointer; }
+.combobox input:disabled { color: #9CA3AF; cursor: not-allowed; background: #F3F4F6; }
+.comboboxOpen input { cursor: text; }
+.comboboxArrow { position: absolute; right: 12px; top: 50%; z-index: 1; color: #6B7280; pointer-events: none; transform: translateY(-50%); transition: transform .2s ease; }
+.comboboxOpen .comboboxArrow { transform: translateY(-50%) rotate(180deg); }
+.comboboxMenu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 100%; max-height: 230px; padding: 6px; overflow-y: auto; border: 1px solid rgba(17, 24, 39, 0.08); border-radius: 18px; background: #fff; box-shadow: 0 20px 48px rgba(17, 24, 39, .12); }
+.comboboxOption { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; color: #374151; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.comboboxOptionHighlighted { color: #0A0A0A; background: #F3F4F6; }
+.comboboxEmpty { padding: 14px 10px; color: #6B7280; font-size: 13px; text-align: center; }
+.fullField { grid-column: 1 / -1; }
+.checkbox { display: flex; align-items: center; gap: 9px; width: fit-content; color: #374151; font-size: 13px; cursor: pointer; }
+.checkbox input { width: 16px; height: 16px; accent-color: #000; }
+.formActions { display: flex; justify-content: flex-end; gap: 8px; }
+.formError { color: #EF4444; font-size: 13px; }
+.addressWarning { color: var(--state-warning, #8a6a2f); font-size: 12px; line-height: 1.45; }
+
+.loadingState, .emptyState { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: #6B7280; border: 1px dashed rgba(52, 53, 56, 0.18); border-radius: 24px; background: #FAFAFA; }
+.emptyState span { width: 54px; height: 54px; display: grid; place-items: center; color: #0A0A0A; border-radius: 50%; background: #F3F4F6; }
+.emptyState h3 { color: #0A0A0A; font-size: 17px; margin: 0; }
+.emptyState p { max-width: 430px; padding: 0 16px; font-size: 13px; line-height: 1.55; margin: 0; }
+.errorState { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; margin-bottom: 4px; color: var(--state-error, #b44949); border: 1px solid rgba(180, 73, 73, 0.28); border-radius: 10px; background: var(--state-error-bg, #fbefef); font-size: 13px; }
+.errorState button { display: inline-flex; align-items: center; gap: 7px; min-height: auto; padding: 6px 9px; border: 1px solid rgba(180, 73, 73, 0.28); border-radius: 8px; color: var(--state-error, #b44949); background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+.splitGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.splitGridSingle { grid-template-columns: 1fr; }
+
+.settingsList { display: flex; flex-direction: column; gap: 32px; }
+.settingsRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.settingsTitle { margin: 0; color: #0A0A0A; font-size: 14px; font-weight: 700; }
+.settingsSubtitle { margin: 4px 0 0; color: #9CA3AF; font-size: 12px; }
+.settingsLink { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border: 0; border-top: 1px solid #F9FAFB; background: transparent; color: #0A0A0A; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.settingsLink:hover { color: #374151; }
+.settingsLink svg { color: #9CA3AF; }
+
+.toggle { width: 40px; height: 20px; flex-shrink: 0; display: flex; align-items: center; padding: 4px; border: 0; border-radius: 9999px; background: #E5E7EB; cursor: pointer; }
+.toggleOn { background: #343538; justify-content: flex-end; }
+.toggleThumb { width: 12px; height: 12px; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .05); }
+
+.spinner { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1100px) {
+  .grid { flex-direction: column; }
+  .sidebar { width: 100%; flex-basis: auto; }
+  .splitGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 800px) {
+  .page { padding-bottom: 56px; }
+  .pageHeader { flex-direction: column; align-items: flex-start; }
+  .card { padding: 22px; }
+  .infoGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .headerActions { width: 100%; flex-direction: column; }
+  .outlineButton { width: 100%; }
+  .form { grid-template-columns: 1fr; }
+  .addressCard { flex-wrap: wrap; }
+  .cardHeader { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.8s; } }
