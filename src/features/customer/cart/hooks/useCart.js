@@ -10,61 +10,29 @@ import {
   updateCartItem,
 } from "../api/cartApi";
 import { getCartTotals } from "../utils/cartUtils";
-import { guestCartSchema } from "../api/cartSchemas";
-import { readStorage, writeStorage } from "@/shared/validation/storage";
+import {
+  CART_CHANGED_EVENT,
+  CART_STORAGE_KEY,
+  broadcastCart,
+  notifyItemAdded,
+  readGuestCart,
+  saveGuestCart,
+} from "../utils/cartClientStorage";
+import {
+  addGuestCartItem,
+  mapBackendCart,
+  normalizeCartQuantity,
+  replaceCartItemQuantity,
+} from "../utils/cartItemState";
 
-export const CART_STORAGE_KEY = "guest_cart";
-export const CART_ITEM_ADDED_EVENT = "roborock:cart-item-added";
-export const CART_CHANGED_EVENT = "roborock:cart-changed";
+export {
+  CART_CHANGED_EVENT,
+  CART_ITEM_ADDED_EVENT,
+  CART_STORAGE_KEY,
+} from "../utils/cartClientStorage";
+
 const EMPTY_CART_ITEMS = [];
 let authenticatedCartSync = null;
-
-function readGuestCart(initialItems = EMPTY_CART_ITEMS) {
-  if (typeof window === "undefined") return initialItems;
-  return readStorage(window.localStorage, CART_STORAGE_KEY, guestCartSchema, initialItems);
-}
-
-function writeGuestCart(items) {
-  if (typeof window !== "undefined") writeStorage(window.localStorage, CART_STORAGE_KEY, guestCartSchema, items);
-}
-
-function mapBackendCart(cart) {
-  return (Array.isArray(cart?.items) ? cart.items : []).map((item) => {
-    const product = item.product || {};
-    const thumbnail = product.thumbnail;
-    return {
-      id: String(product.id || item.productId),
-      image: typeof thumbnail === "string" ? thumbnail : thumbnail?.url || "",
-      name: product.name || "Sản phẩm Roborock",
-      sku: product.sku || "ROBOROCK",
-      price: Number(product.priceOnline || 0),
-      qty: Number(item.quantity || 1),
-      active: product.status === "ACTIVE",
-    };
-  });
-}
-
-function broadcastCart(items) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(CART_CHANGED_EVENT, { detail: { items } }));
-}
-
-function saveGuestCart(items) {
-  writeGuestCart(items);
-  broadcastCart(items);
-}
-
-function notifyItemAdded(item, quantity) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(CART_ITEM_ADDED_EVENT, {
-    detail: {
-      id: item.id,
-      name: item.name || "Sản phẩm",
-      image: item.image || "",
-      qty: quantity,
-    },
-  }));
-}
 
 async function syncAuthenticatedCart({ mergeGuest = true } = {}) {
   const token = getToken();
@@ -203,10 +171,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
       return;
     }
 
-    const existingItem = items.find((item) => String(item.id) === String(nextItem.id));
-    const nextItems = existingItem
-      ? items.map((item) => String(item.id) === String(nextItem.id) ? { ...item, qty: item.qty + quantity } : item)
-      : [...items, { ...nextItem, id: String(nextItem.id), qty: quantity, active: nextItem.active ?? true }];
+    const nextItems = addGuestCartItem(items, nextItem, quantity);
     setItems(nextItems);
     saveGuestCart(nextItems);
     notifyItemAdded(nextItem, quantity);
@@ -214,8 +179,12 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
 
   function changeQuantity(id, quantity) {
     const key = String(id);
-    const nextQuantity = Math.min(99, Math.max(1, Math.trunc(Number(quantity) || 1)));
-    const nextItems = itemsRef.current.map((item) => String(item.id) === key ? { ...item, qty: nextQuantity } : item);
+    const nextQuantity = normalizeCartQuantity(quantity);
+    const nextItems = replaceCartItemQuantity(
+      itemsRef.current,
+      key,
+      nextQuantity,
+    );
 
     itemsRef.current = nextItems;
     setItems(nextItems);

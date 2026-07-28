@@ -8,31 +8,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { useSection } from "@/features/customer/content/hooks/useContentData";
 import { useProducts } from "@/features/customer/products/hooks/useProductData";
-
-function getSectionProductSlug(item) {
-  if (item?.itemKey) return String(item.itemKey).trim();
-
-  const href = String(item?.href || "").trim();
-  if (!href) return "";
-
-  const cleanPath = href.replace(/^https?:\/\/[^/]+/i, "").split("?")[0];
-  const segments = cleanPath.split("/").filter(Boolean);
-  return segments.at(-1) || "";
-}
-
-function buildFallbackHotspots(products) {
-  return products.slice(0, 2).map((item, index) => ({
-    ...item,
-    sliderIndex: index,
-    x: index === 0 ? "48%" : "68%",
-    y: index === 0 ? "85%" : "90%",
-  }));
-}
-
-function wrapIndex(value, length) {
-  if (!length) return 0;
-  return ((value % length) + length) % length;
-}
+import {
+  buildFallbackHotspots,
+  resolveSectionProducts,
+  wrapIndex,
+} from "./shopTheLookUtils";
 
 export default function ShopTheLookSection({ initialProducts = null, initialSection = null }) {
   const [activeSlide, setActiveSlide] = useState(0);
@@ -44,45 +24,10 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
   const section = initialSection || fetchedSection;
   const shouldReduceMotion = useReducedMotion();
 
-  const sectionProducts = useMemo(() => {
-    const productMap = new Map(
-      products.map((product) => [String(product.slug || "").trim(), product]),
-    );
-
-    return (section?.items || [])
-      .map((item, index) => {
-        const slug = getSectionProductSlug(item);
-        const matchedProduct = productMap.get(slug);
-
-        // A content item is only actionable when it resolves to a real catalog
-        // product. Never keep a stale CMS href that can lead customers to 404.
-        if (!matchedProduct) return null;
-
-        return {
-          id: item.id || slug || index,
-          sliderIndex: index,
-          slug,
-          name: item?.title || matchedProduct?.name || "Sản phẩm Roborock",
-          vendor:
-            item?.subtitle ||
-            item?.metadata?.vendor ||
-            matchedProduct?.vendor ||
-            "Roborock Vietnam",
-          price: item?.metadata?.priceLabel || matchedProduct?.price || "",
-          badge: item?.badge || matchedProduct?.badge || "",
-          href: matchedProduct.href,
-          image: item?.imageUrl || item?.thumbUrl || matchedProduct?.image || "",
-          thumb: item?.thumbUrl || item?.imageUrl || matchedProduct?.image || "",
-          colors:
-            Array.isArray(matchedProduct?.colors) && matchedProduct.colors.length
-              ? matchedProduct.colors
-              : ["#000"],
-          x: item?.xPosition || "50%",
-          y: item?.yPosition || "85%",
-        };
-      })
-      .filter(Boolean);
-  }, [products, section?.items]);
+  const sectionProducts = useMemo(
+    () => resolveSectionProducts(products, section),
+    [products, section?.items],
+  );
 
   const visibleProducts = sectionProducts.length ? sectionProducts : products;
   const hotspots = sectionProducts.length
