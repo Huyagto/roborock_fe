@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { createChatSession, getChatSessionMessages, sendChatMessage } from "./assistantApi";
+import { getProductActionHref } from "./assistantActionNavigation";
 import { assistantMessageSchema } from "./assistantMessageSchema";
 import {
   SESSION_STORAGE_KEY,
@@ -191,7 +192,11 @@ export default function useCustomerAiAssistantController() {
   }, []);
 
   function handleActionClick(message, action) {
-    if (["qa-warranty", "qa-fault"].includes(action.id)) {
+    const productHref = getProductActionHref(action);
+    if (productHref) {
+      dispatch({ type: "disable-actions", messageId: message.id });
+      router.push(productHref);
+    } else if (["qa-warranty", "qa-fault"].includes(action.id)) {
       dispatch({ type: "disable-actions", messageId: message.id });
       window.dispatchEvent(new CustomEvent("roborock-support-flow", { detail: { flow: "warranty" } }));
     } else if (action.id === "login") {

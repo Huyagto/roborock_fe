@@ -2,10 +2,12 @@
   "name": "roborock_fe",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --test test/**/*.test.js",
     "lint": "eslint",
     "check:text": "node text-quality.config.mjs",
     "check:architecture": "node scripts/check-frontend-architecture.mjs",
