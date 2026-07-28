@@ -1,0 +1,58 @@
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 0 24px 96px;
+}
+
+.buttonRow {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  max-width: 576px;
+}
+
+.trackBtn,
+.continueBtn {
+  flex: 1;
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 21.5px;
+  text-transform: uppercase;
+}
+
+.trackBtn {
+  composes: primaryButton from "../../../../customer/shared/styles/CustomerSurface.module.css";
+}
+
+.continueBtn {
+  composes: secondaryButton from "../../../../customer/shared/styles/CustomerSurface.module.css";
+}
+
+.supportText {
+  font-family: Inter, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #6b7280;
+  line-height: 18.5px;
+  margin: 0;
+}
+
+.supportPhone {
+  font-weight: 700;
+  color: #343538;
+  text-decoration: none;
+}
+
+.supportPhone:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .buttonRow {
+    flex-direction: column;
+  }
+}

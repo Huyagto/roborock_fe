@@ -1,0 +1,56 @@
+/*
+ * Customer-care owns this style contract. The composed rules preserve the
+ * current workbench rendering while the shared surface is extracted later.
+ */
+
+.auditLogDetail { composes: auditLogDetail from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.auditLogDetailBlock { composes: auditLogDetailBlock from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.auditLogModal { composes: auditLogModal from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.checkboxItem { composes: checkboxItem from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintActions { composes: complaintActions from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintDetail { composes: complaintDetail from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintDetailModal { composes: complaintDetailModal from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintFactFull { composes: complaintFactFull from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintFacts { composes: complaintFacts from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintInfoSection { composes: complaintInfoSection from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.complaintResolutionField { composes: complaintResolutionField from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.customerCard { composes: customerCard from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.customerCardActive { composes: customerCardActive from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.customerCardList { composes: customerCardList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.customerFormPanel { composes: customerFormPanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.emptyBox { composes: emptyBox from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.errorBox { composes: errorBox from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.formActions { composes: formActions from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.formGrid { composes: formGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.fullSpan { composes: fullSpan from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.hint { composes: hint from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.inlineActions { composes: inlineActions from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationCard { composes: notificationCard from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationCardHeader { composes: notificationCardHeader from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationCardUnread { composes: notificationCardUnread from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationFooter { composes: notificationFooter from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationListPanel { composes: notificationListPanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationOpenAction { composes: notificationOpenAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationPagePanel { composes: notificationPagePanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationReadAction { composes: notificationReadAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationRefreshButton { composes: notificationRefreshButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.notificationTime { composes: notificationTime from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderDetailBlock { composes: orderDetailBlock from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderDetailGrid { composes: orderDetailGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderItemRow { composes: orderItemRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.orderItemsList { composes: orderItemsList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.panel { composes: panel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.panelHeader { composes: panelHeader from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posCustomerLayout { composes: posCustomerLayout from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posCustomerList { composes: posCustomerList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posSearchBox { composes: posSearchBox from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posTicketItemList { composes: posTicketItemList from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posTicketOrderCard { composes: posTicketOrderCard from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posTicketProductMedia { composes: posTicketProductMedia from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.posTicketProductRow { composes: posTicketProductRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.segmented { composes: segmented from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.segmentedActive { composes: segmentedActive from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.segmentedButton { composes: segmentedButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.stack { composes: stack from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.tableActionButton { composes: tableActionButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
+.ticketCompactRow { composes: ticketCompactRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }

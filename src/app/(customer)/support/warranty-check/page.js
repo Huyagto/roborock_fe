@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import WarrantyCheckPage from "@/features/customer/support/warranty-check-page/WarrantyCheckPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import WarrantyCheckPage from "@/features/support/components/warranty-check-page/WarrantyCheckPage";
 
 export const metadata = {
   title: "Tra cứu bảo hành của tôi | RoboPremium",

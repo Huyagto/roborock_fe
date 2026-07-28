@@ -7,8 +7,8 @@ import { useState } from "react";
 
 import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
-import { forgotPasswordSchema, forgotPasswordRequestSchema, resetPasswordRequestSchema, resetPasswordSchema } from "../domain/authSchemas";
-import styles from "./LoginPage.module.css";
+import { forgotPasswordSchema, forgotPasswordRequestSchema, resetPasswordRequestSchema, resetPasswordSchema } from "../logic/domain/authSchemas";
+import styles from "../styles/LoginPage.module.css";
 
 const SENT_MESSAGE = "Nếu email tồn tại, mã xác nhận đã được gửi.";
 

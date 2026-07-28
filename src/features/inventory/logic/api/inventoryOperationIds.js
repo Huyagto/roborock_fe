@@ -1,0 +1,40 @@
+export const INVENTORY_OPERATION_IDS = Object.freeze({
+  listWarehouses: "inventory.operations.warehouses.list",
+  listInventory: "inventory.operations.stock.list",
+  listInventoryHistory:
+    "inventory.operations.stockHistory.list",
+  listLowStockAlerts:
+    "inventory.operations.alerts.lowStock.list",
+  listInventoryAllocations:
+    "inventory.operations.allocations.list",
+  actOnInventoryAllocation:
+    "inventory.operations.allocations.act",
+  listImportReceipts:
+    "inventory.operations.importReceipts.list",
+  listStocktakings:
+    "inventory.operations.stocktakings.list",
+  createStocktaking:
+    "inventory.operations.stocktakings.create",
+  updateStocktakingStatus:
+    "inventory.operations.stocktakings.updateStatus",
+  listFaultyProducts:
+    "inventory.operations.faultyProducts.list",
+  createFaultyProduct:
+    "inventory.operations.faultyProducts.create",
+  updateFaultyStatus:
+    "inventory.operations.faultyProducts.updateStatus",
+  escalateFaultyProduct:
+    "inventory.operations.faultyProducts.escalate",
+  listStocktakingDiscrepancies:
+    "inventory.operations.stocktakingDiscrepancies.list",
+  reportStocktakingDiscrepancy:
+    "inventory.operations.stocktakingDiscrepancies.report",
+  reviewStocktakingDiscrepancy:
+    "inventory.operations.stocktakingDiscrepancies.review",
+  listWarehousePickRequests:
+    "inventory.operations.pickRequests.list",
+  completeWarehousePickRequest:
+    "inventory.operations.pickRequests.complete",
+  rejectWarehousePickRequest:
+    "inventory.operations.pickRequests.reject",
+});

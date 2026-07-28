@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { shippingApi } from "@/features/shipping/api/shippingApi";
+import { shippingApi } from "@/features/shipping/logic/api/shippingApi";
 import { formatNumber } from "@/shared/lib/formatters";
 import styles from "./shipper.module.css";
 

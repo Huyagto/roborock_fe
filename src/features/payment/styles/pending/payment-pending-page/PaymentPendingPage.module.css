@@ -1,0 +1,21 @@
+.pendingPage {
+  composes: pageShell from "../../../../customer/shared/styles/CustomerSurface.module.css";
+}
+
+.pendingLayout {
+  composes: pageContainer from "../../../../customer/shared/styles/CustomerSurface.module.css";
+  max-width: 1024px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+@media (max-width: 640px) {
+  .pendingPage {
+    padding-bottom: 48px;
+  }
+
+  .pendingLayout {
+    gap: 24px;
+  }
+}

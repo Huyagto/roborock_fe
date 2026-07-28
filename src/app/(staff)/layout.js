@@ -1,6 +1,6 @@
 import { Geist_Mono, Noto_Sans } from "next/font/google";
 import "./globals.css";
-import AuthGuard from "@/features/auth/components/AuthGuard";
+import AuthGuard from "@/features/auth/ui/AuthGuard";
 
 const staffSans = Noto_Sans({
   variable: "--font-staff-sans",

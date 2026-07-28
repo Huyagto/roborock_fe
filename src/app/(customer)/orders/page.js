@@ -1,6 +1,6 @@
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import OrdersPage from "@/features/customer/orders/orders-page/OrdersPage";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import OrdersPage from "@/features/orders/components/orders-page/OrdersPage";
 
 export const metadata = {
   title: "Đơn hàng của tôi | RoboPremium",

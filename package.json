@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test test/**/*.test.js",
+    "contracts:sync": "node scripts/sync-api-contracts.mjs",
+    "contracts:check": "node scripts/sync-api-contracts.mjs --check",
     "lint": "eslint",
     "check:text": "node text-quality.config.mjs",
     "check:architecture": "node scripts/check-frontend-architecture.mjs",

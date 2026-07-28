@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import CustomerPublicPageShell from "@/features/customer/layout/shell/CustomerPublicPageShell";
-import RobotHutBuiSection from "@/features/customer/products/robot-hut-bui-section/RobotHutBuiSection";
-import ProductCatalogSection from "@/features/customer/products/product-catalog-section/ProductCatalogSection";
-import BrandSlideshow from "@/features/customer/products/brand-slideshow/BrandSlideshow";
-import { getServerSections } from "@/features/customer/content/api/contentServerApi";
-import { getCustomerPublicLayoutData } from "@/features/customer/layout/shell/customerLayoutServerData";
-import { getServerCategories, getServerRawProducts } from "@/features/customer/products/api/productServerApi";
+import CustomerPublicPageShell from "@/features/customer/layout/components/shell/CustomerPublicPageShell";
+import RobotHutBuiSection from "@/features/catalog/components/catalog/RobotHutBuiSection";
+import ProductCatalogSection from "@/features/catalog/components/catalog/ProductCatalogSection";
+import BrandSlideshow from "@/features/catalog/components/catalog/BrandSlideshow";
+import { getServerSections } from "@/features/content/logic/api/contentServerGateway";
+import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
+import { getServerCategories, getServerRawProducts } from "@/features/catalog/logic/api/catalogServerGateway";
 
 const COLLECTION_SLUGS = new Set(["robot-hut-bui", "may-hut-bui-lau-nha"]);
 const COLLECTION_TITLES = {
