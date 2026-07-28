@@ -48,17 +48,33 @@ const WORKFLOW_STATUS_LABELS = {
   DRAFT: "Bản nháp",
   SUBMITTED: "Đã gửi",
   PENDING: "Chờ duyệt",
+  REQUESTED: "Đã yêu cầu",
+  PENDING_SUPERVISOR_APPROVAL: "Chờ quản lý chi nhánh duyệt",
+  SUPERVISOR_APPROVED: "Quản lý chi nhánh đã duyệt",
+  WAITING_SUPERVISOR_RECEIPT: "Chờ quản lý chi nhánh tiếp nhận",
+  WAITING_WAREHOUSE_RECEIPT: "Chờ kho xác nhận nhập hàng",
   WAITING_STORE_APPROVAL: "Chờ cửa hàng duyệt",
   STORE_APPROVED: "Cửa hàng đã duyệt",
   OPS_REVIEWING: "OPS đang xử lý",
   SOURCING: "Đang tìm nguồn hàng",
+  PARTIALLY_FULFILLED: "Đã bổ sung một phần",
+  FULFILLED: "Đã bổ sung đủ",
+  NEED_MORE_INFO: "Cần bổ sung thông tin",
   WAITING_BOD_APPROVAL: "Chờ BOD duyệt",
   BOD_APPROVED: "BOD đã duyệt",
   REJECTED: "Đã từ chối",
   CANCELLED: "Đã hủy",
   SENT_TO_SUPPLIER: "Đã gửi nhà cung cấp",
   SUPPLIER_CONFIRMED: "Nhà cung cấp đã xác nhận",
+  SUPPLIER_REJECTED: "Nhà cung cấp đã từ chối",
   DELAYED: "Nhà cung cấp báo trễ",
+  COUNTING: "Đang kiểm đếm",
+  COUNTED: "Đã kiểm đếm",
+  QC_PENDING: "Chờ kiểm tra chất lượng",
+  STORE_REVIEWING: "Quản lý chi nhánh đang đối chiếu",
+  RECOUNT_REQUIRED: "Yêu cầu kiểm đếm lại",
+  CONFIRMED: "Đã xác nhận",
+  POSTED: "Đã cập nhật tồn kho",
   PARTIALLY_RECEIVED: "Đã nhận một phần",
   FULLY_RECEIVED: "Đã nhận đủ",
   CLOSED: "Đã đóng",
@@ -92,7 +108,7 @@ const WORKFLOW_STATUS_LABELS = {
   SUPERVISOR_REJECTED: "Supervisor yêu cầu chỉnh sửa",
   OPS_REJECTED: "OPS yêu cầu chỉnh sửa",
   BOD_REJECTED: "BOD từ chối",
-  WAITING_SUPPLIER_RMA: "S\u1eb5n s\u00e0ng \u0111\u00f3ng g\u00f3i",
+  WAITING_SUPPLIER_RMA: "Sẵn sàng đóng gói",
   READY_TO_PACK: "Sẵn sàng đóng gói",
   PACKED: "Đã đóng gói",
   SHIPPED: "Đã gửi nhà cung cấp",
@@ -111,6 +127,41 @@ const WORKFLOW_STATUS_LABELS = {
   WAITING_WAREHOUSE_EXTERNAL_SEND: "Chờ Warehouse gửi sửa ngoài",
   WAITING_EXTERNAL_REPAIR: "Đang gửi NCC sửa",
   WAITING_CUSTOMER_PICKUP: "Chờ khách nhận robot",
+};
+
+const STOCKTAKING_STATUS_LABELS = {
+  DRAFT: "Bản nháp",
+  COUNTING: "Đang kiểm đếm",
+  SUBMITTED: "Đã gửi kiểm kê",
+  STORE_REVIEWING: "Quản lý chi nhánh đang đối chiếu",
+  RECOUNT_REQUIRED: "Yêu cầu kiểm đếm lại",
+  CONFIRMED: "Đã xác nhận số kiểm kê",
+  POSTED: "Đã cập nhật tồn kho",
+  REJECTED: "Đã từ chối",
+};
+
+const INVENTORY_TRANSACTION_TYPE_LABELS = {
+  GOODS_RECEIPT: "Nhập hàng từ nhà cung cấp",
+  POS_SALE: "Xuất bán tại POS",
+  ONLINE_SALE: "Xuất bán đơn online",
+  TRANSFER_OUT: "Xuất điều chuyển",
+  TRANSFER_IN: "Nhập điều chuyển",
+  TRANSFER_LOSS: "Ghi nhận thất lạc điều chuyển",
+  TRANSFER_FOUND: "Tìm thấy hàng điều chuyển",
+  TRANSFER_RETURN: "Hoàn trả hàng điều chuyển",
+  CUSTOMER_RETURN_RECEIPT: "Nhập hàng khách trả",
+  SUPPLIER_RETURN: "Xuất trả nhà cung cấp",
+  STOCKTAKE_ADJUSTMENT: "Điều chỉnh sau kiểm kê",
+  FAULTY_QUARANTINE: "Cách ly hàng lỗi",
+  FAULTY_RELEASE: "Xuất hàng khỏi kho lỗi",
+  WARRANTY_REPLACEMENT_OUT: "Xuất đổi máy bảo hành",
+};
+
+const INVENTORY_ALLOCATION_STATUS_LABELS = {
+  CONFIRMED: "Đã giữ hàng",
+  CANCELLED: "Đã hủy giữ hàng",
+  CONSUMED: "Đã xuất cho đơn",
+  RELEASED: "Đã hoàn trả tồn",
 };
 
 const TRANSFER_STATUS_LABELS = {
@@ -155,6 +206,21 @@ export function getWorkflowStatusLabel(status) {
 export function getTransferStatusLabel(status) {
   const key = String(status || "").toUpperCase();
   return TRANSFER_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
+}
+
+export function getStocktakingStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return STOCKTAKING_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
+}
+
+export function getInventoryTransactionTypeLabel(type) {
+  const key = String(type || "").toUpperCase();
+  return INVENTORY_TRANSACTION_TYPE_LABELS[key] || type || "Chưa xác định";
+}
+
+export function getInventoryAllocationStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return INVENTORY_ALLOCATION_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
 }
 
 export function getFaultyStatusLabel(status) {

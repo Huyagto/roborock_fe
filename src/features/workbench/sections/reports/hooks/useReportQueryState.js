@@ -19,6 +19,7 @@ export default function useReportQueryState() {
     const legacyReport = searchParams.get("reportTab") === "summary" ? "overview" : searchParams.get("reportTab");
     return {
       report: validValue(searchParams.get("report") || legacyReport, VALID_REPORTS.map((value) => ({ value })), DEFAULT_REPORT),
+      branchId: searchParams.get("branchId") || "",
       groupBy: validValue(searchParams.get("groupBy") || searchParams.get("period"), GROUP_BY_OPTIONS, DEFAULT_GROUP_BY),
       range: validValue(searchParams.get("range"), RANGE_OPTIONS, DEFAULT_RANGE),
     };
@@ -29,6 +30,8 @@ export default function useReportQueryState() {
     const nextState = { ...state, ...updates };
 
     params.set("report", nextState.report);
+    if (nextState.branchId) params.set("branchId", nextState.branchId);
+    else params.delete("branchId");
     params.set("groupBy", nextState.groupBy);
     params.set("range", nextState.range);
     params.delete("reportTab");

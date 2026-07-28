@@ -79,6 +79,7 @@ export default function GeneralWorkbenchRenderer(props) {
         return (
           <OperationsOverviewSection
             activeId={activeId}
+            branches={branches}
             overview={overview}
             MetricGrid={MetricGrid}
             operationsBranchRevenueRows={operationsBranchRevenueRows}
@@ -104,6 +105,7 @@ export default function GeneralWorkbenchRenderer(props) {
       if (canUseBodViews) {
         return (
           <BodReportsSection
+            branches={branches}
             overview={overview}
             MetricGrid={MetricGrid}
             operationsBranchRevenueRows={operationsBranchRevenueRows}

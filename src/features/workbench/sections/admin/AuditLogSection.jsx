@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import { PaginationControls } from "@/shared/ui/admin/AdminDataTable";
-import { formatAuditPrimitive, getAuditChanges } from "./model/auditLogModel";
+import {
+  formatAuditPrimitive,
+  getAuditActionLabel,
+  getAuditChanges,
+  getAuditDescriptionLabel,
+  getAuditModuleLabel,
+} from "./model/auditLogModel";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 function AuditDetails({ auditLog, dateTime, onClose }) {
@@ -20,11 +26,11 @@ function AuditDetails({ auditLog, dateTime, onClose }) {
 
         <div className={styles.auditLogDetail}>
           <div className={styles.orderDetailGrid}>
-            <div className={styles.orderDetailBlock}><span>Module</span><strong>{auditLog.module || "-"}</strong><p>{auditLog.action || "-"}</p></div>
+            <div className={styles.orderDetailBlock}><span>Phân hệ</span><strong>{getAuditModuleLabel(auditLog.module)}</strong><p>{getAuditActionLabel(auditLog.action, auditLog.module)}</p></div>
             <div className={styles.orderDetailBlock}><span>Người thao tác</span><strong>{auditLog.user?.fullName || auditLog.user?.email || "-"}</strong><p>{auditLog.user?.email || "-"}</p></div>
             <div className={styles.orderDetailBlock}><span>Thời gian</span><strong>{dateTime(auditLog.createdAt)}</strong><p>ID: #{auditLog.id}</p></div>
           </div>
-          <div className={styles.auditLogDetailBlock}><span>Mô tả</span><p>{auditLog.description || "Không có mô tả."}</p></div>
+          <div className={styles.auditLogDetailBlock}><span>Mô tả</span><p>{getAuditDescriptionLabel(auditLog)}</p></div>
           <div className={styles.auditLogDetailBlock}>
             <span>Thay đổi</span>
             {changes.length ? (
@@ -32,15 +38,15 @@ function AuditDetails({ auditLog, dateTime, onClose }) {
                 {changes.map((change) => (
                   <div key={change.key} className={styles.auditChangeRow}>
                     <strong>{change.label}</strong>
-                    <div><span>Cũ</span><p>{formatAuditPrimitive(change.oldValue)}</p></div>
-                    <div><span>Mới</span><p>{formatAuditPrimitive(change.newValue)}</p></div>
+                    <div><span>Cũ</span><p>{formatAuditPrimitive(change.oldValue, change.key)}</p></div>
+                    <div><span>Mới</span><p>{formatAuditPrimitive(change.newValue, change.key)}</p></div>
                   </div>
                 ))}
               </div>
-            ) : <div className={styles.emptyBox}>Không có field đơn giản nào thay đổi.</div>}
+            ) : <div className={styles.emptyBox}>Không có trường dữ liệu đơn giản nào thay đổi.</div>}
           </div>
           <details className={styles.auditRawDetails}>
-            <summary>Xem dữ liệu gốc</summary>
+            <summary>Xem dữ liệu kỹ thuật gốc</summary>
             <div className={styles.auditRawGrid}>
               <div className={styles.auditLogDetailBlock}><span>Giá trị cũ</span><pre className={styles.auditLogCode}>{auditLog.oldValue ? JSON.stringify(auditLog.oldValue, null, 2) : "Không có"}</pre></div>
               <div className={styles.auditLogDetailBlock}><span>Giá trị mới</span><pre className={styles.auditLogCode}>{auditLog.newValue ? JSON.stringify(auditLog.newValue, null, 2) : "Không có"}</pre></div>
@@ -64,8 +70,8 @@ export default function AuditLogSection({ auditLogs, pagination, onPageChange, d
           <div className={styles.auditLogList}>
             {auditLogs.map((item) => (
               <button key={item.id} type="button" className={`${styles.auditLogRow} ${String(selectedAuditLog?.id) === String(item.id) ? styles.auditLogRowActive : ""}`} onClick={() => setSelectedAuditId(String(item.id))} aria-label={`Xem chi tiết nhật ký #${item.id}`} title="Xem chi tiết">
-                <div className={styles.auditLogRowTop}><strong>{item.module || "-"}</strong><span>{item.action || "-"}</span></div>
-                <p>{item.description || "Audit event"}</p>
+                <div className={styles.auditLogRowTop}><strong>{getAuditModuleLabel(item.module)}</strong><span>{getAuditActionLabel(item.action, item.module)}</span></div>
+                <p>{getAuditDescriptionLabel(item)}</p>
                 <div className={styles.ticketMeta}><span>{item.user?.email || "-"}</span><span>{dateTime(item.createdAt)}</span></div>
                 <div className={styles.ticketActions}><span className={styles.secondaryActionButton} aria-hidden="true"><Eye size={14} strokeWidth={2} /></span></div>
               </button>

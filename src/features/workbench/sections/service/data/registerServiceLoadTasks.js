@@ -8,7 +8,7 @@ export function registerServiceLoadTasks({ can, capabilities, isMounted, queueTa
     }));
   }
 
-  if (can("online_order.read")) {
+  if (can("online_order.read") || can("analytics.read")) {
     queueTask("đơn online", () => serviceApi.listOnlineOrders().then((data) => {
       if (isMounted()) state.setOnlineOrders(normalizeWorkbenchData(data || []));
     }));

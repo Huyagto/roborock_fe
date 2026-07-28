@@ -18,6 +18,7 @@ export default function ReportCenter({
   MetricGrid,
   PaginationControls,
   money,
+  branches = [],
   posOrders,
   onlineOrders,
   branchReportNote,
@@ -26,9 +27,16 @@ export default function ReportCenter({
   loading = false,
   error = "",
 }) {
-  const { report, groupBy, range, updateQuery } = useReportQueryState();
+  const { report, branchId, groupBy, range, updateQuery } = useReportQueryState();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const revenue = useRevenueReport({ active: report === "revenue", groupBy, range, posOrders, onlineOrders });
+  const branchOptions = useMemo(
+    () => (Array.isArray(branches) ? branches : [])
+      .filter((branch) => branch?.id)
+      .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "vi")),
+    [branches],
+  );
+  const selectedBranchId = branchOptions.some((branch) => String(branch.id) === String(branchId)) ? branchId : "";
+  const revenue = useRevenueReport({ active: report === "revenue", branchId: selectedBranchId, groupBy, range, posOrders, onlineOrders });
   const activeReport = REPORT_TYPES.find((item) => item.id === report) || REPORT_TYPES[0];
   const rangeLabel = RANGE_OPTIONS.find((option) => option.value === range)?.label || "Phạm vi hiện tại";
   const canSendReport = typeof submitBranchReport === "function" && typeof setBranchReportNote === "function";
@@ -62,8 +70,11 @@ export default function ReportCenter({
 
       {report === "revenue" ? (
         <ReportFilterBar
+          branches={branchOptions}
+          branchId={selectedBranchId}
           groupBy={groupBy}
           range={range}
+          onBranchChange={(nextBranchId) => changeRevenueFilter({ branchId: nextBranchId })}
           onGroupByChange={(nextGroupBy) => changeRevenueFilter({ groupBy: nextGroupBy })}
           onRangeChange={(nextRange) => changeRevenueFilter({ range: nextRange })}
         />

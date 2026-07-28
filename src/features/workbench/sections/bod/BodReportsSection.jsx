@@ -12,6 +12,7 @@ function buildRevenueSummary(rows) {
 }
 
 export default function BodReportsSection({
+  branches = [],
   overview,
   MetricGrid,
   operationsBranchRevenueRows,
@@ -27,6 +28,7 @@ export default function BodReportsSection({
 
   return (
     <ReportsWorkspace
+      branches={branches}
       scopeLabel="điều hành"
       overview={{ ...(overview || {}), ...revenueSummary }}
       MetricGrid={MetricGrid}

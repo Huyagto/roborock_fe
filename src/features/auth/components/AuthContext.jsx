@@ -5,6 +5,7 @@ import { apiRequest, clearApiCache, clearAuthStorage } from "@/shared/api/client
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { createRealtimeConnection } from "@/features/realtime/client/realtimeClient";
 import { authUserSchema } from "@/features/auth/domain/authSchemas";
+import { getLogoutRedirectPath } from "@/features/auth/domain/logoutRedirect";
 import { parseStoredJson, readStorage, writeStorage } from "@/shared/validation/storage";
 
 const AuthContext = createContext(null);
@@ -76,6 +77,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async function logout() {
+    const redirectPath = typeof window !== "undefined"
+      ? getLogoutRedirectPath(window.location.pathname)
+      : null;
     setLoading(true);
     try {
       try {
@@ -87,6 +91,9 @@ export function AuthProvider({ children }) {
       localStorage.removeItem("guest_cart");
       window.dispatchEvent(new Event("auth:logout"));
       setLoading(false);
+      if (redirectPath && window.location.pathname !== redirectPath) {
+        window.location.replace(redirectPath);
+      }
     }
   }, []);
 

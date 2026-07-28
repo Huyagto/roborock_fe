@@ -1,33 +1,11 @@
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import { getFaultyStatusLabel } from "@/features/workbench/domain/statusLabels";
+import { getProcurementStatusLabel } from "@/features/workbench/domain/procurementLabels";
 import {
   findSelectedProcurementOption,
   getProcurementProductId,
   getProcurementSupplierName,
 } from "../procurement/model/procurementOptionModel";
-
-function getProcurementStatusLabel(status) {
-  switch (String(status || "").toUpperCase()) {
-    case "PENDING_SUPERVISOR_APPROVAL":
-      return "Chờ supervisor duyệt";
-    case "SUPERVISOR_APPROVED":
-      return "Supervisor đã duyệt";
-    case "OPS_REVIEWING":
-      return "Operations đang xử lý";
-    case "WAITING_BOD_APPROVAL":
-      return "Chờ BOD duyệt";
-    case "BOD_APPROVED":
-      return "BOD đã duyệt";
-    case "COMPLETED":
-      return "Hoàn tất";
-    case "REJECTED":
-      return "Đã từ chối";
-    case "CANCELLED":
-      return "Đã hủy";
-    default:
-      return status || "-";
-  }
-}
 
 export default function BodOperationsSection({
   section = "overview",
@@ -57,7 +35,7 @@ export default function BodOperationsSection({
           <div className={styles.panelHeader}>
             <div>
               <h2>Trung tâm vận hành</h2>
-              <p>Tách riêng từng đầu việc để BOD đi thẳng tới đúng khu xử lý, thay vì cuộn trong một màn dài.</p>
+              <p>Tách riêng từng đầu việc để Ban điều hành đi thẳng tới đúng khu xử lý, thay vì cuộn trong một màn dài.</p>
             </div>
           </div>
 
@@ -71,7 +49,7 @@ export default function BodOperationsSection({
               <strong>{importReceipts.length}</strong>
             </article>
             <article className={styles.metricCard}>
-              <span>Case hàng lỗi</span>
+              <span>Hồ sơ hàng lỗi</span>
               <strong>{operationsFaultyRows.length}</strong>
             </article>
           </div>
@@ -98,7 +76,7 @@ export default function BodOperationsSection({
                 <strong>Hàng lỗi điều hành</strong>
                 <span className={`${styles.hubActionBadge} ${styles.hubActionBadgeHot}`}>{formatCountBadge(operationsFaultyRows.length) || "0"}</span>
               </div>
-              <span>Xử lý các case hàng lỗi được Operations Manager chuyển lên cấp điều hành.</span>
+              <span>Xử lý các hồ sơ hàng lỗi được quản lý vận hành chuyển lên Ban điều hành.</span>
             </button>
           </div>
         </section>
@@ -113,7 +91,7 @@ export default function BodOperationsSection({
           <div className={styles.panelHeader}>
             <div>
               <h2>Lịch sử yêu cầu nhập nội bộ</h2>
-              <p>Tra cứu phiếu từ Warehouse qua Supervisor, Operations và BOD. Việc gửi đơn cho NCC được xử lý ở tab Đơn mua nhà cung cấp.</p>
+              <p>Tra cứu phiếu từ kho qua quản lý chi nhánh, bộ phận vận hành và Ban điều hành. Việc gửi đơn cho nhà cung cấp được xử lý ở tab Đơn mua nhà cung cấp.</p>
             </div>
           </div>
           <Table
@@ -121,7 +99,7 @@ export default function BodOperationsSection({
             columns={[
               { key: "id", label: "Mã", render: (row) => `#${row.id}` },
               { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-              { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+              { key: "supplier", label: "Nhà cung cấp", render: (row) => row.supplier?.name || "-" },
               { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
               { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
               { key: "createdAt", label: "Tạo lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
@@ -208,7 +186,7 @@ export default function BodOperationsSection({
             columns={[
               { key: "id", label: "Phiếu nhập", render: (row) => `#${row.id}` },
               { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-              { key: "supplier", label: "NCC", render: (row) => row.supplier?.name || "-" },
+              { key: "supplier", label: "Nhà cung cấp", render: (row) => row.supplier?.name || "-" },
               { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
               { key: "createdAt", label: "Nhập lúc", render: (row) => (row.createdAt ? dateTime(row.createdAt) : "-") },
             ]}
@@ -225,7 +203,7 @@ export default function BodOperationsSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Hàng lỗi cấp điều hành</h2>
-            <p>Khu riêng cho các case hàng lỗi để BOD xử lý mà không bị trộn với yêu cầu nhập hàng hoặc phiếu nhập kho.</p>
+            <p>Khu riêng cho các hồ sơ hàng lỗi để Ban điều hành xử lý mà không bị trộn với yêu cầu nhập hàng hoặc phiếu nhập kho.</p>
           </div>
         </div>
         <Table
@@ -242,14 +220,14 @@ export default function BodOperationsSection({
               label: "Phương án",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  <button type="button" onClick={() => updateFaultyStatus(row.id, "WARRANTY")} disabled={loading || row.status === "WARRANTY"}>Gửi NCC</button>
+                  <button type="button" onClick={() => updateFaultyStatus(row.id, "WARRANTY")} disabled={loading || row.status === "WARRANTY"}>Gửi nhà cung cấp</button>
                   <button type="button" onClick={() => updateFaultyStatus(row.id, "DISPOSAL")} disabled={loading || row.status === "DISPOSAL"}>Tiêu hủy</button>
                   <button type="button" onClick={() => updateFaultyStatus(row.id, "RESOLVED")} disabled={loading || row.status === "RESOLVED"}>Hoàn tất</button>
                 </div>
               ),
             },
           ]}
-          emptyText="Chưa có case hàng lỗi nào cần điều hành xử lý."
+          emptyText="Chưa có hồ sơ hàng lỗi nào cần Ban điều hành xử lý."
         />
       </section>
     </section>

@@ -8,6 +8,15 @@ export const ONLINE_ORDER_STATUS_OPTIONS = [
   "CANCELLED",
 ];
 
+const CUSTOMER_STATUS_LABELS = {
+  ACTIVE: "Đang hoạt động",
+  INACTIVE: "Tạm ngưng",
+  BANNED: "Đã khóa",
+};
+
+export function getCustomerStatusLabel(status) {
+  return CUSTOMER_STATUS_LABELS[String(status || "").toUpperCase()] || status || "Chưa xác định";
+}
 export const SERVICE_TICKET_STATUS_OPTIONS = [
   "OPEN",
   "SERVICE_REVIEWING",

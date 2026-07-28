@@ -1,11 +1,11 @@
 const PROCUREMENT_STATUS_LABELS = {
   PENDING_SUPERVISOR_APPROVAL: "Chờ quản lý chi nhánh duyệt",
   SUPERVISOR_APPROVED: "Quản lý chi nhánh đã duyệt",
-  OPS_REVIEWING: "OPS đang xử lý",
-  WAITING_BOD_APPROVAL: "Chờ BOD phê duyệt",
-  BOD_APPROVED: "BOD đã phê duyệt",
-  WAITING_SUPERVISOR_RECEIPT: "Chờ Supervisor tiếp nhận hàng NCC",
-  WAITING_WAREHOUSE_RECEIPT: "Chờ Warehouse xác nhận nhập NCC",
+  OPS_REVIEWING: "Bộ phận vận hành đang xử lý",
+  WAITING_BOD_APPROVAL: "Chờ Ban điều hành phê duyệt",
+  BOD_APPROVED: "Ban điều hành đã phê duyệt",
+  WAITING_SUPERVISOR_RECEIPT: "Chờ quản lý chi nhánh tiếp nhận hàng nhà cung cấp",
+  WAITING_WAREHOUSE_RECEIPT: "Chờ kho xác nhận nhập hàng nhà cung cấp",
   REJECTED: "Đã từ chối",
   CANCELLED: "Đã hủy",
   COMPLETED: "Đã hoàn tất",
@@ -30,8 +30,8 @@ export function getSourcingDecisionLabel(decision) {
 export function getOpsProcurementWaitingLabel(status) {
   const normalized = String(status || "").toUpperCase();
   if (normalized === "PENDING_SUPERVISOR_APPROVAL") return "Chờ quản lý chi nhánh";
-  if (normalized === "WAITING_BOD_APPROVAL") return "Đang chờ BOD";
-  if (normalized === "BOD_APPROVED") return "Tiếp tục tại Đơn mua NCC";
+  if (normalized === "WAITING_BOD_APPROVAL") return "Đang chờ Ban điều hành";
+  if (normalized === "BOD_APPROVED") return "Tiếp tục tại Đơn mua nhà cung cấp";
   if (["REJECTED", "CANCELLED", "COMPLETED"].includes(normalized)) return getProcurementStatusLabel(normalized);
   return "Không có thao tác ở bước này";
 }

@@ -1,4 +1,5 @@
 import SearchableSelect from "@/features/customer/profile/components/SearchableSelect";
+import { getProcurementStatusLabel } from "@/features/workbench/domain/procurementLabels";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import useTaskView from "@/shared/hooks/useTaskView";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
@@ -193,7 +194,7 @@ export default function WarehouseProcurementRequestSection({
           columns={[
             { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-            { key: "status", label: "Trạng thái" },
+            { key: "status", label: "Trạng thái", render: (row) => getProcurementStatusLabel(row.status) },
             { key: "items", label: "Mặt hàng", render: (row) => row.items?.length || 0 },
             { key: "summary", label: "Chi tiết", render: (row) => renderRequestSummary(row) },
             { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },

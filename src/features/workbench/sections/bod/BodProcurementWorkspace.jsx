@@ -25,7 +25,7 @@ export default function BodProcurementWorkspace(props) {
         <WorkflowDomainSection
           domain="purchaseOrders"
           title="Đơn mua nhà cung cấp"
-          description="Gửi đơn cho nhà cung cấp, theo dõi xác nhận và tiến độ Warehouse nhận hàng."
+          description="Gửi đơn cho nhà cung cấp, theo dõi xác nhận và tiến độ kho nhận hàng."
           can={props.can}
           roleName="BOD"
         />

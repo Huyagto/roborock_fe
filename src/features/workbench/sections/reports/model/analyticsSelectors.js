@@ -160,3 +160,12 @@ export function getOperationsBranchRevenueRows({ isExecutiveWorkbench, branches,
 export function getReportRevenueSourceOrders({ posOrders, onlineOrders }) {
   return getNormalizedRevenueOrders({ posOrders, onlineOrders });
 }
+
+export function filterRevenueOrdersByBranch(orders, branchId) {
+  const normalizedBranchId = String(branchId || "");
+  if (!normalizedBranchId) return orders || [];
+
+  return (orders || []).filter((order) => (
+    String(order?.branch?.id || order?.branchId || "") === normalizedBranchId
+  ));
+}

@@ -1,5 +1,6 @@
 import { inventoryApi } from "@/features/workbench/api/inventoryApi";
 import { dateTime, normalizeVietnameseText } from "@/features/workbench/domain/workbenchPublicApi";
+import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
 import { warehouseTransferSchema } from "@/features/workbench/validation/workbenchFormSchemas";
 
 export default function useTransferActions({
@@ -61,7 +62,7 @@ export default function useTransferActions({
       `Phiếu xuất chuyển kho #${transfer.id}`,
       `Kho đi: ${transfer.fromWarehouse?.branch?.name || "-"} / ${transfer.fromWarehouse?.name || "-"}`,
       `Kho đến: ${transfer.toWarehouse?.branch?.name || "-"} / ${transfer.toWarehouse?.name || "-"}`,
-      `Trạng thái: ${transfer.status || "-"}`,
+      `Trạng thái: ${getTransferStatusLabel(transfer.status)}`,
       `Ngày tạo: ${dateTime(transfer.createdAt)}`,
       `Ghi chú: ${normalizeVietnameseText(transfer.note) || "-"}`,
       "",

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import { getInventoryTransactionTypeLabel } from "@/features/workbench/domain/statusLabels";
 import Modal from "@/shared/ui/overlay/Modal";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
@@ -234,7 +235,7 @@ export default function InventorySection({
                 rows={inventoryHistoryRows}
                 columns={[
                   { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
-                  { key: "type", label: "Loại giao dịch" },
+                  { key: "type", label: "Loại giao dịch", render: (row) => getInventoryTransactionTypeLabel(row.type) },
                   { key: "product", label: "SKU", render: (row) => `${row.product?.name || "-"} (${row.product?.sku || "-"})` },
                   {
                     key: "warehouse",

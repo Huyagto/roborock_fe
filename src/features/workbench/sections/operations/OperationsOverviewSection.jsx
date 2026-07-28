@@ -23,6 +23,7 @@ function buildRevenueSummary(rows) {
 
 export default function OperationsOverviewSection({
   activeId,
+  branches = [],
   overview,
   MetricGrid,
   operationsBranchRevenueRows,
@@ -53,6 +54,7 @@ export default function OperationsOverviewSection({
   if (activeId === "reports") {
     return (
       <ReportsWorkspace
+        branches={branches}
         scopeLabel="vận hành"
         overview={normalizedOverview}
         MetricGrid={MetricGrid}

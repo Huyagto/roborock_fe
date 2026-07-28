@@ -2,7 +2,7 @@ import { ClipboardPlus, Search } from "lucide-react";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
-import { ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
+import { getCustomerStatusLabel, getServiceTicketStatusLabel, ONLINE_ORDER_STATUS_OPTIONS } from "./serviceSectionShared";
 
 export default function CustomerWorkbenchSection({
   canUseServiceViews,
@@ -20,6 +20,7 @@ export default function CustomerWorkbenchSection({
   dateTime,
   money,
   getTicketTypeLabel,
+  getOnlineOrderStatusLabel,
   onlineOrderStatusFilter,
   setOnlineOrderStatusFilter,
   filteredOnlineOrders,
@@ -76,7 +77,7 @@ export default function CustomerWorkbenchSection({
                     </div>
                     <div className={styles.orderDetailBlock}>
                       <span>Trạng thái</span>
-                      <strong>{selectedCustomer.status || "ACTIVE"}</strong>
+                      <strong>{getCustomerStatusLabel(selectedCustomer.status || "ACTIVE")}</strong>
                       <p>{dateTime(selectedCustomer.createdAt)}</p>
                     </div>
                     <div className={styles.orderDetailBlock}>
@@ -89,7 +90,7 @@ export default function CustomerWorkbenchSection({
                     rows={selectedCustomer.orders || []}
                     columns={[
                       { key: "id", label: "Đơn", render: (row) => `#${row.id}` },
-                      { key: "status", label: "Trạng thái" },
+                      { key: "status", label: "Trạng thái", render: (row) => getOnlineOrderStatusLabel(row.status) },
                       { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
                       { key: "createdAt", label: "Ngày tạo", render: (row) => dateTime(row.createdAt) },
                     ]}
@@ -100,7 +101,7 @@ export default function CustomerWorkbenchSection({
                     columns={[
                       { key: "id", label: "Phiếu", render: (row) => `#${row.id}` },
                       { key: "type", label: "Loại", render: (row) => getTicketTypeLabel(row.type) },
-                      { key: "status", label: "Trạng thái" },
+                      { key: "status", label: "Trạng thái", render: (row) => getServiceTicketStatusLabel(row.status) },
                       { key: "subject", label: "Tiêu đề" },
                       { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
                     ]}
@@ -133,7 +134,7 @@ export default function CustomerWorkbenchSection({
               <select value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
                 {ONLINE_ORDER_STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>{status}</option>
+                  <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>
                 ))}
               </select>
             </label>
@@ -143,7 +144,7 @@ export default function CustomerWorkbenchSection({
             columns={[
               { key: "id", label: "Mã", render: (row) => `#${row.id}` },
               { key: "customer", label: "Khách hàng", render: (row) => row.customer?.fullName || row.customer?.email || "-" },
-              { key: "status", label: "Trạng thái" },
+              { key: "status", label: "Trạng thái", render: (row) => getOnlineOrderStatusLabel(row.status) },
               { key: "assignedStaff", label: "Phụ trách", render: (row) => row.assignedStaff?.fullName || "-" },
               { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
               { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
@@ -207,7 +208,7 @@ export default function CustomerWorkbenchSection({
                 >
                   <strong>{getCustomerLabel(customer)}</strong>
                   <span>{getCustomerContact(customer)}</span>
-                  <small>{customer.loyaltyTier || customer.status || "Khách lẻ / walk-in"}</small>
+                  <small>{customer.loyaltyTier || getCustomerStatusLabel(customer.status) || "Khách lẻ / walk-in"}</small>
                 </button>
               ))}
               {!filteredCustomers.length ? <div className={styles.emptyBox}>Chưa tìm thấy khách hàng phù hợp.</div> : null}

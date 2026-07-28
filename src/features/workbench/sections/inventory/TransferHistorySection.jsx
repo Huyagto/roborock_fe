@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
 import Modal from "@/shared/ui/overlay/Modal";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const PAGE_SIZE = 10;
 
 function TransferDetails({ transfer, dateTime, onClose }) {
-  return <Modal open onClose={onClose} title={`Chi tiết transfer #${transfer.id}`} description={transfer.status} className={styles.auditLogModal}>
+  return <Modal open onClose={onClose} title={`Chi tiết transfer #${transfer.id}`} description={getTransferStatusLabel(transfer.status)} className={styles.auditLogModal}>
     <div className={styles.auditLogDetail}>
       <div className={styles.orderDetailGrid}>
         <div className={styles.orderDetailBlock}><span>Chi nhánh gửi</span><strong>{transfer.fromWarehouse?.branch?.name || "-"}</strong></div>
@@ -37,7 +38,7 @@ export default function TransferHistorySection({ transfers = [], Table, Paginati
     { key: "id", label: "Mã", render: (row) => `#${row.id}` },
     { key: "type", label: "Loại", render: (row) => String(row.fromWarehouse?.branch?.id) === String(currentWorkbenchBranchId) ? "Xuất kho" : "Nhập kho" },
     { key: "route", label: "Tuyến", render: (row) => `${row.fromWarehouse?.branch?.name || "-"} → ${row.toWarehouse?.branch?.name || "-"}` },
-    { key: "status", label: "Trạng thái" }, { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
+    { key: "status", label: "Trạng thái", render: (row) => getTransferStatusLabel(row.status) }, { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
     { key: "actions", label: "Chi tiết", render: (row) => <ViewDetailsButton label={`Xem transfer #${row.id}`} onClick={() => setSelectedId(String(row.id))} /> },
   ];
 
@@ -46,7 +47,7 @@ export default function TransferHistorySection({ transfers = [], Table, Paginati
       <div className={styles.panelHeader}><div><h2>Lịch sử xuất nhập kho</h2><p>Tra cứu riêng lịch sử transfer; không trộn thao tác xuất hoặc nhận hàng vào màn hình này.</p></div></div>
       <div className={styles.formGrid}>
         <label>Loại giao dịch<select value={filters.type} onChange={(event) => setFilter("type", event.target.value)}><option value="">Tất cả</option><option value="OUTBOUND">Xuất kho</option><option value="INBOUND">Nhập kho</option></select></label>
-        <label>Trạng thái<select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}><option value="">Tất cả</option>{[...new Set(transfers.map((row) => row.status))].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+        <label>Trạng thái<select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}><option value="">Tất cả</option>{[...new Set(transfers.map((row) => row.status))].map((status) => <option key={status} value={status}>{getTransferStatusLabel(status)}</option>)}</select></label>
         <label>Từ ngày<input type="date" value={filters.from} onChange={(event) => setFilter("from", event.target.value)} /></label><label>Đến ngày<input type="date" value={filters.to} onChange={(event) => setFilter("to", event.target.value)} /></label>
         <label className={styles.fullSpan}>Mã yêu cầu hoặc chi nhánh<input value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Nhập mã transfer hoặc tên chi nhánh" /></label>
       </div>

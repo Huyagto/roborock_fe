@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import { getStocktakingStatusLabel } from "@/features/workbench/domain/statusLabels";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import useTaskView from "@/shared/hooks/useTaskView";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
@@ -131,7 +132,7 @@ export default function StocktakingSection({
           columns={[
             { key: "id", label: "Mã", render: (row) => `#${row.id}` },
             { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse.branch.name} / ${row.warehouse.name}` },
-            { key: "status", label: "Trạng thái" },
+            { key: "status", label: "Trạng thái", render: (row) => getStocktakingStatusLabel(row.status) },
             { key: "items", label: "Sai lệch", render: (row) => row.items.filter((item) => item.actualQuantity !== item.systemQuantity).length },
             { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
             {
@@ -158,7 +159,7 @@ export default function StocktakingSection({
         {selectedStocktaking ? <div className={styles.stack}>
           <div className={styles.orderDetailGrid}>
             <div className={styles.orderDetailBlock}><span>Kho kiểm kê</span><strong>{selectedStocktaking.warehouse?.branch?.name || "-"} / {selectedStocktaking.warehouse?.name || "-"}</strong></div>
-            <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{selectedStocktaking.status}</strong></div>
+            <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{getStocktakingStatusLabel(selectedStocktaking.status)}</strong></div>
             <div className={styles.orderDetailBlock}><span>Người tạo</span><strong>{selectedStocktaking.creator?.fullName || "-"}</strong><p>{dateTime(selectedStocktaking.createdAt)}</p></div>
             <div className={styles.orderDetailBlock}><span>Số dòng sai lệch</span><strong>{selectedDifferences.length}</strong></div>
           </div>

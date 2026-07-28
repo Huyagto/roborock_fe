@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { workflowApi } from "@/features/workbench/api/workflowApi";
+import { getFaultyStatusLabel } from "@/features/workbench/domain/statusLabels";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import WarrantyReplacementHistorySection from "@/features/workbench/sections/workflows/WarrantyReplacementHistorySection";
 import SupplierReturnWorkspace from "./components/SupplierReturnWorkspace";
@@ -130,7 +131,7 @@ export default function FaultyRepairsSection({
             <article key={item.id} className={styles.ticketCard}>
               <div className={styles.ticketTop}>
                 <strong>{item.product.name}</strong>
-                <span>{item.status}</span>
+                <span>{getFaultyStatusLabel(item.status)}</span>
               </div>
               <p>{item.reason}</p>
               <div className={styles.ticketMeta}>
@@ -147,7 +148,7 @@ export default function FaultyRepairsSection({
                 <div className={styles.ticketActions}>
                   {["REPAIRING", "WARRANTY", "RESOLVED"].map((status) => (
                     <button key={status} type="button" onClick={() => updateFaultyStatus(item.id, status)} disabled={loading || item.status === status}>
-                      {status}
+                      {getFaultyStatusLabel(status)}
                     </button>
                   ))}
                 </div>

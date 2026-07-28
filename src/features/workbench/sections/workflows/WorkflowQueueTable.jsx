@@ -516,7 +516,7 @@ export default function WorkflowQueueTable({
             {!rows.length && !busy ? (
               <tr>
                 <td colSpan={isAfterSales ? 6 : 5} className={styles.empty}>
-                  Không có hồ sơ trong phạm vi quyền hiện tại.
+                  Không có hồ sơ.
                 </td>
               </tr>
             ) : null}

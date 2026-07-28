@@ -1,6 +1,7 @@
 import { useState } from "react";
 import RejectReasonModal from "@/features/workbench/components/RejectReasonModal";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
+import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
 import WorkflowDomainSection from "@/features/workbench/sections/workflows/WorkflowDomainSection";
 import { formatDateTime } from "@/shared/lib/formatters";
 import Modal from "@/shared/ui/overlay/Modal";
@@ -118,7 +119,7 @@ export default function InboundQueueSection({
             <div className={styles.orderDetailBlock}><span>Chi nhánh gửi</span><strong>{selectedTransfer.fromWarehouse?.branch?.name || "-"}</strong><p>{selectedTransfer.fromWarehouse?.name || "-"}</p></div>
             <div className={styles.orderDetailBlock}><span>Chi nhánh nhận</span><strong>{selectedTransfer.toWarehouse?.branch?.name || "-"}</strong><p>{selectedTransfer.toWarehouse?.name || "-"}</p></div>
             <div className={styles.orderDetailBlock}><span>Người phân công</span><strong>{selectedTransfer.assignedBySupervisor?.fullName || "Supervisor"}</strong><p>{selectedTransfer.assignedAt ? formatDateTime(selectedTransfer.assignedAt) : "-"}</p></div>
-            <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{selectedTransfer.status}</strong></div>
+            <div className={styles.orderDetailBlock}><span>Trạng thái</span><strong>{getTransferStatusLabel(selectedTransfer.status)}</strong></div>
           </div>
           <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Ghi chú phiếu điều chuyển</strong></div><p>{selectedTransfer.note || "Không có ghi chú."}</p></div>
           <div className={styles.queueItemList}>{(selectedTransfer.items || []).map((item) => { const productId = item.product?.id || item.productId; const key = `${selectedTransfer.id}-${productId}`; const expected = item.dispatchedQuantity || item.quantity; return <label className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"} ({item.product?.sku || "-"})</strong><span>Dự kiến: {expected}</span><span>Thực nhận</span><input type="number" min="0" max={expected} value={quantities[key] ?? expected} onChange={(event) => setQuantities((current) => ({ ...current, [key]: event.target.value }))} /></label>; })}</div>

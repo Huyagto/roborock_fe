@@ -1,6 +1,14 @@
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import styles from "@/features/system-admin/views/SystemAdmin.module.css";
 import { AdminPanel, AdminPanelHeader, AdminStack } from "@/shared/ui/admin/AdminLayout";
+import {
+  getSystemActivityActionLabel,
+  getSystemActivityDescriptionLabel,
+  getSystemActivityModuleLabel,
+  getSystemErrorCodeLabel,
+  getSystemErrorMessageLabel,
+  getSystemHttpStatusLabel,
+} from "@/features/system-admin/model/systemLogLabels";
 import logStyles from "./SystemLogsSection.module.css";
 
 const ROLE_LABELS = {
@@ -114,10 +122,10 @@ export default function SystemLogsSection({
           rows={activityLogs}
           columns={[
             { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
-            { key: "module", label: "Chức năng" },
-            { key: "action", label: "Hành động" },
+            { key: "module", label: "Chức năng", render: (row) => <span title={row.module || ""}>{getSystemActivityModuleLabel(row.module)}</span> },
+            { key: "action", label: "Hành động", render: (row) => <span title={row.action || ""}>{getSystemActivityActionLabel(row.action, row.module)}</span> },
             { key: "user", label: "Người thao tác", render: (row) => row.user?.email || "-" },
-            { key: "description", label: "Mô tả" },
+            { key: "description", label: "Mô tả", render: (row) => <span title={row.description || ""}>{getSystemActivityDescriptionLabel(row)}</span> },
           ]}
           emptyText="Chưa có nhật ký hoạt động."
           loading={loading}
@@ -135,10 +143,10 @@ export default function SystemLogsSection({
           rows={errorLogs}
           columns={[
             { key: "createdAt", label: "Thời gian", render: (row) => dateTime(row.createdAt) },
-            { key: "status", label: "HTTP" },
+            { key: "status", label: "Trạng thái HTTP", render: (row) => getSystemHttpStatusLabel(row.status) },
             { key: "path", label: "Đường dẫn" },
-            { key: "code", label: "Mã lỗi" },
-            { key: "message", label: "Thông báo" },
+            { key: "code", label: "Loại lỗi", render: (row) => <span title={row.code || ""}>{getSystemErrorCodeLabel(row)}</span> },
+            { key: "message", label: "Thông báo", render: (row) => <span title={row.message || ""}>{getSystemErrorMessageLabel(row)}</span> },
           ]}
           emptyText="Chưa có nhật ký lỗi."
           loading={loading}
