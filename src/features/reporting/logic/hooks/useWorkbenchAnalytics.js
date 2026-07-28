@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { collectAssignedBranchIds } from "../model/branchScope";
+import { collectAssignedBranchIds, isSupervisorTransferTask } from "../model/branchScope";
 import {
   getOperationsBranchRevenueRows,
   getOperationsOrderStatusRows,
@@ -45,13 +45,7 @@ export default function useWorkbenchAnalytics({
   );
   const supervisorTransferRows = useMemo(() => {
     if (!canUseSupervisorViews || !assignedBranchIds.length) return [];
-    return transfers.filter((item) => {
-      const fromBranchId = String(item.fromWarehouse?.branch?.id || item.fromWarehouse?.branchId || "");
-      const toBranchId = String(item.toWarehouse?.branch?.id || item.toWarehouse?.branchId || "");
-      const status = String(item.status || "").toUpperCase();
-      return assignedBranchIds.includes(fromBranchId)
-        || (assignedBranchIds.includes(toBranchId) && ["IN_TRANSIT", "DESTINATION_RECEIVING", "DISCREPANCY_REPORTED"].includes(status));
-    });
+    return transfers.filter((item) => isSupervisorTransferTask(item, assignedBranchIds));
   }, [assignedBranchIds, canUseSupervisorViews, transfers]);
   const warehouseTransferHistoryRows = useMemo(() => {
     if (!canUseWarehouseViews) return transfers;

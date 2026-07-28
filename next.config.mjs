@@ -37,6 +37,12 @@ const nextConfig = {
         port: "",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "lv.roborock.com",
+        port: "",
+        pathname: "/**",
+      },
     ],
   },
 };

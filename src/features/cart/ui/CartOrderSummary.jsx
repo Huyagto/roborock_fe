@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 import { useAuth } from "@/features/auth/ui/AuthContext";
+import { rememberPostLoginRedirect } from "@/features/auth/logic/domain/postLoginRedirect";
 import { formatCartPrice } from "../logic/utils/cartUtils";
 import styles from "../styles/CartComponents.module.css";
 
@@ -20,6 +21,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
     setIsNavigating(true);
 
     if (!isAuthenticated) {
+      rememberPostLoginRedirect("/checkout", window.sessionStorage);
       router.push(`/login?redirect=${encodeURIComponent("/checkout")}`);
       return;
     }

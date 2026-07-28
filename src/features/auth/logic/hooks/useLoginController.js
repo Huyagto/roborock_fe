@@ -4,7 +4,11 @@ import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { emailSchema } from "@/shared/validation/schemas";
 import { loginSchema, registerRequestSchema, registerSchema } from "../domain/authSchemas";
-import { getPostLoginPath, getSafeRedirectPath } from "../domain/authRedirects";
+import {
+  getPostLoginPath,
+  getSafeRedirectPath,
+} from "../domain/authRedirects";
+import { consumePostLoginRedirect } from "../domain/postLoginRedirect";
 import { useAuth } from "../../ui/AuthContext";
 
 export default function useLoginController({ mode, showCustomerOptions }) {
@@ -33,7 +37,21 @@ export default function useLoginController({ mode, showCustomerOptions }) {
     setNavigationPending(true);
     await new Promise((resolve) => window.requestAnimationFrame(resolve));
     login(data);
-    router.replace(getPostLoginPath(data.user, pathname, redirectPath));
+    const rememberedRedirect = showCustomerOptions
+      ? consumePostLoginRedirect(window.sessionStorage)
+      : "";
+    const destination = getPostLoginPath(
+      data.user,
+      pathname,
+      redirectPath || rememberedRedirect,
+    );
+
+    if (showCustomerOptions && destination === "/checkout") {
+      window.location.replace(destination);
+      return;
+    }
+
+    router.replace(destination);
   }
 
   async function handleGoogleSuccess(credentialResponse) {

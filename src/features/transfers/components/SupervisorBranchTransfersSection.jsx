@@ -15,6 +15,12 @@ function normalizeStatus(status) {
   return String(status || "").toUpperCase();
 }
 
+function isReceivingBranchTransfer(row, currentBranchId) {
+  const receivingBranchId = row?.toWarehouse?.branch?.id || row?.toWarehouse?.branchId;
+  return Boolean(currentBranchId)
+    && String(receivingBranchId || "") === String(currentBranchId);
+}
+
 function approvalTargetStatus(status) {
   return normalizeStatus(status) === "PENDING"
     ? "APPROVED"
@@ -212,6 +218,7 @@ function TransferDetailModal({
 
 export default function SupervisorBranchTransfersSection({
   supervisorTransferRows = [],
+  currentWorkbenchBranchId,
   loading,
   updateTransferStatus,
   assignTransferReceiverAction,
@@ -352,6 +359,7 @@ export default function SupervisorBranchTransfersSection({
   }
 
   async function openAssignment(row) {
+    if (!isReceivingBranchTransfer(row, currentWorkbenchBranchId)) return;
     setAssigning(row);
     setReceiverId(String(row.receiver?.id || ""));
     setReceiverOptions([]);
@@ -440,7 +448,8 @@ export default function SupervisorBranchTransfersSection({
                     onClick={() => openDetails(row)}
                     disabled={actionLoading && String(row.id) === selectedId}
                   />
-                  {ASSIGNMENT_STATUSES.has(normalizeStatus(row.status)) ? (
+                  {ASSIGNMENT_STATUSES.has(normalizeStatus(row.status))
+                    && isReceivingBranchTransfer(row, currentWorkbenchBranchId) ? (
                     <button
                       type="button"
                       onClick={() => openAssignment(row)}
