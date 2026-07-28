@@ -45,6 +45,8 @@ function BodApprovalWorkspace(props) {
           description="Quyết định các hồ sơ trả NCC đã được Supervisor và Operations thẩm định."
           can={props.can}
           roleName="BOD"
+          setMessage={props.setMessage}
+          setError={props.setError}
         />
       ) : null}
 
@@ -78,6 +80,8 @@ function SupervisorApprovalWorkspace(props) {
           description="Chọn Warehouse Staff của chi nhánh để nhận và kiểm tra từng phiếu hàng."
           can={props.can}
           roleName="STORE_SUPERVISOR"
+          setMessage={props.setMessage}
+          setError={props.setError}
         />
       ) : null}
       {view === "supplierReturns" ? (
@@ -87,6 +91,8 @@ function SupervisorApprovalWorkspace(props) {
           description="Kiểm tra hồ sơ Warehouse trước khi chuyển Operations."
           can={props.can}
           roleName="STORE_SUPERVISOR"
+          setMessage={props.setMessage}
+          setError={props.setError}
         />
       ) : null}
     </section>

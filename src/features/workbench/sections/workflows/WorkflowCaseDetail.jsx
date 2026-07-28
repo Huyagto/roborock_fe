@@ -12,7 +12,7 @@ import styles from "./WorkflowCaseDetail.module.css";
 import adminStyles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 import Modal from "@/shared/ui/overlay/Modal";
 
-export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnly = false, onClose, onUpdated, onSuccess }) {
+export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnly = false, onClose, onUpdated, onSuccess, onError }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isWarranty = domain === "afterSales";
@@ -20,7 +20,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
   const hasReceiptEvidence = (row.evidence || []).some((item) => item.type === "RECEIPT_PHOTO");
   const canRecoverMissingReceiptEvidence = ["TECH_INSPECTING", "INSPECTING"].includes(row.status) && !hasReceiptEvidence;
   const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && (["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status) || canRecoverMissingReceiptEvidence);
-  async function execute(handler, successMessage = "") { setBusy(true); setError(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { setError(cause.message || "Không thể cập nhật hồ sơ."); } finally { setBusy(false); } }
+  async function execute(handler, successMessage = "") { setBusy(true); setError(""); onError?.(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { const message = cause.message || "Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt h\u1ed3 s\u01a1."; setError(message); onError?.(message); } finally { setBusy(false); } }
 
   return <Modal
     open
@@ -30,7 +30,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
     description={getWorkflowStatusLabel(row.status)}
     className={`${adminStyles.auditLogModal} ${isWarranty ? styles.warrantyModal : ""}`}
     bodyClassName={isWarranty ? styles.warrantyModalBody : ""}
-    footer={isWarranty ? <button type="button" className={styles.modalFooterButton} onClick={onClose} disabled={busy}>Đóng</button> : null}
+    footer={<button type="button" className={styles.modalFooterButton} onClick={onClose} disabled={busy}>Đóng</button>}
   >
       <div className={`${styles.detail} ${adminStyles.auditLogDetail} ${isWarranty ? styles.warrantyDetail : ""}`}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -41,7 +41,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
         {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "externalRepairs" ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "supplierReturns" ? <SupplierReturnActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
-        {["afterSales", "externalRepairs", "supplierReturns"].includes(domain) ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} canUpload={domain === "supplierReturns" ? !readOnly : canUploadReceiptEvidence} /> : null}
+        {["afterSales", "externalRepairs"].includes(domain) ? <EvidenceSection domain={domain === "externalRepairs" ? "afterSales" : domain} row={row} busy={busy} execute={execute} canUpload={canUploadReceiptEvidence} /> : null}
       </div>
   </Modal>;
 }

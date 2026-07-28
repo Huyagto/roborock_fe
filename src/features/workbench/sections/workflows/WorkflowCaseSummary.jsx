@@ -38,6 +38,9 @@ export default function WorkflowCaseSummary({ domain, row }) {
   const technicalProposal = domain === "afterSales" && row.status === "WAITING_REPLACEMENT_APPROVAL";
   const isWalkIn = row.policySnapshot?.source === "TECHNICAL_WALK_IN";
   const purchaseBranch = row.sourceOrder?.branch?.name || "";
+  const supplierRmaCode = domain === "supplierReturns" && row.code
+    ? row.supplierRmaCode || `RMA-${row.code}`
+    : "";
 
   return (
     <section className={`${styles.summary} ${domain === "afterSales" ? styles.warrantySummary : ""}`} aria-label="Thông tin ra quyết định">
@@ -46,6 +49,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
         <div><span>Trạng thái</span><strong>{getWorkflowStatusLabel(row.status)}</strong></div>
         {location ? <div><span>Phạm vi</span><strong>{location}</strong></div> : null}
         {partner ? <div><span>Đối tác / khách hàng</span><strong>{partner}</strong></div> : null}
+        {supplierRmaCode ? <div><span>{"M\u00e3 RMA t\u1ef1 \u0111\u1ed9ng"}</span><strong>{supplierRmaCode}</strong></div> : null}
         {customerPhone ? <div><span>Số điện thoại khách hàng</span><strong><a href={`tel:${customerPhone}`}>{customerPhone}</a></strong></div> : null}
         {customerEmail ? <div><span>Email khách hàng</span><strong><a href={`mailto:${customerEmail}`}>{customerEmail}</a></strong></div> : null}
         {customerAddress ? <div><span>Địa chỉ khách hàng</span><strong>{customerAddress}</strong></div> : null}
@@ -115,6 +119,8 @@ export default function WorkflowCaseSummary({ domain, row }) {
               <strong>{itemName(item, index)}</strong>
               <span>SKU: {item.product?.sku || item.sku || item.faultyProduct?.product?.sku || "-"}</span>
               <span>SL: {item.quantity ?? item.requestedQuantity ?? 0}</span>
+              {domain === "supplierReturns" && item.faultyProduct?.reason ? <span>{"L\u1ed7i ghi nh\u1eadn"}: {item.faultyProduct.reason}</span> : null}
+              {domain === "supplierReturns" && item.faultyProduct?.serialNumber ? <span>{"M\u00e3 thi\u1ebft b\u1ecb"}: {item.faultyProduct.serialNumber}</span> : null}
             </div>
           ))}
         </div>

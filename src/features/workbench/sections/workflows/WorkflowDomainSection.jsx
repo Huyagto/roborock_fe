@@ -13,7 +13,7 @@ function normalizeFilterStatus(status) {
   return normalized === "INSPECTING" ? "TECH_INSPECTING" : normalized;
 }
 
-export default function WorkflowDomainSection({ domain, title, description, can, roleName, setMessage, enableStatusFilter = false, enableHistory = false, statusOrder = [], typeFilter = "" }) {
+export default function WorkflowDomainSection({ domain, title, description, can, roleName, setMessage, setError, enableStatusFilter = false, enableHistory = false, statusOrder = [], typeFilter = "" }) {
   const [listView, setListView] = useState("queue");
   const center = useWorkflowCenter(can, domain, roleName, [domain], listView);
   const [statusFilter, setStatusFilter] = useState("");
@@ -33,6 +33,23 @@ export default function WorkflowDomainSection({ domain, title, description, can,
   const visibleRows = statusFilter
     ? domainRows.filter((row) => normalizeFilterStatus(row.status) === statusFilter)
     : domainRows;
+
+  async function handleAction(row, action) {
+    setMessage?.("");
+    setError?.("");
+    const result = await center.runAction(row, action);
+    if (result?.ok) {
+      const message = action === "supervisor-approve"
+        ? "\u0110\u00e3 duy\u1ec7t v\u00e0 chuy\u1ec3n h\u1ed3 s\u01a1 tr\u1ea3 nh\u00e0 cung c\u1ea5p \u0111\u1ebfn Operations."
+        : action === "supervisor-reject"
+          ? "\u0110\u00e3 tr\u1ea3 h\u1ed3 s\u01a1 cho Warehouse ch\u1ec9nh s\u1eeda."
+          : "\u0110\u00e3 c\u1eadp nh\u1eadt h\u1ed3 s\u01a1 th\u00e0nh c\u00f4ng.";
+      setMessage?.(message);
+    } else if (result?.error) {
+      setError?.(result.error);
+    }
+    return result;
+  }
 
   if (!center.sources.length) return null;
 
@@ -55,9 +72,9 @@ export default function WorkflowDomainSection({ domain, title, description, can,
         </div>
       </header>
       {center.error ? <p className={styles.error} role="alert">{center.error}</p> : null}
-      <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.busy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={center.runAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
+      <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.busy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={handleAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
       {center.busy ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
-      {center.opened ? <WorkflowCaseDetail key={`${center.opened.domain}-${center.opened.row.id}`} domain={center.opened.domain} row={center.opened.row} can={can} roleName={roleName} readOnly={enableHistory && listView === "history"} onClose={center.closeDetail} onUpdated={center.refreshOpened} onSuccess={setMessage} /> : null}
+      {center.opened ? <WorkflowCaseDetail key={`${center.opened.domain}-${center.opened.row.id}`} domain={center.opened.domain} row={center.opened.row} can={can} roleName={roleName} readOnly={enableHistory && listView === "history"} onClose={center.closeDetail} onUpdated={center.refreshOpened} onSuccess={setMessage} onError={setError} /> : null}
     </section>
   );
 }

@@ -69,7 +69,7 @@ export default function FaultyRepairsSection({
         activeId={view}
         ariaLabel="Chức năng hàng lỗi"
         items={[
-          { id: "list", label: `Danh sách phiếu (${faultyProducts.length})` },
+          { id: "list", label: `Danh sách phiếu ` },
           { id: "warrantyHistory", label: "Lịch sử bảo hành" },
           { id: "stock", label: `Tồn kho lỗi (${faultyStock.length} SKU)` },
           { id: "externalRepairs", label: "Sửa ngoài bảo hành" },
@@ -200,7 +200,7 @@ export default function FaultyRepairsSection({
             </div> : null}
         </Modal>
       ) : null}
-      {canCreateSupplierReturn && view === "supplierReturn" ? <SupplierReturnWorkspace can={can} loading={loading} /> : null}
+      {canCreateSupplierReturn && view === "supplierReturn" ? <SupplierReturnWorkspace can={can} loading={loading} setMessage={setMessage} setError={setError} /> : null}
     </section>
   );
 }
