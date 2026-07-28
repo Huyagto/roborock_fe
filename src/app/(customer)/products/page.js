@@ -23,7 +23,11 @@ export default async function ProductPage({ searchParams }) {
     getServerSections({ pageKey: "product" }, { next: { revalidate: 0 } }),
     getServerSection("products.read-more", { next: { revalidate: 0 } }),
   ]);
-  const allProducts = await getServerRawProducts({ limit: 100, status: "ACTIVE" });
+  const allProducts = await getServerRawProducts({
+    limit: 100,
+    status: "ACTIVE",
+    search: searchQuery.trim() || undefined,
+  });
 
   return (
     <CustomerPublicPageShell layoutData={layoutData}>

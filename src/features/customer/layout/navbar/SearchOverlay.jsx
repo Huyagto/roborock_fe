@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { listProducts } from "@/features/customer/products/api/productApi";
 import { searchFormSchema } from "./searchSchema";
 
 const QUICK_LINKS = [
@@ -60,6 +61,9 @@ export default function SearchOverlay({ open, onClose }) {
   const inputRef = useRef(null);
   const router = useRouter();
   const [portalRoot] = useState(() => (typeof document === "undefined" ? null : document.body));
+  const [query, setQuery] = useState("");
+  const [products, setProducts] = useState([]);
+  const [searching, setSearching] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -75,6 +79,31 @@ export default function SearchOverlay({ open, onClose }) {
     };
   }, [open]);
 
+  useEffect(() => {
+    const keyword = query.trim();
+    if (!open || keyword.length < 2) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const items = await listProducts({ search: keyword, status: "ACTIVE", limit: 5 });
+        if (!cancelled) setProducts(items);
+      } catch {
+        if (!cancelled) setProducts([]);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, query]);
+
   const panelMotion = shouldReduceMotion
     ? {
         hidden: { opacity: 0 },
@@ -86,7 +115,7 @@ export default function SearchOverlay({ open, onClose }) {
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    const result = searchFormSchema.safeParse({ query: inputRef.current?.value });
+    const result = searchFormSchema.safeParse({ query });
 
     if (!result.success) {
       inputRef.current?.setCustomValidity(result.error.issues[0]?.message || "Từ khóa không hợp lệ.");
@@ -98,7 +127,15 @@ export default function SearchOverlay({ open, onClose }) {
     inputRef.current?.setCustomValidity("");
 
     onClose();
-    router.push(`/products?search=${encodeURIComponent(result.data.query)}`);
+    router.push(`/products?search=${encodeURIComponent(result.data.query)}#product-grid`);
+  };
+
+  const openProduct = (product) => {
+    const categorySlug = product.category?.slug === "may-hut-bui"
+      ? "may-hut-bui-lau-nha"
+      : product.category?.slug || "robot-hut-bui";
+    onClose();
+    router.push(`/products/${categorySlug}/${product.slug}`);
   };
 
   if (!portalRoot) {
@@ -160,6 +197,8 @@ export default function SearchOverlay({ open, onClose }) {
                     className="search-panel__input"
                     placeholder="Roborock"
                     autoComplete="off"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
                   />
                   <button
                     className="search-panel__submit"
@@ -177,6 +216,35 @@ export default function SearchOverlay({ open, onClose }) {
                   </button>
                 </div>
               </form>
+
+              {query.trim().length >= 2 ? (
+                <div className="search-panel__results" aria-live="polite">
+                  <p className="search-panel__results-title">Sản phẩm phù hợp</p>
+                  {searching ? <p className="search-panel__results-status">Đang tìm sản phẩm...</p> : null}
+                  {!searching && products.length ? (
+                    <ul className="search-panel__results-list">
+                      {products.map((product) => (
+                        <li key={product.id}>
+                          <button type="button" className="search-panel__result" onClick={() => openProduct(product)}>
+                            {product.thumbnail || product.images?.[0]?.imageUrl || product.images?.[0]?.url ? (
+                              <img
+                                className="search-panel__result-image"
+                                src={product.thumbnail || product.images?.[0]?.imageUrl || product.images?.[0]?.url}
+                                alt=""
+                              />
+                            ) : <span className="search-panel__result-image search-panel__result-image--empty" aria-hidden="true" />}
+                            <span className="search-panel__result-content">
+                              <strong>{product.name}</strong>
+                              <small>{product.category?.name || "Sản phẩm Roborock"}</small>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {!searching && !products.length ? <p className="search-panel__results-status">Không tìm thấy sản phẩm phù hợp.</p> : null}
+                </div>
+              ) : null}
 
               <nav
                 className="search-panel__quick-links"

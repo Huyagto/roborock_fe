@@ -6,6 +6,10 @@ const nextConfig = {
   async rewrites() {
     return [
       {
+        source: "/products/:category/:product",
+        destination: "/product/:product",
+      },
+      {
         source: "/api/:path*",
         destination: `${API_PROXY_TARGET}/api/:path*`,
       },
@@ -22,6 +26,12 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "roborock.com.vn",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "lv.roborock.com",
         port: "",
         pathname: "/**",
       },

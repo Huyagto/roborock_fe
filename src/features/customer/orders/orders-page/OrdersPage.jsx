@@ -118,7 +118,7 @@ export default function OrdersPage() {
   return (
     <main className={styles.page}>
       <div className={styles.container}>
-        <h1 className={styles.heading}>Your Orders</h1>
+        <h1 className={styles.heading}>Đơn hàng của tôi</h1>
 
         <div className={styles.controls}>
           <OrderStatusTabs active={activeTab} onChange={setActiveTab} />

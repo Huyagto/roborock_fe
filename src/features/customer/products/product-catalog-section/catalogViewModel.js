@@ -97,7 +97,7 @@ export function mapCatalogProduct(product, fallbackCategorySlug) {
     categorySlug,
     href: mapped.slug ? `/products/${routeCategorySlug}/${mapped.slug}` : "",
     searchText: normalizeSearchText(
-      `${mapped.name || ""} ${getProductSku(product)} ${mapped.slug || ""} ${mapped.vendor || ""} ${mapped.categoryName || ""} ${product.category?.name || ""}`,
+      `${mapped.name || ""} ${getProductSku(product)} ${mapped.slug || ""} ${mapped.vendor || ""} ${mapped.categoryName || ""} ${product.category?.name || ""} ${product.shortDescription || ""} ${(product.variants || []).map((variant) => variant.name || "").join(" ")}`,
     ),
     rawFamilyKey: resolveFamilyKey(product),
     availableVariants: getAvailableVariants(product),

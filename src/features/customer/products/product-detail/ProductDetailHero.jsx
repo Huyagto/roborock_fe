@@ -20,7 +20,7 @@ export function ProductGallery({ product, gallery }) {
             </div>
             {canExpandThumbs ? <button type="button" className={`${styles.thumbnailNav} ${state.isThumbExpanded ? styles.thumbnailNavExpanded : ""}`} onClick={onToggleExpansion} aria-label={state.isThumbExpanded ? "Thu gọn danh sách ảnh" : "Xem thêm ảnh"}><ChevronDownIcon className={styles.thumbnailNavIconVerticalDown} /></button> : null}
           </div> : null}
-          <div className={styles.mainImageWrapper}><Image src={currentImage} alt={product.name} className={styles.mainImage} width={960} height={960} sizes="(max-width: 768px) 100vw, 55vw" priority /></div>
+          <div className={styles.mainImageWrapper}><Image src={currentImage} alt={product.name} className={styles.mainImage} width={1920} height={1920} sizes="100vw" quality={95} priority /></div>
         </div>
       </div>
       {images.length > 1 ? <p className={styles.galleryHint}>Chọn ảnh nhỏ để xem cận cảnh sản phẩm và từng phiên bản.</p> : null}
