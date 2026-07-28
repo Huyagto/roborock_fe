@@ -43,7 +43,7 @@ export const WORKFLOW_ACTIONS = {
     OPS_REJECTED: [["revise", "Chỉnh sửa lại hồ sơ", "supplier_return.create", ["WAREHOUSE_STAFF"]]],
     WAITING_BOD_APPROVAL: [["bod-approve", "BOD duyệt", "supplier_return.bod_approve", ["BOD"]], ["bod-reject", "BOD từ chối", "supplier_return.bod_approve", ["BOD"]]],
     BOD_REJECTED: [["revise", "Chỉnh sửa lại hồ sơ", "supplier_return.create", ["WAREHOUSE_STAFF"]]],
-    BOD_APPROVED: [["rma", "Ghi nhận RMA", "supplier_return.ops_review", ["OPERATIONS_MANAGER"]], ["pack", "Đóng gói", "supplier_return.ship", ["WAREHOUSE_STAFF"]]],
+    BOD_APPROVED: [["pack", "\u0110\u00f3ng g\u00f3i", "supplier_return.ship", ["WAREHOUSE_STAFF"]]],
     WAITING_SUPPLIER_RMA: [["pack", "Đóng gói", "supplier_return.ship", ["WAREHOUSE_STAFF"]]],
     READY_TO_PACK: [["pack", "Đóng gói", "supplier_return.ship", ["WAREHOUSE_STAFF"]]],
     PACKED: [["ship", "Xuất trả NCC", "supplier_return.ship", ["WAREHOUSE_STAFF"]]],

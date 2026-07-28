@@ -144,6 +144,8 @@ export default function BusinessWorkbenchRenderer(props) {
           submitSupervisorProcurementRequest={submitSupervisorProcurementRequest}
           normalizeVietnameseText={normalizeVietnameseText}
           can={props.can}
+          setMessage={props.setMessage}
+          setError={props.setError}
         />
       );
     }

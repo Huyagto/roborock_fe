@@ -19,33 +19,38 @@ function getFaultLabel(item) {
     || "Chưa ghi nhận lỗi";
 }
 
-export default function SupplierReturnWorkspace({ can, loading }) {
+export default function SupplierReturnWorkspace({ can, loading, setMessage, setError }) {
   const [view, setView] = useTaskView(["create", "tracking"], "create", "supplier-return");
   const [data, setData] = useState({ warehouse: null, suppliers: [] });
   const [form, setForm] = useState(EMPTY_FORM);
   const [search, setSearch] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setError?.("");
     workflowApi.getSupplierReturnCandidates()
       .then((result) => { if (active) setData(result || { warehouse: null, suppliers: [] }); })
-      .catch((cause) => { if (active) setError(cause.message || "Không tải được hàng lỗi có thể trả nhà cung cấp."); });
+      .catch((cause) => { if (active) setError?.(cause.message || "Không tải được hàng lỗi có thể trả nhà cung cấp."); });
     return () => { active = false; };
-  }, []);
+  }, [setError]);
 
   const candidates = useMemo(() => data.warehouse?.faultyProducts || [], [data.warehouse?.faultyProducts]);
+  const supplierCandidates = useMemo(() => {
+    const supplierId = Number(form.supplierId);
+    if (!supplierId) return [];
+    return candidates.filter((item) => (item.supplierIds || []).some((id) => Number(id) === supplierId));
+  }, [candidates, form.supplierId]);
   const filteredCandidates = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return candidates;
-    return candidates.filter((item) => (
+    if (!query) return supplierCandidates;
+    return supplierCandidates.filter((item) => (
       String(item.product?.name || "").toLowerCase().includes(query)
       || String(item.product?.sku || "").toLowerCase().includes(query)
       || getFaultLabel(item).toLowerCase().includes(query)
     ));
-  }, [candidates, search]);
-  const selectedCount = candidates.filter((item) => Number(form.quantities[item.id] || 0) > 0).length;
+  }, [search, supplierCandidates]);
+  const selectedCount = supplierCandidates.filter((item) => Number(form.quantities[item.id] || 0) > 0).length;
 
   function setQuantity(item, value) {
     setForm((current) => ({ ...current, quantities: { ...current.quantities, [item.id]: value } }));
@@ -65,16 +70,22 @@ export default function SupplierReturnWorkspace({ can, loading }) {
     }));
   }
 
+  function selectSupplier(event) {
+    setError?.("");
+    setMessage?.("");
+    setForm((current) => ({ ...current, supplierId: event.target.value, quantities: {} }));
+  }
+
   async function createReturn() {
-    const items = candidates
+    if (!form.supplierId) return setError?.("Vui lòng chọn nhà cung cấp.");
+    const items = supplierCandidates
       .map((item) => ({ faultyProductId: item.id, quantity: Number(form.quantities[item.id] || 0) }))
       .filter((item) => item.quantity > 0);
-    if (!items.length) {
-      setError("Vui lòng chọn ít nhất một hàng lỗi và số lượng cần trả.");
-      return;
-    }
-    setError("");
-    setSuccess("");
+    if (!items.length) return setError?.("Vui lòng chọn ít nhất một hàng lỗi thuộc nhà cung cấp đã chọn.");
+
+    setError?.("");
+    setMessage?.("");
+    setBusy(true);
     try {
       const created = await workflowApi.createSupplierReturn({
         supplierId: Number(form.supplierId),
@@ -83,10 +94,22 @@ export default function SupplierReturnWorkspace({ can, loading }) {
         note: form.note || undefined,
         items,
       });
-      setSuccess(`Đã tạo ${created.code}. Hãy gửi Supervisor từ danh sách nghiệp vụ.`);
+      const createdFaultyProductIds = new Set(items.map((item) => item.faultyProductId));
+      setData((current) => ({
+        ...current,
+        warehouse: current.warehouse ? {
+          ...current.warehouse,
+          faultyProducts: (current.warehouse.faultyProducts || []).filter((item) => !createdFaultyProductIds.has(item.id)),
+        } : null,
+      }));
+      setMessage?.(`Đã tạo ${created.code}. Hãy gửi Supervisor từ danh sách nghiệp vụ.`);
       setForm(EMPTY_FORM);
+      setSearch("");
+      setView("tracking");
     } catch (cause) {
-      setError(cause.message || "Không thể tạo yêu cầu trả nhà cung cấp.");
+      setError?.(cause.message || "Không thể tạo yêu cầu trả nhà cung cấp.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -113,14 +136,14 @@ export default function SupplierReturnWorkspace({ can, loading }) {
             </label>
             <label>
               Nhà cung cấp
-              <select value={form.supplierId} onChange={(event) => setForm((current) => ({ ...current, supplierId: event.target.value }))}>
+              <select value={form.supplierId} onChange={selectSupplier}>
                 <option value="">Chọn nhà cung cấp</option>
                 {data.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
               </select>
             </label>
             <div className={`${styles.fullSpan} ${styles.supplierReturnPicker}`}>
               <div className={styles.supplierReturnToolbar}>
-                <label>Tìm hàng lỗi<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên hoặc SKU" /></label>
+                <label>Tìm hàng lỗi<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên hoặc SKU" disabled={!form.supplierId} /></label>
                 <div>
                   <span>Đã chọn: <strong>{selectedCount}</strong></span>
                   <button type="button" className={styles.secondaryActionButton} onClick={selectVisible} disabled={!filteredCandidates.length}>Chọn tất cả đang hiển thị</button>
@@ -142,18 +165,18 @@ export default function SupplierReturnWorkspace({ can, loading }) {
                   );
                 })}
               </div>
-              {!filteredCandidates.length && candidates.length ? <div className={styles.emptyBox}>Không tìm thấy hàng lỗi phù hợp.</div> : null}
+              {!form.supplierId ? <div className={styles.emptyBox}>Chọn nhà cung cấp để xem sản phẩm lỗi phù hợp.</div> : null}
+              {form.supplierId && !supplierCandidates.length && candidates.length ? <div className={styles.emptyBox}>Không có sản phẩm lỗi thuộc nhà cung cấp đã chọn.</div> : null}
+              {form.supplierId && supplierCandidates.length > 0 && !filteredCandidates.length ? <div className={styles.emptyBox}>Không tìm thấy sản phẩm lỗi theo từ khóa.</div> : null}
               {data.warehouse && !candidates.length ? <div className={styles.emptyBox}>Kho chi nhánh chưa có hàng lỗi đủ điều kiện trả nhà cung cấp.</div> : null}
             </div>
             <label className={styles.fullSpan}>Lý do<textarea value={form.reason} onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))} /></label>
             <label className={styles.fullSpan}>Ghi chú bàn giao<textarea value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} /></label>
-            <div className={styles.formActions}><button type="button" disabled={loading || !data.warehouse || !form.supplierId} onClick={createReturn}>Tạo bản nháp trả NCC</button></div>
+            <div className={styles.formActions}><button type="button" disabled={loading || busy || !data.warehouse || !form.supplierId || !selectedCount} onClick={createReturn}>{busy ? "Đang tạo..." : "Tạo bản nháp trả NCC"}</button></div>
           </div>
-          {error ? <p className={styles.errorBox}>{error}</p> : null}
-          {success ? <p className={styles.successBox}>{success}</p> : null}
         </section>
       ) : (
-        <WorkflowDomainSection domain="supplierReturns" title="Theo dõi yêu cầu trả nhà cung cấp" description="Theo dõi hồ sơ từ lúc gửi Supervisor đến khi đóng gói, xuất trả và nhận hàng đổi." can={can} roleName="WAREHOUSE_STAFF" />
+        <WorkflowDomainSection domain="supplierReturns" title="Theo dõi yêu cầu trả nhà cung cấp" description="Theo dõi hồ sơ từ lúc gửi Supervisor đến khi đóng gói, xuất trả và nhận hàng đổi." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} setError={setError} />
       )}
     </section>
   );

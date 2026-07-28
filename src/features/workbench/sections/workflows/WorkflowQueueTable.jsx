@@ -374,7 +374,7 @@ export default function WorkflowQueueTable({
                 domain === "afterSales"
                   ? ["create-replacement", "reject"]
                   : domain === "supplierReturns"
-                    ? ["rma", "ship", "settle", "receive-replacement"]
+                    ? (WORKFLOW_ACTIONS.supplierReturns[row.status] || []).map(([action]) => action)
                     : [];
               const actions = (WORKFLOW_ACTIONS[domain]?.[row.status] || [])
                 .filter(

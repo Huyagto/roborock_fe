@@ -200,7 +200,7 @@ export default function FaultyRepairsSection({
             </div> : null}
         </Modal>
       ) : null}
-      {canCreateSupplierReturn && view === "supplierReturn" ? <SupplierReturnWorkspace can={can} loading={loading} /> : null}
+      {canCreateSupplierReturn && view === "supplierReturn" ? <SupplierReturnWorkspace can={can} loading={loading} setMessage={setMessage} setError={setError} /> : null}
     </section>
   );
 }

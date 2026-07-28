@@ -92,7 +92,7 @@ const WORKFLOW_STATUS_LABELS = {
   SUPERVISOR_REJECTED: "Supervisor yêu cầu chỉnh sửa",
   OPS_REJECTED: "OPS yêu cầu chỉnh sửa",
   BOD_REJECTED: "BOD từ chối",
-  WAITING_SUPPLIER_RMA: "Chờ mã RMA từ NCC",
+  WAITING_SUPPLIER_RMA: "S\u1eb5n s\u00e0ng \u0111\u00f3ng g\u00f3i",
   READY_TO_PACK: "Sẵn sàng đóng gói",
   PACKED: "Đã đóng gói",
   SHIPPED: "Đã gửi nhà cung cấp",
