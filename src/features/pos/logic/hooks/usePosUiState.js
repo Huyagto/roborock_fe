@@ -7,9 +7,6 @@ export default function usePosUiState({ canCreatePosSale, user }) {
   const [posSearch, setPosSearch] = useState("");
   const [posCategory, setPosCategory] = useState("all");
   const [posPage, setPosPage] = useState(1);
-  const [cashReceived, setCashReceived] = useState("");
-  const [promoCode, setPromoCode] = useState("");
-  const [promoInput, setPromoInput] = useState("");
   const [selectedProductId, setSelectedProductId] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
@@ -43,7 +40,6 @@ export default function usePosUiState({ canCreatePosSale, user }) {
 
   return {
     posCart, setPosCart, posSearch, setPosSearch, posCategory, setPosCategory, posPage, setPosPage,
-    cashReceived, setCashReceived, promoCode, setPromoCode, promoInput, setPromoInput,
     selectedProductId, setSelectedProductId, selectedOrderId, setSelectedOrderId,
     orderSearch, setOrderSearch, lastInvoiceOrderId, setLastInvoiceOrderId,
   };

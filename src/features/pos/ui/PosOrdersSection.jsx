@@ -40,7 +40,7 @@ function PosOrderDetailsModal({ order, canUseSupervisorViews, getCustomerContact
             <div className={styles.orderDetailBlock}>
               <span>Cập nhật gần nhất</span>
               <strong>{dateTime(order.updatedAt || order.createdAt)}</strong>
-              <p>{order.promoCode ? `Mã giảm giá: ${order.promoCode}` : "Không dùng mã giảm giá"}</p>
+              <p>Mã đơn POS #{order.id}</p>
             </div>
           </div>
 
@@ -139,12 +139,6 @@ export default function PosOrdersSection({
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>{canUseSupervisorViews ? "Toàn bộ đơn tại quầy của chi nhánh" : "Đơn do tôi tạo"}</h2>
-            <p>{canUseSupervisorViews ? "Quản lý toàn bộ đơn POS của chi nhánh, duyệt hủy đơn khi vượt quyền nhân viên và xem chi tiết từng đơn." : "Theo dõi đơn tại quầy, xem chi tiết, in hóa đơn và hủy đơn chưa thanh toán."}</p>
-          </div>
-        </div>
         <div className={styles.posOrderToolbar}>
           <div className={styles.posSearchBox}>
             <Search size={17} strokeWidth={2} />
@@ -167,15 +161,9 @@ export default function PosOrdersSection({
               render: (row) => (
                 <div className={styles.tableMainCell}>
                   <strong>#{row.orderId || row.id}</strong>
-                  <span>{dateTime(row.createdAt)}</span>
                 </div>
               ),
             },
-            { key: "customerName", label: "Khách hàng", render: (row) => row.customerName || getCustomerLabel(row.customer) },
-            { key: "itemsSummary", label: "Sản phẩm", render: (row) => row.itemsSummary || (row.items || []).slice(0, 2).map((item) => item.product?.name || "-").join(", ") },
-            { key: "staff", label: "Nhân viên", render: (row) => row.staff?.fullName || "-" },
-            { key: "totalQuantity", label: "SL", render: (row) => row.totalQuantity || (row.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0) },
-            { key: "paymentMethod", label: "Thanh toán" },
             { key: "status", label: "Trạng thái", render: (row) => getPosOrderStatusLabel(row.status) },
             { key: "totalAmount", label: "Tổng tiền", render: (row) => money(row.totalAmount) },
             {
@@ -183,8 +171,7 @@ export default function PosOrdersSection({
               label: "Thời gian",
               render: (row) => (
                 <div className={styles.tableMainCell}>
-                  <span>Tạo: {dateTime(row.createdAt)}</span>
-                  <span>Cập nhật: {dateTime(row.updatedAt || row.createdAt)}</span>
+                  <span>{dateTime(row.createdAt)}</span>
                 </div>
               ),
             },
@@ -192,11 +179,15 @@ export default function PosOrdersSection({
               key: "actions",
               label: "Thao tác",
               render: (row) => (
-                <div className={styles.inlineActions}>
-                  <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><Printer size={14} strokeWidth={2} /></button>
-                  <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><FileText size={14} strokeWidth={2} /></button>
-                  {["PENDING_PAYMENT", "PAID"].includes(row.status) ? <button type="button" onClick={() => cancelPosOrder(row.orderId || row.id)} disabled={loading}>Hủy</button> : null}
-                  <ViewDetailsButton label={`Xem chi tiết đơn #${row.orderId || row.id}`} onClick={() => openOrderDetail(row.orderId || row.id)} />
+                <div className={styles.posOrderActions}>
+                  <div className={styles.posOrderPrimaryActions}>
+                    <button type="button" aria-label="In hóa đơn" title="In hóa đơn" onClick={() => printInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><Printer size={14} strokeWidth={2} /></button>
+                    <button type="button" aria-label="Xuất hóa đơn" title="Xuất hóa đơn" onClick={() => exportInvoice((canUseSupervisorViews ? posOrders : myPosOrders).find((item) => Number(item.id) === Number(row.orderId || row.id)))}><FileText size={14} strokeWidth={2} /></button>
+                    <ViewDetailsButton className={styles.posOrderActionButton} label={`Xem chi tiết đơn #${row.orderId || row.id}`} onClick={() => openOrderDetail(row.orderId || row.id)} />
+                  </div>
+                  <div className={styles.posOrderCancelSlot}>
+                    {["PENDING_PAYMENT", "PAID"].includes(row.status) ? <button type="button" className={styles.posOrderCancelButton} onClick={() => cancelPosOrder(row.orderId || row.id)} disabled={loading}>Hủy</button> : null}
+                  </div>
                 </div>
               ),
             },

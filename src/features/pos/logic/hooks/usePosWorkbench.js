@@ -20,12 +20,6 @@ export default function usePosWorkbench({
   posSearch,
   posCategory,
   posPage,
-  cashReceived,
-  setCashReceived,
-  promoCode,
-  setPromoCode,
-  promoInput,
-  setPromoInput,
   selectedCustomerId,
   selectedProductId,
   selectedOrderId,
@@ -38,10 +32,10 @@ export default function usePosWorkbench({
   setMessage,
   setError,
 }) {
-  const { posCartSubtotal, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, appliedPromotion, promoDiscount, posCartTotal, cashChange, cashShortage, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount } = usePosWorkbenchViewModel({ branches, cashReceived, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, promoCode, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user });
+  const { posCartSubtotal, posInventoryRows, posCategories, filteredPosInventory, posTotalPages, safePosPage, pagedPosInventory, pendingPosPickOrders, completedPosPickOrders, selectedCustomer, selectedProductRow, posCartTotal, myPosOrders, filteredMyPosOrders, selectedOrder, posSaleHistoryRows, unreadNotificationsCount } = usePosWorkbenchViewModel({ branches, customers, inventory, notifications, orderSearch, posCart, posCategory, posOrders, posPage, posSaleForm, posSearch, selectedCustomerId, selectedOrderId, selectedProductId, setSelectedProductId, user });
   const { printInvoice, exportInvoice } = usePosInvoice({ branches, setError });
-  const { addProductToCart, applyPromoCode, updateCartQuantity, updateCashReceived } = usePosCartActions({ posInventoryRows, promoInput, setCashReceived, setError, setMessage, setPosCart, setPromoCode });
-  const { getPosBranchId, submitPosSale } = usePosCheckout({ branches, can, cashChange, cashReceived, cashShortage, posCart, posCartSubtotal, posCartTotal, posSaleForm, promoCode, promoDiscount, selectedCustomer, setCashReceived, setError, setInventory, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setPromoCode, setPromoInput, setTicketForm });
+  const { addProductToCart, updateCartQuantity } = usePosCartActions({ posInventoryRows, setError, setPosCart });
+  const { getPosBranchId, submitPosSale } = usePosCheckout({ branches, can, posCart, posCartSubtotal, posCartTotal, posSaleForm, selectedCustomer, setError, setInventory, setLastInvoiceOrderId, setLoading, setMessage, setPosCart, setPosOrders, setPosSaleForm, setTicketForm });
   const { cancelPosOrder, requestWarehouseForPosProduct } = usePosOrderActions({ can, getPosBranchId, setError, setInventory, setLoading, setMessage, setPosOrders });
 
   return {
@@ -56,20 +50,14 @@ export default function usePosWorkbench({
     completedPosPickOrders,
     selectedCustomer,
     selectedProductRow,
-    appliedPromotion,
-    promoDiscount,
     posCartTotal,
-    cashChange,
-    cashShortage,
     myPosOrders,
     filteredMyPosOrders,
     selectedOrder,
     posSaleHistoryRows,
     unreadNotificationsCount,
-    updateCashReceived,
     addProductToCart,
     updateCartQuantity,
-    applyPromoCode,
     submitPosSale,
     requestWarehouseForPosProduct,
     cancelPosOrder,

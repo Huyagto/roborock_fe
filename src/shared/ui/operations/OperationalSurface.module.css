@@ -1380,14 +1380,12 @@
   background: #fff;
 }
 
-.customerPicker,
-.promoBox {
+.customerPicker {
   display: grid;
   gap: 8px;
 }
 
-.customerPicker small,
-.promoBox small {
+.customerPicker small {
   color: #64748b;
   font-size: 11px;
   line-height: 1.4;
@@ -1470,35 +1468,6 @@
   border-color: #ef233c !important;
   background: #ef233c !important;
   color: #fff !important;
-}
-
-.promoInputRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-}
-
-.promoChipRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.promoChip {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid #dbe3ee;
-  border-radius: 999px;
-  background: #fff;
-  color: #475569;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.promoChipActive {
-  border-color: #111827;
-  color: #111827;
 }
 
 .cashRow {
