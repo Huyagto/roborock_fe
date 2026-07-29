@@ -1,10 +1,14 @@
 import { ChevronDown, MessageCircleMore, RefreshCw } from "lucide-react";
 
 import AssistantComposer from "./AssistantComposer";
+import { isRequiredSupportFlowAction } from "../../logic/customer-ai-assistant-widget/assistantState";
 import styles from "../../styles/customer-ai-assistant-widget/CustomerAiAssistantWidget.module.css";
 
-function AssistantMessage({ message }) {
+function AssistantMessage({ message, onActionClick }) {
   const isUser = message.role === "user";
+  const requiredActions = !isUser && !message.actionsDisabled
+    ? message.actions.filter(isRequiredSupportFlowAction)
+    : [];
 
   return (
     <div className={`${styles.messageRow} ${isUser ? styles.messageRowUser : styles.messageRowAssistant}`}>
@@ -31,6 +35,21 @@ function AssistantMessage({ message }) {
           </div>
         ) : null}
 
+        {requiredActions.length ? (
+          <div className={styles.flowActions} aria-label="Lựa chọn để tiếp tục hỗ trợ">
+            {requiredActions.map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                className={styles.flowAction}
+                onClick={() => onActionClick(message, action)}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
       </div>
     </div>
   );
@@ -39,7 +58,7 @@ function AssistantMessage({ message }) {
 export default function AssistantConversation({ controller }) {
   const {
     input, messages, sending, messageListRef, messageEndRef,
-    setInput, close, resetConversation, handleInputKeyDown, handleSubmit,
+    setInput, close, resetConversation, handleActionClick, handleInputKeyDown, handleSubmit,
   } = controller;
 
   return (
@@ -64,7 +83,7 @@ export default function AssistantConversation({ controller }) {
 
       <div ref={messageListRef} className={styles.messages}>
         {messages.map((message) => (
-          <AssistantMessage key={message.id} message={message} />
+          <AssistantMessage key={message.id} message={message} onActionClick={handleActionClick} />
         ))}
         <div ref={messageEndRef} />
       </div>

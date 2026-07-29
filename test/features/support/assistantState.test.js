@@ -5,6 +5,7 @@ import {
   getInitialAssistantMessage,
   isDisplayableAssistantMessage,
   isInternalRouteMessage,
+  isRequiredSupportFlowAction,
   mapApiMessage,
 } from "../../../src/features/support/logic/customer-ai-assistant-widget/assistantState.js";
 
@@ -28,4 +29,14 @@ test("internal route commands and their legacy introduction are not rendered as 
     false,
   );
   assert.equal(mapApiMessage({ role: "user", content: "/support/complaint" }), null);
+});
+
+test("only mandatory complaint and warranty actions are displayed as choices", () => {
+  assert.equal(isRequiredSupportFlowAction({ id: "order-73" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "item-91" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "device-2" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "issue-4" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "confirm" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "qa-warranty" }), false);
+  assert.equal(isRequiredSupportFlowAction({ id: "view-after-sales-13" }), false);
 });

@@ -234,6 +234,39 @@
   text-decoration: none;
 }
 
+.flowActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.flowAction {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flowAction:hover {
+  border-color: #111827;
+  background: #f8fafc;
+}
+
+.flowAction:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+}
+
 .orderSuggestions {
   display: flex;
   flex-direction: column;
