@@ -11,6 +11,7 @@ const pendingGetRequests = new Map();
 const getResponseCache = new Map();
 const pendingGetSlots = [];
 let activeBrowserGetRequests = 0;
+let refreshAccessTokenPromise = null;
 
 const TOKEN_KEY = "auth_access_token";
 const REFRESH_TOKEN_KEY = "auth_refresh_token";
@@ -119,27 +120,35 @@ function unwrapApiPayload(payload) {
   return Object.prototype.hasOwnProperty.call(payload, "data") ? payload.data : payload;
 }
 
-async function refreshAccessToken() {
-  const response = await fetch(`${API_BASE}${API_ENDPOINTS.auth.refresh}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
-  });
-  const payload = await response.json().catch(() => ({}));
+function refreshAccessToken() {
+  if (refreshAccessTokenPromise) return refreshAccessTokenPromise;
 
-  if (!response.ok || payload.success === false) {
-    clearAuthStorage();
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("auth:logout"));
+  refreshAccessTokenPromise = (async () => {
+    const response = await fetch(`${API_BASE}${API_ENDPOINTS.auth.refresh}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const payload = await response.json().catch(() => ({}));
+
+    if (!response.ok || payload.success === false) {
+      clearAuthStorage();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth:logout"));
+      }
+      return null;
     }
-    return null;
-  }
 
-  if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
-  if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
+    if (payload.data?.accessToken) setAccessToken(payload.data.accessToken);
+    if (payload.data?.user) localStorage.setItem("auth_user", JSON.stringify(payload.data.user));
 
-  return payload.data?.accessToken || null;
+    return payload.data?.accessToken || null;
+  })().finally(() => {
+    refreshAccessTokenPromise = null;
+  });
+
+  return refreshAccessTokenPromise;
 }
 
 export async function apiRequest(path, options = {}) {
