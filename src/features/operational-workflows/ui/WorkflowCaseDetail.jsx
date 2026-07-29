@@ -20,11 +20,29 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
   const hasReceiptEvidence = (row.evidence || []).some((item) => item.type === "RECEIPT_PHOTO");
   const canRecoverMissingReceiptEvidence = ["TECH_INSPECTING", "INSPECTING"].includes(row.status) && !hasReceiptEvidence;
   const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && (["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status) || canRecoverMissingReceiptEvidence);
-  async function execute(handler, successMessage = "") { setBusy(true); setError(""); onError?.(""); try { await handler(); await onUpdated(); if (successMessage) onSuccess?.(successMessage); } catch (cause) { const message = cause.message || "Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt h\u1ed3 s\u01a1."; setError(message); onError?.(message); } finally { setBusy(false); } }
+  async function execute(handler, successMessage = "") {
+    setBusy(true);
+    setError("");
+    onError?.("");
+    try {
+      await handler();
+      await onUpdated();
+      if (successMessage) onSuccess?.(successMessage);
+      return { ok: true };
+    } catch (cause) {
+      const message = cause.message || "Không thể cập nhật hồ sơ.";
+      setError(message);
+      onError?.(message);
+      return { ok: false, error: message };
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return <Modal
     open
     onClose={onClose}
+    closeOnBackdrop={false}
     closeDisabled={busy}
     title={`Chi tiết hồ sơ ${row.code || `#${row.id}`}`}
     description={getWorkflowStatusLabel(row.status)}

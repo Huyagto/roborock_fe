@@ -12,12 +12,25 @@ function settledQuantity(item) {
 
 export default function SupplierReturnActionForm({ row, can, roleName, busy, execute }) {
   const [note, setNote] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pendingAction, setPendingAction] = useState("");
   const [settlements, setSettlements] = useState(() => Object.fromEntries((row.items || []).map((item) => [item.faultyProductId, { type: "CREDIT", quantity: Math.max(0, Number(item.quantity) - settledQuantity(item)), amount: "", referenceCode: "" }])));
   const replacementCommitments = (row.items || []).flatMap((item) => (item.settlements || []).filter((entry) => entry.type === "REPLACEMENT").map((entry) => ({ ...entry, productId: item.productId })));
   const [replacements, setReplacements] = useState(() => Object.fromEntries(replacementCommitments.map((entry) => [entry.id, Math.max(0, Number(entry.quantity) - Number(entry.replacementReceivedQuantity || 0))])));
 
   function updateSettlement(id, field, value) {
     setSettlements((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
+  }
+
+  async function runAction(action, body, successMessage) {
+    setActionError("");
+    setPendingAction(action);
+    const result = await execute(
+      () => workflowApi.updateSupplierReturn(row.id, action, body),
+      successMessage,
+    );
+    if (result?.error) setActionError(result.error);
+    setPendingAction("");
   }
 
   const settlementRows = (row.items || []).map((item) => ({ faultyProductId: item.faultyProductId, ...settlements[item.faultyProductId], quantity: Number(settlements[item.faultyProductId]?.quantity || 0), amount: Number(settlements[item.faultyProductId]?.amount || 0) })).filter((item) => item.quantity > 0);
@@ -65,11 +78,12 @@ export default function SupplierReturnActionForm({ row, can, roleName, busy, exe
       </div> : null}
 
       <label>Ghi chú<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
+      {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
       <div className={styles.actions}>
-        {genericActions.map(([action, label]) => <button type="button" key={action} disabled={busy} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, action, { note: note || undefined }), `${label} th\u00e0nh c\u00f4ng.`)}>{label}</button>)}
-        {canShip ? <button type="button" disabled={busy} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "ship", { note: note || undefined }), "\u0110\u00e3 x\u00e1c nh\u1eadn xu\u1ea5t tr\u1ea3 nh\u00e0 cung c\u1ea5p.")}>Xác nhận xuất trả</button> : null}
-        {canSettle ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "settle", { note, settlements: settlementRows }), "\u0110\u00e3 ghi nh\u1eadn \u0111\u1ed1i so\u00e1t nh\u00e0 cung c\u1ea5p.")}>Ghi nhận đối soát</button> : null}
-        {canReceiveReplacement ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => execute(() => workflowApi.updateSupplierReturn(row.id, "receive-replacement", { note, replacements: replacementRows }), "\u0110\u00e3 x\u00e1c nh\u1eadn nh\u1eadn h\u00e0ng \u0111\u1ed5i t\u1eeb nh\u00e0 cung c\u1ea5p.")}>Xác nhận nhận hàng đổi</button> : null}
+        {genericActions.map(([action, label]) => <button type="button" key={action} disabled={busy} onClick={() => runAction(action, { note: note || undefined }, `${label} thành công.`)}>{pendingAction === action ? (action === "pack" ? "Đang đóng gói..." : "Đang xử lý...") : label}</button>)}
+        {canShip ? <button type="button" disabled={busy} onClick={() => runAction("ship", { note: note || undefined }, "Đã xác nhận xuất trả nhà cung cấp.")}>{pendingAction === "ship" ? "Đang xuất trả..." : "Xác nhận xuất trả"}</button> : null}
+        {canSettle ? <button type="button" disabled={busy || !settlementRows.length} onClick={() => runAction("settle", { note, settlements: settlementRows }, "Đã ghi nhận đối soát nhà cung cấp.")}>{pendingAction === "settle" ? "Đang ghi nhận..." : "Ghi nhận đối soát"}</button> : null}
+        {canReceiveReplacement ? <button type="button" disabled={busy || !replacementRows.length} onClick={() => runAction("receive-replacement", { note, replacements: replacementRows }, "Đã xác nhận nhận hàng đổi từ nhà cung cấp.")}>{pendingAction === "receive-replacement" ? "Đang xác nhận..." : "Xác nhận nhận hàng đổi"}</button> : null}
       </div>
     </section>
   );

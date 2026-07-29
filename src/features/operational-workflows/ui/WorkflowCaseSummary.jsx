@@ -10,6 +10,22 @@ function itemName(item, index) {
   return item.product?.name || item.productName || item.faultyProduct?.product?.name || `Mặt hàng ${index + 1}`;
 }
 
+const ROLE_LABELS = {
+  SYSTEM_ADMIN: "Quản trị hệ thống",
+  PRODUCT_MANAGER: "Quản lý sản phẩm",
+  OPERATIONS_MANAGER: "Quản lý vận hành",
+  BOD: "Ban điều hành",
+  STORE_SUPERVISOR: "Giám sát chi nhánh",
+  POS_STAFF: "Nhân viên bán hàng",
+  CUSTOMER_SERVICE_STAFF: "Chăm sóc khách hàng",
+  WAREHOUSE_STAFF: "Nhân viên kho",
+  TECHNICAL_STAFF: "Kỹ thuật viên",
+};
+
+function getRoleLabel(roleName) {
+  return ROLE_LABELS[roleName] || roleName || "Không rõ vai trò";
+}
+
 const DOMAIN_LABELS = {
   shortages: "Thiếu hàng",
   purchaseOrders: "Đơn mua nhà cung cấp",
@@ -98,13 +114,13 @@ export default function WorkflowCaseSummary({ domain, row }) {
         </div>
       ) : null}
 
-      {["afterSales", "externalRepairs"].includes(domain) && row.history?.length ? (
+      {["afterSales", "externalRepairs", "supplierReturns"].includes(domain) && row.history?.length ? (
         <div className={`${styles.summaryItems} ${styles.historySection}`}>
           <span>Lịch sử chuyển bước</span>
           {row.history.map((entry) => (
             <div key={entry.id}>
               <strong>{getWorkflowStatusLabel(entry.toStatus)}</strong>
-              <span>{entry.actor?.fullName || `Người dùng #${entry.changedBy}`} · {entry.actor?.role?.name || "Không rõ vai trò"}</span>
+              <span>{entry.actor?.fullName || entry.actor?.email || `Người dùng #${entry.changedBy}`} · {getRoleLabel(entry.actor?.role?.name)}</span>
               <span>{entry.note || "Không có ghi chú"} · {formatDateTime(entry.createdAt)}</span>
             </div>
           ))}

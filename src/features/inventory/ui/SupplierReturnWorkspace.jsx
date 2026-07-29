@@ -176,7 +176,7 @@ export default function SupplierReturnWorkspace({ can, loading, setMessage, setE
           </div>
         </section>
       ) : (
-        <WorkflowDomainSection domain="supplierReturns" title="Theo dõi yêu cầu trả nhà cung cấp" description="Theo dõi hồ sơ từ lúc gửi Supervisor đến khi đóng gói, xuất trả và nhận hàng đổi." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} setError={setError} />
+        <WorkflowDomainSection domain="supplierReturns" title="Theo dõi yêu cầu trả nhà cung cấp" description="Theo dõi hồ sơ từ lúc gửi Supervisor đến khi đóng gói, xuất trả và nhận hàng đổi." can={can} roleName="WAREHOUSE_STAFF" setMessage={setMessage} />
       )}
     </section>
   );

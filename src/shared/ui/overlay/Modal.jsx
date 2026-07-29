@@ -105,7 +105,9 @@ export default function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-      >
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        >
         <header className={styles.header}>
           <div>
             <h2 id={titleId}>{title}</h2>

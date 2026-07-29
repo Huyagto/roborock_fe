@@ -273,6 +273,16 @@ export function getAuditDescriptionLabel(auditLog = {}) {
   }
 
   const descriptionPatterns = [
+    [/^Product received and matched to the selected device code$/i, "Đã tiếp nhận sản phẩm và đối chiếu đúng mã thiết bị đã chọn."],
+    [/^Technical inspection started$/i, "Kỹ thuật viên đã bắt đầu kiểm tra sản phẩm."],
+    [/^Customer approved supplier return$/i, "Khách hàng đã đồng ý gửi sản phẩm đến nhà cung cấp."],
+    [/^Customer declined supplier return$/i, "Khách hàng đã từ chối gửi sản phẩm đến nhà cung cấp."],
+    [/^Warranty replacement completed$/i, "Đã hoàn tất đổi sản phẩm bảo hành."],
+    [/^Customer confirmed product handover$/i, "Khách hàng đã xác nhận nhận sản phẩm."],
+    [/^Technical handed the customer robot to Warehouse$/i, "Kỹ thuật viên đã bàn giao sản phẩm của khách cho kho."],
+    [/^Warehouse received the customer robot from Technical$/i, "Kho đã tiếp nhận sản phẩm của khách từ bộ phận kỹ thuật."],
+    [/^Sent to (.+)$/i, "Đã gửi sản phẩm đến $1 để sửa chữa."],
+    [/^External repair robot delivered to customer$/i, "Đã bàn giao sản phẩm sửa chữa ngoài bảo hành cho khách hàng."],
     [/^Updated role for user (.+)$/i, "Đã cập nhật vai trò cho người dùng $1."],
     [/^Created user (.+)$/i, "Đã tạo người dùng $1."],
     [/^Updated profile for user (.+)$/i, "Đã cập nhật hồ sơ người dùng $1."],

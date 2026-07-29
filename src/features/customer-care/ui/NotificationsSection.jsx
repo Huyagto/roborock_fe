@@ -91,7 +91,10 @@ export default function NotificationsSection({
             const warehouseOrderActionUrl = /(?:POS|online order|đơn online).*(?:lấy hàng|xuất hàng)|(?:lấy hàng|xuất hàng).*(?:POS|online order|đơn online)/i.test(notificationText)
               ? "/staff/warehouse-staff?section=outboundQueue&queue=orders"
               : "";
-            const resolvedActionUrl = item.actionUrl || warehouseOrderActionUrl;
+            const supplierReturnWarehouseActionUrl = item.entityType === "SUPPLIER_RETURN_CASE" && String(item.actionUrl || "").startsWith("/staff/warehouse-staff")
+              ? "/staff/warehouse-staff?section=repairs&view=supplierReturn&supplier-return=tracking"
+              : "";
+            const resolvedActionUrl = supplierReturnWarehouseActionUrl || item.actionUrl || warehouseOrderActionUrl;
 
             return (
               <article key={item.id} className={`${styles.notificationCard} ${!read ? styles.notificationCardUnread : ""}`}>

@@ -43,6 +43,22 @@ test("keeps user-entered audit notes unchanged", () => {
     "Đã xác minh sản phẩm tại quầy.",
   );
 });
+test("translates historical warranty audit descriptions", () => {
+  const cases = [
+    ["Product received and matched to the selected device code", "Đã tiếp nhận sản phẩm và đối chiếu đúng mã thiết bị đã chọn."],
+    ["Technical inspection started", "Kỹ thuật viên đã bắt đầu kiểm tra sản phẩm."],
+    ["Customer approved supplier return", "Khách hàng đã đồng ý gửi sản phẩm đến nhà cung cấp."],
+    ["Warranty replacement completed", "Đã hoàn tất đổi sản phẩm bảo hành."],
+  ];
+
+  for (const [description, expected] of cases) {
+    assert.equal(
+      getAuditDescriptionLabel({ action: "TRANSITION", module: "warranty", description }),
+      expected,
+    );
+  }
+});
+
 test("translates remaining operational audit codes", () => {
   assert.equal(getAuditModuleLabel("goods_receipt"), "Nhận hàng nhà cung cấp");
   assert.equal(getAuditActionLabel("pos.sale.create"), "Tạo đơn bán hàng tại quầy");
