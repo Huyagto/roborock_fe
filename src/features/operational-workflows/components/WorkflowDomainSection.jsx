@@ -15,9 +15,9 @@ function normalizeFilterStatus(status) {
 
 export default function WorkflowDomainSection({ domain, title, description, can, roleName, setMessage, setError, enableStatusFilter = false, enableHistory = false, statusOrder = [], typeFilter = "" }) {
   const [listView, setListView] = useState("queue");
-  const center = useWorkflowCenter(can, domain, roleName, [domain], listView);
-  const [statusFilter, setStatusFilter] = useState("");
   const normalizedTypeFilter = String(typeFilter || "").trim().toUpperCase();
+  const center = useWorkflowCenter(can, domain, roleName, [domain], listView, normalizedTypeFilter ? { type: normalizedTypeFilter } : {});
+  const [statusFilter, setStatusFilter] = useState("");
   const domainRows = normalizedTypeFilter
     ? center.rows.filter((row) => String(row.type || "").trim().toUpperCase() === normalizedTypeFilter)
     : center.rows;

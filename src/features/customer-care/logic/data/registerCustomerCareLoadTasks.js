@@ -20,7 +20,10 @@ export function registerCustomerCareLoadTasks({ can, capabilities, isMounted, qu
     state.setOnlineOrders([]);
   }
 
-  if (capabilities.canUseServiceViews || can("repair.read") || can("pos.sale.create") || can("workflow.approve")) {
+  // Technical staff load their warranty queue directly from the after-sales
+  // workflow. Fetching the full customer-ticket queue here is unused on that
+  // screen and blocks its first render when the ticket history is large.
+  if (capabilities.canUseServiceViews || can("pos.sale.create") || can("workflow.approve") || (can("repair.read") && !capabilities.canUseTechViews)) {
     queueTask("ticket khách hàng", () => customerCareGateway.listCustomerTickets().then((data) => {
       if (isMounted()) state.setCustomerTickets(normalizeWorkbenchData(data || []));
     }));
