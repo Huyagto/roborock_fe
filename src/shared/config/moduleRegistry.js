@@ -150,8 +150,17 @@ export const SERVICE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "warranty",
   "notifications",
 ]).map((module) => {
-  if (module.id === "tickets") return { ...module, label: "Đơn khiếu nại" };
-  if (module.id === "warranty") return { ...module, label: "Tiếp nhận khiếu nại" };
+  if (module.id === "tickets") {
+    return { ...module, label: "Đơn khiếu nại", groupTabs: true };
+  }
+  if (module.id === "warranty") {
+    return {
+      ...module,
+      label: "Tiếp nhận khiếu nại",
+      hidden: true,
+      parentId: "tickets",
+    };
+  }
   return module;
 });
 

@@ -12,6 +12,18 @@ const INITIAL_ACTIONS = [
   { id: "qa-product", label: "Tư vấn sản phẩm", value: "Tư vấn sản phẩm phù hợp cho tôi" },
 ];
 
+const INTERNAL_ROUTE_MESSAGE = /^\/[a-z0-9][a-z0-9/_-]*(?:\?[^\s]*)?$/i;
+const LEGACY_ROUTE_INTRODUCTION = /bạn đang ở mục\s+\/[\w/-]+|đây là khu vực để gửi khiếu nại|mình có thể hỗ trợ khiếu nại\. bạn cho mình biết ngắn gọn:|sau khi có đủ thông tin, mình sẽ tóm tắt lại để bạn xác nhận trước khi tạo ticket/i;
+
+export function isInternalRouteMessage(content) {
+  return INTERNAL_ROUTE_MESSAGE.test(String(content || "").trim());
+}
+
+export function isDisplayableAssistantMessage(message) {
+  const content = String(message?.content || "").trim();
+  return Boolean(content) && !isInternalRouteMessage(content) && !LEGACY_ROUTE_INTRODUCTION.test(content);
+}
+
 function createMessageId(prefix = "msg") {
   localSequence += 1;
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -36,14 +48,7 @@ export function createMessage(role, content, options = {}) {
 
 export function getInitialAssistantMessage(flow = null) {
   if (flow === "complaint") {
-    return createMessage("assistant", "Xin chào, tôi sẽ hỗ trợ ghi nhận phản ánh hoặc khiếu nại của bạn. Bạn đang gặp vấn đề nào?", {
-      actions: [
-        { id: "complaint-delivery", label: "Giao hàng", value: "Tôi muốn khiếu nại về giao hàng" },
-        { id: "complaint-payment", label: "Thanh toán/hoàn tiền", value: "Tôi muốn khiếu nại về thanh toán hoặc hoàn tiền" },
-        { id: "complaint-service", label: "Trải nghiệm phục vụ", value: "Tôi muốn phản ánh về trải nghiệm phục vụ" },
-        { id: "complaint-other", label: "Vấn đề khác", value: "Tôi có một khiếu nại khác" },
-      ],
-    });
+    return createMessage("assistant", "Bạn cần hỗ trợ vấn đề gì? Hãy mô tả ngắn gọn; nếu có mã đơn hàng, gửi kèm để mình kiểm tra nhanh hơn.");
   }
 
   if (flow === "warranty") {
@@ -62,7 +67,7 @@ function normalizeStoredMessages(messages) {
   if (!Array.isArray(messages)) return [getInitialAssistantMessage()];
 
   return messages
-    .filter((message) => message && typeof message.content === "string" && typeof message.role === "string")
+    .filter((message) => message && typeof message.role === "string" && isDisplayableAssistantMessage(message))
     .map((message) => ({
       id: message.id || createMessageId(message.role),
       role: message.role,
@@ -124,16 +129,16 @@ export function readPersistedState() {
     if (!raw) return null;
 
     const parsed = JSON.parse(raw);
+    const activeFlow = ["complaint", "warranty"].includes(parsed?.activeFlow) ? parsed.activeFlow : null;
+    const messages = normalizeStoredMessages(parsed?.messages);
+
     return {
       sessionId: parsed?.sessionId || null,
       sessionAccessToken: typeof parsed?.sessionAccessToken === "string" ? parsed.sessionAccessToken : null,
       widgetOpen: Boolean(parsed?.widgetOpen),
       input: typeof parsed?.input === "string" ? parsed.input : "",
-      activeFlow: ["complaint", "warranty"].includes(parsed?.activeFlow) ? parsed.activeFlow : null,
-      messages:
-        Array.isArray(parsed?.messages) && parsed.messages.length
-          ? normalizeStoredMessages(parsed.messages)
-          : [getInitialAssistantMessage()],
+      activeFlow,
+      messages: messages.length ? messages : [getInitialAssistantMessage(activeFlow)],
     };
   } catch {
     return null;
@@ -141,6 +146,7 @@ export function readPersistedState() {
 }
 
 export function mapApiMessage(message) {
+  if (!isDisplayableAssistantMessage(message)) return null;
   return createMessage(String(message?.role || "").toLowerCase(), message?.content || "", {
     id: message?.id || createMessageId(String(message?.role || "").toLowerCase()),
     actions: Array.isArray(message?.actions) ? message.actions : [],

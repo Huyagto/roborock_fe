@@ -3,7 +3,7 @@ import { ChevronDown, MessageCircleMore, RefreshCw } from "lucide-react";
 import AssistantComposer from "./AssistantComposer";
 import styles from "../../styles/customer-ai-assistant-widget/CustomerAiAssistantWidget.module.css";
 
-function AssistantMessage({ message, sending, onAction }) {
+function AssistantMessage({ message }) {
   const isUser = message.role === "user";
 
   return (
@@ -31,21 +31,6 @@ function AssistantMessage({ message, sending, onAction }) {
           </div>
         ) : null}
 
-        {!isUser && message.actions?.length ? (
-          <div className={styles.messageActions}>
-            {message.actions.map((action) => (
-              <button
-                key={action.id}
-                type="button"
-                className={styles.promptChip}
-                onClick={() => onAction(message, action)}
-                disabled={message.actionsDisabled || sending || message.pending}
-              >
-                {action.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
     </div>
   );
@@ -54,7 +39,7 @@ function AssistantMessage({ message, sending, onAction }) {
 export default function AssistantConversation({ controller }) {
   const {
     input, messages, sending, messageListRef, messageEndRef,
-    setInput, close, resetConversation, handleActionClick, handleInputKeyDown, handleSubmit,
+    setInput, close, resetConversation, handleInputKeyDown, handleSubmit,
   } = controller;
 
   return (
@@ -79,7 +64,7 @@ export default function AssistantConversation({ controller }) {
 
       <div ref={messageListRef} className={styles.messages}>
         {messages.map((message) => (
-          <AssistantMessage key={message.id} message={message} sending={sending} onAction={handleActionClick} />
+          <AssistantMessage key={message.id} message={message} />
         ))}
         <div ref={messageEndRef} />
       </div>

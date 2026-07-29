@@ -1777,7 +1777,7 @@ const operationList = [
   },
   {
     "audience": "storefront",
-    "auth": "permission:warranty.read_self",
+    "auth": "customer",
     "method": "GET",
     "operationId": "support.storefront.tickets.getByReference",
     "owner": "support",
@@ -1798,7 +1798,7 @@ const operationList = [
   },
   {
     "audience": "storefront",
-    "auth": "permission:warranty.read_self",
+    "auth": "customer",
     "method": "GET",
     "operationId": "support.storefront.tickets.list",
     "owner": "support",
@@ -2068,7 +2068,7 @@ const operationList = [
 export const API_CONTRACT_SCHEMA_VERSION = 1;
 export const API_CONTRACT_VERSION = "1.0.0";
 export const API_CONTRACT_BASE_PATH = "/api";
-export const API_CONTRACT_SOURCE_HASH = "sha256:65e31ce36b959b6a2e2f636d96f1aefe329c136e4049879474b20c90427e45c8";
+export const API_CONTRACT_SOURCE_HASH = "sha256:6b003efb57c01513a4d24c679ba3240e5a0f3b35ab0f3500d49b8d5e3abad8fc";
 
 export const API_OPERATIONS = deepFreeze(
   Object.fromEntries(
