@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   getInitialAssistantMessage,
+  getActionDisplayContent,
   isDisplayableAssistantMessage,
   isInternalRouteMessage,
   isRequiredSupportFlowAction,
@@ -39,4 +40,12 @@ test("only mandatory complaint and warranty actions are displayed as choices", (
   assert.equal(isRequiredSupportFlowAction({ id: "confirm" }), true);
   assert.equal(isRequiredSupportFlowAction({ id: "qa-warranty" }), false);
   assert.equal(isRequiredSupportFlowAction({ id: "view-after-sales-13" }), false);
+});
+
+test("support action uses its customer-facing label in the conversation", () => {
+  assert.equal(
+    getActionDisplayContent({ label: "Tôi tự mang máy đến", value: "SELF_DROPOFF" }),
+    "Tôi tự mang máy đến",
+  );
+  assert.equal(getActionDisplayContent({ value: "CARRIER_PICKUP" }), "CARRIER_PICKUP");
 });

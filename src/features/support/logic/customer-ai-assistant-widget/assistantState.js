@@ -44,6 +44,11 @@ export function isRequiredSupportFlowAction(action) {
   return REQUIRED_SUPPORT_FLOW_ACTIONS.has(id) || /^(order|item|device|issue)-\d+$/i.test(id);
 }
 
+export function getActionDisplayContent(action) {
+  const label = String(action?.label || "").trim();
+  return label || String(action?.value || "").trim();
+}
+
 function createMessageId(prefix = "msg") {
   localSequence += 1;
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
