@@ -83,6 +83,87 @@
 .tableActionButton { composes: tableActionButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .ticketCompactRow { composes: ticketCompactRow from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 
+.onlineOrderToolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.onlineOrderToolbar .posSearchBox {
+  flex: 1;
+}
+
+.onlineOrderStatusFilter {
+  width: 240px;
+}
+
+.onlineOrderStatusFilter select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 32px 0 12px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.onlineOrderList {
+  display: grid;
+  gap: 6px;
+  max-height: 640px;
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+}
+
+.onlineOrderCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 62px;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+}
+
+.onlineOrderCard:hover,
+.onlineOrderCard:focus-visible {
+  border-color: #111827;
+}
+
+.onlineOrderCard:focus-visible {
+  outline: 3px solid rgba(17, 24, 39, 0.18);
+  outline-offset: 1px;
+}
+
+.onlineOrderCard strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.onlineOrderCard span,
+.onlineOrderCard small {
+  color: #526071;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.compactPanelTitle {
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 16px;
+}
+
 .customerFormHeading h3 {
   margin: 0;
   color: #0f172a;
@@ -105,6 +186,25 @@
 }
 
 @media (max-width: 560px) {
+  .onlineOrderToolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .onlineOrderStatusFilter {
+    width: 100%;
+  }
+
+  .onlineOrderCard {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .onlineOrderCard span,
+  .onlineOrderCard small {
+    white-space: normal;
+  }
+
   .notificationToolbar .segmented {
     grid-template-columns: 1fr;
   }
