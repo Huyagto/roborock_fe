@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Search } from "lucide-react";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
+import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 import {
   getOnlineOrderPaymentLabel,
@@ -38,7 +40,13 @@ export default function OnlineOrdersSection({
   getOnlineOrderStatusLabel,
 }) {
   const [serviceView, setServiceView] = useTaskView(["list", "details", "history"], "list", "subview");
+  const onlineOrderPagination = useClientPagination(filteredOnlineOrders, 8);
+  const { setPage: setOnlineOrderPage } = onlineOrderPagination;
   const useSupervisorReadOnlyView = canUseSupervisorViews && !canUseOperationsViews && !canUseBodViews;
+
+  useEffect(() => {
+    setOnlineOrderPage(1);
+  }, [onlineOrderSearch, onlineOrderStatusFilter, setOnlineOrderPage]);
 
   if (useSupervisorReadOnlyView) {
     return (
@@ -98,7 +106,7 @@ export default function OnlineOrdersSection({
             </label>
           </div>
           <div className={styles.onlineOrderList}>
-            {filteredOnlineOrders.map((order) => (
+            {onlineOrderPagination.pagedItems.map((order) => (
               <button
                 key={order.id}
                 type="button"
@@ -116,6 +124,7 @@ export default function OnlineOrdersSection({
             ))}
             {!filteredOnlineOrders.length ? <div className={styles.emptyBox}>Chưa có đơn online phù hợp bộ lọc.</div> : null}
           </div>
+          <PaginationControls {...onlineOrderPagination} onPageChange={setOnlineOrderPage} />
         </section> : null}
 
         {serviceView === "details" ? <section className={styles.panel}>
