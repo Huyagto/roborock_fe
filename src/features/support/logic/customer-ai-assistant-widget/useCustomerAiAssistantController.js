@@ -12,6 +12,8 @@ import {
   assistantReducer,
   buildDefaultState,
   createMessage,
+  isInternalRouteMessage,
+  isDisplayableAssistantMessage,
   mapApiMessage,
   readPersistedState,
   useHydratedFlag,
@@ -73,7 +75,9 @@ export default function useCustomerAiAssistantController() {
     async function loadSessionHistory() {
       try {
         const response = await getChatSessionMessages(state.sessionId, state.sessionAccessToken);
-        const messages = Array.isArray(response?.messages) ? response.messages.map(mapApiMessage) : [];
+        const messages = Array.isArray(response?.messages)
+          ? response.messages.filter(isDisplayableAssistantMessage).map(mapApiMessage).filter(Boolean)
+          : [];
         if (!cancelled && messages.length) dispatch({ type: "set-field", field: "messages", value: messages });
       } catch {
         // Persisted messages remain the offline fallback.
@@ -142,7 +146,7 @@ export default function useCustomerAiAssistantController() {
 
   async function sendMessage(content, options = {}) {
     const result = assistantMessageSchema.safeParse({ content });
-    if (!result.success || state.sending) return;
+    if (!result.success || state.sending || isInternalRouteMessage(content)) return;
     const trimmedContent = result.data.content;
     if (options.sourceMessageId) dispatch({ type: "disable-actions", messageId: options.sourceMessageId });
     if (options.displayUserMessage !== false) {
