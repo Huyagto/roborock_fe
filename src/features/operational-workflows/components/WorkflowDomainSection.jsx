@@ -72,8 +72,8 @@ export default function WorkflowDomainSection({ domain, title, description, can,
         </div>
       </header>
       {center.error ? <p className={styles.error} role="alert">{center.error}</p> : null}
-      <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.busy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={handleAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
-      {center.busy ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
+      <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.actionBusy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={handleAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
+      {center.refreshing ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
       {center.opened ? <WorkflowCaseDetail key={`${center.opened.domain}-${center.opened.row.id}`} domain={center.opened.domain} row={center.opened.row} can={can} roleName={roleName} readOnly={enableHistory && listView === "history"} onClose={center.closeDetail} onUpdated={center.refreshOpened} onSuccess={setMessage} onError={setError} /> : null}
     </section>
   );
