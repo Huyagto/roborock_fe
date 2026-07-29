@@ -96,7 +96,6 @@ export default function OnlineOrdersSection({
               />
             </div>
             <label className={styles.onlineOrderStatusFilter}>
-              <span className={styles.srOnly}>Trạng thái đơn</span>
               <select aria-label="Lọc theo trạng thái đơn" value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
                 {ONLINE_ORDER_STATUS_OPTIONS.map((status) => (

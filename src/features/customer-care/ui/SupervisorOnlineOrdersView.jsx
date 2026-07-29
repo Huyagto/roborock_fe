@@ -57,7 +57,7 @@ export default function SupervisorOnlineOrdersView({
       <section className={styles.stack}><section className={styles.panel}>
         <div className={styles.onlineOrderToolbar}>
           <div className={styles.posSearchBox}><Search size={17} /><input value={onlineOrderSearch} onChange={(event) => setOnlineOrderSearch(event.target.value)} placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ" /></div>
-          <label className={styles.onlineOrderStatusFilter}><span className={styles.srOnly}>Trạng thái đơn</span><select aria-label="Lọc theo trạng thái đơn" value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{ONLINE_ORDER_STATUS_OPTIONS.map((status) => <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>)}</select></label>
+          <label className={styles.onlineOrderStatusFilter}><select aria-label="Lọc theo trạng thái đơn" value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{ONLINE_ORDER_STATUS_OPTIONS.map((status) => <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>)}</select></label>
         </div>
         <Table rows={filteredOnlineOrders} columns={[
           { key: "id", label: "Mã", render: (order) => `#${order.id}` },
