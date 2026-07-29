@@ -25,6 +25,10 @@
 .receivingProduct strong { color: #0f172a; font-size: 14px; }
 .confirmation { display: flex !important; align-items: center; gap: 8px !important; color: #0f172a !important; }
 .confirmation input { min-height: auto; width: 18px; height: 18px; margin: 0; }
+.checklist { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.checklist legend { padding: 0 4px; color: #0f172a; font-size: 13px; font-weight: 700; }
+.checkOption { display: flex !important; align-items: center; width: fit-content; gap: 8px !important; color: #334155 !important; font-size: 13px !important; line-height: 1.35; cursor: pointer; }
+.checkOption input { width: 18px; height: 18px; min-height: auto !important; margin: 0; padding: 0; accent-color: #2563eb; }
 .lines { display: grid; gap: 8px; }
 .line { display: grid; grid-template-columns: minmax(180px, 1fr) repeat(4, minmax(100px, 140px)); gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
 .line > span { align-self: center; color: #475569; font-size: 12px; }
