@@ -202,7 +202,10 @@ export default function useWorkbenchInitialLoad({
   useEffect(() => {
     const shouldRefreshPos = can("pos.sale.create") || can("pos.sale.read");
     const shouldRefreshPickRequests = can("inventory.outbound.create");
-    if (!shouldRefreshPos && !shouldRefreshPickRequests) return undefined;
+    const shouldRefreshInventory = can("inventory.read") || can("warranty.replacement_issue");
+    const shouldRefreshInventoryHistory = can("inventory.read") || can("inventory.outbound.create") || can("inventory.inbound.create") || can("warranty.replacement_issue");
+    const shouldRefreshFaultyProducts = can("repair.read") || can("workflow.approve") || can("warranty.replacement_issue");
+    if (!shouldRefreshPos && !shouldRefreshPickRequests && !shouldRefreshInventory && !shouldRefreshInventoryHistory && !shouldRefreshFaultyProducts) return undefined;
 
     const refreshLiveQueues = async () => {
       try {
@@ -219,6 +222,18 @@ export default function useWorkbenchInitialLoad({
       }
     };
 
+    const refreshInventoryAfterWarrantyReplacement = async () => {
+      try {
+        const tasks = [];
+        if (shouldRefreshInventory) tasks.push(inventoryGateway.listInventory().then((data) => setInventory(normalizeWorkbenchData(data || []))));
+        if (shouldRefreshInventoryHistory) tasks.push(inventoryGateway.listInventoryHistory().then((data) => setInventoryHistory(normalizeWorkbenchData(data || []))));
+        if (shouldRefreshFaultyProducts) tasks.push(inventoryGateway.listFaultyProducts().then((data) => setFaultyProducts(normalizeWorkbenchData(data || []))));
+        await Promise.all(tasks);
+      } catch {
+        // The confirmed replacement remains valid; only the background display refresh failed.
+      }
+    };
+
     const refreshFromRealtime = (event) => {
       if (["workbench.changed", "workflow.changed"].includes(event.detail?.type)) void refreshLiveQueues();
     };
@@ -227,10 +242,12 @@ export default function useWorkbenchInitialLoad({
     };
 
     window.addEventListener("robo:realtime", refreshFromRealtime);
+    window.addEventListener("workbench:inventory-refresh", refreshInventoryAfterWarrantyReplacement);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       window.removeEventListener("robo:realtime", refreshFromRealtime);
+      window.removeEventListener("workbench:inventory-refresh", refreshInventoryAfterWarrantyReplacement);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [can, setPickRequests, setPosOrders]);
+  }, [can, setFaultyProducts, setInventory, setInventoryHistory, setPickRequests, setPosOrders]);
 }
