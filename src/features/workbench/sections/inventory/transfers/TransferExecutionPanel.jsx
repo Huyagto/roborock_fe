@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
+import { getTransferStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";
 
 const dispatchStatuses = ["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"];

@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   filterRevenueOrdersByBranch,
   getReportRevenueSourceOrders,
-} from "../../../../src/features/workbench/sections/reports/model/analyticsSelectors.js";
+} from "../../../../src/features/reporting/logic/model/analyticsSelectors.js";
 
 const posOrder = {
   id: 1,

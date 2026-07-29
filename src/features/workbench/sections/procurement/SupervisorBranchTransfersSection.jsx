@@ -3,7 +3,7 @@ import RejectReasonModal from "@/features/workbench/components/RejectReasonModal
 import ReceiverAssignmentModal from "@/features/workbench/components/ReceiverAssignmentModal";
 import ViewDetailsButton from "@/features/workbench/components/ViewDetailsButton";
 import { inventoryApi } from "@/features/workbench/api/inventoryApi";
-import { getTransferStatusLabel } from "@/features/workbench/domain/statusLabels";
+import { getTransferStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import { formatDateTime } from "@/shared/lib/formatters";
 import Modal from "@/shared/ui/overlay/Modal";
 import styles from "@/features/workbench/shell/WorkbenchSurface.module.css";

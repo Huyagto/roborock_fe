@@ -6,8 +6,8 @@ import {
   getInventoryTransactionTypeLabel,
   getStocktakingStatusLabel,
   getTransferStatusLabel,
-} from "../../../../src/features/workbench/domain/statusLabels.js";
-import { getProcurementStatusLabel } from "../../../../src/features/workbench/domain/procurementLabels.js";
+} from "../../../../src/shared/lib/operationalStatusLabels.js";
+import { getProcurementStatusLabel } from "../../../../src/features/procurement/logic/model/procurementLabels.js";
 
 test("inventory transaction types have Vietnamese labels", () => {
   const types = [

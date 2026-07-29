@@ -15,7 +15,7 @@ import {
   workflowContext,
   workflowProduct,
 } from "./workflowConfig";
-import { getWorkflowStatusLabel } from "@/features/workbench/domain/statusLabels";
+import { getWorkflowStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import { formatDateTime } from "@/shared/lib/formatters";
 import styles from "./WorkflowCenterSection.module.css";
 import surfaceStyles from "@/features/workbench/shell/WorkbenchSurface.module.css";

@@ -4,8 +4,8 @@ import {
   getTransferStatusLabel,
   getWorkflowStatusLabel,
   getWorkflowTypeLabel,
-} from "../../../domain/statusLabels.js";
-import { getProcurementStatusLabel } from "../../../domain/procurementLabels.js";
+} from "../../../../../shared/lib/operationalStatusLabels.js";
+import { getProcurementStatusLabel } from "../../../../procurement/logic/model/procurementLabels.js";
 
 const AUDIT_FIELD_LABELS = {
   id: "ID",
