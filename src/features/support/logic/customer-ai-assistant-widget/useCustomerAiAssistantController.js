@@ -12,6 +12,7 @@ import {
   assistantReducer,
   buildDefaultState,
   createMessage,
+  getActionDisplayContent,
   isInternalRouteMessage,
   isDisplayableAssistantMessage,
   mapApiMessage,
@@ -150,7 +151,8 @@ export default function useCustomerAiAssistantController() {
     const trimmedContent = result.data.content;
     if (options.sourceMessageId) dispatch({ type: "disable-actions", messageId: options.sourceMessageId });
     if (options.displayUserMessage !== false) {
-      dispatch({ type: "append-messages", messages: [createMessage("user", trimmedContent)] });
+      const displayContent = String(options.displayContent || "").trim() || trimmedContent;
+      dispatch({ type: "append-messages", messages: [createMessage("user", displayContent)] });
     }
     setField("input", "");
     setField("sending", true);
@@ -212,7 +214,10 @@ export default function useCustomerAiAssistantController() {
       dispatch({ type: "disable-actions", messageId: message.id });
       router.push(`/support/after-sales?id=${encodeURIComponent(action.id.replace("view-after-sales-", ""))}`);
     } else {
-      void sendMessage(action.value, { sourceMessageId: message.id });
+      void sendMessage(action.value, {
+        sourceMessageId: message.id,
+        displayContent: getActionDisplayContent(action),
+      });
     }
   }
 

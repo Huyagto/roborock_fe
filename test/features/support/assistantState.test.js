@@ -3,8 +3,10 @@ import test from "node:test";
 
 import {
   getInitialAssistantMessage,
+  getActionDisplayContent,
   isDisplayableAssistantMessage,
   isInternalRouteMessage,
+  isRequiredSupportFlowAction,
   mapApiMessage,
 } from "../../../src/features/support/logic/customer-ai-assistant-widget/assistantState.js";
 
@@ -28,4 +30,22 @@ test("internal route commands and their legacy introduction are not rendered as 
     false,
   );
   assert.equal(mapApiMessage({ role: "user", content: "/support/complaint" }), null);
+});
+
+test("only mandatory complaint and warranty actions are displayed as choices", () => {
+  assert.equal(isRequiredSupportFlowAction({ id: "order-73" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "item-91" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "device-2" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "issue-4" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "confirm" }), true);
+  assert.equal(isRequiredSupportFlowAction({ id: "qa-warranty" }), false);
+  assert.equal(isRequiredSupportFlowAction({ id: "view-after-sales-13" }), false);
+});
+
+test("support action uses its customer-facing label in the conversation", () => {
+  assert.equal(
+    getActionDisplayContent({ label: "Tôi tự mang máy đến", value: "SELF_DROPOFF" }),
+    "Tôi tự mang máy đến",
+  );
+  assert.equal(getActionDisplayContent({ value: "CARRIER_PICKUP" }), "CARRIER_PICKUP");
 });

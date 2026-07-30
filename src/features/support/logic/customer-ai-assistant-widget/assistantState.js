@@ -14,6 +14,19 @@ const INITIAL_ACTIONS = [
 
 const INTERNAL_ROUTE_MESSAGE = /^\/[a-z0-9][a-z0-9/_-]*(?:\?[^\s]*)?$/i;
 const LEGACY_ROUTE_INTRODUCTION = /bạn đang ở mục\s+\/[\w/-]+|đây là khu vực để gửi khiếu nại|mình có thể hỗ trợ khiếu nại\. bạn cho mình biết ngắn gọn:|sau khi có đủ thông tin, mình sẽ tóm tắt lại để bạn xác nhận trước khi tạo ticket/i;
+const REQUIRED_SUPPORT_FLOW_ACTIONS = new Set([
+  "warranty-orders",
+  "load-orders",
+  "reload",
+  "login",
+  "switch-warranty",
+  "continue-complaint",
+  "dropoff",
+  "pickup",
+  "confirm",
+  "edit",
+  "cancel",
+]);
 
 export function isInternalRouteMessage(content) {
   return INTERNAL_ROUTE_MESSAGE.test(String(content || "").trim());
@@ -22,6 +35,18 @@ export function isInternalRouteMessage(content) {
 export function isDisplayableAssistantMessage(message) {
   const content = String(message?.content || "").trim();
   return Boolean(content) && !isInternalRouteMessage(content) && !LEGACY_ROUTE_INTRODUCTION.test(content);
+}
+
+// General FAQ/navigation chips stay hidden. These choices are required to
+// continue an active complaint or warranty workflow.
+export function isRequiredSupportFlowAction(action) {
+  const id = String(action?.id || "").trim();
+  return REQUIRED_SUPPORT_FLOW_ACTIONS.has(id) || /^(order|item|device|issue)-\d+$/i.test(id);
+}
+
+export function getActionDisplayContent(action) {
+  const label = String(action?.label || "").trim();
+  return label || String(action?.value || "").trim();
 }
 
 function createMessageId(prefix = "msg") {

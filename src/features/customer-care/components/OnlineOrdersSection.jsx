@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Search } from "lucide-react";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
+import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 import {
   getOnlineOrderPaymentLabel,
@@ -38,7 +40,13 @@ export default function OnlineOrdersSection({
   getOnlineOrderStatusLabel,
 }) {
   const [serviceView, setServiceView] = useTaskView(["list", "details", "history"], "list", "subview");
+  const onlineOrderPagination = useClientPagination(filteredOnlineOrders, 8);
+  const { setPage: setOnlineOrderPage } = onlineOrderPagination;
   const useSupervisorReadOnlyView = canUseSupervisorViews && !canUseOperationsViews && !canUseBodViews;
+
+  useEffect(() => {
+    setOnlineOrderPage(1);
+  }, [onlineOrderSearch, onlineOrderStatusFilter, setOnlineOrderPage]);
 
   if (useSupervisorReadOnlyView) {
     return (
@@ -78,24 +86,17 @@ export default function OnlineOrdersSection({
         />
 
         {serviceView === "list" ? <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <h2>Danh sách đơn online</h2>
-              <p>Tìm và chọn đơn cần xử lý. Chi tiết đơn được mở ở chức năng riêng.</p>
+          <div className={styles.onlineOrderToolbar}>
+            <div className={styles.posSearchBox}>
+              <Search size={17} strokeWidth={2} />
+              <input
+                value={onlineOrderSearch}
+                onChange={(event) => setOnlineOrderSearch(event.target.value)}
+                placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ"
+              />
             </div>
-          </div>
-          <div className={styles.posSearchBox}>
-            <Search size={17} strokeWidth={2} />
-            <input
-              value={onlineOrderSearch}
-              onChange={(event) => setOnlineOrderSearch(event.target.value)}
-              placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ"
-            />
-          </div>
-          <div className={styles.formGrid}>
-            <label>
-              Trạng thái
-              <select value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
+            <label className={styles.onlineOrderStatusFilter}>
+              <select aria-label="Lọc theo trạng thái đơn" value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}>
                 <option value="">Tất cả trạng thái</option>
                 {ONLINE_ORDER_STATUS_OPTIONS.map((status) => (
                   <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>
@@ -103,12 +104,12 @@ export default function OnlineOrdersSection({
               </select>
             </label>
           </div>
-          <div className={styles.customerCardList}>
-            {filteredOnlineOrders.map((order) => (
+          <div className={styles.onlineOrderList}>
+            {onlineOrderPagination.pagedItems.map((order) => (
               <button
                 key={order.id}
                 type="button"
-                className={`${styles.customerCard} ${String(selectedOnlineOrderId) === String(order.id) ? styles.customerCardActive : ""}`}
+                className={`${styles.onlineOrderCard} ${String(selectedOnlineOrderId) === String(order.id) ? styles.customerCardActive : ""}`}
                 onClick={() => selectServiceOrder(order)}
               >
                 <strong>#{order.id} • {getCustomerLabel(order.customer)}</strong>
@@ -122,16 +123,12 @@ export default function OnlineOrdersSection({
             ))}
             {!filteredOnlineOrders.length ? <div className={styles.emptyBox}>Chưa có đơn online phù hợp bộ lọc.</div> : null}
           </div>
+          <PaginationControls {...onlineOrderPagination} onPageChange={setOnlineOrderPage} />
         </section> : null}
 
         {serviceView === "details" ? <section className={styles.panel}>
           {selectedOnlineOrder ? <>
-            <div className={styles.panelHeader}>
-              <div>
-                <h2>Xử lý đơn #{selectedOnlineOrder.id}</h2>
-                <p>Khách {getCustomerLabel(selectedOnlineOrder.customer)} • Cập nhật hồ sơ và chuyển bước xử lý.</p>
-              </div>
-            </div>
+            <h2 className={styles.compactPanelTitle}>Xử lý đơn #{selectedOnlineOrder.id}</h2>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}><span>Trạng thái hiện tại</span><strong>{getOnlineOrderStatusLabel(selectedOnlineOrder.status)}</strong><p>{selectedOnlineOrder.branch?.name || "-"}</p></div>
               <div className={styles.orderDetailBlock}>
@@ -164,7 +161,7 @@ export default function OnlineOrdersSection({
         </section> : null}
 
         {serviceView === "history" ? <section className={styles.panel}>
-          <div className={styles.panelHeader}><div><h2>Lịch sử đơn{selectedOnlineOrder ? ` #${selectedOnlineOrder.id}` : ""}</h2><p>Lịch sử chăm sóc và thay đổi trạng thái của đơn đang chọn.</p></div></div>
+          <h2 className={styles.compactPanelTitle}>Lịch sử đơn{selectedOnlineOrder ? ` #${selectedOnlineOrder.id}` : ""}</h2>
           {selectedOnlineOrder ? <>
             <Table
               rows={selectedOnlineOrderHistory}
@@ -196,12 +193,6 @@ export default function OnlineOrdersSection({
   return (
     <section className={styles.stack}>
       <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <div>
-            <h2>Đơn online</h2>
-            <p>Service tiếp nhận đơn web và gửi yêu cầu warehouse lấy hàng khi cần xử lý.</p>
-          </div>
-        </div>
         <Table
           rows={onlineOrders}
           columns={[

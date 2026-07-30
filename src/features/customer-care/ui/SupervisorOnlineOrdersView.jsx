@@ -55,9 +55,10 @@ export default function SupervisorOnlineOrdersView({
   return (
     <>
       <section className={styles.stack}><section className={styles.panel}>
-        <div className={styles.panelHeader}><div><h2>Danh sách đơn online</h2><p>Theo dõi đơn thuộc phạm vi chi nhánh và mở chi tiết ở chế độ chỉ đọc.</p></div></div>
-        <div className={styles.posSearchBox}><Search size={17} /><input value={onlineOrderSearch} onChange={(event) => setOnlineOrderSearch(event.target.value)} placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ" /></div>
-        <div className={styles.formGrid}><label>Trạng thái<select value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{ONLINE_ORDER_STATUS_OPTIONS.map((status) => <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>)}</select></label></div>
+        <div className={styles.onlineOrderToolbar}>
+          <div className={styles.posSearchBox}><Search size={17} /><input value={onlineOrderSearch} onChange={(event) => setOnlineOrderSearch(event.target.value)} placeholder="Tìm theo mã đơn, khách hàng, số điện thoại, SKU hoặc địa chỉ" /></div>
+          <label className={styles.onlineOrderStatusFilter}><select aria-label="Lọc theo trạng thái đơn" value={onlineOrderStatusFilter} onChange={(event) => setOnlineOrderStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{ONLINE_ORDER_STATUS_OPTIONS.map((status) => <option key={status} value={status}>{getOnlineOrderStatusLabel(status)}</option>)}</select></label>
+        </div>
         <Table rows={filteredOnlineOrders} columns={[
           { key: "id", label: "Mã", render: (order) => `#${order.id}` },
           { key: "customer", label: "Khách hàng", render: (order) => getCustomerLabel(order.customer) },
