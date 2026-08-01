@@ -37,7 +37,7 @@ function displayName(user) {
 
 export default function ProfilePage({ redirectTo = "" }) {
   const router = useRouter();
-  const { user, loading: authLoading, logout } = useAuth();
+  const { user, loading: authLoading, logout, refreshUser } = useAuth();
   const { profiles, loading, error, pendingAction, refresh, create, update, remove, setDefault } = useProfiles();
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -46,6 +46,10 @@ export default function ProfilePage({ redirectTo = "" }) {
   const [passwordOtpRequested, setPasswordOtpRequested] = useState(false);
   const [passwordPending, setPasswordPending] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [phoneForm, setPhoneForm] = useState({ phone: null, otpCode: "" });
+  const [phoneOtpRequested, setPhoneOtpRequested] = useState(false);
+  const [phonePending, setPhonePending] = useState(false);
+  const [phoneMessage, setPhoneMessage] = useState("");
   // const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const redirectTarget = redirectTo;
 
@@ -111,6 +115,32 @@ export default function ProfilePage({ redirectTo = "" }) {
       setPasswordMessage(passwordError?.message || "Không thể đổi mật khẩu.");
     } finally {
       setPasswordPending(false);
+    }
+  }
+
+  async function submitPhone(event) {
+    event.preventDefault();
+    setPhoneMessage("");
+    const phone = (phoneForm.phone ?? user?.phone ?? "").replace(/\D/g, "");
+    if (!/^0\d{9}$/.test(phone)) return setPhoneMessage("Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.");
+    setPhonePending(true);
+    try {
+      if (!phoneOtpRequested) {
+        const result = await apiRequest(API_ENDPOINTS.auth.requestPhoneOtp, { method: "POST", body: { phone } });
+        setPhoneOtpRequested(true);
+        if (result?.developmentCode) setPhoneForm((current) => ({ ...current, otpCode: result.developmentCode }));
+        setPhoneMessage("Mã OTP đã được gửi tới số điện thoại mới.");
+      } else {
+        await apiRequest(API_ENDPOINTS.auth.confirmPhone, { method: "PATCH", body: { phone, otpCode: phoneForm.otpCode } });
+        await refreshUser();
+        setPhoneOtpRequested(false);
+        setPhoneForm((current) => ({ ...current, otpCode: "" }));
+        setPhoneMessage("Số điện thoại xác thực đã được cập nhật.");
+      }
+    } catch (phoneError) {
+      setPhoneMessage(phoneError?.message || "Không thể cập nhật số điện thoại.");
+    } finally {
+      setPhonePending(false);
     }
   }
 
@@ -271,6 +301,12 @@ export default function ProfilePage({ redirectTo = "" }) {
                   hidden={activeNav !== "security"}
                 >
                   <h2 id="security-title">Bảo mật</h2>
+                  <form className={styles.form} onSubmit={submitPhone}>
+                    <div className={styles.field}><label htmlFor="account-phone">Số điện thoại xác thực</label><input id="account-phone" type="tel" inputMode="numeric" autoComplete="tel" maxLength={10} value={phoneForm.phone ?? user?.phone ?? ""} onChange={(event) => { setPhoneForm((current) => ({ ...current, phone: event.target.value.replace(/\D/g, "").slice(0, 10) })); setPhoneOtpRequested(false); setPhoneMessage(""); }} required /></div>
+                    {phoneOtpRequested ? <div className={styles.field}><label htmlFor="account-phone-otp">Mã OTP</label><input id="account-phone-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={phoneForm.otpCode} onChange={(event) => setPhoneForm((current) => ({ ...current, otpCode: event.target.value.replace(/\D/g, "").slice(0, 6) }))} required /></div> : null}
+                    {phoneMessage ? <p className={`${styles.formError} ${styles.fullField}`} role="status">{phoneMessage}</p> : null}
+                    <div className={`${styles.formActions} ${styles.fullField}`}><button type="submit" className={styles.primaryButton} disabled={phonePending}>{phonePending ? "Đang xử lý..." : phoneOtpRequested ? "Xác minh số điện thoại" : "Gửi OTP xác thực"}</button></div>
+                  </form>
                   <form className={styles.form} onSubmit={submitPasswordChange}>
                     <div className={styles.field}><label htmlFor="old-password">Mật khẩu hiện tại</label><input id="old-password" type="password" autoComplete="current-password" value={passwordForm.oldPassword} onChange={(event) => updatePasswordField("oldPassword", event.target.value)} required /></div>
                     <div className={styles.field}><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => updatePasswordField("newPassword", event.target.value)} minLength={6} required /></div>

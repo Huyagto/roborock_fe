@@ -8,6 +8,8 @@ export const afterSalesGateway = Object.freeze({
     }),
   getCase: (id) =>
     apiResource.get(API_ENDPOINTS.afterSales.detail(id)),
+  getDeviceHistory: (serialNumber) =>
+    apiResource.get(API_ENDPOINTS.afterSales.deviceHistory(serialNumber)),
   createCase: (body) =>
     apiResource.post(API_ENDPOINTS.afterSales.cases, body),
 });
