@@ -11,6 +11,7 @@ import { formatDateTime } from "@/shared/lib/formatters";
 import styles from "../styles/WorkflowCaseDetail.module.css";
 import adminStyles from "@/shared/ui/operations/OperationalSurface.module.css";
 import Modal from "@/shared/ui/overlay/Modal";
+import DeviceServiceHistory from "./DeviceServiceHistory";
 
 export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnly = false, onClose, onUpdated, onSuccess, onError }) {
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={styles.meta}><span>Cập nhật: <strong>{formatDateTime(row.updatedAt || row.createdAt || row.requestedAt)}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
+        {domain === "afterSales" || domain === "externalRepairs" ? <DeviceServiceHistory productSerial={row.productSerial} /> : null}
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
         {!readOnly && domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
