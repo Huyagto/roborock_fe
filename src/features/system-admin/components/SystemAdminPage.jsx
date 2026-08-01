@@ -4,14 +4,13 @@ import { useCallback, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { formatDate } from "@/shared/lib/formatters";
-import SystemLogsSection from "@/features/system-admin/components/SystemLogsSection";
-import SystemUsersSection from "@/features/system-admin/components/SystemUsersSection";
-import SystemBranchesSection from "@/features/system-admin/components/SystemBranchesSection";
 import useSystemAdminController from "@/features/system-admin/logic/hooks/useSystemAdminController";
 import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
 import styles from "@/features/system-admin/styles/SystemAdmin.module.css";
 import { Table, PaginationControls } from "@/shared/ui/admin/AdminDataTable";
-import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
+import SystemLogsSection from "@/features/system-admin/components/SystemLogsSection";
+import SystemUsersSection from "@/features/system-admin/components/SystemUsersSection";
+import SystemBranchesSection from "@/features/system-admin/components/SystemBranchesSection";
 
 const SYSTEM_ITEMS = [
   { id: "users", label: "Người dùng", permissions: ["user.read", "user.update"] },
@@ -76,7 +75,7 @@ export default function SystemAdminPage() {
   const requestedSection = searchParams.get("section");
   const initialActiveId = SYSTEM_ITEMS.some((item) => item.id === requestedSection) ? requestedSection : "users";
   const {
-    user, logout, activeId, setActiveId, loading, initialLoading, message, error, clearMessage, clearError, pageTitle,
+    user, logout, activeId, setActiveId, loading, message, error, clearMessage, clearError,
     managerOptions, assignableRoles, canAssignBranchesForRole, branches, users,
     userForm, setUserForm, userEdit, setUserEdit, branchForm, setBranchForm,
     loginLogs, activityLogs, errorLogs, loginLogPagination, activityLogPagination,
@@ -113,10 +112,6 @@ export default function SystemAdminPage() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
-  if (initialLoading) {
-    return <AppRouteLoading variant="admin" fullscreen immediate />;
-  }
-
   return (
     <AdminWorkbenchShell
       user={user}
@@ -124,7 +119,6 @@ export default function SystemAdminPage() {
       activeId={activeId}
       onSelect={selectSection}
       onLogout={logout}
-      pageTitle={pageTitle}
       renderContent={() => (
         <section className={styles.page}>
           {error ? (

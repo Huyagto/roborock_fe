@@ -72,7 +72,7 @@ export default function OperationsOverviewSection({
   return (
     <AdminStack>
       <AdminPanel>
-        <AdminPanelHeader title="Dashboard vận hành" description="Theo dõi nhanh doanh thu, tín hiệu tồn kho và các đầu việc đang chờ OPS xử lý." />
+        <AdminPanelHeader title="Tổng quan vận hành" description="Theo dõi nhanh doanh thu, tín hiệu tồn kho và các đầu việc đang chờ bộ phận vận hành xử lý." />
         {overview ? <MetricGrid overview={normalizedOverview} /> : <AdminEmptyState>Chưa có tổng quan vận hành.</AdminEmptyState>}
       </AdminPanel>
 

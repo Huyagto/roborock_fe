@@ -103,6 +103,7 @@ export default function SystemLogsSection({
             { key: "user", label: "Người dùng", render: (row) => row.user?.email || "-" },
             { key: "role", label: "Vai trò", render: (row) => ROLE_LABELS[row.user?.role?.name] || row.user?.role?.name || "-" },
             { key: "status", label: "Trạng thái phiên", render: (row) => SESSION_STATUS_LABELS[row.status] || row.status },
+            { key: "online", label: "Hoạt động", render: (row) => row.online ? "Đang trực tuyến" : "Ngoại tuyến" },
             { key: "ipAddress", label: "IP" },
             { key: "userAgent", label: "Thiết bị", render: (row) => <span className={styles.truncatedCell} title={row.userAgent || ""}>{browserLabel(row.userAgent)}</span> },
           ]}

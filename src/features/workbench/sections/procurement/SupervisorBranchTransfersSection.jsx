@@ -406,7 +406,7 @@ export default function SupervisorBranchTransfersSection({
             <h2>Điều chuyển giữa các chi nhánh</h2>
             <p>
               Duyệt tại chi nhánh gửi; khi hàng tới chi nhánh nhận, Supervisor
-              phải phân công một Warehouse Staff cụ thể.
+              phải phân công một nhân viên kho cụ thể.
             </p>
           </div>
         </div>

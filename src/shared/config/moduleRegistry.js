@@ -64,7 +64,7 @@ export const ADMIN_MODULES = [
 ];
 
 export const STAFF_MODULES = [
-  { id: "overview", label: "Dashboard", icon: LayoutDashboard, permissions: ["customer.read", "pos.sale.create", "inventory.read"] },
+  { id: "overview", label: "Tổng quan", icon: LayoutDashboard, permissions: ["customer.read", "pos.sale.create", "inventory.read"] },
   { id: "sales", label: "Bán hàng", icon: ShoppingBag, permissions: ["pos.sale.create"] },
   { id: "checkout", label: "Thanh toán", icon: CreditCard, permissions: ["pos.checkout.create"] },
   { id: "orders", label: "Đơn tại quầy", icon: ReceiptText, permissions: ["pos.sale.read"] },

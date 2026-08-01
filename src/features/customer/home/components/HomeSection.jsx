@@ -17,6 +17,14 @@ function buildHeroPayload(section) {
   };
 }
 
+function getOptimizedVideoUrl(url, width, bitrate) {
+  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/video/upload/")) return url;
+  return url.replace(
+    "/video/upload/",
+    `/video/upload/f_auto,q_auto:eco,vc_auto,br_${bitrate},w_${width},c_limit/`,
+  );
+}
+
 export default function HomeSection({ initialSection = null }) {
   const sectionRef = useRef(null);
   const videoRef = useRef(null);
@@ -139,8 +147,6 @@ export default function HomeSection({ initialSection = null }) {
           loop
           playsInline
           preload="auto"
-          src={heroMedia.videoUrl}
-          poster={heroMedia.posterUrl || undefined}
           onLoadedMetadata={() => {
             videoRef.current?.play().catch(() => undefined);
           }}
@@ -148,7 +154,10 @@ export default function HomeSection({ initialSection = null }) {
           onCanPlay={handleVideoReady}
           onError={handleVideoError}
           aria-hidden="true"
-        />
+        >
+          <source media="(max-width: 768px)" src={getOptimizedVideoUrl(heroMedia.videoUrl, 960, "450k")} />
+          <source src={getOptimizedVideoUrl(heroMedia.videoUrl, 1280, "650k")} />
+        </video>
       ) : null}
       <div className="hero-overlay" />
     </section>

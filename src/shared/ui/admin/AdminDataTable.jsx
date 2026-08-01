@@ -33,7 +33,7 @@ export function Table({ columns, rows, loading = false, emptyText = "Chưa có d
           <tbody>
             {visibleRows.map((row, index) => (
               <tr key={row.id || index}>
-                {columns.map((column) => <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>)}
+                {columns.map((column) => <td key={column.key} data-label={column.label}>{column.render ? column.render(row) : row[column.key]}</td>)}
               </tr>
             ))}
           </tbody>

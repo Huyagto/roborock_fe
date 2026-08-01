@@ -151,12 +151,8 @@ export default function PaymentReconciliationPanel() {
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="payment-reconciliation-title">
+    <section className={styles.panel} aria-label="Đối soát thanh toán">
       <header className={styles.header}>
-        <div>
-          <h2 id="payment-reconciliation-title">Đối soát thanh toán</h2>
-          <p>Kiểm tra giao dịch chờ và callback trong môi trường sandbox.</p>
-        </div>
         <button type="button" onClick={runReconciliation} disabled={busy}>
           {busy ? "Đang kiểm tra…" : "Chạy đối soát"}
         </button>

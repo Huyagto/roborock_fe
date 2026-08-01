@@ -11,12 +11,14 @@ import {
   MapPin,
   Plus,
   RotateCw,
-  // ShieldCheck,
+  ShieldCheck,
   ShoppingBag,
   User,
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/ui/AuthContext";
+import { apiRequest } from "@/shared/api/client";
+import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { useProfiles } from "../../logic/hooks/useProfiles";
 import AddressCardMenu from "../../ui/AddressCardMenu";
 // import ToggleSwitch from "../../ui/ToggleSwitch";
@@ -26,7 +28,7 @@ import styles from "../../styles/profile-page/ProfilePage.module.css";
 const NAV_ITEMS = [
   { key: "personal", label: "Thông tin cá nhân", icon: User },
   { key: "address", label: "Địa chỉ đã lưu", icon: MapPin },
-  // { key: "security", label: "Bảo mật", icon: ShieldCheck },
+  { key: "security", label: "Bảo mật", icon: ShieldCheck },
 ];
 
 function displayName(user) {
@@ -40,6 +42,10 @@ export default function ProfilePage({ redirectTo = "" }) {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [activeNav, setActiveNav] = useState("personal");
+  const [passwordForm, setPasswordForm] = useState({ oldPassword: "", newPassword: "", confirmPassword: "", otpCode: "" });
+  const [passwordOtpRequested, setPasswordOtpRequested] = useState(false);
+  const [passwordPending, setPasswordPending] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState("");
   // const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const redirectTarget = redirectTo;
 
@@ -70,6 +76,42 @@ export default function ProfilePage({ redirectTo = "" }) {
 
   async function confirmDelete(profile) {
     if (window.confirm(`Bạn có chắc muốn xóa địa chỉ “${profile.address || "này"}”?`)) await remove(profile.id);
+  }
+
+  function updatePasswordField(field, value) {
+    setPasswordForm((current) => ({ ...current, [field]: value }));
+    setPasswordMessage("");
+  }
+
+  async function submitPasswordChange(event) {
+    event.preventDefault();
+    setPasswordMessage("");
+    if (passwordForm.newPassword.length < 6 || passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordMessage("Mật khẩu mới phải có ít nhất 6 ký tự và nhập lại chính xác.");
+      return;
+    }
+    setPasswordPending(true);
+    try {
+      if (!passwordOtpRequested) {
+        const result = await apiRequest(API_ENDPOINTS.auth.requestChangePasswordOtp, { method: "POST" });
+        setPasswordOtpRequested(true);
+        if (result?.developmentCode) updatePasswordField("otpCode", result.developmentCode);
+        setPasswordMessage("Mã OTP đã được gửi tới số điện thoại mặc định.");
+        return;
+      }
+      await apiRequest(API_ENDPOINTS.auth.changePassword, { method: "PATCH", body: {
+        oldPassword: passwordForm.oldPassword,
+        newPassword: passwordForm.newPassword,
+        otpCode: passwordForm.otpCode,
+      } });
+      setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "", otpCode: "" });
+      setPasswordOtpRequested(false);
+      setPasswordMessage("Đổi mật khẩu thành công. Các phiên đăng nhập cũ đã được thu hồi.");
+    } catch (passwordError) {
+      setPasswordMessage(passwordError?.message || "Không thể đổi mật khẩu.");
+    } finally {
+      setPasswordPending(false);
+    }
   }
 
   const name = displayName(user);
@@ -223,28 +265,21 @@ export default function ProfilePage({ redirectTo = "" }) {
                 className={`${styles.splitGrid} ${styles.splitGridSingle}`}
                 hidden={activeNav !== "security"}
               >
-                {/* <section
+                <section
                   className={styles.card}
                   aria-labelledby="security-title"
                   hidden={activeNav !== "security"}
                 >
                   <h2 id="security-title">Bảo mật</h2>
-                  <div className={styles.settingsList}>
-                    <div className={styles.settingsRow}>
-                      <div>
-                        <p className={styles.settingsTitle}>Xác thực 2 yếu tố</p>
-                        <p className={styles.settingsSubtitle}>Tăng cường bảo mật tài khoản</p>
-                      </div>
-                      <ToggleSwitch checked={twoFactorEnabled} onChange={setTwoFactorEnabled} label="Xác thực 2 yếu tố" />
-                    </div>
-                    <button type="button" className={styles.settingsLink}>
-                      Đổi mật khẩu <ChevronRight size={16} />
-                    </button>
-                    <button type="button" className={styles.settingsLink}>
-                      Quản lý thiết bị đã đăng nhập <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </section> */}
+                  <form className={styles.form} onSubmit={submitPasswordChange}>
+                    <div className={styles.field}><label htmlFor="old-password">Mật khẩu hiện tại</label><input id="old-password" type="password" autoComplete="current-password" value={passwordForm.oldPassword} onChange={(event) => updatePasswordField("oldPassword", event.target.value)} required /></div>
+                    <div className={styles.field}><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={(event) => updatePasswordField("newPassword", event.target.value)} minLength={6} required /></div>
+                    <div className={styles.field}><label htmlFor="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" type="password" autoComplete="new-password" value={passwordForm.confirmPassword} onChange={(event) => updatePasswordField("confirmPassword", event.target.value)} minLength={6} required /></div>
+                    {passwordOtpRequested ? <div className={styles.field}><label htmlFor="password-otp">Mã OTP</label><input id="password-otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={passwordForm.otpCode} onChange={(event) => updatePasswordField("otpCode", event.target.value.replace(/\D/g, "").slice(0, 6))} required /></div> : null}
+                    {passwordMessage ? <p className={`${styles.formError} ${styles.fullField}`} role="status">{passwordMessage}</p> : null}
+                    <div className={`${styles.formActions} ${styles.fullField}`}><button type="submit" className={styles.primaryButton} disabled={passwordPending}>{passwordPending ? "Đang xử lý..." : passwordOtpRequested ? "Xác minh và đổi mật khẩu" : "Gửi OTP đổi mật khẩu"}</button></div>
+                  </form>
+                </section>
 
               </div>
             </div>

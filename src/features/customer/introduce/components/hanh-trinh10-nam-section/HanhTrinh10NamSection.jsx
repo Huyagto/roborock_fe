@@ -21,7 +21,7 @@ export default function HanhTrinh10NamSection({ section: initialSection = null }
         title: item.title || "",
         description: item.body || "",
         image: item.imageUrl || item.thumbUrl || "",
-        alt: item.alt || item.title || "Roborock timeline milestone",
+        alt: item.alt || item.title || "Cột mốc phát triển của Roborock",
         titleBold: index > 0,
       }))
       .filter((item) => item.year && item.title && item.description);

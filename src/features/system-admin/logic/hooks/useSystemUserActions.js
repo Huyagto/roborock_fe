@@ -29,7 +29,7 @@ export default function useSystemUserActions({
 
   function startUserEdit(row) {
     if (row.role?.name === "SYSTEM_ADMIN") {
-      setError("Tài khoản System Admin được bảo vệ và không chỉnh sửa tại màn này.");
+      setError("Tài khoản quản trị hệ thống được bảo vệ và không chỉnh sửa tại màn này.");
       return;
     }
     setUserEdit({
@@ -69,7 +69,7 @@ export default function useSystemUserActions({
 
   async function toggleUserStatus(row) {
     if (row.role?.name === "SYSTEM_ADMIN" || Number(row.id) === Number(user?.id)) {
-      setError("Không thể khóa tài khoản System Admin đang được bảo vệ.");
+      setError("Không thể khóa tài khoản quản trị hệ thống đang được bảo vệ.");
       return;
     }
     const status = row.status === "ACTIVE" ? "BANNED" : "ACTIVE";

@@ -56,7 +56,6 @@ export default function ContentProductsSection({ user, onPreviewChange, setActiv
           </select>
         </label>
         <button type="button" className={styles.secondaryActionButton} onClick={() => { setQuery(""); setCategoryId(""); }}>Xóa lọc</button>
-        <button type="button" className={styles.secondaryActionButton} onClick={load}>Tải lại</button>
       </FilterBar>
       {error && <div className={styles.errorBox}>{error}</div>}
       {message && <div className={styles.workbenchToast} role="status"><span className={styles.workbenchToastIcon} aria-hidden="true"><Check size={15} /></span><span className={styles.workbenchToastMessage}>{message}</span></div>}

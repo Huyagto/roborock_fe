@@ -83,7 +83,7 @@
   left: 0;
   right: 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   padding: 40px;
   background: rgba(0, 0, 0, 0.5);
@@ -99,19 +99,6 @@
   line-height: 30px;
   letter-spacing: -0.75px;
   margin: 0;
-}
-
-.plusButton {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: #fff;
-  border: none;
-  cursor: pointer;
 }
 
 @media (max-width: 1024px) {

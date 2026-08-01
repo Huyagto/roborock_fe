@@ -2,12 +2,10 @@ import { Download, Send } from "lucide-react";
 import styles from "../styles/ReportCenter.module.css";
 
 export default function ReportHeader({ canExport, canSend, onExport, onSend }) {
+  if (!canExport && !canSend) return null;
+
   return (
     <header className={styles.reportHeader}>
-      <div className={styles.reportHeading}>
-        <h1>Báo cáo điều hành</h1>
-        <p>Theo dõi các chỉ số quan trọng trong đúng phạm vi dữ liệu và quyền truy cập của bạn.</p>
-      </div>
       <div className={styles.headerActions}>
         {canExport ? (
           <button type="button" className={styles.secondaryButton} onClick={onExport}>

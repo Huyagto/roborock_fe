@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function StorePage() {
   const [layoutData, branches] = await Promise.all([
     getCustomerPublicLayoutData(),
-    getServerBranches({}, { next: { revalidate: 0 } }),
+    getServerBranches({}),
   ]);
 
   return (

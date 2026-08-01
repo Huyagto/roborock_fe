@@ -1,15 +1,23 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
-import ExecutiveWorkbenchRenderer, { EXECUTIVE_SECTION_IDS } from "./renderers/ExecutiveWorkbenchRenderer";
-import TechnicalWorkbenchRenderer, { TECHNICAL_SECTION_IDS } from "./renderers/TechnicalWorkbenchRenderer";
-import PosWorkbenchRenderer, {
-  POS_CHECKOUT_SECTION_IDS,
-} from "@/features/pos/components/PosWorkbenchRenderer";
-import CustomerCareRenderer, {
-  CUSTOMER_SERVICE_SECTION_IDS,
-} from "@/features/customer-care/components/CustomerCareRenderer";
-import InventoryWorkbenchRenderer, { INVENTORY_SECTION_IDS } from "@/features/inventory/components/InventoryWorkbenchRenderer";
-import OrderWorkbenchRenderer, { ORDER_SECTION_IDS } from "./renderers/OrderWorkbenchRenderer";
-import GeneralWorkbenchRenderer from "./renderers/GeneralWorkbenchRenderer";
+
+const rendererLoading = () => <AppRouteLoading variant="admin" immediate />;
+const ExecutiveWorkbenchRenderer = dynamic(() => import("./renderers/ExecutiveWorkbenchRenderer"), { loading: rendererLoading });
+const TechnicalWorkbenchRenderer = dynamic(() => import("./renderers/TechnicalWorkbenchRenderer"), { loading: rendererLoading });
+const PosWorkbenchRenderer = dynamic(() => import("@/features/pos/components/PosWorkbenchRenderer"), { loading: rendererLoading });
+const CustomerCareRenderer = dynamic(() => import("@/features/customer-care/components/CustomerCareRenderer"), { loading: rendererLoading });
+const InventoryWorkbenchRenderer = dynamic(() => import("@/features/inventory/components/InventoryWorkbenchRenderer"), { loading: rendererLoading });
+const OrderWorkbenchRenderer = dynamic(() => import("./renderers/OrderWorkbenchRenderer"), { loading: rendererLoading });
+const GeneralWorkbenchRenderer = dynamic(() => import("./renderers/GeneralWorkbenchRenderer"), { loading: rendererLoading });
+
+const EXECUTIVE_SECTION_IDS = new Set(["operations", "stockAlerts", "transferHub", "faultyOps", "bodProcurement", "bodFaulty"]);
+const TECHNICAL_SECTION_IDS = new Set(["diagnostics", "quality"]);
+const POS_CHECKOUT_SECTION_IDS = new Set(["sales", "checkout"]);
+const CUSTOMER_SERVICE_SECTION_IDS = new Set(["tickets", "customers", "warranty", "notifications"]);
+const INVENTORY_SECTION_IDS = new Set(["inventory", "outboundQueue", "inboundQueue", "transferCreate", "transferHistory", "stocktake", "faulty", "repairs"]);
+const ORDER_SECTION_IDS = new Set(["posOrders", "orders", "onlineOrders", "tickets"]);
 
 function selectFields(source, fields) {
   return Object.fromEntries(fields.map((field) => [field, source?.[field]]));
@@ -34,7 +42,7 @@ export default function WorkbenchSectionRenderer(contract) {
     "createShippingOrder", "simulateShippingDelivered", "requestWarehouseForOnlineOrder",
     "submitCustomerTicket", "updateCustomerTicketStatusAction", "startCustomerEdit",
     "startCustomerCreate", "submitCustomerForm", "markNotificationRead",
-    "markAllNotificationsRead", "refreshNotifications", "cancelPosOrder", "printInvoice", "exportInvoice",
+    "markAllNotificationsRead", "cancelPosOrder", "printInvoice", "exportInvoice",
   ]);
   const serviceProps = { ...base, ...contract.service, ...contract.customers, ...contract.pos, ...serviceActions };
   if (canUseServiceViews && CUSTOMER_SERVICE_SECTION_IDS.has(activeId)) return <CustomerCareRenderer {...serviceProps} />;

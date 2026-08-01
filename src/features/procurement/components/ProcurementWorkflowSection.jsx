@@ -77,7 +77,7 @@ function SupervisorApprovalWorkspace(props) {
         <WorkflowDomainSection
           domain="purchaseOrders"
           title="Phân công nhân viên nhận hàng nhà cung cấp"
-          description="Chọn Warehouse Staff của chi nhánh để nhận và kiểm tra từng phiếu hàng."
+          description="Chọn nhân viên kho của chi nhánh để nhận và kiểm tra từng phiếu hàng."
           can={props.can}
           roleName="STORE_SUPERVISOR"
           setMessage={props.setMessage}

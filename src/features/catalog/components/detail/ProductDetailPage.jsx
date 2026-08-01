@@ -34,12 +34,14 @@ export default function ProductDetailPage({ productSlug, initialProduct = null, 
     }),
     [product?.categorySlug],
   );
-  const { data: relatedProducts = [], status: relatedStatus } = useProducts(relatedQuery, initialRelatedProducts);
+  const { data: relatedProductData, status: relatedStatus } = useProducts(relatedQuery, initialRelatedProducts);
 
   const galleryImages = product?.images || [];
   const relatedItems = useMemo(
-    () => relatedProducts.filter((item) => item.slug !== product?.slug).slice(0, 4),
-    [product?.slug, relatedProducts],
+    () => (Array.isArray(relatedProductData) ? relatedProductData : [])
+      .filter((item) => item.slug !== product?.slug)
+      .slice(0, 4),
+    [product?.slug, relatedProductData],
   );
 
   if (status === "loading") {

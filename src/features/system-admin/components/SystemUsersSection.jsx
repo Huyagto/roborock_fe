@@ -20,6 +20,26 @@ const ROLE_LABELS = {
   WAREHOUSE_STAFF: "Nhân viên kho",
 };
 
+const GENERIC_ROLE_NAMES = new Set([
+  "Warehouse Staff",
+  "Technical Staff",
+  "Customer Service Staff",
+  "POS Staff",
+  "POS Staff Quan 1",
+  "POS Staff Quan 7",
+  "Warehouse Staff Quan 1",
+  "Warehouse Staff Quan 7",
+  "Store Supervisor Quan 1",
+  "Store Supervisor Quan 7",
+]);
+
+function getUserDisplayName(user) {
+  if (GENERIC_ROLE_NAMES.has(String(user.fullName || "").trim())) {
+    return ROLE_LABELS[user.role?.name] || user.fullName;
+  }
+  return user.fullName;
+}
+
 export default function SystemUsersSection({ Table, userForm, setUserForm, assignableRoles, canAssignBranchesForRole, branches, submitUserCreate, loading, users, userEdit, setUserEdit, toggleUserBranch, saveUserEdit, cancelUserEdit, startUserEdit, toggleUserStatus }) {
   const [view, setView] = useTaskView(["list", "create"]);
   const [search, setSearch] = useState("");
@@ -35,7 +55,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
       if (roleFilter !== "ALL" && item.role?.name !== roleFilter) return false;
       if (branchFilter !== "ALL" && !item.branches?.some((branch) => String(branch.id) === branchFilter)) return false;
       if (!keyword) return true;
-      return [item.fullName, item.email, ROLE_LABELS[item.role?.name]]
+      return [getUserDisplayName(item), item.fullName, item.email, ROLE_LABELS[item.role?.name]]
         .filter(Boolean)
         .some((value) => String(value).toLocaleLowerCase("vi").includes(keyword));
     });
@@ -126,7 +146,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
               label: "Họ tên",
               render: (row) => String(row.id) === String(userEdit.userId)
                 ? <input className={styles.inlineSelect} value={userEdit.fullName} onChange={(event) => setUserEdit((current) => ({ ...current, fullName: event.target.value }))} />
-                : row.fullName,
+                : getUserDisplayName(row),
             },
             {
               key: "email",
@@ -183,7 +203,7 @@ export default function SystemUsersSection({ Table, userForm, setUserForm, assig
                   ) : row.role?.name !== "SYSTEM_ADMIN" ? (
                     <>
                       <button type="button" onClick={() => startUserEdit(row)} disabled={loading}>Sửa</button>
-                      <button type="button" onClick={() => toggleUserStatus(row)} disabled={loading}>{row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}</button>
+                      <button type="button" className={styles.secondaryRowAction} onClick={() => toggleUserStatus(row)} disabled={loading}>{row.status === "ACTIVE" ? "Khóa" : "Mở khóa"}</button>
                     </>
                   ) : null}
                 </div>

@@ -128,7 +128,7 @@ export function FileField({ label, helper, onChange, ...props }) {
   );
 }
 
-export function FilterBar({ children, query, setQuery, status, setStatus, statusOptions = [], onRefresh }) {
+export function FilterBar({ children, query, setQuery, status, setStatus, statusOptions = [] }) {
   if (children) return <div className={styles.inventoryToolbar}>{children}</div>;
 
   return (
@@ -145,7 +145,6 @@ export function FilterBar({ children, query, setQuery, status, setStatus, status
         </select>
       </label>
       <button type="button" className={styles.secondaryActionButton} onClick={() => setQuery?.("")}>Xóa lọc</button>
-      <button type="button" className={styles.secondaryActionButton} onClick={() => onRefresh?.()}>Tải lại</button>
     </div>
   );
 }

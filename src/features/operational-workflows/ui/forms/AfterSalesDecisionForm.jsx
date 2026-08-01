@@ -14,6 +14,14 @@ const rejectionReasons = [
 const warrantyFaults = ["Không lên nguồn", "Không sạc được", "Pin tụt nhanh", "Không hút hoặc lực hút yếu", "Motor không hoạt động", "Không quay về dock", "Dock không hoạt động", "Lỗi cảm biến", "Lỗi bánh xe", "Lỗi chổi chính", "Lỗi chổi cạnh", "Không kết nối Wi-Fi/ứng dụng", "Báo mã lỗi", "Tiếng động bất thường", "Rò rỉ nước", "Hư hỏng ngoại quan", "Lỗi bo mạch hoặc linh kiện điện", "Lỗi khác"];
 const inspectionChecks = ["Ngoại quan", "Nguồn điện", "Pin", "Khả năng sạc", "Motor", "Khả năng hút", "Cảm biến", "Khả năng quay về dock", "Kết nối ứng dụng", "Dock", "Mã lỗi"];
 
+const formatWarrantyDate = (value) => value ? new Intl.DateTimeFormat("vi-VN").format(new Date(value)) : "chưa xác định";
+
+function getWarrantyCoverage(row) {
+  if (row.warrantyStatus === "ACTIVE") return { label: "Còn bảo hành", detail: `Đến ${formatWarrantyDate(row.warrantyEndDate)}`, tone: "active" };
+  if (row.warrantyStatus === "EXPIRED") return { label: "Đã hết bảo hành", detail: `Hết hạn ${formatWarrantyDate(row.warrantyEndDate)}`, tone: "expired" };
+  return { label: "Chưa xác định hạn bảo hành", detail: "Không thể chọn kết luận đổi máy hoặc sửa ngoài", tone: "unknown" };
+}
+
 function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
   const [receivedCondition, setReceivedCondition] = useState("");
   const [productConfirmed, setProductConfirmed] = useState(false);
@@ -27,11 +35,14 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
   const isTechnicalStaff = String(roleName || "").trim().toUpperCase() === "TECHNICAL_STAFF";
   const canReceiveProduct = can("warranty.receive") || (isTechnicalStaff && can("warranty.inspect"));
   const hasReceiptEvidence = (row.evidence || []).some((item) => item.type === "RECEIPT_PHOTO");
+  const coverage = getWarrantyCoverage(row);
+  const canSelectInWarranty = row.warrantyStatus === "ACTIVE";
+  const canSelectOutOfWarranty = row.warrantyStatus === "EXPIRED";
   const toggle = (setter, values, value) => setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
 
   return <section>
     <h4>Quy trình kiểm tra bảo hành</h4>
-    <div className={styles.meta}><span>Trạng thái bảo hành: <strong>{row.warrantyStatus || "UNKNOWN"}</strong></span><span>Đơn hàng nguồn: <strong>{row.sourceOrder?.code || (row.orderId ? `#${row.orderId}` : `POS-${row.posOrderId}`)}</strong></span></div>
+    <div className={styles.meta}><span className={`${styles.warrantyCoverage} ${styles[`warrantyCoverage${coverage.tone}`]}`}><strong>{coverage.label}</strong><small>{coverage.detail}</small></span><span>Đơn hàng nguồn: <strong>{row.sourceOrder?.code || (row.orderId ? `#${row.orderId}` : `POS-${row.posOrderId}`)}</strong></span></div>
     {["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH"].includes(row.status) && canReceiveProduct ? <>
       <div className={styles.receivingProduct}>
         <span>Sản phẩm khách đã gửi</span>
@@ -50,12 +61,12 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
     {["TECH_INSPECTING", "INSPECTING"].includes(row.status) && can("warranty.inspect") ? <>
       <fieldset className={styles.checklist}><legend>Danh sách kiểm tra</legend>{inspectionChecks.map((item) => <label key={item} className={styles.checkOption}><input type="checkbox" checked={checks.includes(item)} onChange={() => toggle(setChecks, checks, item)} /><span>{item}</span></label>)}</fieldset>
       <fieldset className={styles.checklist}><legend>Lỗi phát hiện</legend>{warrantyFaults.map((item) => <label key={item} className={styles.checkOption}><input type="checkbox" checked={faults.includes(item)} onChange={() => toggle(setFaults, faults, item)} /><span>{item}</span></label>)}</fieldset>
-      <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option><option value="NO_FAULT_FOUND">Không phát hiện lỗi</option><option value="WARRANTY_ELIGIBLE">Có lỗi, còn bảo hành</option><option value="WARRANTY_REJECTED">Từ chối bảo hành</option><option value="OUT_OF_WARRANTY_PAID_REPAIR">Hết bảo hành, đề xuất sửa có phí bên ngoài</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></select></label>
+      <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option><option value="NO_FAULT_FOUND">Không phát hiện lỗi</option>{canSelectInWarranty ? <option value="WARRANTY_ELIGIBLE">Có lỗi, còn bảo hành</option> : null}<option value="WARRANTY_REJECTED">Từ chối bảo hành</option>{canSelectOutOfWarranty ? <><option value="OUT_OF_WARRANTY_PAID_REPAIR">Hết bảo hành, đề xuất sửa có phí bên ngoài</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></> : null}</select></label>
       <label>Ghi chú kiểm tra<textarea value={inspectionNote} onChange={(event) => setInspectionNote(event.target.value)} /></label>
       <div className={styles.actions}><button type="button" disabled={busy || !hasReceiptEvidence || !result || !checks.length || inspectionNote.trim().length < 3 || (result !== "NO_FAULT_FOUND" && !faults.length)} onClick={() => execute(() => workflowApi.submitWarrantyInspection(row.id, { inspectionChecklist: checks, selectedFaultCodes: faults, result, inspectionNote }))}>Ghi kết luận</button></div>
     </> : null}
     {row.status === "WAITING_REPLACEMENT_APPROVAL" && can("warranty.replacement_approve") ? <><p className={styles.decisionContext}>Đề xuất được gửi bởi <strong>{row.assignedTech?.fullName || "Technical phụ trách"}</strong>. Duyệt sẽ chuyển yêu cầu sang Warehouse để xuất máy thay thế; yêu cầu kiểm tra lại sẽ trả hồ sơ về Technical.</p><label>Ghi chú quyết định<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="Nêu căn cứ duyệt hoặc nội dung Technical cần kiểm tra lại" /></label><div className={styles.actions}><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workflowApi.approveWarrantyReplacement(row.id, { approved: true, note: decisionNote }), "Đã phê duyệt đổi sản phẩm bảo hành và chuyển yêu cầu đến kho.")}>Duyệt và chuyển Warehouse</button><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workflowApi.approveWarrantyReplacement(row.id, { approved: false, note: decisionNote }), "Đã trả yêu cầu về Technical để kiểm tra lại.")}>Trả Technical kiểm tra lại</button></div></> : null}
-    {row.status === "REPLACEMENT_APPROVED" && can("warranty.replacement_issue") ? <><label>Kho xuất sản phẩm<input value={warehouseId ? `Kho #${warehouseId}` : "Chưa có công việc kho hợp lệ"} disabled /></label><div className={styles.actions}><button type="button" disabled={busy || !warehouseId} onClick={() => execute(() => workflowApi.issueWarrantyReplacement(row.id, { warehouseId: Number(warehouseId) }))}>Xác nhận xuất sản phẩm đổi và hoàn tất</button></div></> : null}
+    {row.status === "REPLACEMENT_APPROVED" && can("warranty.replacement_issue") ? <><label>Kho xuất sản phẩm<input value={warehouseId ? `Kho #${warehouseId}` : "Chưa có công việc kho hợp lệ"} disabled /></label><div className={styles.actions}><button type="button" disabled={busy || !warehouseId} onClick={() => execute(async () => { const updated = await workflowApi.issueWarrantyReplacement(row.id, { warehouseId: Number(warehouseId) }); window.dispatchEvent(new Event("workbench:inventory-refresh")); return updated; })}>Xác nhận xuất sản phẩm đổi và hoàn tất</button></div></> : null}
     {row.status === "WAITING_SUPPLIER_DISPATCH" && can("warranty.supplier_dispatch") ? <><label>Nhà cung cấp<input type="number" min="1" value={supplierId} onChange={(event) => setSupplierId(event.target.value)} /></label><div className={styles.actions}><button type="button" disabled={busy || !supplierId} onClick={() => execute(() => workflowApi.dispatchWarrantySupplier(row.id, { supplierId: Number(supplierId) }))}>Tạo lô trả nhà cung cấp</button></div></> : null}
   </section>;
 }

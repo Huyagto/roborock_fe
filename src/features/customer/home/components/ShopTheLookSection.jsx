@@ -19,7 +19,13 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
   const [activeHotspot, setActiveHotspot] = useState(null);
   const carouselRef = useRef(null);
   const pauseSliderRef = useRef(false);
-  const { data: products = [] } = useProducts({ limit: 12 }, initialProducts);
+  const sectionRef = useRef(null);
+  const isSectionVisibleRef = useRef(false);
+  const { data: productData } = useProducts({ limit: 12 }, initialProducts);
+  const products = useMemo(
+    () => (Array.isArray(productData) ? productData : []),
+    [productData],
+  );
   const { data: fetchedSection } = useSection(initialSection ? "" : "home.shop-the-look", initialSection);
   const section = initialSection || fetchedSection;
   const shouldReduceMotion = useReducedMotion();
@@ -42,10 +48,20 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
   const safeActiveSlide = wrapIndex(activeSlide, visibleProducts.length);
 
   useEffect(() => {
+    const sectionElement = sectionRef.current;
+    if (!sectionElement) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      isSectionVisibleRef.current = entry.isIntersecting;
+    }, { rootMargin: "200px 0px" });
+    observer.observe(sectionElement);
+    return () => observer.disconnect();
+  }, [lifestyleImage, visibleProducts.length]);
+
+  useEffect(() => {
     if (shouldReduceMotion || visibleProducts.length < 2) return undefined;
 
     const intervalId = window.setInterval(() => {
-      if (pauseSliderRef.current || document.hidden) return;
+      if (pauseSliderRef.current || document.hidden || !isSectionVisibleRef.current) return;
       setActiveSlide((current) => wrapIndex(current + 1, visibleProducts.length));
     }, 4200);
 
@@ -55,7 +71,7 @@ export default function ShopTheLookSection({ initialProducts = null, initialSect
   if (!lifestyleImage || !visibleProducts.length) return null;
 
   return (
-    <section className="shop-look-section" data-content-section="home.shop-the-look">
+    <section ref={sectionRef} className="shop-look-section" data-content-section="home.shop-the-look">
       <div className="shop-look-grid">
         <div className="shop-look-image-wrap">
           <Image

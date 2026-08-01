@@ -48,8 +48,7 @@ export default function WarrantyReplacementHistorySection({ can, roleName }) {
   }
 
   return <section className={styles.section} aria-label="Lịch sử bảo hành">
-    <header className={styles.header}>
-      <div><h2>Lịch sử bảo hành</h2><p>Các phiếu đổi máy bảo hành mà bạn đã duyệt hoặc hoàn tất xuất máy.</p></div>
+    <div className={styles.toolbar}>
       <div className={styles.headerActions}>
         <label className={styles.statusFilter}>
           <span>Trạng thái</span>
@@ -58,9 +57,8 @@ export default function WarrantyReplacementHistorySection({ can, roleName }) {
             {statusOptions.map((status) => <option key={status} value={status}>{getWorkflowStatusLabel(status)}</option>)}
           </select>
         </label>
-        <button type="button" onClick={refresh} disabled={busy}>Làm mới</button>
       </div>
-    </header>
+    </div>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     <WorkflowQueueTable domain="afterSales" rows={visibleRows} busy={busy} can={can} roleName={roleName} onOpen={openDetail} onAction={() => undefined} onReceiptAction={() => undefined} onRefresh={refresh} />
     {busy ? <p className={styles.loading} aria-live="polite">Đang tải lịch sử bảo hành...</p> : null}

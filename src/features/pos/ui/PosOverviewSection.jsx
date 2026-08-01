@@ -17,7 +17,7 @@ export default function PosOverviewSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Dashboard cá nhân POS</h2>
+            <h2>Tổng quan bán hàng cá nhân</h2>
             <p>Theo dõi đơn do bạn phụ trách và các việc cần xử lý tại quầy.</p>
           </div>
         </div>

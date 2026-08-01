@@ -7,6 +7,7 @@
 
 .table {
   width: 100%;
+  min-width: 900px;
   border-collapse: collapse;
 }
 
@@ -31,6 +32,29 @@
 .table td {
   color: #0f172a;
   font-size: 13px;
+}
+
+.table th:nth-last-child(-n + 2),
+.table td:nth-last-child(-n + 2) {
+  white-space: nowrap;
+}
+
+.table th:last-child,
+.table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: #fff;
+  box-shadow: -1px 0 0 #e2e8f0;
+}
+
+.table th:last-child {
+  z-index: 3;
+  background: #f8fafc;
+}
+
+.table tbody tr:hover td:last-child {
+  background: #f8fafc;
 }
 
 .table tbody tr:hover {
@@ -83,6 +107,6 @@
 }
 
 @media (max-width: 720px) {
-  .table { min-width: 720px; }
+  .table { min-width: 820px; }
   .paginationBar { align-items: flex-start; flex-direction: column; }
 }

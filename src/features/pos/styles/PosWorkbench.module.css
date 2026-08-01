@@ -118,7 +118,9 @@
 }
 .productGrid {
   composes: productGrid from "../../../shared/ui/operations/OperationalSurface.module.css";
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+}
+.productGrid.productGrid {
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   gap: 8px;
   padding: 10px;
 }
@@ -130,7 +132,9 @@
 .productInspectorVisual { composes: productInspectorVisual from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .productMedia {
   composes: productMedia from "../../../shared/ui/operations/OperationalSurface.module.css";
-  min-height: 88px;
+}
+.productMedia.productMedia {
+  min-height: 104px;
 }
 .productPromoLabel { composes: productPromoLabel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .productRequestButton {
@@ -140,8 +144,11 @@
 .productSku { composes: productSku from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .productTile {
   composes: productTile from "../../../shared/ui/operations/OperationalSurface.module.css";
-  min-height: 214px;
-  grid-template-rows: minmax(0, 1fr) auto;
+}
+.productTile.productTile {
+  display: flex;
+  min-height: 286px;
+  flex-direction: column;
   gap: 5px;
   padding: 8px;
   cursor: default;
@@ -149,8 +156,9 @@
 .productDetailsButton {
   display: grid;
   min-width: 0;
-  min-height: 0;
-  grid-template-rows: 88px auto auto minmax(0, 1fr);
+  min-height: 224px;
+  flex: 1 1 auto;
+  grid-template-rows: 104px auto minmax(34px, auto) auto auto;
   align-content: start;
   gap: 5px;
   padding: 0;
@@ -769,8 +777,8 @@
 }
 
 @media (max-width: 1180px) {
-  .posLayout {
-    grid-template-columns: minmax(0, 1fr) minmax(420px, 450px);
+  .posLayout.posLayout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
   }
 }
 

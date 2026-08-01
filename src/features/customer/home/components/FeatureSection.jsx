@@ -29,7 +29,11 @@ export default function FeatureSection({ initialProducts = null }) {
   const suppressClickUntilRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cardsPerView, setCardsPerView] = useState(3);
-  const { data: products = [] } = useProducts({ limit: 12 }, initialProducts);
+  const { data: productData } = useProducts({ limit: 12 }, initialProducts);
+  const products = useMemo(
+    () => (Array.isArray(productData) ? productData : []),
+    [productData],
+  );
   const shouldReduceMotion = useReducedMotion();
 
   const visibleCollections = useMemo(

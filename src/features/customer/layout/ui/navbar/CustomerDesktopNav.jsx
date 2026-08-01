@@ -23,6 +23,7 @@ export default function CustomerDesktopNav({ items, activeMenu, onMenuChange, on
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onClose(); }}
     >
       <Link
+        prefetch={false}
         className={`nav-link nav-link--button nav-support__trigger${supportOpen ? " nav-link--active" : ""}`}
         href="/support"
         aria-expanded={supportOpen}
@@ -51,14 +52,14 @@ export default function CustomerDesktopNav({ items, activeMenu, onMenuChange, on
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.2, delay: shouldReduceMotion ? 0 : 0.045 + index * 0.032, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Link href={supportItem.href} className="nav-support__item" role="menuitem" onClick={onClose}>
+            <Link prefetch={false} href={supportItem.href} className="nav-support__item" role="menuitem" onClick={onClose}>
               {supportItem.label}
             </Link>
           </motion.li>)}
         </motion.ul> : null}
       </AnimatePresence>
     </div>;
-    if (item.menu) return <Link key={item.label} className={`nav-link nav-link--button${activeMenu === item.menu ? " nav-link--active" : ""}`} href={item.href} aria-expanded={activeMenu === item.menu} aria-controls={`${item.menu}-mega-menu`} onMouseEnter={() => onMenuChange(item.menu)} onFocus={() => onMenuChange(item.menu)} onClick={onClose}>{item.label}</Link>;
-    return <Link key={item.label} href={item.href} className="nav-link" onMouseEnter={onClose} onFocus={onClose}>{item.label}</Link>;
+    if (item.menu) return <Link prefetch={false} key={item.label} className={`nav-link nav-link--button${activeMenu === item.menu ? " nav-link--active" : ""}`} href={item.href} aria-expanded={activeMenu === item.menu} aria-controls={`${item.menu}-mega-menu`} onMouseEnter={() => onMenuChange(item.menu)} onFocus={() => onMenuChange(item.menu)} onClick={onClose}>{item.label}</Link>;
+    return <Link prefetch={false} key={item.label} href={item.href} className="nav-link" onMouseEnter={onClose} onFocus={onClose}>{item.label}</Link>;
   })}</nav>;
 }

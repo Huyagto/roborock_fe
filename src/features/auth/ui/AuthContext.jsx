@@ -40,6 +40,16 @@ function extractUser(payload) {
   return data?.user ?? data?.account ?? data?.profile ?? data ?? null;
 }
 
+function usersAreEqual(currentUser, nextUser) {
+  if (currentUser === nextUser) return true;
+  if (!currentUser || !nextUser) return false;
+  try {
+    return JSON.stringify(currentUser) === JSON.stringify(nextUser);
+  } catch {
+    return false;
+  }
+}
+
 async function fetchCurrentUser(accessToken) {
   if (!accessToken) return null;
 
@@ -71,8 +81,11 @@ export function AuthProvider({ children }) {
       return null;
     }
 
-    setUser(freshUser);
-    writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, freshUser);
+    setUser((currentUser) => {
+      if (usersAreEqual(currentUser, freshUser)) return currentUser;
+      writeStorage(localStorage, AUTH_USER_KEY, authUserSchema, freshUser);
+      return freshUser;
+    });
     return freshUser;
   }, []);
 
@@ -98,14 +111,21 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    queueMicrotask(async () => {
+    queueMicrotask(() => {
+      let hasStoredSession = false;
+      const hasStoredToken = Boolean(readStoredToken());
       try {
         const storedUser = readStorage(localStorage, AUTH_USER_KEY, authUserSchema);
-        if (storedUser && readStoredToken()) setUser(storedUser);
+        if (storedUser && hasStoredToken) {
+          hasStoredSession = true;
+          setUser(storedUser);
+        }
       } catch {}
 
-      await refreshUser();
-      setLoading(false);
+      if (hasStoredSession || !hasStoredToken) setLoading(false);
+      void refreshUser().finally(() => {
+        if (hasStoredToken && !hasStoredSession) setLoading(false);
+      });
     });
   }, [refreshUser]);
 

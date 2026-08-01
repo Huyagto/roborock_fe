@@ -16,6 +16,10 @@
   gap: 20px;
 }
 
+.reportHeader {
+  justify-content: flex-end;
+}
+
 .reportHeading h1,
 .reportHeading p,
 .cardHeader h2,
