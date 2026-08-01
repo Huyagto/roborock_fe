@@ -13,7 +13,7 @@ function normalizeFilterStatus(status) {
   return normalized === "INSPECTING" ? "TECH_INSPECTING" : normalized;
 }
 
-export default function WorkflowDomainSection({ domain, title, description, can, roleName, setMessage, setError, enableStatusFilter = false, enableHistory = false, statusOrder = [], typeFilter = "" }) {
+export default function WorkflowDomainSection({ domain, title, can, roleName, setMessage, setError, enableStatusFilter = false, enableHistory = false, statusOrder = [], typeFilter = "" }) {
   const [listView, setListView] = useState("queue");
   const normalizedTypeFilter = String(typeFilter || "").trim().toUpperCase();
   const center = useWorkflowCenter(can, domain, roleName, [domain], listView, normalizedTypeFilter ? { type: normalizedTypeFilter } : {});
@@ -33,6 +33,7 @@ export default function WorkflowDomainSection({ domain, title, description, can,
   const visibleRows = statusFilter
     ? domainRows.filter((row) => normalizeFilterStatus(row.status) === statusFilter)
     : domainRows;
+  const showInitialSync = center.refreshing && visibleRows.length === 0;
 
   async function handleAction(row, action) {
     setMessage?.("");
@@ -56,10 +57,9 @@ export default function WorkflowDomainSection({ domain, title, description, can,
   return (
     <section className={styles.section} aria-label={title}>
       {enableHistory ? <SectionTabs ariaLabel={`${title} - chế độ xem`} activeId={listView} items={[{ id: "queue", label: "Cần xử lý" }, { id: "history", label: "Lịch sử xử lý" }]} onSelect={(nextView) => { setStatusFilter(""); setListView(nextView); }} /> : null}
-      <header className={styles.header}>
-        <div><h2>{title}</h2><p>{description}</p></div>
-        <div className={styles.headerActions}>
-          {enableStatusFilter || enableHistory ? (
+      {enableStatusFilter || enableHistory ? (
+        <div className={styles.toolbar}>
+          <div className={styles.headerActions}>
             <label className={styles.statusFilter}>
               <span>Trạng thái</span>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -67,13 +67,16 @@ export default function WorkflowDomainSection({ domain, title, description, can,
                 {statusOptions.map((status) => <option key={status} value={status}>{getWorkflowStatusLabel(status)}</option>)}
               </select>
             </label>
-          ) : null}
-          <button type="button" onClick={center.refresh} disabled={center.busy}>Làm mới</button>
+          </div>
         </div>
-      </header>
+      ) : null}
       {center.error ? <p className={styles.error} role="alert">{center.error}</p> : null}
-      <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.actionBusy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={handleAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
-      {center.refreshing ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
+      {showInitialSync ? (
+        <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p>
+      ) : (
+        <WorkflowQueueTable domain={domain} rows={visibleRows} busy={center.actionBusy} can={can} roleName={roleName} onOpen={center.openDetail} onAction={handleAction} onReceiptAction={center.runReceiptAction} onRefresh={center.refresh} />
+      )}
+      {center.refreshing && visibleRows.length > 0 ? <p className={styles.loading} aria-live="polite">Đang đồng bộ dữ liệu…</p> : null}
       {center.opened ? <WorkflowCaseDetail key={`${center.opened.domain}-${center.opened.row.id}`} domain={center.opened.domain} row={center.opened.row} can={can} roleName={roleName} readOnly={enableHistory && listView === "history"} onClose={center.closeDetail} onUpdated={center.refreshOpened} onSuccess={setMessage} onError={setError} /> : null}
     </section>
   );

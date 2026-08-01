@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BellDot, RefreshCcw } from "lucide-react";
+import { BellDot } from "lucide-react";
 import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 
@@ -15,7 +15,6 @@ export default function NotificationsSection({
   markNotificationRead,
   markAllNotificationsRead,
   loading,
-  onRefresh,
   hideWorkflowActions = false,
 }) {
   const [readFilter, setReadFilter] = useState("all");
@@ -68,18 +67,11 @@ export default function NotificationsSection({
               Đã đọc ({readCount})
             </button>
           </div>
-          {onRefresh || unreadCount > 0 ? (
+          {unreadCount > 0 ? (
             <div className={styles.inlineActions}>
-              {unreadCount > 0 ? (
-                <button type="button" onClick={markAllNotificationsRead} disabled={loading}>
-                  Đánh dấu tất cả đã đọc
-                </button>
-              ) : null}
-              {onRefresh ? (
-              <button className={styles.notificationRefreshButton} type="button" onClick={onRefresh} disabled={loading} aria-label="Làm mới thông báo" title="Làm mới thông báo">
-                <RefreshCcw size={14} strokeWidth={2} />
+              <button type="button" onClick={markAllNotificationsRead} disabled={loading}>
+                Đánh dấu tất cả đã đọc
               </button>
-              ) : null}
             </div>
           ) : null}
         </div>

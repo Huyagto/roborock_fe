@@ -1,175 +1,26 @@
 .dashboardLayout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   background: #f8fafc;
   color: #0f172a;
-}
-
-/* Flat, low-fatigue workbench shell. */
-.sidebar {
-  background: #f7f8fa;
-}
-
-.navList {
-  gap: 2px;
-}
-
-.navItem {
-  min-height: 40px;
-  border-radius: 6px;
-}
-
-.navItem:hover {
-  background: #e2e8f0;
-}
-
-.navItemActive {
-  background: #e5e7eb;
-}
-
-.scopeBox {
-  padding: 10px 4px;
-  border: 0;
-  border-top: 1px solid #e2e8f0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.topNav {
-  background: #fff;
-  backdrop-filter: none;
-}
-
-.branchBadge {
-  padding: 6px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  text-align: right;
-}
-
-@media (max-width: 860px) {
-  .sidebar {
-    padding: 12px;
-  }
-
-  .logoSection {
-    padding-bottom: 12px;
-  }
-
-  .navList {
-    padding: 10px 0;
-  }
-
-  .scopeBox {
-    display: none;
-  }
-
-  .userSection {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 10px;
-  }
-
-  .logoutButton {
-    width: auto;
-    min-width: 112px;
-    padding: 0 14px;
-  }
-
-  .topNav {
-    height: 56px;
-    padding: 0 16px;
-  }
-
-  .dashboardCanvas {
-    padding: 16px;
-  }
 }
 
 .sidebar {
   position: sticky;
   top: 0;
   display: flex;
-  width: 248px;
+  width: 232px;
   height: 100vh;
   height: 100dvh;
-  min-height: 0;
-  max-height: 100vh;
-  max-height: 100dvh;
   box-sizing: border-box;
-  padding: 18px 12px;
+  padding: 12px;
   align-self: flex-start;
+  flex: 0 0 232px;
   flex-direction: column;
-  flex-shrink: 0;
   overflow: hidden;
   border-right: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-
-.logoSection {
-  padding: 0 4px 22px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.logoRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.logoAvatar,
-.userAvatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #111827;
-  color: #fff;
-  font: 700 11px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
-.logoName {
-  color: #0f172a;
-  font: 700 14px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
-.logoSubcopy {
-  margin: 10px 0 0;
-  color: #475569;
-  font: 500 12px/1.4 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
-.branchCard {
-  display: grid;
-  gap: 6px;
-  margin: 14px 0 0;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.branchCard span {
-  color: #64748b;
-  font: 700 10px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-  text-transform: uppercase;
-}
-
-.branchCard strong {
-  overflow: hidden;
-  color: #0f172a;
-  font: 700 13px/1.35 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-  text-overflow: ellipsis;
-}
-
-.branchCard p {
-  margin: 0;
-  color: #475569;
-  font: 500 12px/1.45 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  background: #f7f8fa;
 }
 
 .navList {
@@ -177,93 +28,100 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 18px 0;
+  padding-bottom: 12px;
   scrollbar-gutter: stable;
 }
 
 .navItem {
   display: flex;
   width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
+  color: #475569;
   cursor: pointer;
+  font: 600 13px/1.3 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
   text-align: left;
 }
 
-.navItem:hover,
+.navItem:hover {
+  background: #e9edf2;
+  color: #0f172a;
+}
+
+.navItem:active {
+  background: #dbe2ea;
+}
+
+.navItem:focus-visible,
+.logoutButton:focus-visible {
+  outline: 2px solid #ef233c;
+  outline-offset: 2px;
+}
+
 .navItemActive {
-  background: #e5e7eb;
-}
-
-.navDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #cbd5e1;
-}
-
-.navItemActive .navDot {
-  background: #111827;
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 .navLabel {
-  color: #475569;
-  font: 600 13px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navLabelActive {
-  color: #111827;
+  font-weight: 700;
 }
 
 .navBadge {
-  margin-left: auto;
   min-width: 22px;
+  margin-left: auto;
+  box-sizing: border-box;
   padding: 3px 7px;
   border-radius: 999px;
   background: #111827;
   color: #fff;
-  font: 700 11px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
   text-align: center;
 }
 
-.scopeBox {
-  margin: 0 0 16px;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.scopeLabel {
-  color: #0f172a;
-  font: 700 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
-.scopeBox p {
-  margin: 6px 0 0;
-  color: #475569;
-  font: 500 12px/1.45 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
 .userSection {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 10px;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid #e2e8f0;
 }
 
 .userInfo {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 0 2px;
+}
+
+.userAvatar {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border-radius: 7px;
+  background: #111827;
+  color: #fff;
+  font: 700 10px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .userText {
@@ -273,38 +131,31 @@
   gap: 3px;
 }
 
-.userName,
 .userRole {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.userName {
-  color: #475569;
-  font: 600 13px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-}
-
 .userRole {
-  color: #475569;
+  color: #0f172a;
   font: 650 12px/1.25 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
 .logoutButton {
-  height: 40px;
+  min-height: 36px;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 6px;
+  background: transparent;
   color: #475569;
   cursor: pointer;
-  font: 700 12px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  font: 650 12px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
 }
 
-/* Canonical low-fatigue shell tokens. Keep operational labels readable. */
-.branchCard span,
-.branchBadge span {
-  font-size: 11px;
-  text-transform: none;
+.logoutButton:hover {
+  border-color: #94a3b8;
+  background: #fff;
+  color: #0f172a;
 }
 
 .mainArea {
@@ -314,55 +165,10 @@
   flex-direction: column;
 }
 
-.topNav {
-  display: flex;
-  height: 64px;
-  padding: 0 24px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid #e2e8f0;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(10px);
-  flex-shrink: 0;
-}
-
-.pageTitle {
-  margin: 0;
-  color: #0f172a;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.branchBadge {
-  display: grid;
-  gap: 2px;
-  max-width: 320px;
-  padding: 8px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.branchBadge span {
-  color: #64748b;
-  font: 700 10px/1 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-  text-transform: uppercase;
-}
-
-.branchBadge strong {
-  overflow: hidden;
-  color: #0f172a;
-  font: 700 12px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .dashboardCanvas {
   min-width: 0;
   flex: 1;
-  padding: 20px 24px;
+  padding: 18px 20px;
 }
 
 @media (max-width: 860px) {
@@ -374,104 +180,51 @@
     position: static;
     width: 100%;
     height: auto;
-    min-height: auto;
-    max-height: none;
-    padding: 12px;
+    padding: 10px 12px;
     align-self: stretch;
+    flex: none;
     overflow: visible;
     border-right: 0;
     border-bottom: 1px solid #e2e8f0;
   }
 
-  .logoSection {
-    padding-bottom: 12px;
-  }
-
   .navList {
+    flex: none;
     flex-direction: row;
-    flex-wrap: wrap;
-    overflow-x: visible;
-    overflow-y: visible;
-    padding: 10px 0 12px;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 0 10px;
     scrollbar-gutter: auto;
   }
 
   .navItem {
     width: auto;
-    flex: 1 1 160px;
     min-width: max-content;
-  }
-
-  .branchBadge {
-    display: none;
-  }
-
-  .scopeBox {
-    display: none;
+    flex: 0 0 auto;
   }
 
   .userSection {
-    flex-direction: row;
+    display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     padding-top: 10px;
   }
 
   .logoutButton {
-    width: auto;
-    min-width: 112px;
-    padding: 0 14px;
-  }
-
-  .topNav {
-    height: 56px;
-    padding: 0 16px;
+    min-width: 104px;
+    padding: 0 12px;
   }
 
   .dashboardCanvas {
-    padding: 16px;
+    padding: 14px 12px;
   }
 }
 
-/* Flat, low-fatigue workbench shell. */
-.sidebar {
-  background: #f7f8fa;
-}
-
-.navList {
-  gap: 2px;
-}
-
-.navItem {
-  min-height: 40px;
-  border-radius: 6px;
-}
-
-.navItem:hover {
-  background: #e2e8f0;
-}
-
-.navItemActive {
-  background: #e5e7eb;
-}
-
-.scopeBox {
-  padding: 10px 4px;
-  border: 0;
-  border-top: 1px solid #e2e8f0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.topNav {
-  background: #fff;
-  backdrop-filter: none;
-}
-
-.branchBadge {
-  padding: 6px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  text-align: right;
+@media (prefers-reduced-motion: reduce) {
+  .navItem,
+  .logoutButton {
+    transition: none;
+  }
 }

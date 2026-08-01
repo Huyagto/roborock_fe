@@ -20,7 +20,6 @@ export default function CustomerCareRenderer(props) {
       markNotificationRead={props.markNotificationRead}
       markAllNotificationsRead={props.markAllNotificationsRead}
       loading={props.loading}
-      onRefresh={props.refreshNotifications}
       hideWorkflowActions={props.roleScope === "pos-staff"}
     />
   );

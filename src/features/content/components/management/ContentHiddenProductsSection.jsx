@@ -112,7 +112,7 @@ export default function ContentHiddenProductsSection({ user, onPreviewChange }) 
   return (
     <section className={styles.panel}>
       <PanelHeader kicker="Product recycle bin" title="Sản phẩm ẩn và ngừng bán" description="Sản phẩm xóa mềm vẫn được lưu trong hệ thống và có thể khôi phục." />
-      <FilterBar query={query} setQuery={(value) => { setQuery(value); setPage(1); }} status="" setStatus={() => {}} statusOptions={[]} onRefresh={load} />
+      <FilterBar query={query} setQuery={(value) => { setQuery(value); setPage(1); }} status="" setStatus={() => {}} statusOptions={[]} />
       {error && <div className={styles.errorBox}>{error}</div>}
       {message && <div className={styles.successBox}>{message}</div>}
       <div className={styles.tableCard}>

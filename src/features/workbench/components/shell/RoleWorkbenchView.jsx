@@ -5,8 +5,6 @@ import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 export default function RoleWorkbenchView({
   activeId,
-  assignedBranches,
-  currentBranchId,
   error,
   items,
   message,
@@ -22,7 +20,6 @@ export default function RoleWorkbenchView({
     ? items.find((item) => item.id === activeItem.parentId)
     : null;
   const shellActiveId = parentItem?.id || activeId;
-  const pageTitle = parentItem?.label || activeItem?.label || "Workbench";
   const groupRoot = parentItem || activeItem;
   const groupedItems = groupRoot?.groupTabs
     ? [
@@ -39,11 +36,8 @@ export default function RoleWorkbenchView({
   return (
     <AdminWorkbenchShell
       user={user}
-      pageTitle={pageTitle}
       items={items.filter((item) => !item.hidden)}
       activeId={shellActiveId}
-      assignedBranches={assignedBranches}
-      currentBranchId={currentBranchId}
       onSelect={onSelect}
       onLogout={onLogout}
       renderContent={() => (
@@ -93,7 +87,13 @@ export default function RoleWorkbenchView({
               onSelect={onSelect}
             />
           ) : null}
-          <WorkbenchSectionRenderer {...rendererContract} />
+          <header className={styles.workbenchContentHeader}>
+            <h1>{activeItem?.label || parentItem?.label || "Khu vực làm việc"}</h1>
+            {activeItem?.description ? <p>{activeItem.description}</p> : null}
+          </header>
+          <div className={styles.workbenchContentFlow}>
+            <WorkbenchSectionRenderer {...rendererContract} />
+          </div>
         </section>
       )}
     />

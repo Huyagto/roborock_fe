@@ -70,7 +70,7 @@ const ACTION_FIELDS = [
   "simulateShippingDelivered", "requestWarehouseForOnlineOrder", "submitCustomerTicket", "updateCustomerTicketStatusAction",
   "submitUserCreate", "startEmployeeEdit", "cancelEmployeeEdit", "toggleEmployeeBranch", "saveEmployeeEdit",
   "toggleEmployeeStatus", "startCustomerEdit", "startCustomerCreate", "submitCustomerForm", "markNotificationRead",
-  "markAllNotificationsRead", "refreshNotifications", "addProductToCart", "requestWarehouseForPosProduct",
+  "markAllNotificationsRead", "addProductToCart", "requestWarehouseForPosProduct",
   "updateCartQuantity",
   "posCartTotal", "submitPosSale", "confirmProcurementReceipt", "updateTransferStatus",
   "assignTransferReceiverAction", "updateProcurementStatusAction", "createProcurementInternalTransferAction",

@@ -3,7 +3,6 @@ import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 import SupervisorBranchTransfersSection from "@/features/transfers/components/SupervisorBranchTransfersSection";
 import SupervisorWarehouseApprovalsSection from "./SupervisorWarehouseApprovalsSection";
-import pageStyles from "../styles/SupervisorApprovalsSection.module.css";
 
 const VIEWS = ["warehouse-approvals", "branch-transfers"];
 
@@ -29,17 +28,6 @@ export default function SupervisorApprovalsSection(props) {
 
   return (
     <section className={styles.stack}>
-      <header className={pageStyles.header}>
-        <div>
-          <h2>Việc cần duyệt tại chi nhánh</h2>
-          <p>Chỉ hiển thị hồ sơ đang chờ quyết định trong phạm vi chi nhánh được phân công.</p>
-        </div>
-        <div className={pageStyles.queueSummary} aria-label="Tổng số việc đang chờ">
-          <span><strong>{warehouseApprovalCount}</strong> việc kho</span>
-          <span><strong>{pendingTransferCount}</strong> điều chuyển</span>
-        </div>
-      </header>
-
       <WorkbenchSubnav
         activeId={view}
         ariaLabel="Nhóm công việc phê duyệt chi nhánh"

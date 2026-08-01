@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Bell, ShoppingCart } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/ui/AuthContext";
 import { useSection } from "@/features/content/logic/hooks/useContentData";
 import { useCart } from "@/features/cart/logic/hooks/useCart";
-import MegaMenu from "./mega-menu/MegaMenu";
-import SearchOverlay from "./SearchOverlay";
 import CustomerDesktopNav from "./CustomerDesktopNav";
 import CustomerMobileNav from "./CustomerMobileNav";
 import CustomerAccountActions from "./CustomerAccountActions";
 import { useNavbarVisibility, useUnreadNotifications } from "../../logic/navbar/useCustomerNavbarState";
+
+const MegaMenu = dynamic(() => import("./mega-menu/MegaMenu"), { ssr: false });
+const SearchOverlay = dynamic(() => import("./SearchOverlay"), { ssr: false });
 
 const NAV_ITEMS = [
   { label: "Robot Hút Bụi", href: "/products/robot-hut-bui", menu: "robot" },
@@ -49,11 +51,11 @@ export default function CustomerNavbar({ initialSection = null, initialMenuProdu
 
   return <header className={headerClassName}>
     <div className="header-inner">
-      <Link href="/" className="header-logo" aria-label="Roborock Vietnam" onFocus={closeMenus}>{logoUrl ? <Image src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="logo-img" width={200} height={64} priority /> : <span className="header-logo-text">Roborock</span>}</Link>
+      <Link prefetch={false} href="/" className="header-logo" aria-label="Roborock Vietnam" onFocus={closeMenus}>{logoUrl ? <Image src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="logo-img" width={200} height={64} priority /> : <span className="header-logo-text">Roborock</span>}</Link>
       <CustomerDesktopNav items={NAV_ITEMS} activeMenu={activeMenu} onMenuChange={setActiveMenu} onClose={closeMenus} />
       <div className="header-actions">
-        <Link href="/notifications" className="customer-action-btn customer-action-btn--notification" aria-label="Thông báo" onMouseEnter={closeMenus}><Bell size={20} strokeWidth={1.7} />{hasUnreadNotifications ? <span className="notification-dot" aria-hidden="true" /> : null}</Link>
-        <Link href="/cart" className="customer-action-btn" aria-label={cartQuantity ? `Giỏ hàng, ${cartQuantity} món` : "Giỏ hàng"} onMouseEnter={closeMenus}><ShoppingCart size={20} strokeWidth={1.7} />{cartQuantity > 0 ? <span className="cart-count-badge" aria-hidden="true">{cartBadgeLabel}</span> : null}</Link>
+        <Link prefetch={false} href="/notifications" className="customer-action-btn customer-action-btn--notification" aria-label="Thông báo" onMouseEnter={closeMenus}><Bell size={20} strokeWidth={1.7} />{hasUnreadNotifications ? <span className="notification-dot" aria-hidden="true" /> : null}</Link>
+        <Link prefetch={false} href="/cart" className="customer-action-btn" aria-label={cartQuantity ? `Giỏ hàng, ${cartQuantity} món` : "Giỏ hàng"} onMouseEnter={closeMenus}><ShoppingCart size={20} strokeWidth={1.7} />{cartQuantity > 0 ? <span className="cart-count-badge" aria-hidden="true">{cartBadgeLabel}</span> : null}</Link>
         <CustomerAccountActions authenticated={isAuthenticated} pathname={pathname} user={user} onCloseMenus={closeMenus} onLogout={logout} />
         <button className="search-btn" aria-label="Tìm kiếm" type="button" onMouseEnter={closeMenus} onClick={() => { closeMenus(); setSearchOpen((open) => !open); }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21L17.364 17.364M17.364 17.364C19.0518 15.6762 20 13.387 20 11C20 8.61303 19.0518 6.32383 17.364 4.63599C15.6762 2.94816 13.387 1.99994 11 1.99994C8.61303 1.99994 6.32383 2.94816 4.63599 4.63599C2.94816 6.32383 1.99994 8.61303 1.99994 11C1.99994 13.387 2.94816 15.6762 4.63599 17.364C6.32383 19.0518 8.61303 20 11 20C13.387 20 15.6762 19.0518 17.364 17.364Z" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" /></svg></button>
         <button className="mobile-menu-btn" aria-label="Menu" type="button" onClick={() => { closeMenus(); setMobileOpen((open) => !open); }}><span className={`hamburger${mobileOpen ? " hamburger--open" : ""}`} /></button>

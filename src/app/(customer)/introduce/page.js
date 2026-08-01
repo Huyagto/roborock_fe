@@ -12,7 +12,7 @@ export const metadata = {
 export default async function GioiThieuPage() {
   const [layoutData, introduceSections] = await Promise.all([
     getCustomerPublicLayoutData(),
-    getServerSections({ pageKey: "introduce" }, { next: { revalidate: 0 } }),
+    getServerSections({ pageKey: "introduce" }),
   ]);
 
   return (

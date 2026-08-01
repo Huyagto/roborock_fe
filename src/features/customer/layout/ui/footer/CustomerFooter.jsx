@@ -43,7 +43,7 @@ export default function CustomerFooter({ initialSection = null }) {
       <div className="footer-main">
         <div className="footer-left">
           <div className="footer-logo-wrap">
-            <Link href="/" aria-label="Roborock Vietnam">
+            <Link prefetch={false} href="/" aria-label="Roborock Vietnam">
               {logoUrl ? (
                 <Image src={logoUrl} alt={logoSection?.title || "Roborock Vietnam"} className="footer-logo" width={80} height={80} />
               ) : (
@@ -58,7 +58,7 @@ export default function CustomerFooter({ initialSection = null }) {
               <ul className="footer-col-list">
                 {INFO_LINKS.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="footer-col-link">{link.label}</Link>
+                    <Link prefetch={false} href={link.href} className="footer-col-link">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -69,7 +69,7 @@ export default function CustomerFooter({ initialSection = null }) {
               <ul className="footer-col-list">
                 {SUPPORT_LINKS.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="footer-col-link">{link.label}</Link>
+                    <Link prefetch={false} href={link.href} className="footer-col-link">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -125,7 +125,7 @@ export default function CustomerFooter({ initialSection = null }) {
           <ul className="footer-policy-list">
             {POLICY_LINKS.map((link) => (
               <li key={link.label}>
-                <Link href={link.href} className="footer-policy-link">{link.label}</Link>
+                <Link prefetch={false} href={link.href} className="footer-policy-link">{link.label}</Link>
               </li>
             ))}
           </ul>

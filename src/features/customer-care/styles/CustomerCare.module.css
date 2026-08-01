@@ -54,7 +54,6 @@
 .notificationOpenAction { composes: notificationOpenAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationPagePanel { composes: notificationPagePanel from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationReadAction { composes: notificationReadAction from "../../../shared/ui/operations/OperationalSurface.module.css"; }
-.notificationRefreshButton { composes: notificationRefreshButton from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .notificationTime { composes: notificationTime from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .orderDetailBlock { composes: orderDetailBlock from "../../../shared/ui/operations/OperationalSurface.module.css"; }
 .orderDetailGrid { composes: orderDetailGrid from "../../../shared/ui/operations/OperationalSurface.module.css"; }

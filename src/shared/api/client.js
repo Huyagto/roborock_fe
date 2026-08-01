@@ -6,7 +6,9 @@ import { parseWithSchema } from "@/shared/validation/validation";
 
 const API_BASE = publicEnv.NEXT_PUBLIC_API_URL || "/api";
 const GET_RESPONSE_CACHE_TTL = 30_000;
-const MAX_CONCURRENT_BROWSER_GET_REQUESTS = 4;
+const AUTHENTICATED_GET_RESPONSE_CACHE_TTL = 5_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 12_000;
+const MAX_CONCURRENT_BROWSER_GET_REQUESTS = 8;
 const pendingGetRequests = new Map();
 const getResponseCache = new Map();
 const pendingGetSlots = [];
@@ -96,11 +98,11 @@ function buildGetCacheKey(requestPath, options, headers) {
   return `${requestPath}::${options.credentials || "include"}::${locale}::${identity}`;
 }
 
-function readCachedGetResponse(cacheKey) {
+function readCachedGetResponse(cacheKey, ttl) {
   const cached = getResponseCache.get(cacheKey);
   if (!cached) return null;
 
-  if (Date.now() - cached.timestamp > GET_RESPONSE_CACHE_TTL) {
+  if (Date.now() - cached.timestamp > ttl) {
     getResponseCache.delete(cacheKey);
     return null;
   }
@@ -174,12 +176,15 @@ export async function apiRequest(path, options = {}) {
   const hasAuthorization = headers.has("Authorization");
   const isGetRequest = method === "GET" && !hasBody;
   const shouldCacheGetResponse =
-    isGetRequest && !hasAuthorization && options.cache !== "no-store" && !options.disableCache;
+    isGetRequest && options.cache !== "no-store" && !options.disableCache;
   const shouldDedupeGetRequest = isGetRequest && !options.disableDedupe;
   const cacheKey = isGetRequest ? buildGetCacheKey(requestPath, options, headers) : "";
 
   if (shouldCacheGetResponse) {
-    const cachedData = readCachedGetResponse(cacheKey);
+    const cacheTtl = options.cacheTtl ?? (
+      hasAuthorization ? AUTHENTICATED_GET_RESPONSE_CACHE_TTL : GET_RESPONSE_CACHE_TTL
+    );
+    const cachedData = readCachedGetResponse(cacheKey, cacheTtl);
     if (cachedData !== null) {
       return cachedData;
     }
@@ -193,6 +198,10 @@ export async function apiRequest(path, options = {}) {
   }
 
   const executeRequest = async () => {
+    const timeoutSignal = AbortSignal.timeout(options.timeoutMs || DEFAULT_REQUEST_TIMEOUT_MS);
+    const requestSignal = options.signal
+      ? AbortSignal.any([options.signal, timeoutSignal])
+      : timeoutSignal;
     const fetchRequest = () => fetch(`${API_BASE}${requestPath}`, {
       ...options,
       method,
@@ -200,6 +209,7 @@ export async function apiRequest(path, options = {}) {
       headers,
       query: undefined,
       body: hasBody && !isFormData ? JSON.stringify(validatedBody) : validatedBody,
+      signal: requestSignal,
     });
     const response = isGetRequest
       ? await withBrowserGetSlot(fetchRequest)
@@ -218,6 +228,8 @@ export async function apiRequest(path, options = {}) {
     if (!response.ok || payload.success === false) {
       throw toApiError(response, payload);
     }
+
+    if (!isGetRequest) clearApiCache();
 
     const responseData = options.responseSchema
       ? parseWithSchema(options.responseSchema, unwrapApiPayload(payload), "API response data")

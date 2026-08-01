@@ -76,7 +76,6 @@ export default function TechnicalWalkInRepairSection({ setMessage }) {
 
   const daysRemaining = coverage?.daysRemaining;
   return <section className={styles.section}>
-    <header><h2>Tạo phiếu sửa</h2><p>Tìm khách hàng, chọn đơn đã hoàn thành và xác định đúng thiết bị cần tiếp nhận.</p></header>
     {error && !customer ? <p className={styles.error} role="alert">{error}</p> : null}
     <div className={styles.search}><label>Email khách hàng<input type="email" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nhập email khách hàng" /></label><button type="button" disabled={busy || !/^\S+@\S+\.\S+$/.test(query.trim())} onClick={lookup}>{busy ? "Đang tìm..." : "Tìm khách hàng"}</button></div>
     {candidate && !customer ? <div className={styles.customer}><div><strong>{candidate.fullName}</strong><span>{candidate.email}</span><span>{candidate.phone || "Chưa có số điện thoại"}</span><span>{candidate.address || "Chưa có địa chỉ"}</span><span>Trạng thái: {candidate.status}</span></div><button type="button" disabled={busy} onClick={selectCustomer}>Chọn khách hàng</button></div> : null}

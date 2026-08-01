@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { inventoryGateway } from "@/features/inventory/logic/api/inventoryGateway";
 import { posGateway } from "@/features/pos/logic/api/posGateway";
+import { workbenchCoreGateway } from "@/features/workbench-core/logic/api/workbenchCoreGateway";
 import { normalizeWorkbenchData } from "@/shared/lib/normalizeOperationalData";
 import { registerCoreLoadTasks } from "../data/registerCoreLoadTasks";
 import { registerAdminLoadTasks } from "@/features/system-admin/logic/data/registerAdminLoadTasks";
@@ -13,18 +14,39 @@ import {
 } from "@/features/customer-care/logic/data/registerCustomerCareLoadTasks";
 import { registerTechLoadTasks } from "@/features/after-sales/logic/technical/data/registerTechLoadTasks";
 
-function registerInitialLoadTasks(context) {
-  registerCoreLoadTasks(context);
-  registerInventoryLoadTasks(context);
-  registerProcurementLoadTasks(context);
-  registerPosLoadTasks(context);
-  registerCustomerCareLoadTasks(context);
-  registerAdminLoadTasks(context);
-  registerBodLoadTasks(context);
-  registerTechLoadTasks(context);
+const OPERATIONAL_SUMMARY_IDS = new Set(["overview", "reports", "operations", "branch", "staff", "approvals"]);
+const INVENTORY_IDS = new Set(["inventory", "branchInventory", "stockAlerts", "transferHub", "faultyOps", "bodProcurement", "bodFaulty", "outboundQueue", "inboundQueue", "transferCreate", "transferHistory", "stocktake", "repairs"]);
+const POS_IDS = new Set(["sales", "checkout", "orders"]);
+const CUSTOMER_IDS = new Set(["customers", "onlineOrders", "tickets", "warranty"]);
+const ADMIN_IDS = new Set(["users", "roles", "logs", "audit", "branches", "employees", "team"]);
+const BOD_IDS = new Set(["partners", "campaigns", "leads", "contracts", "performance"]);
+const TECH_IDS = new Set(["quality", "diagnostics", "handover"]);
+
+function getLoadGroups(activeId) {
+  if (OPERATIONAL_SUMMARY_IDS.has(activeId)) return ["inventory", "procurement", "pos", "customer", "admin"];
+  const groups = [];
+  if (INVENTORY_IDS.has(activeId)) groups.push("inventory", "procurement");
+  if (POS_IDS.has(activeId)) groups.push("inventory", "pos", "customer");
+  if (CUSTOMER_IDS.has(activeId)) groups.push("customer", "pos");
+  if (ADMIN_IDS.has(activeId)) groups.push("admin");
+  if (BOD_IDS.has(activeId)) groups.push("bod");
+  if (TECH_IDS.has(activeId)) groups.push("tech", "inventory");
+  return [...new Set(groups)];
+}
+
+function registerLoadGroup(group, context) {
+  if (group === "core") registerCoreLoadTasks(context);
+  if (group === "inventory") registerInventoryLoadTasks(context);
+  if (group === "procurement") registerProcurementLoadTasks(context);
+  if (group === "pos") registerPosLoadTasks(context);
+  if (group === "customer") registerCustomerCareLoadTasks(context);
+  if (group === "admin") registerAdminLoadTasks(context);
+  if (group === "bod") registerBodLoadTasks(context);
+  if (group === "tech") registerTechLoadTasks(context);
 }
 
 export default function useWorkbenchInitialLoad({
+  activeId,
   auditLogPage,
   can,
   capabilities: {
@@ -71,10 +93,17 @@ export default function useWorkbenchInitialLoad({
   setInitialLoading,
 }) {
   const hasCompletedInitialLoadRef = useRef(false);
+  const loadedGroupsRef = useRef(new Set());
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
-    let mounted = true;
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
+  useEffect(() => {
     async function loadData() {
       if (!hasCompletedInitialLoadRef.current) setInitialLoading(true);
       setError("");
@@ -127,25 +156,39 @@ export default function useWorkbenchInitialLoad({
           setUsers,
           setWarehouses,
         };
-        registerInitialLoadTasks({
+        const context = {
           auditLogPage,
           can,
           capabilities,
-          isMounted: () => mounted,
+          isMounted: () => isMountedRef.current,
           queueTask,
           state,
+        };
+        const requestedGroups = ["core", ...getLoadGroups(activeId)];
+        const pendingGroups = requestedGroups.filter((group) => {
+          const cacheKey = group === "admin" && ["logs", "audit"].includes(activeId)
+            ? `${group}:${auditLogPage}`
+            : group;
+          if (loadedGroupsRef.current.has(cacheKey)) return false;
+          loadedGroupsRef.current.add(cacheKey);
+          return true;
         });
+        pendingGroups.forEach((group) => registerLoadGroup(group, context));
+
+        // Do not hold every role behind the slowest peripheral endpoint.
+        // Requests continue in parallel and hydrate each section as they land.
+        if (isMountedRef.current) setInitialLoading(false);
         await Promise.all(tasks);
 
-        if (mounted && failedLoads.length) {
+        if (isMountedRef.current && failedLoads.length) {
           const firstFailure = failedLoads[0];
           const suffix = failedLoads.length > 1 ? ` và ${failedLoads.length - 1} nguồn khác` : "";
           setError(`Không thể tải ${firstFailure.label}${suffix}. Các chức năng còn lại vẫn có thể tiếp tục dùng.`);
         }
       } catch (error) {
-        if (mounted) setError(error?.message || "Không thể tải dữ liệu workbench.");
+        if (isMountedRef.current) setError(error?.message || "Không thể tải dữ liệu workbench.");
       } finally {
-        if (mounted) {
+        if (isMountedRef.current) {
           hasCompletedInitialLoadRef.current = true;
           setInitialLoading(false);
         }
@@ -153,10 +196,9 @@ export default function useWorkbenchInitialLoad({
     }
 
     void loadData();
-    return () => {
-      mounted = false;
-    };
+    return undefined;
   }, [
+    activeId,
     auditLogPage,
     can,
     canReadAnalytics,
@@ -205,7 +247,8 @@ export default function useWorkbenchInitialLoad({
     const shouldRefreshInventory = can("inventory.read") || can("warranty.replacement_issue");
     const shouldRefreshInventoryHistory = can("inventory.read") || can("inventory.outbound.create") || can("inventory.inbound.create") || can("warranty.replacement_issue");
     const shouldRefreshFaultyProducts = can("repair.read") || can("workflow.approve") || can("warranty.replacement_issue");
-    if (!shouldRefreshPos && !shouldRefreshPickRequests && !shouldRefreshInventory && !shouldRefreshInventoryHistory && !shouldRefreshFaultyProducts) return undefined;
+    const shouldRefreshNotifications = can("notification.read") || can("pos.sale.create") || can("customer.read") || can("repair.read") || can("workflow.approve") || can("user.read");
+    if (!shouldRefreshPos && !shouldRefreshPickRequests && !shouldRefreshInventory && !shouldRefreshInventoryHistory && !shouldRefreshFaultyProducts && !shouldRefreshNotifications) return undefined;
 
     const refreshLiveQueues = async () => {
       try {
@@ -215,6 +258,9 @@ export default function useWorkbenchInitialLoad({
         }
         if (shouldRefreshPickRequests) {
           tasks.push(inventoryGateway.listWarehousePickRequests().then((data) => setPickRequests(normalizeWorkbenchData(data || []))));
+        }
+        if (shouldRefreshNotifications) {
+          tasks.push(workbenchCoreGateway.listNotifications().then((data) => setNotifications(normalizeWorkbenchData(data || []))));
         }
         await Promise.all(tasks);
       } catch {
@@ -249,5 +295,5 @@ export default function useWorkbenchInitialLoad({
       window.removeEventListener("workbench:inventory-refresh", refreshInventoryAfterWarrantyReplacement);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [can, setFaultyProducts, setInventory, setInventoryHistory, setPickRequests, setPosOrders]);
+  }, [can, setFaultyProducts, setInventory, setInventoryHistory, setNotifications, setPickRequests, setPosOrders]);
 }

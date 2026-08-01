@@ -5,9 +5,6 @@ import { useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/features/auth/ui/AuthContext";
 import { usePermissions } from "@/features/permissions/logic/hooks/usePermissions";
-import {
-  workbenchCoreGateway,
-} from "@/features/workbench-core/logic/api/workbenchCoreGateway";
 import useUserManagement from "@/features/system-admin/logic/hooks/useUserManagement";
 import useInventoryWorkbench from "@/features/inventory/logic/hooks/useInventoryWorkbench";
 import useWarehouseFormOptions from "@/features/inventory/logic/hooks/useWarehouseFormOptions";
@@ -142,7 +139,7 @@ export default function useRoleWorkbenchController({ role: initialRoleScope }) {
     if (targetPath && targetPath !== pathname) router.replace(targetPath);
   }, [pathname, router, user]);
 
-  useWorkbenchInitialLoad({ auditLogPage, can, capabilities, state: workbenchData, setError, setInitialLoading });
+  useWorkbenchInitialLoad({ activeId, auditLogPage, can, capabilities, state: workbenchData, setError, setInitialLoading });
   useWorkbenchFormInitialization({ branches, inventory, posSaleForm, setFaultyForm, setImportForm, setPosSaleForm, setStocktakingForm, setTransferForm, transferForm, warehouses });
 
   const warehouseFormOptions = useWarehouseFormOptions({
@@ -317,15 +314,6 @@ export default function useRoleWorkbenchController({ role: initialRoleScope }) {
     importForm, procurementProductOptionMap, procurementProductOptions, setError, setImportForm,
     setLoading, setMessage, setProcurementRequests,
   });
-  async function refreshNotifications() {
-    try {
-      const data = await workbenchCoreGateway.listNotifications();
-      setNotifications(data || []);
-    } catch (nextError) {
-      setError(nextError.message);
-    }
-  }
-
   const navigationItems = useWorkbenchNavigation({
     items,
     canUseBodViews,
@@ -377,7 +365,6 @@ export default function useRoleWorkbenchController({ role: initialRoleScope }) {
       handleActiveIdChange,
       money,
       normalizeVietnameseText,
-      refreshNotifications,
       scopedUsers,
       user,
       userRoleOptions,
