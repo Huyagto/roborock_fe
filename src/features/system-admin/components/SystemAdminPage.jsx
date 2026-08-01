@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
@@ -9,10 +8,9 @@ import useSystemAdminController from "@/features/system-admin/logic/hooks/useSys
 import AdminWorkbenchShell from "@/shared/ui/admin/AdminWorkbenchShell";
 import styles from "@/features/system-admin/styles/SystemAdmin.module.css";
 import { Table, PaginationControls } from "@/shared/ui/admin/AdminDataTable";
-
-const SystemLogsSection = dynamic(() => import("@/features/system-admin/components/SystemLogsSection"));
-const SystemUsersSection = dynamic(() => import("@/features/system-admin/components/SystemUsersSection"));
-const SystemBranchesSection = dynamic(() => import("@/features/system-admin/components/SystemBranchesSection"));
+import SystemLogsSection from "@/features/system-admin/components/SystemLogsSection";
+import SystemUsersSection from "@/features/system-admin/components/SystemUsersSection";
+import SystemBranchesSection from "@/features/system-admin/components/SystemBranchesSection";
 
 const SYSTEM_ITEMS = [
   { id: "users", label: "Người dùng", permissions: ["user.read", "user.update"] },

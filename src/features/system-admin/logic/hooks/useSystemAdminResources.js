@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { permissionsApi } from "@/features/permissions/logic/api/permissionsApi";
 
 export default function useSystemAdminResources({
@@ -25,6 +25,7 @@ export default function useSystemAdminResources({
   const [loginLogPagination, setLoginLogPagination] = useState(emptyPagination);
   const [activityLogPagination, setActivityLogPagination] = useState(emptyPagination);
   const [errorLogPagination, setErrorLogPagination] = useState(emptyPagination);
+  const loadRequestRef = useRef(0);
   const activeLogPage = activeLogType === "activity"
     ? activityLogPage
     : activeLogType === "errors"
@@ -71,6 +72,8 @@ export default function useSystemAdminResources({
 
   async function loadData() {
     if (!["users", "branches", "logs"].includes(activeId)) return;
+    const requestId = ++loadRequestRef.current;
+    const requestedViewKey = currentViewKey;
     setLoading(true);
     onError("");
     try {
@@ -87,11 +90,13 @@ export default function useSystemAdminResources({
         await loadLogs();
       }
     } catch (error) {
-      onError(error.message);
+      if (requestId === loadRequestRef.current) onError(error.message);
     } finally {
-      setLoadedViewKey(currentViewKey);
-      setHasCompletedInitialLoad(true);
-      setLoading(false);
+      if (requestId === loadRequestRef.current) {
+        setLoadedViewKey(requestedViewKey);
+        setHasCompletedInitialLoad(true);
+        setLoading(false);
+      }
     }
   }
 

@@ -3,7 +3,7 @@ import ProductDetailPage from "@/features/catalog/components/detail/ProductDetai
 import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
 import { getServerProduct, getServerProducts } from "@/features/catalog/logic/api/catalogServerGateway";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { product } = await params;
@@ -20,13 +20,12 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { slug, product } = await params;
-  console.log("[ProductPage] params", { slug, product });
+  const categorySlug = slug === "may-hut-bui-lau-nha" ? "may-hut-bui" : slug;
   const [layoutData, initialProduct, relatedProducts] = await Promise.all([
     getCustomerPublicLayoutData(),
     getServerProduct(product),
-    getServerProducts({ categorySlug: slug === "may-hut-bui-lau-nha" ? "may-hut-bui" : slug, limit: 12 }),
+    getServerProducts({ categorySlug, limit: 8 }),
   ]);
-  const initialRelatedProducts = (relatedProducts || []).filter((item) => item.slug !== initialProduct?.slug);
 
   return (
     <CustomerPublicPageShell layoutData={layoutData}>
@@ -34,7 +33,7 @@ export default async function ProductPage({ params }) {
         categorySlug={slug}
         productSlug={product}
         initialProduct={initialProduct}
-        initialRelatedProducts={initialRelatedProducts}
+        initialRelatedProducts={relatedProducts.filter((item) => item.slug !== initialProduct?.slug)}
       />
     </CustomerPublicPageShell>
   );

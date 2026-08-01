@@ -4,7 +4,7 @@ import ProductDetailPage from "@/features/catalog/components/detail/ProductDetai
 import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
 import { getServerProduct, getServerProducts } from "@/features/catalog/logic/api/catalogServerGateway";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { product } = await params;
@@ -21,19 +21,14 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductDetailRoute({ params }) {
   const { product: productSlug } = await params;
-  let initialProduct;
-
-  try {
-    initialProduct = await getServerProduct(productSlug);
-  } catch {
+  const [layoutData, initialProduct] = await Promise.all([
+    getCustomerPublicLayoutData(),
+    getServerProduct(productSlug).catch(() => null),
+  ]);
+  if (!initialProduct) {
     notFound();
   }
-
-  const [layoutData, relatedProducts] = await Promise.all([
-    getCustomerPublicLayoutData(),
-    getServerProducts({ categorySlug: initialProduct.categorySlug, limit: 12 }),
-  ]);
-  const initialRelatedProducts = (relatedProducts || []).filter((item) => item.slug !== initialProduct.slug);
+  const relatedProducts = await getServerProducts({ categorySlug: initialProduct.categorySlug, limit: 8 });
 
   return (
     <CustomerPublicPageShell layoutData={layoutData}>
@@ -41,7 +36,7 @@ export default async function ProductDetailRoute({ params }) {
         categorySlug={initialProduct.categorySlug}
         productSlug={productSlug}
         initialProduct={initialProduct}
-        initialRelatedProducts={initialRelatedProducts}
+        initialRelatedProducts={relatedProducts.filter((item) => item.slug !== initialProduct.slug)}
       />
     </CustomerPublicPageShell>
   );

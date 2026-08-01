@@ -44,7 +44,7 @@ export default function useSystemAdminController({
     setMessage,
   });
   const pageTitle = useMemo(
-    () => SYSTEM_ITEMS.find((item) => item.id === activeId)?.label || "System Admin",
+    () => SYSTEM_ITEMS.find((item) => item.id === activeId)?.label || "Quản trị hệ thống",
     [activeId, SYSTEM_ITEMS],
   );
   const managerOptions = useMemo(

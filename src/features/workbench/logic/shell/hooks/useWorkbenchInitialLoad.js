@@ -14,7 +14,6 @@ import {
 } from "@/features/customer-care/logic/data/registerCustomerCareLoadTasks";
 import { registerTechLoadTasks } from "@/features/after-sales/logic/technical/data/registerTechLoadTasks";
 
-const OPERATIONAL_SUMMARY_IDS = new Set(["overview", "reports", "operations", "branch", "staff", "approvals"]);
 const INVENTORY_IDS = new Set(["inventory", "branchInventory", "stockAlerts", "transferHub", "faultyOps", "bodProcurement", "bodFaulty", "outboundQueue", "inboundQueue", "transferCreate", "transferHistory", "stocktake", "repairs"]);
 const POS_IDS = new Set(["sales", "checkout", "orders"]);
 const CUSTOMER_IDS = new Set(["customers", "onlineOrders", "tickets", "warranty"]);
@@ -23,7 +22,11 @@ const BOD_IDS = new Set(["partners", "campaigns", "leads", "contracts", "perform
 const TECH_IDS = new Set(["quality", "diagnostics", "handover"]);
 
 function getLoadGroups(activeId) {
-  if (OPERATIONAL_SUMMARY_IDS.has(activeId)) return ["inventory", "procurement", "pos", "customer", "admin"];
+  if (activeId === "overview") return [];
+  if (activeId === "reports") return ["pos", "customer"];
+  if (activeId === "operations") return ["inventory", "procurement"];
+  if (activeId === "approvals") return ["inventory", "procurement"];
+  if (activeId === "branch" || activeId === "staff") return ["admin", "pos"];
   const groups = [];
   if (INVENTORY_IDS.has(activeId)) groups.push("inventory", "procurement");
   if (POS_IDS.has(activeId)) groups.push("inventory", "pos", "customer");

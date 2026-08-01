@@ -1,12 +1,11 @@
 "use client";
 
-import { AuthProvider } from "@/features/auth/ui/AuthContext";
 import CustomerFooter from "../footer/CustomerFooter";
 import CustomerNavbar from "../navbar/CustomerNavbar";
 
 export default function CustomerPublicPageShellClient({ children, layoutData, navbarAlwaysVisible = false }) {
   return (
-    <AuthProvider>
+    <>
       <CustomerNavbar
         initialSection={layoutData?.navbarSection}
         initialMenuProducts={layoutData?.menuProducts}
@@ -14,6 +13,6 @@ export default function CustomerPublicPageShellClient({ children, layoutData, na
       />
       {children}
       <CustomerFooter initialSection={layoutData?.footerSection} />
-    </AuthProvider>
+    </>
   );
 }

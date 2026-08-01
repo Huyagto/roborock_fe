@@ -16,7 +16,10 @@ export const registerRequestSchema = z.object({
   email: emailSchema,
   phone: vietnamPhoneSchema,
   password: passwordSchema,
+  otpCode: otpSchema,
 });
+
+export const registrationOtpRequestSchema = z.object({ email: emailSchema, phone: vietnamPhoneSchema });
 
 export const registerSchema = loginSchema.extend({
   fullName: z.string().trim().min(2, "Vui lòng nhập họ tên."),

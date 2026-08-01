@@ -20,7 +20,7 @@ export default function IntroBannerSection({ section: initialSection = null }) {
       {image ? (
         <Image
           src={image}
-          alt={section.title || "Gioi Thieu Roborock"}
+          alt={section.title || "Giới thiệu Roborock"}
           className={styles.bannerImage}
           width={1920}
           height={720}

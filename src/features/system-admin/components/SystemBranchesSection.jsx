@@ -21,6 +21,11 @@ function matchesLocationName(left, right) {
   return normalizedLocationName(left) === normalizedLocationName(right);
 }
 
+function getManagerDisplayName(manager) {
+  const name = String(manager?.fullName || "").trim();
+  return /^Store Supervisor(?: Quan \d+)?$/i.test(name) ? "Giám sát chi nhánh" : name || "-";
+}
+
 export default function SystemBranchesSection({ Table, branchForm, setBranchForm, managerOptions, submitBranch, loading, branches, startBranchEdit, resetBranchForm, toggleBranchStatus }) {
   const [view, setView] = useTaskView(["list", "create", "edit"]);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -139,7 +144,7 @@ export default function SystemBranchesSection({ Table, branchForm, setBranchForm
           columns={[
             { key: "name", label: "Chi nhánh" },
             { key: "address", label: "Địa chỉ" },
-            { key: "manager", label: "Quản lý", render: (row) => row.manager?.fullName || "-" },
+            { key: "manager", label: "Quản lý", render: (row) => getManagerDisplayName(row.manager) },
             { key: "status", label: "Trạng thái", render: (row) => BRANCH_STATUS_LABELS[row.status] || row.status },
             { key: "warehouses", label: "Kho", render: (row) => row.warehouses?.map((warehouse) => warehouse.name).join(", ") || "-" },
             {
@@ -148,7 +153,7 @@ export default function SystemBranchesSection({ Table, branchForm, setBranchForm
               render: (row) => (
                 <div className={styles.inlineActions}>
                   <button type="button" onClick={() => openEdit(row)} disabled={loading}>Sửa</button>
-                  <button type="button" onClick={() => toggleBranchStatus(row)} disabled={loading}>{row.status === "ACTIVE" ? "Tạm ngưng" : "Mở lại"}</button>
+                  <button type="button" className={styles.secondaryRowAction} onClick={() => toggleBranchStatus(row)} disabled={loading}>{row.status === "ACTIVE" ? "Tạm ngưng" : "Mở lại"}</button>
                 </div>
               ),
             },

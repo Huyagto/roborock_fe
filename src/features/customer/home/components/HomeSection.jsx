@@ -17,12 +17,11 @@ function buildHeroPayload(section) {
   };
 }
 
-function getOptimizedVideoUrl(url) {
+function getOptimizedVideoUrl(url, width, bitrate) {
   if (!url || !url.includes("res.cloudinary.com") || !url.includes("/video/upload/")) return url;
-  const targetWidth = window.innerWidth <= 768 ? 960 : 1280;
   return url.replace(
     "/video/upload/",
-    `/video/upload/f_auto,q_auto:eco,vc_auto,w_${targetWidth},c_limit/`,
+    `/video/upload/f_auto,q_auto:eco,vc_auto,br_${bitrate},w_${width},c_limit/`,
   );
 }
 
@@ -35,26 +34,6 @@ export default function HomeSection({ initialSection = null }) {
   );
   const [heroMedia, setHeroMedia] = useState(initialPayload.media);
   const [videoReady, setVideoReady] = useState(false);
-  const [videoEnabled, setVideoEnabled] = useState(false);
-  const [optimizedVideoUrl, setOptimizedVideoUrl] = useState("");
-
-  useEffect(() => {
-    if (!heroMedia?.videoUrl) return undefined;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const connection = navigator.connection;
-    const constrainedNetwork = connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
-    const constrainedDevice = Number(navigator.deviceMemory || 4) < 4;
-    if (prefersReducedMotion || constrainedNetwork || constrainedDevice) return undefined;
-
-    // The hero is above the fold, so begin fetching its first frame as soon as
-    // hydration completes. Playback is still paused when the section leaves
-    // the viewport by the observer below.
-    queueMicrotask(() => {
-      setOptimizedVideoUrl(getOptimizedVideoUrl(heroMedia.videoUrl));
-      setVideoEnabled(true);
-    });
-    return undefined;
-  }, [heroMedia?.videoUrl]);
 
   useEffect(() => {
     if (initialSection) {
@@ -90,7 +69,7 @@ export default function HomeSection({ initialSection = null }) {
   }, [initialPayload.media, initialSection]);
 
   useEffect(() => {
-    if (!heroMedia?.videoUrl || !videoEnabled) return;
+    if (!heroMedia?.videoUrl) return;
 
     const section = sectionRef.current;
     const video = videoRef.current;
@@ -136,7 +115,7 @@ export default function HomeSection({ initialSection = null }) {
       observer.disconnect();
       video.pause();
     };
-  }, [heroMedia?.videoUrl, videoEnabled]);
+  }, [heroMedia?.videoUrl]);
 
   const handleVideoReady = () => {
     setVideoReady(true);
@@ -159,7 +138,7 @@ export default function HomeSection({ initialSection = null }) {
           aria-hidden="true"
         />
       ) : null}
-      {heroMedia?.videoUrl && videoEnabled ? (
+      {heroMedia?.videoUrl ? (
         <video
           ref={videoRef}
           className={`hero-bg-video${videoReady ? " hero-bg-video--ready" : ""}`}
@@ -168,8 +147,6 @@ export default function HomeSection({ initialSection = null }) {
           loop
           playsInline
           preload="auto"
-          src={optimizedVideoUrl}
-          poster={heroMedia.posterUrl || undefined}
           onLoadedMetadata={() => {
             videoRef.current?.play().catch(() => undefined);
           }}
@@ -177,7 +154,10 @@ export default function HomeSection({ initialSection = null }) {
           onCanPlay={handleVideoReady}
           onError={handleVideoError}
           aria-hidden="true"
-        />
+        >
+          <source media="(max-width: 768px)" src={getOptimizedVideoUrl(heroMedia.videoUrl, 960, "450k")} />
+          <source src={getOptimizedVideoUrl(heroMedia.videoUrl, 1280, "650k")} />
+        </video>
       ) : null}
       <div className="hero-overlay" />
     </section>
