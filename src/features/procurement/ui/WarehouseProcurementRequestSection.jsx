@@ -81,7 +81,6 @@ export default function WarehouseProcurementRequestSection({
         <div className={styles.panelHeader}>
           <div>
             <h2>Yêu cầu nhập kho</h2>
-            <p>Warehouse gửi yêu cầu bổ sung hàng cho kho chi nhánh. Supervisor duyệt trước, sau đó Operations quyết định điều chuyển nội bộ hay trình BOD nhập hàng.</p>
           </div>
         </div>
         <div className={`${styles.formGrid} ${styles.warehouseProcurementForm}`}>
@@ -185,8 +184,7 @@ export default function WarehouseProcurementRequestSection({
       {view === "list" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Lịch sử yêu cầu nhập kho</h2>
-            <p>Theo dõi từng yêu cầu để biết đang ở bước supervisor, Operations hay đã trình BOD.</p>
+            <h2>Lịch sử yêu cầu bổ xung hàng</h2>
           </div>
         </div>
         <Table

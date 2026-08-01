@@ -1,0 +1,368 @@
+.orderModal.orderModal {
+  display: flex;
+  width: min(920px, calc(100vw - 32px));
+  height: min(84vh, 760px);
+  max-height: 90vh;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.orderModalBody.orderModalBody {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+}
+
+.detailRoot {
+  display: grid;
+  min-width: 0;
+  color: #172033;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid #dfe4ea;
+  background: #f8fafc;
+}
+
+.detailValue {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 16px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.detailValue:last-child {
+  border-right: 0;
+}
+
+.detailValue > span,
+.metaRows span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.detailValue > strong {
+  overflow-wrap: anywhere;
+  color: #0f172a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.detailValue > small {
+  overflow-wrap: anywhere;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.recipientSection {
+  border-bottom: 1px solid #dfe4ea;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 10px;
+}
+
+.sectionHeader h3,
+.sectionHeader p {
+  margin: 0;
+}
+
+.sectionHeader h3 {
+  color: #0f172a;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sectionHeader p {
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.recipientGrid {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.7fr) minmax(130px, 0.6fr) minmax(240px, 1.7fr);
+  padding: 0 16px 14px;
+}
+
+.recipientGrid .detailValue {
+  padding: 10px 12px;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  min-width: 0;
+}
+
+.productsSection {
+  min-width: 0;
+}
+
+.productTable {
+  display: grid;
+  border-top: 1px solid #e2e8f0;
+}
+
+.productTableHeader,
+.productRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  align-items: center;
+  gap: 16px;
+}
+
+.productTableHeader {
+  padding: 8px 16px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.productTableHeader span:last-child {
+  text-align: center;
+}
+
+.productRow {
+  min-height: 60px;
+  padding: 10px 16px;
+  border-top: 1px solid #edf0f4;
+}
+
+.productIdentity {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.productIdentity strong {
+  overflow-wrap: anywhere;
+  color: #0f172a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.productIdentity span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.productQuantity {
+  display: grid;
+  width: 34px;
+  height: 30px;
+  place-items: center;
+  justify-self: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 12px;
+}
+
+.sidebar {
+  min-width: 0;
+  border-left: 1px solid #dfe4ea;
+  background: #f8fafc;
+}
+
+.sidebarSection + .sidebarSection {
+  border-top: 1px solid #dfe4ea;
+}
+
+.metaRows {
+  display: grid;
+  padding: 0 16px 16px;
+}
+
+.metaRows > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+}
+
+.metaRows strong {
+  max-width: 62%;
+  overflow-wrap: anywhere;
+  color: #0f172a;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.metaRows .paymentTotal {
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid #cbd5e1;
+}
+
+.paymentTotal span,
+.paymentTotal strong {
+  color: #0f172a;
+  font-weight: 750;
+}
+
+.paymentTotal strong {
+  font-size: 14px;
+}
+
+.noteText,
+.emptyText {
+  margin: 0;
+  padding: 0 16px 16px;
+  overflow-wrap: anywhere;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.posDetails {
+  padding: 16px;
+}
+
+.modalActions {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.modalActionGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modalActions button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 14px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.modalActions button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.18);
+  outline-offset: 1px;
+}
+
+.modalActions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.modalActions .rejectButton {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.modalActions .confirmButton {
+  border-color: #111827;
+  background: #111827;
+  color: #fff;
+}
+
+@media (max-width: 800px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summaryGrid .detailValue:nth-child(2) {
+    border-right: 0;
+  }
+
+  .summaryGrid .detailValue:nth-child(-n + 2) {
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .recipientGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recipientGrid .detailValue:nth-child(2) {
+    border-right: 0;
+  }
+
+  .recipientGrid .detailValue:last-child {
+    grid-column: 1 / -1;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-top: 1px solid #dfe4ea;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .orderModal.orderModal {
+    width: 95vw;
+    height: 90vh;
+    max-height: 90vh;
+  }
+
+  .summaryGrid,
+  .recipientGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .summaryGrid .detailValue,
+  .summaryGrid .detailValue:nth-child(2),
+  .recipientGrid .detailValue,
+  .recipientGrid .detailValue:nth-child(2) {
+    grid-column: auto;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .summaryGrid .detailValue:last-child,
+  .recipientGrid .detailValue:last-child {
+    border-bottom: 0;
+  }
+
+  .recipientGrid .detailValue:last-child {
+    grid-column: auto;
+  }
+
+  .modalActions,
+  .modalActionGroup {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .modalActionGroup,
+  .modalActions button {
+    width: 100%;
+  }
+}

@@ -30,6 +30,7 @@ export const SERVICE_TICKET_STATUS_OPTIONS = [
 
 const ONLINE_PAYMENT_METHODS = new Set(["VNPAY", "MOMO"]);
 const PAID_PAYMENT_STATUSES = new Set(["SUCCEEDED", "PARTIALLY_REFUNDED"]);
+const ONLINE_ORDER_VAT_RATE = 0.1;
 
 export function getOnlineOrderPaymentLabel(order) {
   const paymentMethod = String(order?.paymentMethod || "").toUpperCase();
@@ -46,6 +47,26 @@ export function getOnlineOrderPaymentLabel(order) {
     return "Đã hoàn tiền";
   }
   return "Chưa thanh toán";
+}
+
+export function getOnlineOrderPricing(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const subtotal = items.reduce(
+    (sum, item) => sum + Number(item?.price || 0) * Number(item?.quantity || 0),
+    0,
+  );
+  const shippingFee = Number(order?.shippingFee || 0);
+  const recordedTotal = Number(order?.totalAmount ?? 0);
+  const explicitVat = order?.vat ?? order?.taxAmount;
+  const recordedVat = Math.max(0, Math.round(recordedTotal - subtotal - shippingFee));
+  const vat = explicitVat == null
+    ? recordedVat || Math.round(subtotal * ONLINE_ORDER_VAT_RATE)
+    : Math.max(0, Number(explicitVat || 0));
+  const total = subtotal > 0
+    ? subtotal + vat + shippingFee
+    : recordedTotal;
+
+  return { subtotal, vat, shippingFee, total };
 }
 
 const SERVICE_TICKET_STATUS_LABELS = {

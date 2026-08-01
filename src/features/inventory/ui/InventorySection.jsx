@@ -228,7 +228,6 @@ export default function InventorySection({
               <div className={styles.panelHeader}>
                 <div>
                   <h2>Lịch sử nhập / xuất / tồn</h2>
-                  <p>Theo dõi biến động kho theo SKU đang chọn và kho đang lọc.</p>
                 </div>
               </div>
               <Table
