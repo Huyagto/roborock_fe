@@ -7,6 +7,11 @@ import styles from "../styles/CartComponents.module.css";
 
 export default function CartItem({ item, onDecrease, onIncrease, onQuantityChange, onRemove }) {
   const [quantityDraft, setQuantityDraft] = useState(null);
+  const parsedDraft = Number(quantityDraft);
+  const displayedQuantity = quantityDraft !== null && Number.isFinite(parsedDraft) && parsedDraft >= 1
+    ? Math.min(99, Math.trunc(parsedDraft))
+    : Number(item.qty || 1);
+  const lineTotal = Number(item.price || 0) * displayedQuantity;
 
   function commitQuantity() {
     if (quantityDraft === null) return;
@@ -33,7 +38,13 @@ export default function CartItem({ item, onDecrease, onIncrease, onQuantityChang
             <h3 className={styles.itemName}>{item.name}</h3>
             <p className={styles.itemSku}>SKU: {item.sku}</p>
           </div>
-          <span className={styles.itemPrice}>{formatCartPrice(item.price)}</span>
+          <div className={styles.itemPricing}>
+            <span className={styles.itemPrice}>{formatCartPrice(item.price)} / sản phẩm</span>
+            <div className={styles.itemLineTotal}>
+              <span>Thành tiền</span>
+              <strong>{formatCartPrice(lineTotal)}</strong>
+            </div>
+          </div>
         </div>
 
         <div className={styles.itemBottomRow}>

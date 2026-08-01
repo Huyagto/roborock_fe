@@ -44,7 +44,7 @@ export default function TransferHistorySection({ transfers = [], Table, Paginati
 
   return <section className={styles.stack}>
     <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>Lịch sử xuất nhập kho</h2><p>Tra cứu riêng lịch sử transfer; không trộn thao tác xuất hoặc nhận hàng vào màn hình này.</p></div></div>
+      <div className={styles.panelHeader}><div><h2>Lịch sử xuất nhập kho</h2></div></div>
       <div className={styles.formGrid}>
         <label>Loại giao dịch<select value={filters.type} onChange={(event) => setFilter("type", event.target.value)}><option value="">Tất cả</option><option value="OUTBOUND">Xuất kho</option><option value="INBOUND">Nhập kho</option></select></label>
         <label>Trạng thái<select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}><option value="">Tất cả</option>{[...new Set(transfers.map((row) => row.status))].map((status) => <option key={status} value={status}>{getTransferStatusLabel(status)}</option>)}</select></label>

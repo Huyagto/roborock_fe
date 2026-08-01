@@ -38,12 +38,12 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
 
         <div className={styles.summaryBreakdown}>
           <div className={styles.summaryRow}>
-            <span className={styles.summaryLabel}>Tạm tính</span>
+            <span className={styles.summaryLabel}>Tổng </span>
             <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : formatCartPrice(subtotal)}</span>
           </div>
           <div className={styles.summaryRow}>
             <span className={styles.summaryLabel}>Phí vận chuyển</span>
-            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : "Miễn phí"}</span>
+            <span className={styles.summaryValue}>{isLoading ? "Đang tải..." : "Chưa tính"}</span>
           </div>
           <div className={styles.summaryRow}>
             <span className={styles.summaryLabel}>Thuế (VAT 10%)</span>
@@ -53,7 +53,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
 
         <div className={styles.summaryTotal}>
           <div className={styles.totalLabelGroup}>
-            <span className={styles.totalLabel}>Tổng thanh toán</span>
+            <span className={styles.totalLabel}>Tổng thanh toán tạm tính</span>
             <span className={styles.totalVatNote}>Đã bao gồm VAT</span>
           </div>
           <span className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatCartPrice(total)}</span>
