@@ -14,6 +14,24 @@ const rejectionReasons = [
 const warrantyFaults = ["Không lên nguồn", "Không sạc được", "Pin tụt nhanh", "Không hút hoặc lực hút yếu", "Motor không hoạt động", "Không quay về dock", "Dock không hoạt động", "Lỗi cảm biến", "Lỗi bánh xe", "Lỗi chổi chính", "Lỗi chổi cạnh", "Không kết nối Wi-Fi/ứng dụng", "Báo mã lỗi", "Tiếng động bất thường", "Rò rỉ nước", "Hư hỏng ngoại quan", "Lỗi bo mạch hoặc linh kiện điện", "Lỗi khác"];
 const inspectionChecks = ["Ngoại quan", "Nguồn điện", "Pin", "Khả năng sạc", "Motor", "Khả năng hút", "Cảm biến", "Khả năng quay về dock", "Kết nối ứng dụng", "Dock", "Mã lỗi"];
 
+const warrantyCauses = [
+  ["MANUFACTURER_DEFECT", "Lỗi kỹ thuật từ nhà sản xuất", "eligible"],
+  ["SHIPPING_DAMAGE", "Hư hỏng phát sinh trong quá trình vận chuyển", "eligible"],
+  ["OUT_OF_WARRANTY", "Đã hết thời hạn bảo hành", "expired"],
+  ["INVALID_PURCHASE_PROOF", "Không có chứng từ mua hàng hợp lệ", "rejected"],
+  ["SEAL_DAMAGED", "Mất/rách tem hoặc có dấu hiệu tháo máy", "rejected"],
+  ["UNAUTHORIZED_REPAIR", "Đã tự sửa hoặc sửa tại nơi không được ủy quyền", "rejected"],
+  ["NORMAL_WEAR", "Hao mòn tự nhiên", "rejected"],
+  ["CUSTOMER_DAMAGE", "Khách làm rơi, vỡ, trầy xước hoặc vào nước", "rejected"],
+  ["SERIAL_INVALID", "Số sê-ri bị mất, sửa đổi hoặc không khớp", "rejected"],
+  ["ANIMAL_OR_INSECT", "Động vật hoặc côn trùng xâm nhập", "rejected"],
+  ["FORCE_MAJEURE", "Thiên tai, sét, cháy hoặc sự cố bất khả kháng", "rejected"],
+  ["MISUSE_OR_ENVIRONMENT", "Dùng sai hướng dẫn hoặc trong môi trường không phù hợp", "rejected"],
+  ["NON_VN_MARKET", "Sản phẩm không dành cho thị trường Việt Nam", "rejected"],
+  ["UNAUTHORIZED_ACCESSORY", "Dùng phụ kiện, phần mềm hoặc thiết bị không chính hãng", "rejected"],
+  ["NO_FAULT_FOUND", "Không phát hiện lỗi", "none"],
+];
+
 const formatWarrantyDate = (value) => value ? new Intl.DateTimeFormat("vi-VN").format(new Date(value)) : "chưa xác định";
 
 function getWarrantyCoverage(row) {
@@ -27,6 +45,7 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
   const [productConfirmed, setProductConfirmed] = useState(false);
   const [checks, setChecks] = useState([]);
   const [faults, setFaults] = useState([]);
+  const [causeCode, setCauseCode] = useState("");
   const [result, setResult] = useState("");
   const [inspectionNote, setInspectionNote] = useState("");
   const [decisionNote, setDecisionNote] = useState("");
@@ -38,6 +57,7 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
   const coverage = getWarrantyCoverage(row);
   const canSelectInWarranty = row.warrantyStatus === "ACTIVE";
   const canSelectOutOfWarranty = row.warrantyStatus === "EXPIRED";
+  const causeType = warrantyCauses.find(([code]) => code === causeCode)?.[2];
   const toggle = (setter, values, value) => setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
 
   return <section>
@@ -61,9 +81,11 @@ function WarrantyWorkflowForm({ row, can, roleName, busy, execute }) {
     {["TECH_INSPECTING", "INSPECTING"].includes(row.status) && can("warranty.inspect") ? <>
       <fieldset className={styles.checklist}><legend>Danh sách kiểm tra</legend>{inspectionChecks.map((item) => <label key={item} className={styles.checkOption}><input type="checkbox" checked={checks.includes(item)} onChange={() => toggle(setChecks, checks, item)} /><span>{item}</span></label>)}</fieldset>
       <fieldset className={styles.checklist}><legend>Lỗi phát hiện</legend>{warrantyFaults.map((item) => <label key={item} className={styles.checkOption}><input type="checkbox" checked={faults.includes(item)} onChange={() => toggle(setFaults, faults, item)} /><span>{item}</span></label>)}</fieldset>
-      <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option><option value="NO_FAULT_FOUND">Không phát hiện lỗi</option>{canSelectInWarranty ? <option value="WARRANTY_ELIGIBLE">Có lỗi, còn bảo hành</option> : null}<option value="WARRANTY_REJECTED">Từ chối bảo hành</option>{canSelectOutOfWarranty ? <><option value="OUT_OF_WARRANTY_PAID_REPAIR">Hết bảo hành, đề xuất sửa có phí bên ngoài</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></> : null}</select></label>
+      <label>Nguyên nhân hư hỏng theo chính sách<select value={causeCode} onChange={(event) => { setCauseCode(event.target.value); setResult(""); }}><option value="">Chọn nguyên nhân đã xác minh</option>{warrantyCauses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <p className={styles.decisionContext}>Chỉ lỗi kỹ thuật từ nhà sản xuất hoặc hư hỏng do vận chuyển mới được chọn kết luận đủ bảo hành. Lỗi do khách hàng, hao mòn, tự sửa, vào nước, côn trùng hoặc sử dụng sai phải từ chối.</p>
+      <label>Kết luận<select value={result} onChange={(event) => setResult(event.target.value)}><option value="">Chọn kết luận</option>{causeType === "none" ? <option value="NO_FAULT_FOUND">Không phát hiện lỗi</option> : null}{canSelectInWarranty && causeType === "eligible" ? <option value="WARRANTY_ELIGIBLE">Đủ điều kiện bảo hành</option> : null}{causeType === "rejected" ? <option value="WARRANTY_REJECTED">Từ chối bảo hành</option> : null}{canSelectOutOfWarranty && causeType === "expired" ? <><option value="OUT_OF_WARRANTY_PAID_REPAIR">Hết bảo hành, đề xuất sửa có phí bên ngoài</option><option value="OUT_OF_WARRANTY_SUPPLIER_RETURN">Hết bảo hành, đề xuất gửi NCC</option></> : null}</select></label>
       <label>Ghi chú kiểm tra<textarea value={inspectionNote} onChange={(event) => setInspectionNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !hasReceiptEvidence || !result || !checks.length || inspectionNote.trim().length < 3 || (result !== "NO_FAULT_FOUND" && !faults.length)} onClick={() => execute(() => workflowApi.submitWarrantyInspection(row.id, { inspectionChecklist: checks, selectedFaultCodes: faults, result, inspectionNote }))}>Ghi kết luận</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || !hasReceiptEvidence || !causeCode || !result || !checks.length || inspectionNote.trim().length < 3 || (result !== "NO_FAULT_FOUND" && !faults.length)} onClick={() => execute(() => workflowApi.submitWarrantyInspection(row.id, { inspectionChecklist: checks, selectedFaultCodes: faults, causeCode, result, inspectionNote }))}>Ghi kết luận</button></div>
     </> : null}
     {row.status === "WAITING_REPLACEMENT_APPROVAL" && can("warranty.replacement_approve") ? <><p className={styles.decisionContext}>Đề xuất được gửi bởi <strong>{row.assignedTech?.fullName || "Technical phụ trách"}</strong>. Duyệt sẽ chuyển yêu cầu sang Warehouse để xuất máy thay thế; yêu cầu kiểm tra lại sẽ trả hồ sơ về Technical.</p><label>Ghi chú quyết định<textarea value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="Nêu căn cứ duyệt hoặc nội dung Technical cần kiểm tra lại" /></label><div className={styles.actions}><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workflowApi.approveWarrantyReplacement(row.id, { approved: true, note: decisionNote }), "Đã phê duyệt đổi sản phẩm bảo hành và chuyển yêu cầu đến kho.")}>Duyệt và chuyển Warehouse</button><button type="button" disabled={busy || decisionNote.trim().length < 3} onClick={() => execute(() => workflowApi.approveWarrantyReplacement(row.id, { approved: false, note: decisionNote }), "Đã trả yêu cầu về Technical để kiểm tra lại.")}>Trả Technical kiểm tra lại</button></div></> : null}
     {row.status === "REPLACEMENT_APPROVED" && can("warranty.replacement_issue") ? <><label>Kho xuất sản phẩm<input value={warehouseId ? `Kho #${warehouseId}` : "Chưa có công việc kho hợp lệ"} disabled /></label><div className={styles.actions}><button type="button" disabled={busy || !warehouseId} onClick={() => execute(async () => { const updated = await workflowApi.issueWarrantyReplacement(row.id, { warehouseId: Number(warehouseId) }); window.dispatchEvent(new Event("workbench:inventory-refresh")); return updated; })}>Xác nhận xuất sản phẩm đổi và hoàn tất</button></div></> : null}

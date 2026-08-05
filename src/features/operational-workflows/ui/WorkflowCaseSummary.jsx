@@ -2,6 +2,24 @@ import { getWorkflowStatusLabel, getWorkflowTypeLabel } from "@/shared/lib/opera
 import { formatDateTime, formatNumber } from "@/shared/lib/formatters";
 import styles from "../styles/WorkflowCaseDetail.module.css";
 
+const warrantyCauseLabels = {
+  MANUFACTURER_DEFECT: "Lỗi kỹ thuật từ nhà sản xuất",
+  SHIPPING_DAMAGE: "Hư hỏng trong quá trình vận chuyển",
+  OUT_OF_WARRANTY: "Hết thời hạn bảo hành",
+  INVALID_PURCHASE_PROOF: "Chứng từ mua hàng không hợp lệ",
+  SEAL_DAMAGED: "Tem hỏng hoặc có dấu hiệu tháo máy",
+  UNAUTHORIZED_REPAIR: "Tự sửa hoặc sửa ngoài hệ thống ủy quyền",
+  NORMAL_WEAR: "Hao mòn tự nhiên",
+  CUSTOMER_DAMAGE: "Hư hỏng do khách hàng",
+  SERIAL_INVALID: "Số sê-ri không hợp lệ",
+  ANIMAL_OR_INSECT: "Động vật hoặc côn trùng xâm nhập",
+  FORCE_MAJEURE: "Thiên tai hoặc sự cố bất khả kháng",
+  MISUSE_OR_ENVIRONMENT: "Sử dụng sai hướng dẫn hoặc môi trường không phù hợp",
+  NON_VN_MARKET: "Không dành cho thị trường Việt Nam",
+  UNAUTHORIZED_ACCESSORY: "Phụ kiện hoặc phần mềm không chính hãng",
+  NO_FAULT_FOUND: "Không phát hiện lỗi",
+};
+
 function compact(values) {
   return values.filter(Boolean).join(" · ");
 }
@@ -86,6 +104,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
           </p>
           <p>Kết luận: {row.inspectionResult === "WARRANTY_ELIGIBLE" ? "Có lỗi và còn đủ điều kiện bảo hành" : row.inspectionResult || "-"}</p>
           <p>Lỗi phát hiện: {(row.selectedFaultCodes || []).join(", ") || "-"}</p>
+          <p>Nguyên nhân chính sách: {warrantyCauseLabels[row.warrantyCauseCode] || row.warrantyCauseCode || "Chưa ghi nhận"}</p>
           <p>Checklist: {(row.inspectionChecklist || []).join(", ") || "-"}</p>
           <p>Ghi chú Technical: {row.inspectionNote || "-"}</p>
         </div>
