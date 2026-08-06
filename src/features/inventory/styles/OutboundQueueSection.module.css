@@ -224,6 +224,14 @@
   font-size: 14px;
 }
 
+.metaRows .depositPaid strong {
+  color: #166534;
+}
+
+.metaRows .codAmountDue strong {
+  color: #9a3412;
+}
+
 .noteText,
 .emptyText {
   margin: 0;

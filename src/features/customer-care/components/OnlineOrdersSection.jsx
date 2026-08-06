@@ -452,7 +452,15 @@ export default function OnlineOrdersSection({
                     </span>
                   </div>
                   <div className={styles.orderWorkflowButtons}>
-                    <CodOrderWorkflowActions order={selectedOnlineOrder} mode="service" loading={loading} money={money} onUpdate={updateOnlineOrderStatus} />
+                    {selectedOnlineOrder.status !== "SHIPPING" ? (
+                      <CodOrderWorkflowActions
+                        order={selectedOnlineOrder}
+                        mode="service"
+                        loading={loading}
+                        money={money}
+                        onUpdate={updateOnlineOrderStatus}
+                      />
+                    ) : null}
                     {[
                       "PENDING_CONFIRMATION",
                       "CONFIRMED",

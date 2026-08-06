@@ -28,6 +28,9 @@
 .details div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
 .details dt { color: #748078; }
 .details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.details .collectionAmount { margin-top: 2px; padding-top: 14px; border-top: 1px solid #dce5de; }
+.collectionAmount dt { color: #33463a; font-weight: 700; }
+.collectionAmount dd { color: #9a3412; font-size: 18px; font-weight: 800; }
 .items { padding: 16px; border-radius: 14px; background: #f4f7f4; }
 .item { margin-top: 10px; }
 .card button { width: 100%; margin-top: 18px; padding: 13px 16px; border: 0; border-radius: 12px; color: #fff; background: #17211b; font-weight: 700; cursor: pointer; }

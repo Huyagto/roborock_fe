@@ -1,11 +1,9 @@
 import { getOnlineOrderStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import {
   getOutboundOrderPricing,
-  getPaymentMethodLabel,
-  getPaymentStatusLabel,
-  getPrimaryOrderPayment,
   parseOrderShippingAddress,
 } from "@/features/inventory/logic/outboundOrderPresentation";
+import { getOrderPaymentSummary } from "@/features/orders/logic/utils/orderPayment";
 import styles from "@/features/inventory/styles/OutboundQueueSection.module.css";
 
 function DetailValue({ label, value, secondary = "" }) {
@@ -28,7 +26,7 @@ export default function OnlinePickRequestDetails({
   const customerProfile = customer.profiles?.[0] || {};
   const shipping = parseOrderShippingAddress(order?.shippingAddress);
   const pricing = getOutboundOrderPricing(order);
-  const payment = getPrimaryOrderPayment(order);
+  const paymentSummary = getOrderPaymentSummary(order);
   const items = Array.isArray(order?.items) ? order.items : [];
   const totalQuantity = items.reduce(
     (sum, item) => sum + Number(item?.quantity || 0),
@@ -44,15 +42,7 @@ export default function OnlinePickRequestDetails({
     shipping.phone || customer.phone || customerProfile.phone || "-";
   const deliveryAddress =
     shipping.address || customer.address || customerProfile.address || "-";
-  const paymentMethod = payment?.method || order?.paymentMethod;
-  const paymentStatus = getPaymentStatusLabel(
-    payment?.status,
-    paymentMethod,
-  );
   const note = cleanText(order.note, "");
-  const totalLabel = String(paymentMethod || "").toUpperCase() === "COD"
-    ? "Khách cần thanh toán"
-    : "Tổng đơn hàng";
 
   return (
     <div className={styles.detailRoot}>
@@ -74,7 +64,7 @@ export default function OnlinePickRequestDetails({
         <DetailValue
           label="Tổng thanh toán"
           value={formatMoney(pricing.total)}
-          secondary={getPaymentMethodLabel(paymentMethod)}
+          secondary={paymentSummary.paymentMethodLabel}
         />
       </section>
 
@@ -140,17 +130,38 @@ export default function OnlinePickRequestDetails({
             </header>
             <div className={styles.metaRows}>
               <div>
-                <span>Phương thức</span>
-                <strong>{getPaymentMethodLabel(paymentMethod)}</strong>
+                <span>Hình thức</span>
+                <strong>{paymentSummary.paymentMethodLabel}</strong>
               </div>
               <div>
                 <span>Trạng thái</span>
-                <strong>{paymentStatus}</strong>
+                <strong>{paymentSummary.paymentStatusLabel}</strong>
               </div>
-              <div className={styles.paymentTotal}>
-                <span>{totalLabel}</span>
-                <strong>{formatMoney(pricing.total)}</strong>
-              </div>
+              {paymentSummary.isCod ? (
+                <>
+                  <div>
+                    <span>Tổng đơn hàng</span>
+                    <strong>{formatMoney(pricing.total)}</strong>
+                  </div>
+                  <div>
+                    <span>Cọc qua</span>
+                    <strong>{paymentSummary.depositProviderLabel}</strong>
+                  </div>
+                  <div className={styles.depositPaid}>
+                    <span>Khách đã cọc</span>
+                    <strong>{formatMoney(paymentSummary.paidDepositAmount)}</strong>
+                  </div>
+                  <div className={`${styles.paymentTotal} ${styles.codAmountDue}`}>
+                    <span>Còn phải thu khi giao</span>
+                    <strong>{formatMoney(paymentSummary.amountOutstanding)}</strong>
+                  </div>
+                </>
+              ) : (
+                <div className={styles.paymentTotal}>
+                  <span>Tổng đơn hàng</span>
+                  <strong>{formatMoney(pricing.total)}</strong>
+                </div>
+              )}
             </div>
           </section>
 

@@ -81,16 +81,28 @@ export function getOrderPaymentSummary(order) {
   const isCod = paymentMethod === "COD";
   const totalAmount = nonNegativeNumber(order?.totalAmount);
   const requiredDepositAmount = nonNegativeNumber(order?.depositAmount);
-  const recordedDepositPaid = sumSettledPayments(payments, "COD_DEPOSIT");
+  const settledDepositPayments = payments.filter((payment) => {
+    if (!isSettledPayment(payment)) return false;
+    const purpose = normalize(payment?.purpose);
+    if (purpose === "COD_DEPOSIT") return true;
+    return isCod && !purpose && normalize(payment?.method) !== "COD";
+  });
+  const recordedDepositPaid = settledDepositPayments.reduce(
+    (sum, payment) => sum + nonNegativeNumber(payment?.amount),
+    0,
+  );
   const paidDepositAmount = recordedDepositPaid > 0
     ? recordedDepositPaid
     : PAID_DEPOSIT_STATUSES.has(depositStatus)
       ? requiredDepositAmount
       : 0;
   const settledCodBalance = sumSettledPayments(payments, "COD_BALANCE");
-  const plannedCodAmountDue = order?.codAmountDue == null
-    ? Math.max(0, totalAmount - requiredDepositAmount)
-    : nonNegativeNumber(order.codAmountDue);
+  const calculatedCodAmountDue = Math.max(0, totalAmount - paidDepositAmount);
+  const plannedCodAmountDue = paidDepositAmount > 0
+    ? calculatedCodAmountDue
+    : order?.codAmountDue == null
+      ? Math.max(0, totalAmount - requiredDepositAmount)
+      : nonNegativeNumber(order.codAmountDue);
   const codAmountDue = Math.max(0, plannedCodAmountDue - settledCodBalance);
   const settledSaleAmount = sumSettledPayments(payments, "SALE");
   const paidAmount = isCod
@@ -99,7 +111,7 @@ export function getOrderPaymentSummary(order) {
   const amountOutstanding = isCod
     ? codAmountDue
     : Math.max(0, totalAmount - paidAmount);
-  const depositPayment = payments.find(
+  const depositPayment = settledDepositPayments[0] || payments.find(
     (payment) => normalize(payment?.purpose) === "COD_DEPOSIT",
   );
   const primaryPayment = payments.find(isSettledPayment) || payments[0];

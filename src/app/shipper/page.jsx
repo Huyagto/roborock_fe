@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { getOrderPaymentSummary } from "@/features/orders/logic/utils/orderPayment";
 import { shippingApi } from "@/features/shipping/logic/api/shippingApi";
 import { formatNumber } from "@/shared/lib/formatters";
 import styles from "./shipper.module.css";
@@ -100,6 +101,8 @@ export default function ShipperPage() {
       <section className={styles.grid}>
         {!loading && visibleOrders.map((order) => {
           const recipient = getRecipient(order);
+          const paymentSummary = getOrderPaymentSummary(order);
+          const collectionAmount = paymentSummary.amountOutstanding;
           const delivered = order.status === "DELIVERED";
           const highlighted = trackingCode && order.shippingOrderCode === trackingCode;
           return (
@@ -120,7 +123,10 @@ export default function ShipperPage() {
                 <div><dt>Số điện thoại</dt><dd>{recipient.phone}</dd></div>
                 <div><dt>Địa chỉ</dt><dd>{recipient.address}</dd></div>
                 <div><dt>Chi nhánh gửi</dt><dd>{order.branch?.name || "-"}</dd></div>
-                <div><dt>Tổng tiền</dt><dd>{money(order.totalAmount)} đ</dd></div>
+                <div className={styles.collectionAmount}>
+                  <dt>Tiền cần thu khách</dt>
+                  <dd>{money(collectionAmount)} đ</dd>
+                </div>
               </dl>
 
               <div className={styles.items}>

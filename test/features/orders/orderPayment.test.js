@@ -60,6 +60,45 @@ test("reports no remaining COD collection after the balance is settled", () => {
   assert.equal(summary.amountOutstanding, 0);
 });
 
+test("derives a COD deposit from legacy API payments without purpose", () => {
+  const summary = getOrderPaymentSummary({
+    paymentMethod: "COD",
+    totalAmount: 6_707_946,
+    payments: [
+      {
+        method: "VNPAY",
+        amount: 335_397,
+        status: "SUCCEEDED",
+      },
+    ],
+  });
+
+  assert.equal(summary.depositProviderLabel, "VNPAY");
+  assert.equal(summary.paidDepositAmount, 335_397);
+  assert.equal(summary.amountOutstanding, 6_372_549);
+});
+
+test("ignores a stale zero COD amount when a successful deposit exists", () => {
+  const summary = getOrderPaymentSummary({
+    paymentMethod: "COD",
+    totalAmount: 6_707_946,
+    depositAmount: 335_397,
+    codAmountDue: 0,
+    depositStatus: "PAID",
+    payments: [
+      {
+        method: "VNPAY",
+        purpose: "COD_DEPOSIT",
+        amount: 335_397,
+        status: "SUCCEEDED",
+      },
+    ],
+  });
+
+  assert.equal(summary.paidDepositAmount, 335_397);
+  assert.equal(summary.amountOutstanding, 6_372_549);
+});
+
 test("summarizes a fully paid online order without COD fields", () => {
   const summary = getOrderPaymentSummary({
     paymentMethod: "VNPAY",
