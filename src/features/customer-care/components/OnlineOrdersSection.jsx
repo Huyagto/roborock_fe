@@ -20,10 +20,12 @@ import {
   ONLINE_ORDER_STATUS_OPTIONS,
 } from "@/features/customer-care/logic/model/customerCarePresentation";
 import SupervisorOnlineOrdersView from "@/features/customer-care/ui/SupervisorOnlineOrdersView";
+import CodOrderWorkflowActions from "@/features/customer-care/ui/CodOrderWorkflowActions";
 
 export default function OnlineOrdersSection({
   canUseServiceViews,
   canUseSupervisorViews,
+  canUseWarehouseViews,
   canUseOperationsViews,
   canUseBodViews,
   onlineOrderSearch,
@@ -79,6 +81,8 @@ export default function OnlineOrdersSection({
         money={money}
         dateTime={dateTime}
         Table={Table}
+        loading={loading}
+        updateOnlineOrderStatus={updateOnlineOrderStatus}
       />
     );
   }
@@ -426,6 +430,7 @@ export default function OnlineOrdersSection({
                     </span>
                   </div>
                   <div className={styles.orderWorkflowButtons}>
+                    <CodOrderWorkflowActions order={selectedOnlineOrder} mode="service" loading={loading} money={money} onUpdate={updateOnlineOrderStatus} />
                     {[
                       "PENDING_CONFIRMATION",
                       "CONFIRMED",
@@ -594,7 +599,9 @@ export default function OnlineOrdersSection({
               label: "Thao tác",
               render: (row) => (
                 <div className={styles.inlineActions}>
-                  {row.status === "CONFIRMED" ? (
+                  {canUseWarehouseViews ? (
+                    <CodOrderWorkflowActions order={row} mode="warehouse" loading={loading} money={money} onUpdate={updateOnlineOrderStatus} />
+                  ) : row.status === "CONFIRMED" ? (
                     <button
                       type="button"
                       onClick={() => requestWarehouseForOnlineOrder(row.id)}

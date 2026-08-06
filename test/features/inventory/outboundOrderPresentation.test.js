@@ -8,11 +8,24 @@ import {
   parseOrderShippingAddress,
 } from "../../../src/features/inventory/logic/outboundOrderPresentation.js";
 
-test("outbound order pricing applies VAT 10% to legacy totals", () => {
+test("outbound order pricing preserves legacy totals without VAT", () => {
   assert.deepEqual(getOutboundOrderPricing({
     items: [{ price: 500000, quantity: 2 }],
     shippingFee: 30000,
     totalAmount: 1030000,
+  }), {
+    subtotal: 1000000,
+    vat: 0,
+    shippingFee: 30000,
+    total: 1030000,
+  });
+});
+
+test("outbound order pricing derives VAT from the recorded paid total", () => {
+  assert.deepEqual(getOutboundOrderPricing({
+    items: [{ price: 500000, quantity: 2 }],
+    shippingFee: 30000,
+    totalAmount: 1130000,
   }), {
     subtotal: 1000000,
     vat: 100000,

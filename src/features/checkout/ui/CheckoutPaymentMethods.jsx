@@ -32,7 +32,7 @@ const PAYMENT_OPTIONS = [
   },
 ];
 
-export default function CheckoutPaymentMethods({ selected, onSelect }) {
+export default function CheckoutPaymentMethods({ selected, onSelect, codDepositProvider, onDepositProviderChange }) {
   return (
     <section className={styles.paymentSection}>
       <h3 className={styles.paymentSectionLabel}>Phương thức thanh toán</h3>
@@ -64,6 +64,20 @@ export default function CheckoutPaymentMethods({ selected, onSelect }) {
           );
         })}
       </div>
+      {selected === "COD" ? (
+        <fieldset className={styles.depositProvider}>
+          <legend>Thanh toán tiền cọc qua</legend>
+          <p>Đơn chỉ được xác nhận sau khi tiền cọc thanh toán thành công.</p>
+          <div>
+            {[{ id: "VNPAY", label: "VNPAY" }, { id: "ZALOPAY", label: "ZaloPay" }].map((provider) => (
+              <label key={provider.id}>
+                <input type="radio" name="cod-deposit-provider" value={provider.id} checked={codDepositProvider === provider.id} onChange={() => onDepositProviderChange(provider.id)} />
+                <span>{provider.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
     </section>
   );
 }

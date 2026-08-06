@@ -2068,7 +2068,7 @@ const operationList = [
 export const API_CONTRACT_SCHEMA_VERSION = 1;
 export const API_CONTRACT_VERSION = "1.0.0";
 export const API_CONTRACT_BASE_PATH = "/api";
-export const API_CONTRACT_SOURCE_HASH = "sha256:6b003efb57c01513a4d24c679ba3240e5a0f3b35ab0f3500d49b8d5e3abad8fc";
+export const API_CONTRACT_SOURCE_HASH = "sha256:bb9515960cbcb7738b5cb5bd4bd0d12a48378948c476a41afa37954e679b97b1";
 
 export const API_OPERATIONS = deepFreeze(
   Object.fromEntries(

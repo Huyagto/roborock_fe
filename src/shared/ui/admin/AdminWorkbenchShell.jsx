@@ -51,6 +51,7 @@ export default function AdminWorkbenchShell({
             <button
               key={item.id}
               type="button"
+              aria-current={activeId === item.id ? "page" : undefined}
               className={`${styles.navItem} ${activeId === item.id ? styles.navItemActive : ""}`}
               onClick={() => onSelect?.(item.id)}
             >

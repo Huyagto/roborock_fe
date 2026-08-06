@@ -27,7 +27,7 @@ export function Table({ columns, rows, loading = false, emptyText = "Chưa có d
 
   return (
     <>
-      <div className={styles.tableWrap}>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bảng dữ liệu, cuộn ngang để xem thêm cột">
         <table className={styles.table}>
           <thead><tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
           <tbody>

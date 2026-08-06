@@ -27,6 +27,14 @@ export function getOnlineOrderStatusLabel(status) {
       return "Đang giao hàng";
     case "DELIVERED":
       return "Đã giao hàng";
+    case "DELIVERY_FAILED":
+      return "Giao thất bại";
+    case "RETURNING_TO_WAREHOUSE":
+      return "Đang hoàn về kho";
+    case "RETURNED_TO_WAREHOUSE":
+      return "Kho đã nhận hàng hoàn";
+    case "DEPOSIT_REVIEW":
+      return "Chờ Supervisor xử lý tiền cọc";
     case "CANCELLED":
       return "Đã hủy";
     default:

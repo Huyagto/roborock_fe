@@ -3,6 +3,7 @@ import { idSchema, vietnamPhoneSchema } from "@/shared/validation/schemas";
 
 export const onlineOrderRequestSchema = z.object({
   paymentMethod: z.enum(["COD", "ZALOPAY", "VNPAY"]),
+  codDepositProvider: z.enum(["ZALOPAY", "VNPAY"]).optional(),
   shipping: z.object({
     name: z.string().trim().min(2),
     phone: vietnamPhoneSchema,

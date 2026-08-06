@@ -176,8 +176,8 @@
 }
 
 .captchaLink {
-  color: var(--color-azure-43, #167ac6);
-  text-decoration: none;
+  color: #005a9c;
+  text-decoration: underline;
 }
 
 .captchaLink:hover {

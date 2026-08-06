@@ -32,7 +32,7 @@
 
 .infoGrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 20px; }
 .infoField { display: flex; flex-direction: column; gap: 4px; padding-bottom: 9px; border-bottom: 1px solid #F3F4F6; }
-.infoLabel { color: #9CA3AF; font-size: 12px; }
+.infoLabel { color: #5f6673; font-size: 12px; }
 .infoValue { color: #0A0A0A; font-size: 16px; font-weight: 500; }
 
 .primaryButton { composes: primaryButton from "../../../shared/styles/CustomerSurface.module.css"; }

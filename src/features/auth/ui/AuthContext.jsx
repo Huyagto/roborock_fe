@@ -163,6 +163,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const accessToken = readStoredToken();
     if (!accessToken || !user) return undefined;
+    const isContentPreview = window.self !== window.top
+      && new URLSearchParams(window.location.search).get("contentPreview") === "1";
+    if (isContentPreview) return undefined;
 
     const connection = createRealtimeConnection({
       accessToken,

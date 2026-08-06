@@ -32,6 +32,7 @@ export function getOutboundOrderPricing(order) {
     0,
   );
   const shippingFee = toNumber(order?.shippingFee);
+  const hasRecordedTotal = order?.totalAmount != null;
   const recordedTotal = toNumber(order?.totalAmount);
   const explicitVat = order?.vat ?? order?.taxAmount;
   const recordedVat = Math.max(
@@ -39,11 +40,13 @@ export function getOutboundOrderPricing(order) {
     Math.round(recordedTotal - subtotal - shippingFee),
   );
   const vat = explicitVat == null
-    ? recordedVat || Math.round(subtotal * OUTBOUND_ORDER_VAT_RATE)
+    ? hasRecordedTotal
+      ? recordedVat
+      : Math.round(subtotal * OUTBOUND_ORDER_VAT_RATE)
     : Math.max(0, toNumber(explicitVat));
-  const total = subtotal > 0
-    ? subtotal + vat + shippingFee
-    : recordedTotal;
+  const total = hasRecordedTotal
+    ? recordedTotal
+    : subtotal + vat + shippingFee;
 
   return { subtotal, vat, shippingFee, total };
 }

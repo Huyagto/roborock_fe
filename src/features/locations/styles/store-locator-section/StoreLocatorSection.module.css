@@ -104,7 +104,7 @@
 }
 
 .storeName {
-  color: #ea0029;
+  color: #9b001c;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
@@ -115,7 +115,7 @@
   align-items: flex-start;
   gap: 6px;
   font-size: 13px;
-  color: #6c6c6c;
+  color: #4a4a4a;
   line-height: 1.4;
 }
 
@@ -124,7 +124,7 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #6c6c6c;
+  color: #4a4a4a;
 }
 
 .storeIcon {
@@ -140,7 +140,7 @@
 }
 
 .actionLink {
-  color: #167ac6;
+  color: #005a9c;
   font-size: 14px;
   text-decoration: underline;
   cursor: pointer;

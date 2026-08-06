@@ -68,8 +68,8 @@
 }
 
 .phoneLink {
-  color: #485fc7;
-  text-decoration: none;
+  color: #33479f;
+  text-decoration: underline;
 }
 
 .phoneLink:hover {

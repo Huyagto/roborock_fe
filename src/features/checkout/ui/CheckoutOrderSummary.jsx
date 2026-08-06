@@ -2,6 +2,7 @@ import Image from "next/image";
 import { formatNumber } from "@/shared/lib/formatters";
 
 import styles from "../styles/CheckoutComponents.module.css";
+import { getCodDeposit } from "../logic/checkout-page/codDepositModel";
 
 function ArrowRightIcon() {
   return (
@@ -21,6 +22,7 @@ function formatVnd(value) {
 export default function CheckoutOrderSummary({
   items,
   totals,
+  paymentMethod,
   onConfirm,
   disabled = false,
   isSubmitting = false,
@@ -30,6 +32,7 @@ export default function CheckoutOrderSummary({
 }) {
   const { subtotal, tax = 0, shippingFee = 0, total = subtotal + tax + shippingFee } = totals;
   const hasItems = items.length > 0;
+  const codDeposit = getCodDeposit(total);
 
   return (
     <aside className={styles.orderSummary}>
@@ -81,6 +84,14 @@ export default function CheckoutOrderSummary({
       </div>
 
       <div className={styles.summaryDivider} />
+
+      {paymentMethod === "COD" && !isLoading ? (
+        <div className={styles.depositSummary}>
+          <div><span>Cọc thanh toán ngay</span><strong>{formatVnd(codDeposit.depositAmount)} VNĐ</strong></div>
+          <div><span>COD còn lại khi nhận hàng</span><strong>{formatVnd(codDeposit.codAmountDue)} VNĐ</strong></div>
+          <p>Tiền cọc dùng để xác nhận đơn và xử lý chi phí giao hoàn nếu khách từ chối nhận hàng.</p>
+        </div>
+      ) : null}
 
       <div className={styles.summaryTotal}>
         <div className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatVnd(total)}</div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/features/auth/ui/AuthContext";
+import { getUserRoleValue } from "@/features/auth/logic/domain/roleAccess";
 import { getToken } from "@/shared/api/client";
 import {
   addToCart,
@@ -64,6 +65,7 @@ async function syncAuthenticatedCart({ mergeGuest = true } = {}) {
 
 export function useCart(initialItems = EMPTY_CART_ITEMS) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const hasCustomerSession = isAuthenticated && getUserRoleValue(user) === "CUSTOMER";
   const userIdentity = user?.id || user?.email || "";
   const [items, setItems] = useState([]);
   const [isReady, setIsReady] = useState(false);
@@ -88,7 +90,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     }
     let cancelled = false;
 
-    if (isAuthenticated) {
+    if (hasCustomerSession) {
       queueMicrotask(() => setIsReady(false));
       syncAuthenticatedCart({ mergeGuest: true })
         .then((nextItems) => {
@@ -114,7 +116,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     }
 
     return () => { cancelled = true; };
-  }, [authLoading, initialItems, isAuthenticated, userIdentity]);
+  }, [authLoading, hasCustomerSession, initialItems, userIdentity]);
 
   useEffect(() => {
     function syncCart(event) {
@@ -123,12 +125,13 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     }
 
     function syncStoredCart(event) {
-      if (!isAuthenticated && event.key === CART_STORAGE_KEY) setItems(readGuestCart(initialItems));
+      if (!hasCustomerSession && event.key === CART_STORAGE_KEY) setItems(readGuestCart(initialItems));
     }
 
     function handleLogin() {
       setItems([]);
       setIsReady(false);
+      if (!hasCustomerSession) return;
       syncAuthenticatedCart({ mergeGuest: true })
         .then((nextItems) => {
           setItems(nextItems);
@@ -157,13 +160,13 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
       window.removeEventListener("auth:login", handleLogin);
       window.removeEventListener("auth:logout", handleLogout);
     };
-  }, [initialItems, isAuthenticated]);
+  }, [hasCustomerSession, initialItems]);
 
   async function addItem(nextItem) {
     if (!nextItem?.id) return;
     const quantity = Math.max(1, Number(nextItem.qty) || 1);
 
-    if (isAuthenticated) {
+    if (hasCustomerSession) {
       const nextItems = mapBackendCart(await addToCart(nextItem.id, quantity));
       setItems(nextItems);
       broadcastCart(nextItems);
@@ -188,7 +191,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
 
     itemsRef.current = nextItems;
     setItems(nextItems);
-    if (!isAuthenticated) {
+    if (!hasCustomerSession) {
       saveGuestCart(nextItems);
       return;
     }
@@ -245,7 +248,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
   }
 
   async function removeItem(id) {
-    if (isAuthenticated) {
+    if (hasCustomerSession) {
       const nextItems = mapBackendCart(await removeFromCart(id));
       setItems(nextItems);
       broadcastCart(nextItems);
@@ -259,7 +262,7 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
   async function clearCart() {
     setItems([]);
     broadcastCart([]);
-    if (isAuthenticated) {
+    if (hasCustomerSession) {
       await clearBackendCart();
     } else {
       saveGuestCart([]);

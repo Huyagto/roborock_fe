@@ -5,6 +5,10 @@ export const ONLINE_ORDER_STATUS_OPTIONS = [
   "READY_TO_SHIP",
   "SHIPPING",
   "DELIVERED",
+  "DELIVERY_FAILED",
+  "RETURNING_TO_WAREHOUSE",
+  "RETURNED_TO_WAREHOUSE",
+  "DEPOSIT_REVIEW",
   "CANCELLED",
 ];
 
@@ -56,15 +60,18 @@ export function getOnlineOrderPricing(order) {
     0,
   );
   const shippingFee = Number(order?.shippingFee || 0);
+  const hasRecordedTotal = order?.totalAmount != null;
   const recordedTotal = Number(order?.totalAmount ?? 0);
   const explicitVat = order?.vat ?? order?.taxAmount;
   const recordedVat = Math.max(0, Math.round(recordedTotal - subtotal - shippingFee));
   const vat = explicitVat == null
-    ? recordedVat || Math.round(subtotal * ONLINE_ORDER_VAT_RATE)
+    ? hasRecordedTotal
+      ? recordedVat
+      : Math.round(subtotal * ONLINE_ORDER_VAT_RATE)
     : Math.max(0, Number(explicitVat || 0));
-  const total = subtotal > 0
-    ? subtotal + vat + shippingFee
-    : recordedTotal;
+  const total = hasRecordedTotal
+    ? recordedTotal
+    : subtotal + vat + shippingFee;
 
   return { subtotal, vat, shippingFee, total };
 }

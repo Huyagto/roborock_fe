@@ -10,8 +10,9 @@ import {
   ONLINE_ORDER_STATUS_OPTIONS,
 } from "@/features/customer-care/logic/model/customerCarePresentation";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
+import CodOrderWorkflowActions from "@/features/customer-care/ui/CodOrderWorkflowActions";
 
-function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusLabel, money, dateTime, onClose }) {
+function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusLabel, money, dateTime, loading, updateOnlineOrderStatus, onClose }) {
   const shipping = parseShippingAddress(order.shippingAddress);
   return (
     <Modal open onClose={onClose} title={`Chi tiết đơn online #${order.id}`} description="Thông tin chỉ đọc của đơn thuộc phạm vi chi nhánh." className={styles.auditLogModal}>
@@ -33,6 +34,7 @@ function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusL
         </div>
         <div className={styles.auditLogDetailBlock}><span>Địa chỉ giao hàng</span><p>{shipping.address || "Chưa có địa chỉ giao hàng."}</p></div>
         <div className={styles.auditLogDetailBlock}><span>Ghi chú</span><p>{order.note || "Không có ghi chú."}</p></div>
+        <CodOrderWorkflowActions order={order} mode="supervisor" loading={loading} money={money} onUpdate={updateOnlineOrderStatus} />
         <div className={styles.auditLogDetailBlock}>
           <span>Sản phẩm trong đơn</span>
           <div className={styles.orderItemsList}>
@@ -48,7 +50,7 @@ function SupervisorOrderDetails({ order, getCustomerLabel, getOnlineOrderStatusL
 
 export default function SupervisorOnlineOrdersView({
   onlineOrderSearch, setOnlineOrderSearch, onlineOrderStatusFilter, setOnlineOrderStatusFilter,
-  filteredOnlineOrders, onlineOrders, getCustomerLabel, getOnlineOrderStatusLabel, money, dateTime, Table,
+  filteredOnlineOrders, onlineOrders, getCustomerLabel, getOnlineOrderStatusLabel, money, dateTime, Table, loading, updateOnlineOrderStatus,
 }) {
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const selectedOrder = onlineOrders.find((order) => String(order.id) === selectedOrderId) || null;
@@ -70,7 +72,7 @@ export default function SupervisorOnlineOrdersView({
           { key: "actions", label: "Thao tác", render: (order) => <div className={styles.inlineActions}><ViewDetailsButton label={`Xem chi tiết đơn online #${order.id}`} onClick={() => setSelectedOrderId(String(order.id))} /></div> },
         ]} emptyText="Chưa có đơn online phù hợp bộ lọc." />
       </section></section>
-      {selectedOrder ? <SupervisorOrderDetails order={selectedOrder} getCustomerLabel={getCustomerLabel} getOnlineOrderStatusLabel={getOnlineOrderStatusLabel} money={money} dateTime={dateTime} onClose={() => setSelectedOrderId("")} /> : null}
+      {selectedOrder ? <SupervisorOrderDetails order={selectedOrder} getCustomerLabel={getCustomerLabel} getOnlineOrderStatusLabel={getOnlineOrderStatusLabel} money={money} dateTime={dateTime} loading={loading} updateOnlineOrderStatus={updateOnlineOrderStatus} onClose={() => setSelectedOrderId("")} /> : null}
     </>
   );
 }

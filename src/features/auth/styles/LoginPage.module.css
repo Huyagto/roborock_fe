@@ -4,8 +4,8 @@
   --login-placeholder: rgba(0, 0, 0, 0.5);
   --login-border: rgba(0, 0, 0, 0.08);
   --login-btn-border: #ebebeb;
-  --login-link-blue: #0072f5;
-  --login-footer-text: #a8a8a8;
+  --login-link-blue: #005fc4;
+  --login-footer-text: #666a70;
 }
 
 .page {
@@ -223,7 +223,7 @@
 
 .signUpLink {
   color: var(--login-link-blue);
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .signUpLink:hover {

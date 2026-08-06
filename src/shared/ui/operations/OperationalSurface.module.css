@@ -1640,6 +1640,7 @@
   color: #0f172a;
   font-size: 14px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .orderDetailBlock p {
@@ -1647,6 +1648,7 @@
   color: #475569;
   font-size: 12px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .orderItemsList {

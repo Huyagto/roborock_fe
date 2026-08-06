@@ -153,11 +153,11 @@ export default function useCustomerCareActions({
     } catch (error) { setError(error.message); } finally { setLoading(false); }
   }
 
-  async function updateOnlineOrderStatus(id, status) {
+  async function updateOnlineOrderStatus(id, status, details = {}) {
     if (!can("online_order.update")) return;
     setLoading(true); setMessage(""); setError("");
     try {
-      const updated = await customerCareGateway.updateOnlineOrderStatus(id, { status });
+      const updated = await customerCareGateway.updateOnlineOrderStatus(id, { status, ...details });
       setOnlineOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật đơn online.");
     } catch (error) { setError(error.message); } finally { setLoading(false); }

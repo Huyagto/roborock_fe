@@ -6,7 +6,7 @@ const CORE_FIELDS = [
   "activeId", "roleScope", "loading", "initialLoading", "error", "overview", "inventory", "faultyProducts",
   "setFaultyProducts", "setMessage", "setError", "isBranchWorkbench", "can", "canCreatePosSale",
   "canUseSupervisorViews", "canUseOperationsViews", "canUseBodViews", "canUseServiceViews",
-  "canUseTechViews", "canCreateOutbound", "branches", "currentWorkbenchBranchId", "transfers",
+  "canUseTechViews", "canUseWarehouseViews", "canCreateOutbound", "branches", "currentWorkbenchBranchId", "transfers",
   "notifications", "procurementRequests",
 ];
 const OPERATIONS_FIELDS = [

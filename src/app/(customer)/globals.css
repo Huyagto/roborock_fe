@@ -1746,7 +1746,7 @@ a {
 .shop-look-card-vendor {
   margin: 0;
   font-size: 11px;
-  color: rgba(52, 53, 56, 0.6);
+  color: #5f6063;
   letter-spacing: 1.1px;
   text-transform: uppercase;
   line-height: 11px;
@@ -1848,6 +1848,18 @@ a {
     grid-row: 3;
     grid-column: 1;
     padding: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .shop-look-carousel-shell,
+  .shop-look-carousel-viewport,
+  .shop-look-carousel-track,
+  .shop-look-slide,
+  .shop-look-card {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .shop-look-arrow {
@@ -2949,6 +2961,17 @@ a {
 }
 
 @media (max-width: 768px) {
+  .hero-section {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    background: #111;
+  }
+
+  .hero-bg-poster,
+  .hero-bg-video {
+    object-fit: contain;
+  }
+
   .header-inner {
     padding: 16px 24px;
     gap: 16px;
@@ -3481,13 +3504,13 @@ a {
 
 .connect-captcha-notice {
   font-size: 13px;
-  color: rgba(52, 53, 56, 0.6);
+  color: #5f6063;
   line-height: 20px;
 }
 
 .connect-captcha-link {
-  color: var(--color-azure-43, #167ac6);
-  text-decoration: none;
+  color: #005a9c;
+  text-decoration: underline;
 }
 
 .connect-captcha-link:hover {

@@ -90,6 +90,7 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
             }}
           />
           <select
+            aria-label="Lọc theo tỉnh hoặc thành phố"
             className={styles.filterSelect}
             value={selectedCity}
             onChange={(event) => {
@@ -104,6 +105,7 @@ export default function StoreLocatorSection({ initialBranches = [] }) {
             ))}
           </select>
           <select
+            aria-label="Lọc theo quận hoặc huyện"
             className={styles.filterSelect}
             value={selectedDistrict}
             onChange={(event) => setSelectedDistrict(event.target.value)}

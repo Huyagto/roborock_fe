@@ -37,7 +37,7 @@ export default function CatalogProductCard({ isRecentlyAdded, onAddToCart, onOpe
           <ul className={styles.swatchList} aria-label="Màu sắc">
             {swatches.map((swatch, index) => (
               <li key={`${swatch.color}-${index}`} className={styles.swatchItem}>
-                <span className={`${styles.swatch}${index === 0 ? ` ${styles.swatchSelected}` : ""}`} style={{ background: swatch.color }} aria-label={swatch.label} />
+                <span className={`${styles.swatch}${index === 0 ? ` ${styles.swatchSelected}` : ""}`} style={{ background: swatch.color }} title={swatch.label} aria-hidden="true" />
               </li>
             ))}
           </ul>

@@ -128,7 +128,7 @@ export default function WorkflowCaseSummary({ domain, row }) {
           <p>Ngày mua: {row.sourceOrder?.createdAt ? formatDateTime(row.sourceOrder.createdAt) : "-"}</p>
           <p>Ngày hết bảo hành: {row.warrantyEndDate ? formatDateTime(row.warrantyEndDate) : "-"}</p>
           <p>Chi phí dự kiến: {row.externalRepair.estimatedRepairCost != null ? formatNumber(row.externalRepair.estimatedRepairCost) : "Chưa có"}</p>
-          <p>Nhà cung cấp sửa chữa: {row.externalRepair.externalRepairUnitName || "Chưa xác định"}</p>
+          <p>Đơn vị sửa chữa: {row.externalRepair.externalRepairUnitName || "Dịch vụ sửa chữa mock"}</p>
           <p>Kết quả sửa chữa: {row.externalRepair.externalRepairResult || "Chưa nhận lại"}</p>
         </div>
       ) : null}

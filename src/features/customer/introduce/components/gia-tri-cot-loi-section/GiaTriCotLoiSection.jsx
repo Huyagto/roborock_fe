@@ -65,7 +65,7 @@ export default function GiaTriCotLoiSection({ section: initialSection = null }) 
           </h2>
         </div>
 
-        <div className={styles.cardsRow}>
+        <div className={styles.cardsRow} tabIndex={0} aria-label="Danh sách giá trị cốt lõi, cuộn ngang để xem thêm">
           {values.map((item) => (
             <div key={item.id} className={styles.card}>
               <div className={styles.cardImageWrapper}>

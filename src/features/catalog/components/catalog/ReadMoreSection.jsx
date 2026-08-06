@@ -6,7 +6,7 @@ import { useSection } from "@/features/content/logic/hooks/useContentData";
 
 
 export default function ReadMoreSection({ initialSection = null, initialSectionResolved = false } = {}) {
-  const { data: fetchedSection, status } = useSection(initialSectionResolved ? "" : "products.read-more", initialSection);
+  const { data: fetchedSection, status } = useSection(initialSectionResolved ? "" : "product.read-more", initialSection);
   const section = initialSection || fetchedSection;
 
   if (status === "ready" && !section) return null;
@@ -31,7 +31,7 @@ export default function ReadMoreSection({ initialSection = null, initialSectionR
   const image = section.imageUrl || section.heroImageUrl || section.desktopImageUrl || "";
 
   return (
-    <section className={styles.section} data-content-section="products.read-more">
+    <section className={styles.section} data-content-section="product.read-more">
       <div className={styles.container}>
         <div className={styles.card}>
           <div className={styles.contentArea}>

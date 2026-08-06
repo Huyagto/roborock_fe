@@ -227,6 +227,22 @@
   gap: 10px;
 }
 
+.depositProvider {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d9dde5;
+  border-radius: 12px;
+}
+
+.depositProvider legend { padding: 0 6px; font-weight: 700; }
+.depositProvider p { margin: 4px 0 12px; color: #555f70; font-size: 14px; }
+.depositProvider > div { display: flex; gap: 12px; }
+.depositProvider label { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #c9ced8; border-radius: 10px; cursor: pointer; }
+
+.depositSummary { display: grid; gap: 8px; margin-bottom: 16px; padding: 14px; border-radius: 10px; background: #fff7e6; color: #4a3513; }
+.depositSummary > div { display: flex; justify-content: space-between; gap: 16px; }
+.depositSummary p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: #6b542a; }
+
 .paymentOption {
   display: flex;
   align-items: center;

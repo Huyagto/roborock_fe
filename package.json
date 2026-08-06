@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test test/**/*.test.js",
+    "test:e2e": "playwright test",
     "contracts:sync": "node scripts/sync-api-contracts.mjs",
     "contracts:check": "node scripts/sync-api-contracts.mjs --check",
     "lint": "eslint",
@@ -26,6 +27,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.12.1",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/postcss": "^4",
     "babel-plugin-react-compiler": "1.0.0",

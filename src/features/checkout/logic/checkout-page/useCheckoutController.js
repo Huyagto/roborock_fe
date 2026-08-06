@@ -18,6 +18,7 @@ export default function useCheckoutController() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { items, isLoading: cartLoading, clearCart } = useCart();
   const [selectedPayment, setSelectedPayment] = useState("COD");
+  const [codDepositProvider, setCodDepositProvider] = useState("VNPAY");
   const [shipping, setShipping] = useState(getInitialShipping);
   const [submitStatus, setSubmitStatus] = useState("idle");
   const [submitError, setSubmitError] = useState("");
@@ -145,7 +146,7 @@ export default function useCheckoutController() {
 
   async function handleConfirm() {
     if (!canConfirm) return;
-    const validation = checkoutSubmissionSchema.safeParse({ shipping, paymentMethod: selectedPayment, branchId: branch?.id, items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
+    const validation = checkoutSubmissionSchema.safeParse({ shipping, paymentMethod: selectedPayment, codDepositProvider: selectedPayment === "COD" ? codDepositProvider : undefined, branchId: branch?.id, items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
     if (!validation.success) {
       setSubmitError(validation.error.issues[0]?.message || "Dữ liệu thanh toán không hợp lệ.");
       setSubmitStatus("error");
@@ -154,8 +155,19 @@ export default function useCheckoutController() {
     setSubmitStatus("submitting");
     setSubmitError("");
     try {
-      const order = await createOnlineOrder({ paymentMethod: selectedPayment, shipping: buildOrderShippingPayload(shipping), items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
+      const order = await createOnlineOrder({ paymentMethod: selectedPayment, codDepositProvider: selectedPayment === "COD" ? codDepositProvider : undefined, shipping: buildOrderShippingPayload(shipping), items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
       if (!order?.id) throw getContractMismatchError("Contract mismatch: `/client/orders` phải trả về order có `id`.");
+      if (selectedPayment === "COD") {
+        const depositRequest = { orderId: order.id, amount: order.depositAmount, purpose: "COD_DEPOSIT", description: `Đặt cọc đơn COD #${order.id}` };
+        const payment = codDepositProvider === "ZALOPAY"
+          ? await createZaloPayPayment(depositRequest)
+          : await createVnpayPayment(depositRequest);
+        const redirectUrl = payment?.orderUrl || payment?.paymentUrl;
+        if (!redirectUrl) throw getContractMismatchError("Cổng thanh toán phải trả về URL thanh toán tiền cọc.");
+        clearCart();
+        window.location.assign(redirectUrl);
+        return;
+      }
       if (selectedPayment === "ZALOPAY") {
         const payment = await createZaloPayPayment({ orderId: order.id, amount: order.totalAmount, description: "Thanh toán đơn hàng Roborock" });
         if (!payment?.orderUrl) throw getContractMismatchError("Contract mismatch: ZaloPay phải trả về `data.orderUrl`.");
@@ -179,9 +191,9 @@ export default function useCheckoutController() {
   }
 
   return {
-    authLoading, blockReason, branch, branchError, branchLoading, canConfirm, cartLoading,
+    authLoading, blockReason, branch, branchError, branchLoading, canConfirm, cartLoading, codDepositProvider,
     handleConfirm, handleSelectProfile, handleShippingChange, handleUseCustomShipping, isAuthenticated,
-    items, profileError, profileLoading, profiles, selectedPayment, selectedProfileId, setSelectedPayment,
+    items, profileError, profileLoading, profiles, selectedPayment, selectedProfileId, setCodDepositProvider, setSelectedPayment,
     shipping, submitError, submitStatus, totals, useCustomShipping,
   };
 }

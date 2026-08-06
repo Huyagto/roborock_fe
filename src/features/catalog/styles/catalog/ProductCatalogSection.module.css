@@ -49,7 +49,7 @@
 
 .filterTitle {
   margin: 0;
-  color: #343538;
+  color: #5f6063;
   font-size: 40px;
   font-weight: 600;
   line-height: 1;
@@ -321,7 +321,7 @@
   width: 1px;
   height: 16px;
   background: #343538;
-  opacity: 0.3;
+  opacity: 0.72;
   transform: rotate(25deg);
   flex-shrink: 0;
 }
@@ -331,13 +331,13 @@
   align-items: center;
   padding: 0 26px;
   height: 40px;
-  color: #343538;
+  color: #5f6063;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1;
   text-decoration: none;
-  opacity: 0.3;
+  opacity: 1;
   white-space: nowrap;
   position: relative;
   border: none;
@@ -377,7 +377,7 @@
 }
 
 .sortLabel {
-  color: rgba(52, 53, 56, 0.6);
+  color: #5f6063;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 15px;
   font-weight: 400;
@@ -537,7 +537,7 @@
 }
 
 .cardVendor {
-  color: rgba(52, 53, 56, 0.6);
+  color: #5f6063;
   font-family: Inter, -apple-system, sans-serif;
   font-size: 11px;
   font-weight: 400;

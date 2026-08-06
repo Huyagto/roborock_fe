@@ -38,13 +38,14 @@ export default function CheckoutPage() {
               onUseCustomShipping={checkout.handleUseCustomShipping}
             />
           </div>
-          <CheckoutPaymentMethods selected={checkout.selectedPayment} onSelect={checkout.setSelectedPayment} />
+          <CheckoutPaymentMethods selected={checkout.selectedPayment} onSelect={checkout.setSelectedPayment} codDepositProvider={checkout.codDepositProvider} onDepositProviderChange={checkout.setCodDepositProvider} />
           <div className={styles.trustBadgesWrap}><CheckoutTrustBadges /></div>
         </section>
         <aside className={styles.checkoutSidebar}>
           <CheckoutOrderSummary
             items={checkout.items}
             totals={checkout.totals}
+            paymentMethod={checkout.selectedPayment}
             onConfirm={checkout.handleConfirm}
             disabled={!checkout.canConfirm}
             isSubmitting={checkout.submitStatus === "submitting"}

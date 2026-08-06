@@ -7,9 +7,7 @@ import { formatNumber } from "@/shared/lib/formatters";
 import styles from "../../styles/WorkflowCaseDetail.module.css";
 
 const DECISION_CONFIG = {
-  STORE_SUPERVISOR: { stage: "supervisor", statuses: ["WAITING_SUPERVISOR_REPAIR_APPROVAL", "SUPERVISOR_REPAIR_REVIEW_REQUIRED"], permission: "warranty.replacement_approve", approveLabel: "Gửi lên Operations" },
-  OPERATIONS_MANAGER: { stage: "operations", statuses: ["WAITING_OPERATIONS_REPAIR_APPROVAL", "OPERATIONS_REPAIR_REVIEW_REQUIRED"], permission: "warranty.replacement_approve", approveLabel: "Gửi lên BOD" },
-  BOD: { stage: "bod", statuses: ["WAITING_BOD_REPAIR_APPROVAL"], permission: "after_sales.approve", approveLabel: "Phê duyệt gửi sửa ngoài" },
+  STORE_SUPERVISOR: { stage: "supervisor", statuses: ["WAITING_SUPERVISOR_REPAIR_APPROVAL", "SUPERVISOR_REPAIR_REVIEW_REQUIRED"], permission: "warranty.replacement_approve", approveLabel: "Duyệt và chuyển bàn giao Warehouse" },
 };
 
 export default function ExternalRepairActionForm({ row, can, roleName, busy, execute }) {
@@ -21,6 +19,9 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
   const [rejecting, setRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [sentDate, setSentDate] = useState("");
+  const [serialNumber, setSerialNumber] = useState(row.actualSerialNumber || row.serialNumber || row.productSerial?.serialNumber || "");
+  const [repairResult, setRepairResult] = useState("");
+  const [actualRepairCost, setActualRepairCost] = useState("");
   const decision = DECISION_CONFIG[role];
   const canDecide = decision?.statuses.includes(row.status) && can(decision.permission);
   const technicalCanCreate = role === "TECHNICAL_STAFF" && ["READY_TO_RETURN", "TECHNICAL_REPAIR_REVIEW_REQUIRED"].includes(row.status);
@@ -45,7 +46,8 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
     {record.id ? <div className={styles.meta}>
       <span>Khách đồng ý sửa có phí: <strong>{record.customerRepairConsent ? "Có" : "Không"}</strong></span>
       {role !== "TECHNICAL_STAFF" ? <span>Chi phí dự kiến: <strong>{record.estimatedRepairCost != null ? formatNumber(record.estimatedRepairCost) : "Chưa có"}</strong></span> : null}
-      <span>Nhà cung cấp sản phẩm: <strong>{record.externalRepairUnitName || "Chưa xác định"}</strong></span>
+      <span>Đơn vị sửa chữa: <strong>{record.externalRepairUnitName || "Dịch vụ sửa chữa mock"}</strong></span>
+      <span>Serial đang xử lý: <strong>{row.actualSerialNumber || row.serialNumber || row.productSerial?.serialNumber || "Chưa ghi nhận"}</strong></span>
     </div> : null}
 
     {technicalCanCreate && can("warranty.inspect") ? <>
@@ -65,15 +67,37 @@ export default function ExternalRepairActionForm({ row, can, roleName, busy, exe
     </> : null}
 
     {role === "TECHNICAL_STAFF" && ["WAITING_TECH_HANDOVER_TO_WAREHOUSE", "WAITING_WAREHOUSE_EXTERNAL_SEND"].includes(row.status) && !record.technicalHandedOverAt && can("warranty.inspect") ? <>
+      <label>Quét hoặc nhập serial bàn giao<input value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} /></label>
       <label>Ghi chú bàn giao cho Warehouse<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy} onClick={() => execute(() => workflowApi.handoverExternalRepairToWarehouse(row.id, { note: note || undefined }), `Đã bàn giao robot của ${row.code} cho Warehouse.`)}>Xác nhận bàn giao robot cho Warehouse</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || !serialNumber.trim()} onClick={() => execute(() => workflowApi.handoverExternalRepairToWarehouse(row.id, { serialNumber: serialNumber.trim(), note: note || undefined }), `Đã bàn giao robot serial ${serialNumber.trim()} cho Warehouse.`)}>Đối chiếu serial và bàn giao</button></div>
     </> : null}
 
-    {role === "WAREHOUSE_STAFF" && ["WAITING_WAREHOUSE_EXTERNAL_RECEIPT", "WAITING_WAREHOUSE_EXTERNAL_SEND"].includes(row.status) && can("warranty.supplier_dispatch") ? <>
-      <label>Nhà cung cấp của sản phẩm<input value={record.externalRepairUnitName || "Chưa xác định được nhà cung cấp"} disabled /></label>
+    {role === "WAREHOUSE_STAFF" && row.status === "WAITING_WAREHOUSE_EXTERNAL_RECEIPT" && !record.warehouseReceivedAt && can("warranty.supplier_dispatch") ? <>
+      <label>Quét hoặc nhập serial nhận từ Technical<input value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} /></label>
+      <label>Ghi chú tiếp nhận<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !serialNumber.trim()} onClick={() => execute(() => workflowApi.receiveExternalRepairAtWarehouse(row.id, { serialNumber: serialNumber.trim(), note: note || undefined }), `Kho đã nhận đúng robot serial ${serialNumber.trim()}.`)}>Đối chiếu serial và nhận vào kho</button></div>
+    </> : null}
+
+    {role === "WAREHOUSE_STAFF" && row.status === "WAITING_WAREHOUSE_EXTERNAL_SEND" && can("warranty.supplier_dispatch") ? <>
+      <label>Đơn vị sửa chữa mock<input value={record.externalRepairUnitName || "Dịch vụ sửa chữa mock"} disabled /></label>
+      <label>Quét hoặc nhập serial gửi đi<input value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} /></label>
       <label>Ngày gửi<input type="datetime-local" value={sentDate} onChange={(event) => setSentDate(event.target.value)} /></label>
       <label>Ghi chú bàn giao<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-      <div className={styles.actions}><button type="button" disabled={busy || !record.supplierId} onClick={() => execute(() => workflowApi.sendExternalRepair(row.id, { sentExternalAt: sentDate ? new Date(sentDate).toISOString() : undefined, note: note || undefined }), `Đã xác nhận gửi robot của ${row.code} đến nhà cung cấp.`)}>Xác nhận gửi robot đến nhà cung cấp</button></div>
+      <div className={styles.actions}><button type="button" disabled={busy || !serialNumber.trim()} onClick={() => execute(() => workflowApi.sendExternalRepair(row.id, { serialNumber: serialNumber.trim(), sentExternalAt: sentDate ? new Date(sentDate).toISOString() : undefined, note: note || undefined }), `Đã gửi robot serial ${serialNumber.trim()} đến đơn vị sửa chữa mock.`)}>Đối chiếu serial và gửi đi sửa</button></div>
+    </> : null}
+
+    {role === "WAREHOUSE_STAFF" && row.status === "WAITING_EXTERNAL_REPAIR" && can("warranty.supplier_dispatch") ? <>
+      <label>Quét hoặc nhập serial máy nhận về<input value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} /></label>
+      <label>Kết quả sửa chữa<textarea value={repairResult} onChange={(event) => setRepairResult(event.target.value)} /></label>
+      <label>Chi phí thực tế<input type="number" min="0" value={actualRepairCost} onChange={(event) => setActualRepairCost(event.target.value)} /></label>
+      <label>Ghi chú nhận về<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !serialNumber.trim() || repairResult.trim().length < 3} onClick={() => execute(() => workflowApi.returnExternalRepair(row.id, { serialNumber: serialNumber.trim(), externalRepairResult: repairResult.trim(), actualRepairCost: actualRepairCost === "" ? undefined : Number(actualRepairCost), note: note || undefined }), `Đã nhận về đúng robot serial ${serialNumber.trim()}.`)}>Đối chiếu serial và nhận máy về</button></div>
+    </> : null}
+
+    {role === "WAREHOUSE_STAFF" && row.status === "WAITING_CUSTOMER_PICKUP" && can("warranty.supplier_dispatch") ? <>
+      <label>Quét hoặc nhập serial trước khi giao khách<input value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} /></label>
+      <label>Ghi chú bàn giao khách<textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
+      <div className={styles.actions}><button type="button" disabled={busy || !serialNumber.trim()} onClick={() => execute(() => workflowApi.deliverExternalRepair(row.id, { serialNumber: serialNumber.trim(), note: note || undefined }), `Đã giao robot serial ${serialNumber.trim()} cho khách hàng.`)}>Đối chiếu serial và giao khách</button></div>
     </> : null}
 
   </section>;

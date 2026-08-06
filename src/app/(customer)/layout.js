@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/features/auth/ui/AuthContext";
 import GoogleAuthProvider from "@/features/auth/components/GoogleAuthProvider";
 import CustomerClientWidgets from "@/features/customer/layout/ui/shell/CustomerClientWidgets";
+import errorStyles from "@/shared/ui/feedback/AppRouteError.module.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,6 +21,11 @@ export const metadata = {
     "RoboPremium helps customers choose, install, and support premium smart cleaning robots.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }) {
   return (
     <html
@@ -30,7 +36,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col" data-error-style={errorStyles.shell}>
         <GoogleAuthProvider>
           <AuthProvider>
             <CustomerClientWidgets>{children}</CustomerClientWidgets>

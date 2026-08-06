@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { formatDate } from "@/shared/lib/formatters";
+import { formatDate, formatDateTime } from "@/shared/lib/formatters";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/ui/AuthContext";
 import { listWarrantyItems } from "@/features/support/logic/api/afterSalesApi";
+import { afterSalesGateway } from "@/features/after-sales/logic/api/afterSalesGateway";
 import styles from "../../styles/warranty-check-page/WarrantyCheckPage.module.css";
 
 const coverageLabels = {
@@ -36,6 +37,20 @@ export default function WarrantyCheckPage() {
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [history, setHistory] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const openHistory = async (serialNumber) => {
+    setHistoryLoading(true);
+    setError("");
+    try {
+      setHistory(await afterSalesGateway.getDeviceHistory(serialNumber));
+    } catch (cause) {
+      setError(cause.message || "Không thể tải lịch sử bảo hành của sản phẩm.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -178,6 +193,15 @@ export default function WarrantyCheckPage() {
                     {row.deviceCode || row.serialNumber || (
                       <span className={styles.muted}>Chưa ghi nhận</span>
                     )}
+                    {row.cases?.length ? (
+                      <button
+                        className={styles.historyButton}
+                        type="button"
+                        onClick={() => openHistory(row.serialNumber || row.deviceCode)}
+                      >
+                        Xem lịch sử bảo hành
+                      </button>
+                    ) : null}
                   </td>
                   <td>
                     <CoverageCell
@@ -221,6 +245,29 @@ export default function WarrantyCheckPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+      {historyLoading ? <p className={styles.loading}>Đang tải lịch sử bảo hành…</p> : null}
+      {history ? (
+        <div className={styles.modalBackdrop} role="presentation" onMouseDown={() => setHistory(null)}>
+          <section className={styles.historyModal} role="dialog" aria-modal="true" aria-labelledby="serial-history-title" onMouseDown={(event) => event.stopPropagation()}>
+            <header className={styles.historyHeader}>
+              <div>
+                <h2 id="serial-history-title">Lịch sử bảo hành</h2>
+                <p>{history.product?.name} · Serial {history.serialNumber}</p>
+              </div>
+              <button type="button" onClick={() => setHistory(null)} aria-label="Đóng lịch sử bảo hành">×</button>
+            </header>
+            <div className={styles.historyList}>
+              {history.serviceHistory?.length ? history.serviceHistory.map((event) => (
+                <article key={event.id}>
+                  <div><strong>{event.description || event.eventType}</strong><time>{formatDateTime(event.occurredAt)}</time></div>
+                  <p>Trạng thái: {event.status || "Chưa cập nhật"}</p>
+                  {event.serviceProvider ? <p>Đơn vị xử lý: {event.serviceProvider}</p> : null}
+                </article>
+              )) : <p className={styles.muted}>Chưa có sự kiện bảo hành nào cho serial này.</p>}
+            </div>
+          </section>
         </div>
       ) : null}
     </main>

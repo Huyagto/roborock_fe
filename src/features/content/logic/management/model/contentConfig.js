@@ -31,7 +31,7 @@ export const SECTION_OPTIONS = [
   { value: "introduce.timeline", page: "Giới thiệu", label: "Hành trình phát triển", note: "Nội dung các cột mốc phát triển." },
   { value: "introduce.award-logos", page: "Giới thiệu", label: "Giải thưởng", note: "Logo và nội dung giải thưởng." },
   { value: "product.brand-slideshow", page: "Sản phẩm", label: "Slideshow thương hiệu", note: "Ảnh slideshow trên trang danh sách sản phẩm." },
-  { value: "products.read-more", page: "Sản phẩm", label: "Nội dung đọc thêm", note: "Nội dung và ảnh giới thiệu cuối trang sản phẩm." },
+  { value: "product.read-more", page: "Sản phẩm", label: "Nội dung đọc thêm", note: "Nội dung và ảnh giới thiệu cuối trang sản phẩm." },
 ];
 
 export const PRODUCT_EMPTY = {

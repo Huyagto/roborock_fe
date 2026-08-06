@@ -15,9 +15,14 @@ export const checkoutShippingSchema = z.object({
 export const checkoutSubmissionSchema = z.object({
   shipping: checkoutShippingSchema,
   paymentMethod: z.enum(["COD", "ZALOPAY", "VNPAY"]),
+  codDepositProvider: z.enum(["ZALOPAY", "VNPAY"]).optional(),
   branchId: idSchema,
   items: z.array(z.object({
     productId: idSchema,
     quantity: z.coerce.number().int().min(1).max(99),
   })).min(1, "Giỏ hàng đang trống."),
+}).superRefine((payload, context) => {
+  if (payload.paymentMethod === "COD" && !payload.codDepositProvider) {
+    context.addIssue({ code: "custom", path: ["codDepositProvider"], message: "Vui lòng chọn cổng thanh toán tiền cọc." });
+  }
 });

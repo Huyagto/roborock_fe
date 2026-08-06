@@ -10,6 +10,8 @@
 
 .dialog {
   width: min(720px, 100%);
+  min-width: 0;
+  max-width: 100%;
   max-height: min(86vh, 900px);
   overflow: auto;
   border-radius: 14px;
@@ -47,7 +49,7 @@
 
 .close:hover { background: #f3f4f6; }
 .close:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }
-.body { padding: 24px; }
+.body { min-width: 0; padding: 24px; overflow-wrap: anywhere; }
 .footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px 24px; }
 
 @media (max-width: 640px) {

@@ -3,7 +3,7 @@ import RobotHutBuiSection from "@/features/catalog/components/catalog/RobotHutBu
 import ProductCatalogSection from "@/features/catalog/components/catalog/ProductCatalogSection";
 import BrandSlideshow from "@/features/catalog/components/catalog/BrandSlideshow";
 import ReadMoreSection from "@/features/catalog/components/catalog/ReadMoreSection";
-import { getServerSection, getServerSections } from "@/features/content/logic/api/contentServerGateway";
+import { getServerSections } from "@/features/content/logic/api/contentServerGateway";
 import { getCustomerPublicLayoutData } from "@/features/customer/layout/logic/shell/customerLayoutServerData";
 import { getServerCategories, getServerRawProducts } from "@/features/catalog/logic/api/catalogServerGateway";
 import { customerSearchParamsSchema, parseSearchParams } from "@/shared/validation/searchParams";
@@ -17,12 +17,12 @@ export const metadata = {
 export default async function ProductPage({ searchParams }) {
   const { search = "" } = parseSearchParams(customerSearchParamsSchema, await searchParams);
   const searchQuery = Array.isArray(search) ? search[0] : search;
-  const [layoutData, categories, productSections, readMoreSection] = await Promise.all([
+  const [layoutData, categories, productSections] = await Promise.all([
     getCustomerPublicLayoutData(),
     getServerCategories({}, {}, false),
     getServerSections({ pageKey: "product" }),
-    getServerSection("products.read-more"),
   ]);
+  const readMoreSection = productSections.find((section) => section.key === "product.read-more") || null;
   const allProducts = await getServerRawProducts({
     limit: 100,
     status: "ACTIVE",
