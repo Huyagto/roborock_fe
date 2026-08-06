@@ -23,6 +23,32 @@
   background: #f7f8fa;
 }
 
+.brandHeader {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 3px 6px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.brandLogo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+}
+
+.brandName {
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font: 750 14px/1.2 var(--font-staff-sans), "Noto Sans", system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .navList {
   display: flex;
   min-height: 0;
@@ -196,6 +222,12 @@
     overflow-y: hidden;
     padding: 0 0 10px;
     scrollbar-gutter: auto;
+  }
+
+  .brandHeader {
+    min-height: 44px;
+    margin-bottom: 8px;
+    padding: 0 2px 9px;
   }
 
   .navItem {

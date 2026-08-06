@@ -4,8 +4,8 @@ import PaymentPendingPage from "@/features/payment/components/pending/payment-pe
 import { customerSearchParamsSchema, parseSearchParams } from "@/shared/validation/searchParams";
 
 export const metadata = {
-  title: "Đang xác nhận đơn hàng | RoboPremium",
-  description: "Chúng tôi đang xác nhận đơn hàng của bạn.",
+  title: "Đang xác nhận thanh toán | RoboPremium",
+  description: "Chúng tôi đang xác nhận giao dịch của bạn.",
 };
 
 export default async function Page({ searchParams }) {
@@ -14,7 +14,7 @@ export default async function Page({ searchParams }) {
 
   return (
     <CustomerPublicPageShell layoutData={layoutData}>
-      <PaymentPendingPage initialOrderId={params?.orderId || params?.id || ""} />
+      <PaymentPendingPage initialAttemptId={params?.attemptId || params?.id || ""} />
     </CustomerPublicPageShell>
   );
 }

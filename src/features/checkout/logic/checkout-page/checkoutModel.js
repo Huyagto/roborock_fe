@@ -61,7 +61,7 @@ export function getCheckoutBlockReason({ items, branch, shipping, selectedPaymen
   if (branchLoading) return "Hệ thống đang xác định chi nhánh gần nhất.";
   if (!branch?.id) return "Chưa thể xác định chi nhánh phù hợp cho đơn hàng này.";
   if (!selectedPayment) return "Vui lòng chọn phương thức thanh toán.";
-  if (submitStatus === "submitting") return "Đơn hàng đang được tạo.";
+  if (submitStatus === "submitting") return "Đang chuyển đến cổng thanh toán.";
   return "";
 }
 

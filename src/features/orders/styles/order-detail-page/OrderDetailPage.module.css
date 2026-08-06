@@ -43,6 +43,12 @@
 .grandTotal span { font-size: 14px; font-weight: 700; }
 .grandTotal strong { font-size: 23px; letter-spacing: -.03em; }
 .paymentDetails { margin: 0; padding: 12px 0; border-top: 1px solid #eef0f2; }
+.codPaymentAmounts { margin: 10px 0; border-top: 1px solid #dfe3e7; border-bottom: 1px solid #dfe3e7; }
+.codPaymentAmounts > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; }
+.codPaymentAmounts > div + div { border-top: 1px dashed #dfe3e7; }
+.codPaymentAmounts span { max-width: 58%; color: #626973; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.codPaymentAmounts strong { color: var(--state-success, #2f6f57); font-size: 17px; white-space: nowrap; }
+.codPaymentAmounts .codAmountDue strong { color: #9a3412; }
 .backButton { composes: primaryButton from "../../../customer/shared/styles/CustomerSurface.module.css"; width: 100%; margin-top: 16px; }
 .errorState button { width: 100%; margin-top: 16px; padding: 12px 24px; border: 1px solid transparent; border-radius: 14px; background: #111827; color: #fff; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
 .errorState button:hover { background: #1f2937; transform: translateY(-1px); }

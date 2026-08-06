@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/ui/AuthContext";
-import { createVnpayPayment, createZaloPayPayment } from "@/features/payment/logic/api/paymentGateway";
-import { createOnlineOrder } from "@/features/orders/logic/api/ordersGateway";
+import { rememberPostLoginRedirect } from "@/features/auth/logic/domain/postLoginRedirect";
+import { isCustomerUser } from "@/features/auth/logic/domain/roleAccess";
+import {
+  createCheckoutVnpayPayment,
+  createCheckoutZaloPayPayment,
+} from "@/features/payment/logic/api/paymentGateway";
+import {
+  readCheckoutPaymentAttempt,
+  rememberCheckoutPaymentAttempt,
+} from "@/features/payment/logic/domain/checkoutPaymentSession";
 import { listBranches } from "@/features/locations/logic/api/locationsGateway";
 import { useCart } from "@/features/cart/logic/hooks/useCart";
 import { getProfiles } from "@/features/customer/profile/logic/api/profileApi";
@@ -13,15 +21,50 @@ import {
 } from "./checkoutModel";
 import { checkoutSubmissionSchema } from "./checkoutSchemas";
 
+function getPaymentReturnState() {
+  if (typeof window === "undefined") {
+    return { checkout: null, message: "", outcome: "" };
+  }
+
+  const outcome =
+    new URLSearchParams(window.location.search).get("payment") || "";
+  if (!["cancelled", "failed"].includes(outcome)) {
+    return { checkout: null, message: "", outcome: "" };
+  }
+
+  const stored = readCheckoutPaymentAttempt(window.sessionStorage);
+  return {
+    checkout: stored?.checkout || null,
+    outcome,
+    message:
+      outcome === "cancelled"
+        ? "Thanh toán đã bị hủy"
+        : "Thanh toán không thành công. Bạn có thể kiểm tra và thử lại.",
+  };
+}
+
 export default function useCheckoutController() {
   const router = useRouter();
-  const { isAuthenticated, loading: authLoading } = useAuth();
-  const { items, isLoading: cartLoading, clearCart } = useCart();
-  const [selectedPayment, setSelectedPayment] = useState("COD");
-  const [codDepositProvider, setCodDepositProvider] = useState("VNPAY");
-  const [shipping, setShipping] = useState(getInitialShipping);
-  const [submitStatus, setSubmitStatus] = useState("idle");
-  const [submitError, setSubmitError] = useState("");
+  const { isAuthenticated, loading: authLoading, refreshUser, user } = useAuth();
+  const { items, isLoading: cartLoading } = useCart();
+  const submittingRef = useRef(false);
+  const [paymentReturn] = useState(getPaymentReturnState);
+  const restoredCheckout = paymentReturn.checkout;
+  const [verifiedCustomerIdentity, setVerifiedCustomerIdentity] = useState("");
+  const [selectedPayment, setSelectedPayment] = useState(
+    restoredCheckout?.paymentMethod || "COD",
+  );
+  const [codDepositProvider, setCodDepositProvider] = useState(
+    restoredCheckout?.codDepositProvider || "VNPAY",
+  );
+  const [shipping, setShipping] = useState(() => ({
+    ...getInitialShipping(),
+    ...(restoredCheckout?.shipping || {}),
+  }));
+  const [submitStatus, setSubmitStatus] = useState(
+    paymentReturn.outcome ? "error" : "idle",
+  );
+  const [submitError, setSubmitError] = useState(paymentReturn.message);
   const [profiles, setProfiles] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState("");
   const [profileLoading, setProfileLoading] = useState(true);
@@ -32,24 +75,54 @@ export default function useCheckoutController() {
   const [branchError, setBranchError] = useState("");
   const [branchLookupRevision, setBranchLookupRevision] = useState(0);
 
+  const customerIdentity = String(user?.id || user?.email || "");
+  const hasCustomerSession = isAuthenticated && isCustomerUser(user);
+  const hasVerifiedCustomerSession = Boolean(
+    hasCustomerSession
+    && customerIdentity
+    && verifiedCustomerIdentity === customerIdentity,
+  );
+  const checkoutAuthLoading = authLoading || (hasCustomerSession && !hasVerifiedCustomerSession);
+
   const totals = getCheckoutTotals(items, Number(branch?.estimatedShippingFee || 0));
   const blockReason = getCheckoutBlockReason({ items, branch, shipping, selectedPayment, submitStatus, branchLoading, cartLoading, profileLoading });
   const canConfirm = !blockReason;
 
+
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
-  }, [authLoading, isAuthenticated, router]);
+    if (authLoading) return undefined;
+
+    if (!hasCustomerSession) {
+      rememberPostLoginRedirect("/checkout", window.sessionStorage);
+      router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
+      return undefined;
+    }
+
+    let cancelled = false;
+    refreshUser().then((freshUser) => {
+      if (cancelled) return;
+      if (!isCustomerUser(freshUser)) {
+        rememberPostLoginRedirect("/checkout", window.sessionStorage);
+        router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
+        return;
+      }
+
+      setVerifiedCustomerIdentity(String(freshUser.id || freshUser.email || ""));
+    });
+
+    return () => { cancelled = true; };
+  }, [authLoading, customerIdentity, hasCustomerSession, refreshUser, router]);
 
   const invalidateBranchLookup = useCallback((nextShipping, { loading = true } = {}) => {
-    const shouldLoad = loading && canLookupBranch({ shipping: nextShipping, items, authLoading, cartLoading, isAuthenticated });
+    const shouldLoad = loading && canLookupBranch({ shipping: nextShipping, items, authLoading: checkoutAuthLoading, cartLoading, isAuthenticated: hasVerifiedCustomerSession });
     setBranch(null);
     setBranchError(loading ? "" : "Không tìm được chi nhánh phù hợp.");
     setBranchLoading(shouldLoad);
     setBranchLookupRevision((current) => current + 1);
-  }, [authLoading, cartLoading, isAuthenticated, items]);
+  }, [cartLoading, checkoutAuthLoading, hasVerifiedCustomerSession, items]);
 
   useEffect(() => {
-    if (authLoading || !isAuthenticated) return undefined;
+    if (checkoutAuthLoading || !hasVerifiedCustomerSession) return undefined;
     let cancelled = false;
     getProfiles()
       .then((data) => {
@@ -60,6 +133,10 @@ export default function useCheckoutController() {
         setProfileError("");
         if (!loadedProfiles.length) {
           router.replace(`/profile?redirect=${encodeURIComponent("/checkout")}`);
+          return;
+        }
+        if (restoredCheckout) {
+          setUseCustomShipping(true);
           return;
         }
         if (!initialProfile) {
@@ -82,11 +159,11 @@ export default function useCheckoutController() {
       .catch((error) => { if (!cancelled) setProfileError(error?.message || "Không thể tải địa chỉ đã lưu."); })
       .finally(() => { if (!cancelled) setProfileLoading(false); });
     return () => { cancelled = true; };
-  }, [authLoading, isAuthenticated, router]);
+  }, [checkoutAuthLoading, hasVerifiedCustomerSession, restoredCheckout, router]);
 
   useEffect(() => {
     const address = shipping.address.trim();
-    if (!canLookupBranch({ shipping, items, authLoading, cartLoading, isAuthenticated })) return undefined;
+    if (!canLookupBranch({ shipping, items, authLoading: checkoutAuthLoading, cartLoading, isAuthenticated: hasVerifiedCustomerSession })) return undefined;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setBranchLoading(true);
@@ -116,7 +193,7 @@ export default function useCheckoutController() {
       }
     }, 300);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [authLoading, branchLookupRevision, cartLoading, isAuthenticated, items, shipping]);
+  }, [branchLookupRevision, cartLoading, checkoutAuthLoading, hasVerifiedCustomerSession, items, shipping]);
 
   function handleSelectProfile(profile) {
     const address = String(profile.address || "");
@@ -145,54 +222,75 @@ export default function useCheckoutController() {
   }
 
   async function handleConfirm() {
-    if (!canConfirm) return;
-    const validation = checkoutSubmissionSchema.safeParse({ shipping, paymentMethod: selectedPayment, codDepositProvider: selectedPayment === "COD" ? codDepositProvider : undefined, branchId: branch?.id, items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
+    if (!canConfirm || submittingRef.current) return;
+    const validation = checkoutSubmissionSchema.safeParse({
+      shipping,
+      paymentMethod: selectedPayment,
+      codDepositProvider:
+        selectedPayment === "COD" ? codDepositProvider : undefined,
+      branchId: branch?.id,
+      items: items.map((item) => ({
+        productId: item.id,
+        quantity: item.qty,
+      })),
+    });
     if (!validation.success) {
-      setSubmitError(validation.error.issues[0]?.message || "Dữ liệu thanh toán không hợp lệ.");
+      setSubmitError(
+        validation.error.issues[0]?.message
+          || "Dữ liệu thanh toán không hợp lệ.",
+      );
       setSubmitStatus("error");
       return;
     }
+
+    submittingRef.current = true;
     setSubmitStatus("submitting");
     setSubmitError("");
     try {
-      const order = await createOnlineOrder({ paymentMethod: selectedPayment, codDepositProvider: selectedPayment === "COD" ? codDepositProvider : undefined, shipping: buildOrderShippingPayload(shipping), items: items.map((item) => ({ productId: item.id, quantity: item.qty })) });
-      if (!order?.id) throw getContractMismatchError("Contract mismatch: `/client/orders` phải trả về order có `id`.");
-      if (selectedPayment === "COD") {
-        const depositRequest = { orderId: order.id, amount: order.depositAmount, purpose: "COD_DEPOSIT", description: `Đặt cọc đơn COD #${order.id}` };
-        const payment = codDepositProvider === "ZALOPAY"
-          ? await createZaloPayPayment(depositRequest)
-          : await createVnpayPayment(depositRequest);
-        const redirectUrl = payment?.orderUrl || payment?.paymentUrl;
-        if (!redirectUrl) throw getContractMismatchError("Cổng thanh toán phải trả về URL thanh toán tiền cọc.");
-        clearCart();
-        window.location.assign(redirectUrl);
-        return;
+      const checkout = {
+        paymentMethod: selectedPayment,
+        codDepositProvider:
+          selectedPayment === "COD" ? codDepositProvider : undefined,
+        shipping: buildOrderShippingPayload(shipping),
+        items: items.map((item) => ({
+          productId: item.id,
+          quantity: item.qty,
+        })),
+      };
+      const provider =
+        selectedPayment === "COD" ? codDepositProvider : selectedPayment;
+      const request = {
+        checkout,
+        description:
+          selectedPayment === "COD"
+            ? "Đặt cọc đơn hàng COD Roborock"
+            : "Thanh toán đơn hàng Roborock",
+      };
+      const payment = provider === "ZALOPAY"
+        ? await createCheckoutZaloPayPayment(request)
+        : await createCheckoutVnpayPayment(request);
+      const redirectUrl = payment?.orderUrl || payment?.paymentUrl;
+      if (!payment?.attemptId || !redirectUrl) {
+        throw getContractMismatchError(
+          "Cổng thanh toán phải trả về attemptId và URL thanh toán.",
+        );
       }
-      if (selectedPayment === "ZALOPAY") {
-        const payment = await createZaloPayPayment({ orderId: order.id, amount: order.totalAmount, description: "Thanh toán đơn hàng Roborock" });
-        if (!payment?.orderUrl) throw getContractMismatchError("Contract mismatch: ZaloPay phải trả về `data.orderUrl`.");
-        clearCart();
-        window.location.assign(payment.orderUrl);
-        return;
-      }
-      if (selectedPayment === "VNPAY") {
-        const payment = await createVnpayPayment({ orderId: order.id, amount: order.totalAmount, description: "Thanh toán đơn hàng Roborock" });
-        if (!payment?.paymentUrl) throw getContractMismatchError("Contract mismatch: VNPAY phải trả về `data.paymentUrl`.");
-        clearCart();
-        window.location.assign(payment.paymentUrl);
-        return;
-      }
-      clearCart();
-      router.push(`/payment-success?orderId=${order.id}`);
+
+      rememberCheckoutPaymentAttempt({
+        attemptId: payment.attemptId,
+        provider,
+        checkout,
+      });
+      window.location.assign(redirectUrl);
     } catch (error) {
+      submittingRef.current = false;
       setSubmitError(getApiErrorMessage(error));
       setSubmitStatus("error");
     }
   }
-
   return {
-    authLoading, blockReason, branch, branchError, branchLoading, canConfirm, cartLoading, codDepositProvider,
-    handleConfirm, handleSelectProfile, handleShippingChange, handleUseCustomShipping, isAuthenticated,
+    authLoading: checkoutAuthLoading, blockReason, branch, branchError, branchLoading, canConfirm, cartLoading, codDepositProvider,
+    handleConfirm, handleSelectProfile, handleShippingChange, handleUseCustomShipping, isAuthenticated: hasVerifiedCustomerSession,
     items, profileError, profileLoading, profiles, selectedPayment, selectedProfileId, setCodDepositProvider, setSelectedPayment,
     shipping, submitError, submitStatus, totals, useCustomShipping,
   };

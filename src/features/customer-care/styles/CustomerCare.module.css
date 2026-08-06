@@ -448,7 +448,7 @@
 }
 
 .orderDetailGrid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   padding: 0;
   border-bottom: 1px solid #dfe4ea;
@@ -651,6 +651,71 @@
   font-size: 15px;
 }
 
+.orderPaymentSettlement {
+  display: grid;
+  gap: 12px;
+  padding: 15px 20px 18px;
+  border-top: 1px solid #d9e0e8;
+  background: #fff;
+}
+
+.orderPaymentMethodLine {
+  display: grid;
+  gap: 4px;
+}
+
+.orderPaymentMethodLine span,
+.orderPaymentAmounts span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.orderPaymentMethodLine strong {
+  color: #0f172a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.orderPaymentAmounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.orderPaymentAmounts > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 12px 0;
+}
+
+.orderPaymentAmounts > div + div {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.orderPaymentAmounts strong {
+  color: #166534;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.orderPaymentAmounts .orderPaymentAmountDue strong {
+  color: #9a3412;
+}
+
+.orderPaymentNote {
+  margin: 0;
+  color: #526071;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .orderCustomerSection {
   display: grid;
   border-bottom: 1px solid #dfe4ea;
@@ -826,6 +891,7 @@
   .orderProductRow,
   .orderPricingPanelHeader,
   .orderPricingSummary,
+  .orderPaymentSettlement,
   .orderCustomerSection > header,
   .orderEditForm,
   .orderWorkflowFooter {

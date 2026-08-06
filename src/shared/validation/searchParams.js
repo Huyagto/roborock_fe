@@ -9,6 +9,7 @@ export const customerSearchParamsSchema = z.object({
   portal: z.enum(["customer", "admin", "staff"]).catch("customer").optional(),
   redirect: safeInternalPathSchema.optional(),
   search: z.union([z.string(), z.array(z.string())]).optional(),
+  attemptId: z.coerce.string().trim().max(100).optional(),
   orderId: z.coerce.string().trim().max(100).optional(),
   id: z.coerce.string().trim().max(100).optional(),
 }).passthrough();

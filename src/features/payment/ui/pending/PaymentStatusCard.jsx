@@ -3,6 +3,11 @@
 import styles from "../../styles/pending/PaymentStatusCard.module.css";
 
 const STATUS_LABELS = {
+  CREATED: "Đang khởi tạo",
+  PENDING: "Đang chờ thanh toán",
+  SUCCEEDED: "Thanh toán thành công",
+  FAILED: "Thanh toán thất bại",
+  EXPIRED: "Giao dịch hết hạn",
   PENDING_CONFIRMATION: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
   PREPARING: "Đang chuẩn bị hàng",
@@ -55,10 +60,10 @@ export default function PaymentStatusCard({
       </div>
 
       <div className={styles.statusDetails}>
-        <h1 className={styles.detailsTitle}>Đơn hàng đã được ghi nhận</h1>
+        <h1 className={styles.detailsTitle}>Đang xác nhận thanh toán</h1>
         <p className={styles.detailsDescription}>
-          Cảm ơn bạn đã đặt hàng. Nhân viên chăm sóc khách hàng sẽ tiếp nhận đơn,
-          xác nhận thông tin và liên hệ với bạn trước khi giao hàng.
+          Đơn hàng chỉ được tạo và chuyển cho nhân viên chăm sóc khách hàng
+          sau khi cổng thanh toán xác nhận giao dịch thành công.
         </p>
         {error && <p className={styles.errorText}>{error}</p>}
 
@@ -66,7 +71,7 @@ export default function PaymentStatusCard({
 
         <div className={styles.detailsMeta}>
           <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>Mã đơn hàng</span>
+            <span className={styles.metaLabel}>Mã giao dịch</span>
             <span className={styles.metaValue}>{orderRef}</span>
           </div>
           <div className={styles.metaItem}>
@@ -83,7 +88,7 @@ export default function PaymentStatusCard({
                 fill="white"
               />
             </svg>
-            Xem đơn hàng
+            Quay lại checkout
           </button>
           <button className={styles.secondaryBtn} onClick={onRefresh}>
             Tải lại

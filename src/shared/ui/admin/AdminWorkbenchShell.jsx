@@ -1,6 +1,7 @@
 "use client";
 
 import { hasAnyPermission } from "@/shared/lib/access";
+import BrandMark from "@/shared/ui/branding/BrandMark";
 import styles from "./AdminWorkbenchShell.module.css";
 
 const ROLE_LABELS = {
@@ -46,6 +47,11 @@ export default function AdminWorkbenchShell({
   return (
     <div className={styles.dashboardLayout}>
       <nav className={styles.sidebar} aria-label="Chức năng làm việc">
+        <div className={styles.brandHeader}>
+          <BrandMark className={styles.brandLogo} />
+          <strong className={styles.brandName}>RoboPremium</strong>
+        </div>
+
         <div className={styles.navList}>
           {visibleItems.map((item) => (
             <button

@@ -27,11 +27,11 @@ export default function PaymentErrorPage() {
   });
 
   function handleRetry() {
-    window.history.back();
+    window.location.href = "/checkout?payment=failed";
   }
 
   function handleCancel() {
-    window.location.href = "/";
+    window.location.href = "/checkout?payment=cancelled";
   }
 
   return (

@@ -1184,6 +1184,69 @@ const operationList = [
   },
   {
     "audience": "storefront",
+    "auth": "customer",
+    "method": "GET",
+    "operationId": "payment.storefront.checkout.attempts.get",
+    "owner": "payment",
+    "path": "/payment/checkout/attempts/{id}",
+    "request": {
+      "params": {
+        "$ref": "#/schemas/PaymentCheckoutAttemptParams"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/PaymentCheckoutAttemptData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/payment/contract/payment.contract.js"
+  },
+  {
+    "audience": "storefront",
+    "auth": "customer",
+    "method": "POST",
+    "operationId": "payment.storefront.checkout.vnpay.create",
+    "owner": "payment",
+    "path": "/payment/checkout/vnpay/create",
+    "request": {
+      "body": {
+        "$ref": "#/schemas/PaymentCheckoutCreateBody"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/PaymentVnpayCreateData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/payment/contract/payment.contract.js"
+  },
+  {
+    "audience": "storefront",
+    "auth": "customer",
+    "method": "POST",
+    "operationId": "payment.storefront.checkout.zalopay.create",
+    "owner": "payment",
+    "path": "/payment/checkout/zalopay/create",
+    "request": {
+      "body": {
+        "$ref": "#/schemas/PaymentCheckoutCreateBody"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/PaymentZaloPayCreateData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/payment/contract/payment.contract.js"
+  },
+  {
+    "audience": "storefront",
     "auth": "authenticated",
     "method": "POST",
     "operationId": "payment.storefront.vnpay.create",
@@ -2068,7 +2131,7 @@ const operationList = [
 export const API_CONTRACT_SCHEMA_VERSION = 1;
 export const API_CONTRACT_VERSION = "1.0.0";
 export const API_CONTRACT_BASE_PATH = "/api";
-export const API_CONTRACT_SOURCE_HASH = "sha256:bb9515960cbcb7738b5cb5bd4bd0d12a48378948c476a41afa37954e679b97b1";
+export const API_CONTRACT_SOURCE_HASH = "sha256:6f5ecfc79ca3aa1175dee0eaf0a31bc606c037a4d6db76c6c3d1bbe652988c54";
 
 export const API_OPERATIONS = deepFreeze(
   Object.fromEntries(

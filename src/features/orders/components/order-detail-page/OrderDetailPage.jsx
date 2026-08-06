@@ -14,6 +14,7 @@ import {
   getStatusMeta,
   PRODUCT_IMAGE_FALLBACK,
 } from "../../logic/utils/orderStatus";
+import { getOrderPaymentSummary } from "../../logic/utils/orderPayment";
 import styles from "../../styles/order-detail-page/OrderDetailPage.module.css";
 
 const ORDER_STEPS = [
@@ -25,13 +26,6 @@ const ORDER_STEPS = [
   { key: "DELIVERED", label: "Đã giao" },
   { key: "CANCELLED", label: "Đã hủy" },
 ];
-
-const PAYMENT_STATUS_LABELS = {
-  PENDING: "Chưa thanh toán",
-  PAID: "Đã thanh toán",
-  FAILED: "Thanh toán thất bại",
-  REFUNDED: "Đã hoàn tiền",
-};
 
 function mapOrderItems(order) {
   if (!Array.isArray(order?.items)) return [];
@@ -156,15 +150,11 @@ export default function OrderDetailPage({ orderId }) {
   const shippingFee = Number(order?.shippingFee || 0);
   const vat = Number(order?.vat ?? order?.taxAmount ?? 0);
   const total = Number(order?.totalAmount ?? subtotal + shippingFee + vat);
-  const payment = Array.isArray(order?.payments) ? order.payments[0] : order?.payment;
+  const paymentSummary = getOrderPaymentSummary(order);
   const viewStatus = orderId ? status : "error";
   const meta = getStatusMeta(order?.status);
   const badgeColor = getStatusBadgeColor(order?.status);
   const orderCode = order?.code || order?.id || orderId || "-";
-  const paymentStatus =
-    order?.paymentMethod === "COD"
-      ? "Thanh toán khi nhận hàng"
-      : PAYMENT_STATUS_LABELS[String(payment?.status || "").toUpperCase()] || "Chưa cập nhật";
 
   return (
     <main className={styles.page}>
@@ -245,14 +235,34 @@ export default function OrderDetailPage({ orderId }) {
                 <aside className={`${styles.card} ${styles.paymentCard}`}>
                   <div className={styles.cardHeader}><div><span className={styles.eyebrow}>THANH TOÁN</span><h2>Tóm tắt đơn hàng</h2></div></div>
                   <div className={styles.summaryRows}>
-                    <InfoRow label="Tạm tính">{formatVnd(subtotal)}</InfoRow>
+                    <InfoRow label="Giá">{formatVnd(subtotal)}</InfoRow>
                     {vat > 0 ? <InfoRow label="VAT">{formatVnd(vat)}</InfoRow> : null}
                     <InfoRow label="Phí vận chuyển">{formatVnd(shippingFee)}</InfoRow>
                   </div>
                   <div className={styles.grandTotal}><span>Tổng thanh toán</span><strong>{formatVnd(total)}</strong></div>
                   <div className={styles.paymentDetails}>
-                    <InfoRow label="Phương thức">{payment?.method || order?.paymentMethod}</InfoRow>
-                    <InfoRow label="Trạng thái thanh toán">{paymentStatus}</InfoRow>
+                    <InfoRow label="Hình thức thanh toán">{paymentSummary.paymentMethodLabel}</InfoRow>
+                    {paymentSummary.isCod ? (
+                      <>
+                        <div className={styles.codPaymentAmounts}>
+                          <div>
+                            <span>Khách đã cọc</span>
+                            <strong>{formatVnd(paymentSummary.paidDepositAmount)}</strong>
+                          </div>
+                          <div className={styles.codAmountDue}>
+                            <span>Thanh toán khi nhận hàng</span>
+                            <strong>{formatVnd(paymentSummary.codAmountDue)}</strong>
+                          </div>
+                        </div>
+                        <InfoRow label="Cọc qua">{paymentSummary.depositProviderLabel}</InfoRow>
+                        <InfoRow label="Trạng thái tiền cọc">{paymentSummary.depositStatusLabel}</InfoRow>
+                      </>
+                    ) : (
+                      <>
+                        <InfoRow label="Trạng thái thanh toán">{paymentSummary.paymentStatusLabel}</InfoRow>
+                        <InfoRow label="Đã thanh toán">{formatVnd(paymentSummary.paidAmount)}</InfoRow>
+                      </>
+                    )}
                     <InfoRow label="Trạng thái đơn hàng">{meta.label}</InfoRow>
                   </div>
                   <button className={styles.backButton} type="button" onClick={() => router.push("/orders")}>← Quay lại danh sách</button>

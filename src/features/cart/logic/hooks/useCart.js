@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/features/auth/ui/AuthContext";
-import { getUserRoleValue } from "@/features/auth/logic/domain/roleAccess";
+import { isCustomerUser } from "@/features/auth/logic/domain/roleAccess";
 import { getToken } from "@/shared/api/client";
 import {
   addToCart,
@@ -65,7 +65,7 @@ async function syncAuthenticatedCart({ mergeGuest = true } = {}) {
 
 export function useCart(initialItems = EMPTY_CART_ITEMS) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const hasCustomerSession = isAuthenticated && getUserRoleValue(user) === "CUSTOMER";
+  const hasCustomerSession = isAuthenticated && isCustomerUser(user);
   const userIdentity = user?.id || user?.email || "";
   const [items, setItems] = useState([]);
   const [isReady, setIsReady] = useState(false);
@@ -259,11 +259,15 @@ export function useCart(initialItems = EMPTY_CART_ITEMS) {
     saveGuestCart(nextItems);
   }
 
-  async function clearCart() {
-    setItems([]);
-    broadcastCart([]);
+  async function clearCart({ keepItemsVisible = false } = {}) {
+    if (!keepItemsVisible) {
+      setItems([]);
+      broadcastCart([]);
+    }
     if (hasCustomerSession) {
       await clearBackendCart();
+    } else if (keepItemsVisible) {
+      window.localStorage.removeItem(CART_STORAGE_KEY);
     } else {
       saveGuestCart([]);
     }

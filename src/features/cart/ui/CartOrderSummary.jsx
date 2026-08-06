@@ -5,24 +5,36 @@ import { useRouter } from "next/navigation";
 import AppRouteLoading from "@/shared/ui/feedback/AppRouteLoading";
 import { useAuth } from "@/features/auth/ui/AuthContext";
 import { rememberPostLoginRedirect } from "@/features/auth/logic/domain/postLoginRedirect";
+import { isCustomerUser } from "@/features/auth/logic/domain/roleAccess";
 import { formatCartPrice } from "../logic/utils/cartUtils";
 import styles from "../styles/CartComponents.module.css";
 
 export default function CartOrderSummary({ totals, isLoading = false }) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading, refreshUser, user } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
   const { subtotal, tax, total } = totals;
   const hasItems = total > 0;
+  const hasCustomerSession = isAuthenticated && isCustomerUser(user);
 
-  function handleCheckout() {
-    if (!hasItems || isLoading || isNavigating) return;
+  function redirectToCustomerLogin() {
+    rememberPostLoginRedirect("/checkout", window.sessionStorage);
+    router.push(`/login?redirect=${encodeURIComponent("/checkout")}`);
+  }
+
+  async function handleCheckout() {
+    if (!hasItems || isLoading || authLoading || isNavigating) return;
 
     setIsNavigating(true);
 
-    if (!isAuthenticated) {
-      rememberPostLoginRedirect("/checkout", window.sessionStorage);
-      router.push(`/login?redirect=${encodeURIComponent("/checkout")}`);
+    if (!hasCustomerSession) {
+      redirectToCustomerLogin();
+      return;
+    }
+
+    const verifiedUser = await refreshUser();
+    if (!isCustomerUser(verifiedUser)) {
+      redirectToCustomerLogin();
       return;
     }
 
@@ -62,7 +74,7 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
         <button
           className={styles.checkoutBtn}
           type="button"
-          disabled={isLoading || !hasItems || isNavigating}
+          disabled={isLoading || authLoading || !hasItems || isNavigating}
           onClick={handleCheckout}
         >
           <ArrowRight size={16} strokeWidth={2.4} />
@@ -70,12 +82,12 @@ export default function CartOrderSummary({ totals, isLoading = false }) {
             ? "Đang chuyển đến thanh toán"
             : isLoading
               ? "Đang tải giỏ hàng"
-              : isAuthenticated
+              : hasCustomerSession
                 ? "Tiến hành thanh toán"
                 : "Đăng nhập để thanh toán"}
         </button>
 
-        {!isLoading && !isAuthenticated && hasItems ? (
+        {!isLoading && !authLoading && !hasCustomerSession && hasItems ? (
           <p className={styles.checkoutHint}>
             Giỏ hàng của bạn đã được lưu trên thiết bị này.
           </p>

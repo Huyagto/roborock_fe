@@ -33,7 +33,7 @@ const INFO_CARDS = [
     icon: <PhoneIcon />,
     title: "Nhân viên sẽ liên hệ",
     description:
-      "Service staff đã nhận thông báo đơn online và sẽ xác nhận thời gian giao hàng với bạn.",
+      "Sau khi thanh toán thành công, nhân viên sẽ nhận đơn và liên hệ xác nhận thời gian giao hàng.",
   },
 ];
 

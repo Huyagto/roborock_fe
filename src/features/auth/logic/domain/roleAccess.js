@@ -49,3 +49,7 @@ export function getUserRoleValue(user) {
   return extractRoleValue(user?.role);
 }
 
+export function isCustomerUser(user) {
+  return normalizeRole(getUserRoleValue(user)) === "CUSTOMER";
+}
+

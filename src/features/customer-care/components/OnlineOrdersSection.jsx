@@ -21,6 +21,7 @@ import {
 } from "@/features/customer-care/logic/model/customerCarePresentation";
 import SupervisorOnlineOrdersView from "@/features/customer-care/ui/SupervisorOnlineOrdersView";
 import CodOrderWorkflowActions from "@/features/customer-care/ui/CodOrderWorkflowActions";
+import { getOrderPaymentSummary } from "@/features/orders/logic/utils/orderPayment";
 
 export default function OnlineOrdersSection({
   canUseServiceViews,
@@ -62,6 +63,7 @@ export default function OnlineOrdersSection({
   const useSupervisorReadOnlyView =
     canUseSupervisorViews && !canUseOperationsViews && !canUseBodViews;
   const selectedOrderPricing = getOnlineOrderPricing(selectedOnlineOrder);
+  const selectedOrderPayment = getOrderPaymentSummary(selectedOnlineOrder);
 
   useEffect(() => {
     setOnlineOrderPage(1);
@@ -280,25 +282,49 @@ export default function OnlineOrdersSection({
                         <strong>{money(selectedOrderPricing.total)} đ</strong>
                       </div>
                     </div>
+                    <div className={styles.orderPaymentSettlement}>
+                      <div className={styles.orderPaymentMethodLine}>
+                        <span>Hình thức</span>
+                        <strong>{selectedOrderPayment.paymentMethodLabel}</strong>
+                      </div>
+                      <div className={styles.orderPaymentAmounts}>
+                        <div>
+                          <span>
+                            {selectedOrderPayment.isCod
+                              ? "Khách đã cọc"
+                              : "Đã thanh toán"}
+                          </span>
+                          <strong>
+                            {money(
+                              selectedOrderPayment.isCod
+                                ? selectedOrderPayment.paidDepositAmount
+                                : selectedOrderPayment.paidAmount,
+                            )} đ
+                          </strong>
+                        </div>
+                        <div className={styles.orderPaymentAmountDue}>
+                          <span>
+                            {selectedOrderPayment.isCod
+                              ? "Cần thu khi giao"
+                              : "Còn phải thu"}
+                          </span>
+                          <strong>
+                            {money(selectedOrderPayment.amountOutstanding)} đ
+                          </strong>
+                        </div>
+                      </div>
+                      <p className={styles.orderPaymentNote}>
+                        {selectedOrderPayment.isCod
+                          ? `${selectedOrderPayment.depositStatusLabel} · Cọc qua ${selectedOrderPayment.depositProviderLabel}`
+                          : selectedOrderPayment.paymentStatusLabel}
+                      </p>
+                    </div>
                   </aside>
                 </div>
                 <div className={styles.orderDetailGrid}>
                   <div className={styles.orderDetailBlock}>
                     <span>Chi nhánh xử lý</span>
                     <strong>{selectedOnlineOrder.branch?.name || "-"}</strong>
-                    {/* <p>
-                      {selectedOnlineOrder.assignedStaff?.fullName ||
-                        "Chưa phân công nhân viên"}
-                    </p> */}
-                  </div>
-                  <div className={styles.orderDetailBlock}>
-                    <span>Thanh toán</span>
-                    <strong>{selectedOnlineOrder.paymentMethod || "-"}</strong>
-                    <p>
-                      {getOnlineOrderPaymentLabel(selectedOnlineOrder) ||
-                        "Thanh toán khi nhận hàng"}{" "}
-                      · {money(selectedOrderPricing.total)} đ
-                    </p>
                   </div>
                   <div className={styles.orderDetailBlock}>
                     <span>Vận chuyển</span>
@@ -324,11 +350,7 @@ export default function OnlineOrdersSection({
                 </div>
                 <section className={styles.orderCustomerSection}>
                   <header>
-                    <h3>Khách hàng và giao hàng</h3>
-                    <p>
-                      Thông tin liên hệ, địa chỉ nhận hàng và chi nhánh chịu
-                      trách nhiệm.
-                    </p>
+                    <h3>Thông tin khách hàng</h3>
                   </header>
                   <div className={`${styles.formGrid} ${styles.orderEditForm}`}>
                     <label>
