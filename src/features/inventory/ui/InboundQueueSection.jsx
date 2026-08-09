@@ -5,6 +5,7 @@ import { getTransferStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import WorkflowDomainSection from "@/features/operational-workflows/components/WorkflowDomainSection";
 import { formatDateTime } from "@/shared/lib/formatters";
 import Modal from "@/shared/ui/overlay/Modal";
+import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 const ISSUE_TYPES = [
@@ -30,6 +31,8 @@ export default function InboundQueueSection({
   const [issueType, setIssueType] = useState("MISSING_ITEMS");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const [receiptEvidence, setReceiptEvidence] = useState(null);
+  const [issueEvidence, setIssueEvidence] = useState(null);
   const selectedTransfer = rows.find((item) => Number(item.id) === Number(selectedTransferId)) || null;
   const receiptItems = (transfer) =>
     (transfer.items || []).map((item) => ({
@@ -43,13 +46,19 @@ export default function InboundQueueSection({
       missingQuantity: 0,
     }));
   async function reportIssue() {
-    if (!issueTransfer || !reason.trim()) return;
+    if (!issueTransfer || !reason.trim() || !issueEvidence) {
+      if (!issueEvidence) {
+        setError("Vui lòng tải ảnh minh chứng tình trạng hàng đã nhận.");
+      }
+      return;
+    }
     const result = await updateTransferStatus(
       issueTransfer.id,
       "DISCREPANCY_REPORTED",
       receiptItems(issueTransfer),
       reason.trim(),
       { issueType },
+      issueEvidence,
     );
     if (!result || result.error) {
       setError(result?.error || "Không thể báo vấn đề.");
@@ -57,6 +66,7 @@ export default function InboundQueueSection({
     }
     setIssueTransfer(null);
     setReason("");
+    setIssueEvidence(null);
   }
   return (
     <section className={styles.stack}>
@@ -95,7 +105,7 @@ export default function InboundQueueSection({
                   : ""}
               </p>
               <div className={styles.ticketMeta}><span>{transfer.items?.length || 0} sản phẩm</span><span>{transfer.note || "Không có ghi chú"}</span></div>
-              <div className={styles.ticketActions}><ViewDetailsButton label={`Xem chi tiết transfer #${transfer.id}`} onClick={() => setSelectedTransferId(transfer.id)} disabled={loading} /></div>
+              <div className={styles.ticketActions}><ViewDetailsButton label={`Xem chi tiết transfer #${transfer.id}`} onClick={() => { setReceiptEvidence(null); setSelectedTransferId(transfer.id); }} disabled={loading} /></div>
             </article>
           ))}
           {!rows.length ? (
@@ -107,7 +117,12 @@ export default function InboundQueueSection({
       </section>
       <Modal
         open={Boolean(selectedTransfer)}
-        onClose={() => !loading && setSelectedTransferId(null)}
+        onClose={() => {
+          if (!loading) {
+            setSelectedTransferId(null);
+            setReceiptEvidence(null);
+          }
+        }}
         closeDisabled={loading}
         title={`Chi tiết phiếu nhận transfer #${selectedTransfer?.id || ""}`}
         description="Kiểm tra nguồn gửi, ghi chú và số lượng thực nhận trước khi xác nhận."
@@ -123,10 +138,35 @@ export default function InboundQueueSection({
           </div>
           <div className={styles.ticketCard}><div className={styles.ticketTop}><strong>Ghi chú phiếu điều chuyển</strong></div><p>{selectedTransfer.note || "Không có ghi chú."}</p></div>
           <div className={styles.queueItemList}>{(selectedTransfer.items || []).map((item) => { const productId = item.product?.id || item.productId; const key = `${selectedTransfer.id}-${productId}`; const expected = item.dispatchedQuantity || item.quantity; return <label className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"} ({item.product?.sku || "-"})</strong><span>Dự kiến: {expected}</span><span>Thực nhận</span><input type="number" min="0" max={expected} value={quantities[key] ?? expected} onChange={(event) => setQuantities((current) => ({ ...current, [key]: event.target.value }))} /></label>; })}</div>
+          <InventoryEvidenceInput
+            file={receiptEvidence}
+            onFileChange={setReceiptEvidence}
+            disabled={loading}
+            label="Ảnh minh chứng nhận hàng điều chuyển"
+          />
           <div className={styles.formActions}>
-            <button type="button" disabled={loading} onClick={() => setSelectedTransferId(null)}>Đóng</button>
-            <button type="button" disabled={loading} onClick={() => { setIssueTransfer(selectedTransfer); setSelectedTransferId(null); setReason(""); setError(""); }}>Báo vấn đề</button>
-            <button type="button" disabled={loading} onClick={async () => { const result = await updateTransferStatus(selectedTransfer.id, "COMPLETED", receiptItems(selectedTransfer)); if (!result?.error) setSelectedTransferId(null); }}>{loading ? "Đang xác nhận..." : "Xác nhận nhận đủ"}</button>
+            <button type="button" disabled={loading} onClick={() => { setSelectedTransferId(null); setReceiptEvidence(null); }}>Đóng</button>
+            <button type="button" disabled={loading || !receiptEvidence} onClick={() => { setIssueTransfer(selectedTransfer); setIssueEvidence(receiptEvidence); setReceiptEvidence(null); setSelectedTransferId(null); setReason(""); setError(""); }}>Báo vấn đề</button>
+            <button
+              type="button"
+              disabled={loading || !receiptEvidence}
+              onClick={async () => {
+                const result = await updateTransferStatus(
+                  selectedTransfer.id,
+                  "COMPLETED",
+                  receiptItems(selectedTransfer),
+                  "",
+                  {},
+                  receiptEvidence,
+                );
+                if (!result?.error) {
+                  setSelectedTransferId(null);
+                  setReceiptEvidence(null);
+                }
+              }}
+            >
+              {loading ? "Đang xác nhận..." : "Xác nhận nhận đủ"}
+            </button>
           </div>
         </div> : null}
       </Modal>
@@ -146,13 +186,18 @@ export default function InboundQueueSection({
         ]}
         reason={reason}
         onReasonChange={setReason}
-        onCancel={() => !loading && setIssueTransfer(null)}
+        onCancel={() => {
+          if (!loading) {
+            setIssueTransfer(null);
+            setIssueEvidence(null);
+          }
+        }}
         onConfirm={reportIssue}
         loading={loading}
         error={error}
         reasonLabel="Mô tả vấn đề"
         confirmLabel="Xác nhận báo vấn đề"
-        extraContent={
+        extraContent={<>
           <label>
             Loại vấn đề
             <select
@@ -166,7 +211,13 @@ export default function InboundQueueSection({
               ))}
             </select>
           </label>
-        }
+          <InventoryEvidenceInput
+            file={issueEvidence}
+            onFileChange={setIssueEvidence}
+            disabled={loading}
+            label="Ảnh minh chứng tình trạng hàng"
+          />
+        </>}
       />
     </section>
   );

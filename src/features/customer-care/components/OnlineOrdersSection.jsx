@@ -22,6 +22,7 @@ import {
 import SupervisorOnlineOrdersView from "@/features/customer-care/ui/SupervisorOnlineOrdersView";
 import CodOrderWorkflowActions from "@/features/customer-care/ui/CodOrderWorkflowActions";
 import { getOrderPaymentSummary } from "@/features/orders/logic/utils/orderPayment";
+import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
 
 export default function OnlineOrdersSection({
   canUseServiceViews,
@@ -348,6 +349,15 @@ export default function OnlineOrdersSection({
                     ) : null}
                   </div>
                 </div>
+                {selectedOnlineOrder.outboundEvidenceUrl ? (
+                  <InventoryEvidenceInput
+                    allowUpload={false}
+                    label="Ảnh minh chứng Warehouse đã xuất hàng"
+                    existingEvidence={[
+                      selectedOnlineOrder.outboundEvidenceUrl,
+                    ]}
+                  />
+                ) : null}
                 <section className={styles.orderCustomerSection}>
                   <header>
                     <h3>Thông tin khách hàng</h3>

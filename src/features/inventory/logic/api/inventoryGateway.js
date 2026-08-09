@@ -2,6 +2,7 @@ import {
   buildApiOperationPath,
 } from "@/shared/api/generated/apiOperations";
 import { apiResource } from "@/shared/api/resource";
+import { uploadInventoryEvidenceImage } from "@/shared/api/inventoryEvidence";
 import {
   INVENTORY_OPERATION_IDS,
 } from "./inventoryOperationIds";
@@ -10,6 +11,7 @@ const operationPath = (operationId, params) =>
   buildApiOperationPath(operationId, params);
 
 export const inventoryGateway = Object.freeze({
+  uploadInventoryEvidenceImage,
   listWarehouses: () =>
     apiResource.get(
       operationPath(INVENTORY_OPERATION_IDS.listWarehouses),
@@ -123,13 +125,13 @@ export const inventoryGateway = Object.freeze({
         INVENTORY_OPERATION_IDS.listWarehousePickRequests,
       ),
     ),
-  completeWarehousePickRequest: (type, id) =>
+  completeWarehousePickRequest: (type, id, body) =>
     apiResource.patch(
       operationPath(
         INVENTORY_OPERATION_IDS.completeWarehousePickRequest,
         { type, id },
       ),
-      {},
+      body,
     ),
   rejectWarehousePickRequest: (type, id, body) =>
     apiResource.patch(

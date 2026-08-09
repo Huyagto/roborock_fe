@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getTransferStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import Modal from "@/shared/ui/overlay/Modal";
+import TransferMovementTimeline from "@/features/transfers/ui/TransferMovementTimeline";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 import supplyStyles from "@/shared/ui/operations/SupplyWorkspace.module.css";
 
@@ -209,6 +210,19 @@ export default function OperationsTransferQueue({
                 ))}
                 {!selected.items?.length ? <div className={styles.emptyBox}>Transfer chưa có sản phẩm.</div> : null}
               </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <h2>Lịch sử giao nhận</h2>
+                  <p>Ảnh minh chứng được lưu theo từng lần xuất hoặc nhận kho.</p>
+                </div>
+              </div>
+              <TransferMovementTimeline
+                movements={selected.movements || []}
+                dateTime={dateTime}
+              />
             </section>
 
             {selected.discrepancies?.length ? (

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import { getTransferStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import Modal from "@/shared/ui/overlay/Modal";
+import TransferMovementTimeline from "@/features/transfers/ui/TransferMovementTimeline";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 const PAGE_SIZE = 10;
@@ -16,6 +17,13 @@ function TransferDetails({ transfer, dateTime, onClose }) {
         <div className={styles.orderDetailBlock}><span>Phân công bởi</span><strong>{transfer.assignedBySupervisor?.fullName || "-"}</strong><p>{transfer.assignedAt ? dateTime(transfer.assignedAt) : ""}</p></div>
       </div>
       <div className={styles.queueItemList}>{(transfer.items || []).map((item) => <div key={item.id} className={styles.queueItemRow}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>Xuất {item.dispatchedQuantity || 0} · nhận {item.receivedQuantity || 0}</span></div>)}</div>
+      <section className={styles.ticketCard}>
+        <div className={styles.ticketTop}><strong>Lịch sử giao nhận</strong></div>
+        <TransferMovementTimeline
+          movements={transfer.movements || []}
+          dateTime={dateTime}
+        />
+      </section>
     </div>
   </Modal>;
 }

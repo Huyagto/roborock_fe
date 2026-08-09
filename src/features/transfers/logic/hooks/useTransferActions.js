@@ -34,12 +34,42 @@ export default function useTransferActions({
     } catch (cause) { setError(cause.message); } finally { setLoading(false); }
   }
 
-  async function updateTransferStatus(id, status, items, note = "", extra = {}) {
+  async function updateTransferStatus(
+    id,
+    status,
+    items,
+    note = "",
+    extra = {},
+    evidenceFile = null,
+  ) {
     if (!can("workflow.approve") && !can("transfer.update")) return undefined;
+    const physical = [
+      "IN_TRANSIT",
+      "PARTIALLY_DISPATCHED",
+      "DISPATCHED",
+      "PARTIALLY_RECEIVED",
+      "DISCREPANCY_REPORTED",
+      "COMPLETED",
+    ].includes(status);
+    const requiresEvidence = physical && status !== "IN_TRANSIT";
+    if (requiresEvidence && !evidenceFile) {
+      const message = "Vui lòng tải ảnh minh chứng giao nhận trước khi xác nhận.";
+      setError(message);
+      return { error: message };
+    }
     setLoading(true); setMessage(""); setError("");
     try {
-      const physical = ["IN_TRANSIT", "PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RECEIVED", "DISCREPANCY_REPORTED", "COMPLETED"].includes(status);
-      const updated = await transfersGateway.updateStatus(id, { status, items, note: note || undefined, idempotencyKey: physical ? crypto.randomUUID() : undefined, ...extra });
+      const uploaded = evidenceFile
+        ? await transfersGateway.uploadInventoryEvidenceImage(evidenceFile)
+        : null;
+      const updated = await transfersGateway.updateStatus(id, {
+        status,
+        items,
+        note: note || undefined,
+        idempotencyKey: physical ? crypto.randomUUID() : undefined,
+        evidenceUrl: uploaded?.url,
+        ...extra,
+      });
       setTransfers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("Đã cập nhật transfer.");
       return updated;

@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import { getInventoryTransactionTypeLabel } from "@/shared/lib/operationalStatusLabels";
 import Modal from "@/shared/ui/overlay/Modal";
+import InventoryTransactionDetails from "./InventoryTransactionDetails";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 export default function InventorySection({
@@ -30,6 +31,11 @@ export default function InventorySection({
 }) {
   const isOperationsTotal = mode === "operations-total";
   const isScopedInventory = Boolean(inventoryBranchId || inventoryWarehouseId);
+  const [selectedHistoryId, setSelectedHistoryId] = useState("");
+  const transactionDetailRef = useRef(null);
+  const selectedHistoryRow = (inventoryHistoryRows || []).find(
+    (row) => String(row.id) === String(selectedHistoryId),
+  );
   const outOfStockRows = inventorySummaryRows.filter((row) => Number(row.availableQuantity || 0) <= 0).slice(0, 6);
   const lowStockRows = inventorySummaryRows
     .filter((row) => {
@@ -43,6 +49,7 @@ export default function InventorySection({
 
     const handleEscape = (event) => {
       if (event.key === "Escape") {
+        setSelectedHistoryId("");
         setSelectedInventoryId("");
       }
     };
@@ -50,6 +57,16 @@ export default function InventorySection({
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [selectedInventoryRow, setSelectedInventoryId]);
+
+  useEffect(() => {
+    if (!selectedHistoryRow) return;
+    transactionDetailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selectedHistoryRow]);
+
+  function closeSkuDetail() {
+    setSelectedHistoryId("");
+    setSelectedInventoryId("");
+  }
 
   return (
     <section className={styles.stack}>
@@ -182,9 +199,10 @@ export default function InventorySection({
                       <div className={styles.inlineActions}>
                         <ViewDetailsButton
                           label={`Xem chi tiết SKU ${row.product?.sku || row.id}`}
-                          onClick={() =>
-                            setSelectedInventoryId((current) => (String(current) === String(row.id) ? "" : String(row.id)))
-                          }
+                          onClick={() => {
+                            setSelectedHistoryId("");
+                            setSelectedInventoryId((current) => (String(current) === String(row.id) ? "" : String(row.id)));
+                          }}
                         />
                       </div>
                     ),
@@ -205,7 +223,7 @@ export default function InventorySection({
       </section>
 
       {!isOperationsTotal && selectedInventoryRow ? (
-        <Modal open onClose={() => setSelectedInventoryId("")} title="Chi tiết SKU" description={`${selectedInventoryRow.product?.name} (${selectedInventoryRow.product?.sku})`} className={`${styles.auditLogModal} ${styles.skuDetailModal}`} bodyClassName={styles.skuDetailModalBody}>
+        <Modal open onClose={closeSkuDetail} title="Chi tiết SKU" description={`${selectedInventoryRow.product?.name} (${selectedInventoryRow.product?.sku})`} className={`${styles.auditLogModal} ${styles.skuDetailModal}`} bodyClassName={styles.skuDetailModalBody}>
             <div className={styles.orderDetailGrid}>
               <div className={styles.orderDetailBlock}>
                 <span>Khả dụng</span>
@@ -230,6 +248,15 @@ export default function InventorySection({
                   <h2>Lịch sử nhập / xuất / tồn</h2>
                 </div>
               </div>
+              {selectedHistoryRow ? (
+                <div ref={transactionDetailRef}>
+                  <InventoryTransactionDetails
+                    row={selectedHistoryRow}
+                    dateTime={dateTime}
+                    onClose={() => setSelectedHistoryId("")}
+                  />
+                </div>
+              ) : null}
               <Table
                 rows={inventoryHistoryRows}
                 columns={[
@@ -243,6 +270,18 @@ export default function InventorySection({
                   },
                   { key: "quantity", label: "Số lượng" },
                   { key: "creator", label: "Thực hiện", render: (row) => row.creator?.fullName || "-" },
+                  {
+                    key: "actions",
+                    label: "Chi tiết",
+                    render: (row) => (
+                      <ViewDetailsButton
+                        label={`Xem chi tiết giao dịch kho #${row.id}`}
+                        onClick={() => setSelectedHistoryId((current) => (
+                          String(current) === String(row.id) ? "" : String(row.id)
+                        ))}
+                      />
+                    ),
+                  },
                 ]}
                 emptyText="Chưa có lịch sử biến động kho trong phạm vi này."
               />

@@ -1,8 +1,10 @@
 import { buildApiOperationPath } from "@/shared/api/generated/apiOperations";
 import { apiResource } from "@/shared/api/resource";
+import { uploadInventoryEvidenceImage } from "@/shared/api/inventoryEvidence";
 import { TRANSFERS_OPERATION_IDS } from "./transfersOperationIds";
 
 export const transfersGateway = Object.freeze({
+  uploadInventoryEvidenceImage,
   list: (params = {}) =>
     apiResource.get(
       buildApiOperationPath(TRANSFERS_OPERATION_IDS.list),

@@ -5,6 +5,7 @@ import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import Modal from "@/shared/ui/overlay/Modal";
+import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
 import OnlinePickRequestDetails from "@/features/inventory/ui/OnlinePickRequestDetails";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 import detailStyles from "@/features/inventory/styles/OutboundQueueSection.module.css";
@@ -32,6 +33,8 @@ export default function OutboundQueueSection({
   const [rejectingPick, setRejectingPick] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
+  const [pickEvidence, setPickEvidence] = useState(null);
+  const [transferEvidence, setTransferEvidence] = useState({});
   const sortedPickRequests = useMemo(
     () => [...pickRequests].sort((left, right) => getPickRequestTimestamp(left) - getPickRequestTimestamp(right)),
     [pickRequests],
@@ -40,9 +43,15 @@ export default function OutboundQueueSection({
   const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === effectivePickKey) || null;
   const customerProfile = selectedPickRequest?.customer?.profiles?.[0];
   async function confirmSelectedPick() {
-    if (!selectedPickRequest) return;
-    await completePickRequest(selectedPickRequest.type, selectedPickRequest.id);
+    if (!selectedPickRequest || !pickEvidence) return;
+    const updated = await completePickRequest(
+      selectedPickRequest.type,
+      selectedPickRequest.id,
+      pickEvidence,
+    );
+    if (!updated) return;
     setSelectedPickKey("");
+    setPickEvidence(null);
   }
   async function confirmPickRejection() {
     if (!rejectingPick || !rejectReason.trim()) return;
@@ -60,10 +69,41 @@ export default function OutboundQueueSection({
     productId: Number(item.product?.id || item.productId),
     quantity: Math.max(0, Number(item.approvedQuantity || item.quantity) - Number(item.dispatchedQuantity || 0)),
   }));
-  const confirmTransferOutbound = (transfer) => {
-    if (transfer.status === "APPROVED") return updateTransferStatus(transfer.id, "SOURCE_WAREHOUSE_PICKING");
-    if (["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"].includes(transfer.status)) return updateTransferStatus(transfer.id, "DISPATCHED", dispatchItems(transfer));
-    return updateTransferStatus(transfer.id, "IN_TRANSIT");
+  const confirmTransferOutbound = async (transfer) => {
+    const evidenceFile = transferEvidence[transfer.id] || null;
+    let result;
+    if (transfer.status === "APPROVED") {
+      result = await updateTransferStatus(
+        transfer.id,
+        "SOURCE_WAREHOUSE_PICKING",
+      );
+    } else if (
+      ["SOURCE_WAREHOUSE_PICKING", "PARTIALLY_DISPATCHED"].includes(
+        transfer.status,
+      )
+    ) {
+      result = await updateTransferStatus(
+        transfer.id,
+        "DISPATCHED",
+        dispatchItems(transfer),
+        "",
+        {},
+        evidenceFile,
+      );
+    } else {
+      result = await updateTransferStatus(
+        transfer.id,
+        "IN_TRANSIT",
+        undefined,
+        "",
+        {},
+        evidenceFile,
+      );
+    }
+    if (result && !result.error) {
+      setTransferEvidence((current) => ({ ...current, [transfer.id]: null }));
+    }
+    return result;
   };
   const transferActionLabel = (transfer) => {
     if (transfer.status === "APPROVED") return "Bắt đầu lấy hàng";
@@ -86,7 +126,58 @@ export default function OutboundQueueSection({
       <section className={styles.panel}>
         <div className={styles.panelHeader}><div><h2>Phiếu xuất điều chuyển</h2></div></div>
         <div className={styles.listCards}>
-          {transferRows.map((transfer) => <article key={transfer.id} className={styles.ticketCard}><div className={styles.ticketTop}><strong>Transfer #{transfer.id}</strong><span>{transfer.toWarehouse?.branch?.name || "-"}</span></div><p>{transfer.fromWarehouse?.name || "-"} → {transfer.toWarehouse?.name || "-"}</p><div className={styles.queueItemList}>{(transfer.items || []).map((item) => <div className={styles.queueItemRow} key={item.id}><strong>{item.product?.name || "-"}</strong><span>SKU: {item.product?.sku || "-"}</span><span>Cần xuất: {item.approvedQuantity || item.quantity} · Đã xuất: {item.dispatchedQuantity || 0}</span></div>)}</div><div className={styles.formActions}><button type="button" disabled={loading} onClick={() => confirmTransferOutbound(transfer)}>{loading ? "Đang xử lý..." : transferActionLabel(transfer)}</button></div></article>)}
+          {transferRows.map((transfer) => {
+            const needsEvidence = transfer.status !== "APPROVED";
+            const evidenceFile = transferEvidence[transfer.id] || null;
+            return (
+              <article key={transfer.id} className={styles.ticketCard}>
+                <div className={styles.ticketTop}>
+                  <strong>Transfer #{transfer.id}</strong>
+                  <span>{transfer.toWarehouse?.branch?.name || "-"}</span>
+                </div>
+                <p>
+                  {transfer.fromWarehouse?.name || "-"} →{" "}
+                  {transfer.toWarehouse?.name || "-"}
+                </p>
+                <div className={styles.queueItemList}>
+                  {(transfer.items || []).map((item) => (
+                    <div className={styles.queueItemRow} key={item.id}>
+                      <strong>{item.product?.name || "-"}</strong>
+                      <span>SKU: {item.product?.sku || "-"}</span>
+                      <span>
+                        Cần xuất: {item.approvedQuantity || item.quantity} · Đã
+                        xuất: {item.dispatchedQuantity || 0}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {needsEvidence ? (
+                  <InventoryEvidenceInput
+                    file={evidenceFile}
+                    onFileChange={(file) =>
+                      setTransferEvidence((current) => ({
+                        ...current,
+                        [transfer.id]: file,
+                      }))
+                    }
+                    disabled={loading}
+                    label="Ảnh minh chứng xuất kho"
+                  />
+                ) : null}
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    disabled={loading || (needsEvidence && !evidenceFile)}
+                    onClick={() => confirmTransferOutbound(transfer)}
+                  >
+                    {loading
+                      ? "Đang xử lý..."
+                      : transferActionLabel(transfer)}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
           {!transferRows.length ? <div className={styles.emptyBox}>Không có phiếu điều chuyển đang chờ xuất.</div> : null}
         </div>
       </section>
@@ -97,7 +188,7 @@ export default function OutboundQueueSection({
           {sortedPickRequests.map((item) => {
             const pickKey = `${item.type}-${item.id}`;
             const isSelected = pickKey === effectivePickKey;
-            return <article key={pickKey} className={styles.ticketCard}><div className={styles.ticketTop}><strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong><span>{getWarehousePickRequestStatusLabel(item)}</span></div><p>{item.branch?.name || "Chưa gắn chi nhánh"}</p><div className={styles.ticketMeta}><span>{item.items?.length || 0} mặt hàng</span><span>{money(item.totalAmount)}</span><span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span></div><div className={styles.ticketActions}><ViewDetailsButton label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`} onClick={() => setSelectedPickKey(pickKey)} disabled={loading && isSelected} /></div></article>;
+            return <article key={pickKey} className={styles.ticketCard}><div className={styles.ticketTop}><strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong><span>{getWarehousePickRequestStatusLabel(item)}</span></div><p>{item.branch?.name || "Chưa gắn chi nhánh"}</p><div className={styles.ticketMeta}><span>{item.items?.length || 0} mặt hàng</span><span>{money(item.totalAmount)}</span><span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span></div><div className={styles.ticketActions}><ViewDetailsButton label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`} onClick={() => { setPickEvidence(null); setSelectedPickKey(pickKey); }} disabled={loading && isSelected} /></div></article>;
           })}
           {!sortedPickRequests.length ? <div className={styles.emptyBox}>Chưa có yêu cầu xuất đơn hàng chờ Warehouse xử lý.</div> : null}
         </div>
@@ -106,7 +197,12 @@ export default function OutboundQueueSection({
       </>}
       <Modal
         open={Boolean(selectedPickRequest)}
-        onClose={() => !loading && setSelectedPickKey("")}
+        onClose={() => {
+          if (!loading) {
+            setSelectedPickKey("");
+            setPickEvidence(null);
+          }
+        }}
         closeDisabled={loading}
         title={
           "Chi tiết "
@@ -124,7 +220,10 @@ export default function OutboundQueueSection({
           <div className={detailStyles.modalActions}>
             <button
               type="button"
-              onClick={() => setSelectedPickKey("")}
+              onClick={() => {
+                setSelectedPickKey("");
+                setPickEvidence(null);
+              }}
               disabled={loading}
             >
               <X size={15} />
@@ -139,6 +238,7 @@ export default function OutboundQueueSection({
                   setRejectReason("");
                   setRejectError("");
                   setSelectedPickKey("");
+                  setPickEvidence(null);
                 }}
                 disabled={loading}
               >
@@ -149,7 +249,7 @@ export default function OutboundQueueSection({
                 type="button"
                 className={detailStyles.confirmButton}
                 onClick={confirmSelectedPick}
-                disabled={loading}
+                disabled={loading || !pickEvidence}
               >
                 <PackageCheck size={15} />
                 {loading ? "Đang xác nhận..." : "Xác nhận xuất kho"}
@@ -159,12 +259,25 @@ export default function OutboundQueueSection({
         ) : null}
       >
         {selectedPickRequest?.type === "online" ? (
-          <OnlinePickRequestDetails
-            order={selectedPickRequest}
-            money={money}
-            dateTime={dateTime}
-            normalizeVietnameseText={normalizeVietnameseText}
-          />
+          <div className={styles.stack}>
+            <OnlinePickRequestDetails
+              order={selectedPickRequest}
+              money={money}
+              dateTime={dateTime}
+              normalizeVietnameseText={normalizeVietnameseText}
+            />
+            <InventoryEvidenceInput
+              file={pickEvidence}
+              onFileChange={setPickEvidence}
+              disabled={loading}
+              label="Ảnh minh chứng xuất đơn online"
+              existingEvidence={
+                selectedPickRequest.outboundEvidenceUrl
+                  ? [selectedPickRequest.outboundEvidenceUrl]
+                  : []
+              }
+            />
+          </div>
         ) : selectedPickRequest ? (
           <div className={[styles.stack, detailStyles.posDetails].join(" ")}>
             <div className={styles.orderDetailGrid}>
@@ -241,6 +354,17 @@ export default function OutboundQueueSection({
                 </div>
               )}
             </div>
+            <InventoryEvidenceInput
+              file={pickEvidence}
+              onFileChange={setPickEvidence}
+              disabled={loading}
+              label="Ảnh minh chứng xuất đơn POS"
+              existingEvidence={
+                selectedPickRequest.outboundEvidenceUrl
+                  ? [selectedPickRequest.outboundEvidenceUrl]
+                  : []
+              }
+            />
           </div>
         ) : null}
       </Modal>

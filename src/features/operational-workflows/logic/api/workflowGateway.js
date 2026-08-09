@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { apiResource } from "@/shared/api/resource";
+import { uploadInventoryEvidenceImage } from "@/shared/api/inventoryEvidence";
 
 function uploadImage(endpoint, file) {
   const body = new FormData();
@@ -8,6 +9,7 @@ function uploadImage(endpoint, file) {
 }
 
 export const workflowGateway = {
+  uploadInventoryEvidenceImage,
   listStockShortages: (params = {}) => apiResource.get(API_ENDPOINTS.stockReplenishment.shortages, { query: params }),
   createStockShortage: (body) => apiResource.post(API_ENDPOINTS.stockReplenishment.shortages, body),
   updateStockShortage: (id, action, body = {}) => apiResource.post(API_ENDPOINTS.stockReplenishment.shortageAction(id, action), body),

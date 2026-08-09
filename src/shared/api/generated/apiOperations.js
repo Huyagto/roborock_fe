@@ -561,6 +561,22 @@ const operationList = [
   },
   {
     "audience": "operations",
+    "auth": "permissions:inventory.outbound.create|inventory.inbound.create|transfer.update|goods_receipt.count|goods_receipt.qc|goods_receipt.post",
+    "method": "POST",
+    "operationId": "inventory.operations.evidence.uploadImage",
+    "owner": "inventory",
+    "path": "/workbench/inventory-evidence/image",
+    "response": {
+      "data": {
+        "$ref": "#/schemas/InventoryEvidenceUploadData"
+      },
+      "envelope": "success",
+      "status": 201
+    },
+    "source": "src/modules/inventory/contract/inventory-operations.contract.js"
+  },
+  {
+    "audience": "operations",
     "auth": "permission:repair.create",
     "method": "POST",
     "operationId": "inventory.operations.faultyProducts.create",
@@ -670,6 +686,9 @@ const operationList = [
     "owner": "inventory",
     "path": "/workbench/warehouse-pick-requests/{type}/{id}/complete",
     "request": {
+      "body": {
+        "$ref": "#/schemas/InventoryPickCompleteBody"
+      },
       "params": {
         "$ref": "#/schemas/InventoryPickParams"
       }
@@ -2131,7 +2150,7 @@ const operationList = [
 export const API_CONTRACT_SCHEMA_VERSION = 1;
 export const API_CONTRACT_VERSION = "1.0.0";
 export const API_CONTRACT_BASE_PATH = "/api";
-export const API_CONTRACT_SOURCE_HASH = "sha256:6f5ecfc79ca3aa1175dee0eaf0a31bc606c037a4d6db76c6c3d1bbe652988c54";
+export const API_CONTRACT_SOURCE_HASH = "sha256:8a32d98d056c7f8af6eea0e055fdf4007d31fce20b569a6b3fd136be6aaf0fdd";
 
 export const API_OPERATIONS = deepFreeze(
   Object.fromEntries(

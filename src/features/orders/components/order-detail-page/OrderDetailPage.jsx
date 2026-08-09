@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { getOnlineOrder } from "@/features/orders/logic/api/ordersGateway";
 import { normalizeVietnameseText } from "@/shared/lib/textNormalization";
+import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
 
 import OrderItemsCard from "../../ui/order-items-card/OrderItemsCard";
 import {
@@ -228,6 +229,13 @@ export default function OrderDetailPage({ orderId }) {
                           {order?.status === "SHIPPING" && order?.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noreferrer">Mở trang theo dõi ↗</a> : <strong>Chưa có liên kết</strong>}
                         </div>
                       </div>
+                      {order?.outboundEvidenceUrl ? (
+                        <InventoryEvidenceInput
+                          allowUpload={false}
+                          label="Ảnh minh chứng xuất kho"
+                          existingEvidence={[order.outboundEvidenceUrl]}
+                        />
+                      ) : null}
                     </section>
                   </div>
                 </div>

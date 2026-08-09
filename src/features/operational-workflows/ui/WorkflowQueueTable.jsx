@@ -9,6 +9,7 @@ import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import RejectReasonModal from "@/shared/ui/operations/RejectReasonModal";
 import ReceiverAssignmentModal from "@/shared/ui/operations/ReceiverAssignmentModal";
 import Modal from "@/shared/ui/overlay/Modal";
+import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
 import { workflowGateway as workflowApi } from "@/features/operational-workflows/logic/api/workflowGateway";
 import {
   WORKFLOW_ACTIONS,
@@ -84,6 +85,8 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
   const [staffId, setStaffId] = useState("");
   const [assignmentBusy, setAssignmentBusy] = useState(false);
   const [openedReceipt, setOpenedReceipt] = useState(null);
+  const [receiptEvidence, setReceiptEvidence] = useState(null);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
   const role = String(roleName || "")
     .trim()
     .toUpperCase();
@@ -110,8 +113,48 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
     setRejecting(null);
   }
   async function runReceiptAction(receipt, action) {
-    const result = await onAction(order.id, receipt.id, action);
-    if (result?.ok) setOpenedReceipt(null);
+    const requiresEvidence = ["accept", "post"].includes(action);
+    const hasSavedEvidence = (receipt.evidence || []).some(
+      (item) => item.type === "RECEIPT_PHOTO",
+    );
+    if (requiresEvidence && !hasSavedEvidence && !receiptEvidence) {
+      setError("Vui lòng tải ảnh minh chứng nhận hàng trước khi nhập kho.");
+      return;
+    }
+    setError("");
+    setEvidenceBusy(true);
+    try {
+      if (requiresEvidence && receiptEvidence) {
+        const uploaded = await workflowApi.uploadInventoryEvidenceImage(
+          receiptEvidence,
+        );
+        const saved = await workflowApi.addPurchaseOrderReceiptEvidence(
+          order.id,
+          receipt.id,
+          { type: "RECEIPT_PHOTO", url: uploaded.url },
+        );
+        setOpenedReceipt((current) =>
+          current?.id === receipt.id
+            ? {
+                ...current,
+                evidence: [saved, ...(current.evidence || [])],
+              }
+            : current,
+        );
+        setReceiptEvidence(null);
+      }
+      const result = await onAction(order.id, receipt.id, action);
+      if (result?.ok) {
+        setOpenedReceipt(null);
+        setReceiptEvidence(null);
+      } else if (result?.error) {
+        setError(result.error);
+      }
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setEvidenceBusy(false);
+    }
   }
   async function openAssignment(receipt) {
     if (!receipt?.id) return;
@@ -150,14 +193,23 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
         <ViewDetailsButton
           key={receipt.id}
           label={`Xem chi tiết phiếu nhận ${receipt.receiptCode || `#${receipt.id}`}`}
-          onClick={() => setOpenedReceipt(receipt)}
+          onClick={() => {
+            setReceiptEvidence(null);
+            setError("");
+            setOpenedReceipt(receipt);
+          }}
           disabled={busy}
         />
       ))}
       <Modal
         open={Boolean(openedReceipt)}
-        onClose={() => !busy && setOpenedReceipt(null)}
-        closeDisabled={busy}
+        onClose={() => {
+          if (!busy && !evidenceBusy) {
+            setOpenedReceipt(null);
+            setReceiptEvidence(null);
+          }
+        }}
+        closeDisabled={busy || evidenceBusy}
         title={`Chi tiết nhận hàng ${order.code || ""} · ${openedReceipt?.receiptCode || ""}`}
         description="Thông tin đơn mua và phiếu nhận được gộp trong cùng một màn hình."
         className={surfaceStyles.auditLogModal}
@@ -220,11 +272,30 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                 ))}
               </div>
             </div>
+            <InventoryEvidenceInput
+              file={receiptEvidence}
+              onFileChange={setReceiptEvidence}
+              disabled={busy || evidenceBusy}
+              label="Ảnh minh chứng nhận hàng từ nhà cung cấp"
+              existingEvidence={openedReceipt.evidence || []}
+              allowUpload={
+                role === "WAREHOUSE_STAFF" &&
+                ["DRAFT", "QC_PENDING"].includes(openedReceipt.status)
+              }
+            />
+            {error ? (
+              <p className={surfaceStyles.evidenceErrorText} role="alert">
+                {error}
+              </p>
+            ) : null}
             <div className={surfaceStyles.formActions}>
               <button
                 type="button"
-                disabled={busy}
-                onClick={() => setOpenedReceipt(null)}
+                disabled={busy || evidenceBusy}
+                onClick={() => {
+                  setOpenedReceipt(null);
+                  setReceiptEvidence(null);
+                }}
               >
                 Đóng
               </button>
@@ -234,19 +305,27 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                 <>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || evidenceBusy}
                     onClick={() => {
                       setRejecting(openedReceipt);
                       setOpenedReceipt(null);
                       setReason("");
                       setError("");
+                      setReceiptEvidence(null);
                     }}
                   >
                     Từ chối
                   </button>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={
+                      busy ||
+                      evidenceBusy ||
+                      (!receiptEvidence &&
+                        !(openedReceipt.evidence || []).some(
+                          (item) => item.type === "RECEIPT_PHOTO",
+                        ))
+                    }
                     onClick={() => runReceiptAction(openedReceipt, "accept")}
                   >
                     Xác nhận nhập kho
@@ -258,7 +337,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
               can("goods_receipt.qc") ? (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || evidenceBusy}
                   onClick={() => runReceiptAction(openedReceipt, "submitQc")}
                 >
                   Gửi QC
@@ -269,7 +348,14 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
               can("goods_receipt.post") ? (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={
+                    busy ||
+                    evidenceBusy ||
+                    (!receiptEvidence &&
+                      !(openedReceipt.evidence || []).some(
+                        (item) => item.type === "RECEIPT_PHOTO",
+                      ))
+                  }
                   onClick={() => runReceiptAction(openedReceipt, "post")}
                 >
                   Xác nhận nhập kho

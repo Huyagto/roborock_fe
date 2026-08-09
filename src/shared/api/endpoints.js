@@ -34,6 +34,9 @@ export const API_ENDPOINTS = {
     completeMockOrder: (id) => `/shipping/mock/orders/${id}/complete`,
     mockWebhook: "/shipping/mock/webhook",
   },
+  inventoryEvidence: {
+    image: "/workbench/inventory-evidence/image",
+  },
   contentManagement: {
     products: "/content-management/products",
     productRestore: (id) => `/content-management/products/${id}/restore`,

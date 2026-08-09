@@ -153,7 +153,6 @@ export default function WarehouseProcurementRequestSection({
                       <label>
                         Nhà cung cấp
                         <div className={styles.inventorySummary}>
-                          <span>NCC</span>
                           <strong>{getProcurementSupplierName(productMeta)}</strong>
                         </div>
                       </label>
