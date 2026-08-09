@@ -146,7 +146,15 @@ const STOCKTAKING_STATUS_LABELS = {
   RECOUNT_REQUIRED: "Yêu cầu kiểm đếm lại",
   CONFIRMED: "Đã xác nhận số kiểm kê",
   POSTED: "Đã cập nhật tồn kho",
-  REJECTED: "Đã từ chối",
+  REJECTED: "Đã hủy",
+};
+
+const STOCKTAKING_ITEM_STATUS_LABELS = {
+  UNCHECKED: "Chưa kiểm",
+  MATCHED: "Khớp tồn",
+  DISCREPANCY: "Chờ xét chênh lệch",
+  RECOUNT_REQUIRED: "Cần đếm lại",
+  ADJUSTED: "Đã điều chỉnh",
 };
 
 const INVENTORY_TRANSACTION_TYPE_LABELS = {
@@ -220,6 +228,11 @@ export function getTransferStatusLabel(status) {
 export function getStocktakingStatusLabel(status) {
   const key = String(status || "").toUpperCase();
   return STOCKTAKING_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
+}
+
+export function getStocktakingItemStatusLabel(status) {
+  const key = String(status || "").toUpperCase();
+  return STOCKTAKING_ITEM_STATUS_LABELS[key] || getWorkflowStatusLabel(status);
 }
 
 export function getInventoryTransactionTypeLabel(type) {

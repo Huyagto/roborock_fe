@@ -16,7 +16,7 @@ const OPERATIONS_FIELDS = [
 const INVENTORY_FIELDS = [
   "warehouses", "currentInventoryProducts", "transferSourceProductOptions", "transferSourceProductOptionMap",
   "procurementProductOptions", "procurementProductOptionMap", "pickRequests", "stocktakingForm",
-  "setStocktakingForm", "stocktakings", "faultyForm", "setFaultyForm",
+  "setStocktakingForm", "stocktakings", "setStocktakings", "faultyForm", "setFaultyForm",
 ];
 const SERVICE_FIELDS = [
   "posOrders", "posSaleHistoryRows", "selectedOrderId", "setSelectedOrderId", "selectedOrder", "orderSearch",
@@ -64,7 +64,7 @@ const WAREHOUSE_FIELDS = [
 const ACTION_FIELDS = [
   "submitBranchReport", "submitTransfer", "addTransferItem", "removeTransferItem", "updateTransferItem",
   "submitProcurementRequest", "addImportItem", "removeImportItem", "updateImportItem", "completePickRequest",
-  "submitStocktaking", "submitStocktakingReport", "approveStocktakingReport", "addStocktakingItem",
+  "submitStocktaking", "submitStocktakingReport", "addStocktakingItem",
   "removeStocktakingItem", "updateStocktakingItem", "submitFaultyProduct", "printInvoice", "exportInvoice",
   "cancelPosOrder", "syncServiceOrderForm", "submitOnlineOrderUpdate", "updateOnlineOrderStatus", "createShippingOrder",
   "simulateShippingDelivered", "requestWarehouseForOnlineOrder", "submitCustomerTicket", "updateCustomerTicketStatusAction",

@@ -68,7 +68,7 @@ export default function WorkbenchSectionRenderer(contract) {
     const actions = selectFields(contract.actions, [
       "submitTransfer", "addTransferItem", "removeTransferItem", "updateTransferItem",
       "submitProcurementRequest", "submitSupervisorProcurementRequest", "addImportItem", "removeImportItem", "updateImportItem",
-      "completePickRequest", "rejectPickRequest", "submitStocktaking", "submitStocktakingReport", "approveStocktakingReport",
+      "completePickRequest", "rejectPickRequest", "submitStocktaking", "submitStocktakingReport",
       "addStocktakingItem", "removeStocktakingItem", "updateStocktakingItem", "submitFaultyProduct",
       "confirmProcurementReceipt", "updateTransferStatus", "assignTransferReceiverAction", "exportTransferSlip",
     ]);

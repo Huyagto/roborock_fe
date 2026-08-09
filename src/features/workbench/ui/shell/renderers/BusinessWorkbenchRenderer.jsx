@@ -4,7 +4,7 @@ import { Table } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 export default function BusinessWorkbenchRenderer(props) {
-  const { activeId, partners, campaigns, leads, contracts, money, bodSummary, user, setActiveId, importForm, setImportForm, warehouses, currentWorkbenchBranchId, procurementProductOptions, procurementProductOptionMap, loading, dateTime, canUseOperationsViews, canUseBodViews, transfers, operationsProcurementRows, notifications, operationsFaultyRows, formatCountBadge, updateTransferStatus, assignTransferReceiverAction, updateProcurementStatusAction, getNotificationTitle, getNotificationBody, markNotificationRead, procurementRequests, auditLogs, supervisorTransferRows, pendingStocktakingApprovals, approveStocktakingReport, submitSupervisorProcurementRequest, normalizeVietnameseText } = props;
+  const { activeId, partners, campaigns, leads, contracts, money, bodSummary, user, setActiveId, importForm, setImportForm, warehouses, currentWorkbenchBranchId, procurementProductOptions, procurementProductOptionMap, loading, dateTime, canUseOperationsViews, canUseBodViews, transfers, operationsProcurementRows, notifications, operationsFaultyRows, formatCountBadge, updateTransferStatus, assignTransferReceiverAction, updateProcurementStatusAction, getNotificationTitle, getNotificationBody, markNotificationRead, procurementRequests, auditLogs, supervisorTransferRows, pendingStocktakingApprovals, submitSupervisorProcurementRequest, normalizeVietnameseText, setStocktakings } = props;
     if (["partners", "campaigns", "leads", "contracts", "performance"].includes(activeId)) {
       const bodTitles = {
         partners: "Đối tác",
@@ -140,7 +140,7 @@ export default function BusinessWorkbenchRenderer(props) {
           auditLogs={auditLogs}
           supervisorTransferRows={supervisorTransferRows}
           pendingStocktakingApprovals={pendingStocktakingApprovals}
-          approveStocktakingReport={approveStocktakingReport}
+          setStocktakings={setStocktakings}
           submitSupervisorProcurementRequest={submitSupervisorProcurementRequest}
           normalizeVietnameseText={normalizeVietnameseText}
           can={props.can}

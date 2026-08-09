@@ -15,6 +15,12 @@ export const INVENTORY_OPERATION_IDS = Object.freeze({
     "inventory.operations.stocktakings.list",
   createStocktaking:
     "inventory.operations.stocktakings.create",
+  getStocktaking:
+    "inventory.operations.stocktakings.detail",
+  listStocktakingItems:
+    "inventory.operations.stocktakings.items.list",
+  saveStocktakingItems:
+    "inventory.operations.stocktakings.items.save",
   updateStocktakingStatus:
     "inventory.operations.stocktakings.updateStatus",
   listFaultyProducts:

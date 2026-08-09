@@ -19,7 +19,6 @@ export default function useOperationsApprovals({
   branchReportNote,
   setBranchReportNote,
   setNotifications,
-  setStocktakings,
   setProcurementRequests,
   setTransfers,
   setFaultyProducts,
@@ -35,15 +34,18 @@ export default function useOperationsApprovals({
   }, [notifications]);
 
   const pendingStocktakingApprovals = useMemo(() => {
-    if (!canUseSupervisorViews || !currentWorkbenchBranchId) return [];
+    if (!can("workflow.approve")) return [];
 
     return stocktakings.filter((item) => {
       const status = String(item.status || "").toUpperCase();
       const branchId = String(item.warehouse?.branch?.id || item.warehouse?.branchId || "");
-      return ["SUBMITTED", "STORE_REVIEWING"].includes(status)
+      if (!["SUBMITTED", "STORE_REVIEWING"].includes(status)) return false;
+      if (isExecutiveWorkbench) return true;
+      return canUseSupervisorViews
+        && Boolean(currentWorkbenchBranchId)
         && branchId === String(currentWorkbenchBranchId);
     });
-  }, [canUseSupervisorViews, currentWorkbenchBranchId, stocktakings]);
+  }, [can, canUseSupervisorViews, currentWorkbenchBranchId, isExecutiveWorkbench, stocktakings]);
 
   const operationsProcurementRows = useMemo(() => {
     if (!isExecutiveWorkbench) return [];
@@ -92,24 +94,6 @@ export default function useOperationsApprovals({
       setLoading(false);
     }
   }, [setError, setLoading, setMessage, setNotifications]);
-
-  const approveStocktakingReport = useCallback(async (id, currentStatus = "SUBMITTED") => {
-    if (!can("workflow.approve")) return;
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const targetStatus = currentStatus === "SUBMITTED" ? "STORE_REVIEWING" : currentStatus === "STORE_REVIEWING" ? "CONFIRMED" : "POSTED";
-      const updated = normalizeWorkbenchData(await inventoryGateway.updateStocktakingStatus(id, { status: targetStatus }));
-      setStocktakings((current) => current.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
-      setMessage(targetStatus === "POSTED" ? `Đã post điều chỉnh tồn từ kiểm kê #${id}.` : `Đã chuyển kiểm kê #${id} sang ${targetStatus}.`);
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [can, setError, setLoading, setMessage, setStocktakings]);
 
   const submitBranchReport = useCallback(async () => {
     if (!canUseSupervisorViews) return false;
@@ -222,7 +206,6 @@ export default function useOperationsApprovals({
     operationsFaultyRows,
     markNotificationRead,
     markAllNotificationsRead,
-    approveStocktakingReport,
     submitBranchReport,
     updateProcurementStatusAction,
     createProcurementInternalTransferAction,

@@ -3,7 +3,11 @@
 import { useState } from "react";
 import RejectReasonModal from "@/shared/ui/operations/RejectReasonModal";
 import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
-import { getWorkflowStatusLabel } from "@/shared/lib/operationalStatusLabels";
+import {
+  getStocktakingStatusLabel,
+  getWorkflowStatusLabel,
+} from "@/shared/lib/operationalStatusLabels";
+import StocktakingDetailModal from "@/features/inventory/ui/StocktakingDetailModal";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import Modal from "@/shared/ui/overlay/Modal";
@@ -109,9 +113,12 @@ export default function SupervisorWarehouseApprovalsSection({
   procurementRequests,
   pendingStocktakingApprovals,
   loading,
-  approveStocktakingReport,
   updateProcurementStatusAction,
   currentWorkbenchBranchId,
+  dateTime,
+  setError,
+  setMessage,
+  setStocktakings,
   Table,
 }) {
   const [view, setView] = useTaskView(["procurement", "stocktake"], "procurement", "subview");
@@ -120,6 +127,7 @@ export default function SupervisorWarehouseApprovalsSection({
   const [rejectingRequest, setRejectingRequest] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [rejectError, setRejectError] = useState("");
+  const [selectedStocktakingId, setSelectedStocktakingId] = useState(null);
 
   const pendingProcurementRows = procurementRequests.filter((row) => {
     const branchId = String(row.warehouse?.branch?.id || row.warehouse?.branchId || "");
@@ -228,17 +236,19 @@ export default function SupervisorWarehouseApprovalsSection({
             <Table
               rows={pendingStocktakingApprovals}
               columns={[
-                { key: "id", label: "Mã", render: (row) => `#${row.id}` },
+                { key: "id", label: "Mã", render: (row) => row.code || `KK-${String(row.id).padStart(6, "0")}` },
                 { key: "warehouse", label: "Kho", render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}` },
-                { key: "status", label: "Trạng thái", render: (row) => getWorkflowStatusLabel(row.status) },
-                { key: "items", label: "Sai lệch", render: (row) => row.items?.filter((item) => Number(item.actualQuantity) !== Number(item.systemQuantity)).length || 0 },
+                { key: "status", label: "Trạng thái", render: (row) => getStocktakingStatusLabel(row.status) },
+                { key: "items", label: "Chờ xử lý", render: (row) => row.summary?.pendingReviewItems || 0 },
                 {
                   key: "actions",
-                  label: "Thao tác",
+                  label: "Chi tiết",
                   render: (row) => (
-                    <button type="button" onClick={() => approveStocktakingReport(row.id, row.status)} disabled={loading}>
-                      {String(row.status || "").toUpperCase() === "SUBMITTED" ? "Tiếp nhận kiểm tra" : "Xác nhận báo cáo"}
-                    </button>
+                    <ViewDetailsButton
+                      label={`Xem chênh lệch ${row.code || `phiếu #${row.id}`}`}
+                      onClick={() => setSelectedStocktakingId(row.id)}
+                      disabled={loading}
+                    />
                   ),
                 },
               ]}
@@ -257,6 +267,20 @@ export default function SupervisorWarehouseApprovalsSection({
           onApprove={approveRequest}
           onReject={openRejectRequest}
           onClose={() => !loading && setSelectedRequestId("")}
+        />
+      ) : null}
+
+      {selectedStocktakingId ? (
+        <StocktakingDetailModal
+          stocktakingId={selectedStocktakingId}
+          canReview
+          dateTime={dateTime}
+          onClose={() => setSelectedStocktakingId(null)}
+          onStocktakingChange={(updated) => setStocktakings((current) => (
+            current.map((row) => Number(row.id) === Number(updated.id) ? updated : row)
+          ))}
+          setError={setError}
+          setMessage={setMessage}
         />
       ) : null}
 

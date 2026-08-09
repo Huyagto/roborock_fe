@@ -826,7 +826,7 @@ const operationList = [
   },
   {
     "audience": "operations",
-    "auth": "permissions:workflow.approve|analytics.read",
+    "auth": "permission:workflow.approve",
     "method": "PATCH",
     "operationId": "inventory.operations.stocktakingDiscrepancies.review",
     "owner": "inventory",
@@ -873,6 +873,75 @@ const operationList = [
     "audience": "operations",
     "auth": "permissions:stocktake.read|workflow.approve",
     "method": "GET",
+    "operationId": "inventory.operations.stocktakings.detail",
+    "owner": "inventory",
+    "path": "/workbench/stocktakings/{id}",
+    "request": {
+      "params": {
+        "$ref": "#/schemas/InventoryIdParams"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/InventoryRecordData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/inventory/contract/inventory-operations.contract.js"
+  },
+  {
+    "audience": "operations",
+    "auth": "permissions:stocktake.read|workflow.approve",
+    "method": "GET",
+    "operationId": "inventory.operations.stocktakings.items.list",
+    "owner": "inventory",
+    "path": "/workbench/stocktakings/{id}/items",
+    "request": {
+      "params": {
+        "$ref": "#/schemas/InventoryIdParams"
+      },
+      "query": {
+        "$ref": "#/schemas/InventoryStocktakingItemsQuery"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/InventoryStocktakingItemsData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/inventory/contract/inventory-operations.contract.js"
+  },
+  {
+    "audience": "operations",
+    "auth": "permissions:stocktake.create|stocktake.update",
+    "method": "PATCH",
+    "operationId": "inventory.operations.stocktakings.items.save",
+    "owner": "inventory",
+    "path": "/workbench/stocktakings/{id}/items",
+    "request": {
+      "body": {
+        "$ref": "#/schemas/InventoryStocktakingItemsSaveBody"
+      },
+      "params": {
+        "$ref": "#/schemas/InventoryIdParams"
+      }
+    },
+    "response": {
+      "data": {
+        "$ref": "#/schemas/InventoryStocktakingItemsSaveData"
+      },
+      "envelope": "success",
+      "status": 200
+    },
+    "source": "src/modules/inventory/contract/inventory-operations.contract.js"
+  },
+  {
+    "audience": "operations",
+    "auth": "permissions:stocktake.read|workflow.approve",
+    "method": "GET",
     "operationId": "inventory.operations.stocktakings.list",
     "owner": "inventory",
     "path": "/workbench/stocktakings",
@@ -892,7 +961,7 @@ const operationList = [
   },
   {
     "audience": "operations",
-    "auth": "permissions:stocktake.create|workflow.approve",
+    "auth": "permissions:stocktake.create|stocktake.update",
     "method": "PATCH",
     "operationId": "inventory.operations.stocktakings.updateStatus",
     "owner": "inventory",
@@ -2150,7 +2219,7 @@ const operationList = [
 export const API_CONTRACT_SCHEMA_VERSION = 1;
 export const API_CONTRACT_VERSION = "1.0.0";
 export const API_CONTRACT_BASE_PATH = "/api";
-export const API_CONTRACT_SOURCE_HASH = "sha256:8a32d98d056c7f8af6eea0e055fdf4007d31fce20b569a6b3fd136be6aaf0fdd";
+export const API_CONTRACT_SOURCE_HASH = "sha256:1095432a26a8a8ab470e9d7fe01bd546e29951b4b3d218007e70bbc9a137a3ec";
 
 export const API_OPERATIONS = deepFreeze(
   Object.fromEntries(

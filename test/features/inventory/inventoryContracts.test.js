@@ -7,11 +7,11 @@ import {
   getApiOperation,
 } from "../../../src/shared/api/generated/apiOperations.js";
 
-test("inventory gateway maps all twenty backend-owned operations", () => {
+test("inventory gateway maps all twenty-three backend-owned operations", () => {
   const operationIds = Object.values(INVENTORY_OPERATION_IDS);
 
-  assert.equal(operationIds.length, 20);
-  assert.equal(new Set(operationIds).size, 20);
+  assert.equal(operationIds.length, 23);
+  assert.equal(new Set(operationIds).size, 23);
 
   for (const operationId of operationIds) {
     const operation = getApiOperation(operationId);
@@ -30,6 +30,12 @@ test("inventory operation IDs preserve key workbench-compatible paths", () => {
       createStocktaking: getApiOperation(
         INVENTORY_OPERATION_IDS.createStocktaking,
       ).path,
+      stocktakingItems: getApiOperation(
+        INVENTORY_OPERATION_IDS.listStocktakingItems,
+      ).path,
+      saveStocktakingItems: getApiOperation(
+        INVENTORY_OPERATION_IDS.saveStocktakingItems,
+      ).path,
       rejectPick: getApiOperation(
         INVENTORY_OPERATION_IDS.rejectWarehousePickRequest,
       ).path,
@@ -37,6 +43,8 @@ test("inventory operation IDs preserve key workbench-compatible paths", () => {
     {
       stock: "/workbench/inventory",
       createStocktaking: "/workbench/stocktakings",
+      stocktakingItems: "/workbench/stocktakings/{id}/items",
+      saveStocktakingItems: "/workbench/stocktakings/{id}/items",
       rejectPick:
         "/workbench/warehouse-pick-requests/{type}/{id}/reject",
     },

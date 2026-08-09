@@ -64,6 +64,20 @@ export const inventoryGateway = Object.freeze({
       operationPath(INVENTORY_OPERATION_IDS.createStocktaking),
       body,
     ),
+  getStocktaking: (id) =>
+    apiResource.get(
+      operationPath(INVENTORY_OPERATION_IDS.getStocktaking, { id }),
+    ),
+  listStocktakingItems: (id, params = {}) =>
+    apiResource.get(
+      operationPath(INVENTORY_OPERATION_IDS.listStocktakingItems, { id }),
+      { query: params },
+    ),
+  saveStocktakingItems: (id, body) =>
+    apiResource.patch(
+      operationPath(INVENTORY_OPERATION_IDS.saveStocktakingItems, { id }),
+      body,
+    ),
   updateStocktakingStatus: (id, body) =>
     apiResource.patch(
       operationPath(

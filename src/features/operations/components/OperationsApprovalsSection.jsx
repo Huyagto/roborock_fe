@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { BellDot } from "lucide-react";
+import StocktakingDetailModal from "@/features/inventory/ui/StocktakingDetailModal";
+import { getStocktakingStatusLabel } from "@/shared/lib/operationalStatusLabels";
+import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
 import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
-const VIEWS = ["overview", "transfers", "procurement", "notifications"];
+const VIEWS = ["overview", "transfers", "procurement", "stocktake", "notifications"];
 
 function canShowUnread(item) {
   return !item.readAt && item.isRead !== true;
@@ -46,8 +50,13 @@ export default function OperationsApprovalsSection({
   getNotificationTitle,
   getNotificationBody,
   markNotificationRead,
+  pendingStocktakingApprovals,
+  setError,
+  setMessage,
+  setStocktakings,
 }) {
   const [view, setView] = useTaskView(VIEWS, "overview");
+  const [selectedStocktakingId, setSelectedStocktakingId] = useState(null);
   const pendingTransferRows = transfers.filter((row) =>
     ["APPROVED", "SOURCE_WAREHOUSE_PICKING", "IN_TRANSIT", "DISCREPANCY_REPORTED"].includes(String(row.status || "").toUpperCase()),
   );
@@ -67,6 +76,7 @@ export default function OperationsApprovalsSection({
           { id: "overview", label: "Tổng quan" },
           { id: "transfers", label: `Chuyển kho (${pendingTransferRows.length})` },
           { id: "procurement", label: `Yêu cầu nhập (${actionableProcurementRows.length})` },
+          { id: "stocktake", label: `Kiểm kê (${pendingStocktakingApprovals.length})` },
           { id: "notifications", label: `Thông báo (${unreadNotifications.length})` },
         ]}
         onSelect={setView}
@@ -93,10 +103,61 @@ export default function OperationsApprovalsSection({
             <strong>{unreadNotifications.length}</strong>
           </article>
           <article className={styles.metricCard}>
-            <span>Case hàng lỗi đang theo dõi</span>
-            <strong>{operationsFaultyRows.length}</strong>
+            <span>Kiểm kê chờ xử lý</span>
+            <strong>{pendingStocktakingApprovals.length}</strong>
           </article>
         </div>
+      </section> : null}
+
+      {view === "stocktake" ? <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <h2>Chênh lệch kiểm kê chờ xử lý</h2>
+            <p>Mở chi tiết để xác nhận hoặc yêu cầu Warehouse đếm lại từng mặt hàng.</p>
+          </div>
+        </div>
+        <Table
+          rows={pendingStocktakingApprovals}
+          columns={[
+            {
+              key: "id",
+              label: "Mã phiếu",
+              render: (row) => row.code || `KK-${String(row.id).padStart(6, "0")}`,
+            },
+            {
+              key: "warehouse",
+              label: "Kho",
+              render: (row) => `${row.warehouse?.branch?.name || "-"} / ${row.warehouse?.name || "-"}`,
+            },
+            {
+              key: "status",
+              label: "Trạng thái",
+              render: (row) => getStocktakingStatusLabel(row.status),
+            },
+            {
+              key: "pending",
+              label: "Chờ xử lý",
+              render: (row) => row.summary?.pendingReviewItems || 0,
+            },
+            {
+              key: "createdAt",
+              label: "Tạo lúc",
+              render: (row) => dateTime(row.createdAt),
+            },
+            {
+              key: "actions",
+              label: "Chi tiết",
+              render: (row) => (
+                <ViewDetailsButton
+                  label={`Xem chênh lệch ${row.code || `phiếu #${row.id}`}`}
+                  onClick={() => setSelectedStocktakingId(row.id)}
+                  disabled={loading}
+                />
+              ),
+            },
+          ]}
+          emptyText="Không có phiếu kiểm kê nào đang chờ Operations xử lý."
+        />
       </section> : null}
 
       {view === "transfers" ? <section className={styles.panel}>
@@ -285,6 +346,20 @@ export default function OperationsApprovalsSection({
           {!notifications.length ? <div className={styles.emptyBox}>Chưa có thông báo vận hành nào.</div> : null}
         </div>
       </section> : null}
+
+      {selectedStocktakingId ? (
+        <StocktakingDetailModal
+          stocktakingId={selectedStocktakingId}
+          canReview
+          dateTime={dateTime}
+          onClose={() => setSelectedStocktakingId(null)}
+          onStocktakingChange={(updated) => setStocktakings((current) => (
+            current.map((row) => Number(row.id) === Number(updated.id) ? updated : row)
+          ))}
+          setError={setError}
+          setMessage={setMessage}
+        />
+      ) : null}
     </section>
   );
 }
