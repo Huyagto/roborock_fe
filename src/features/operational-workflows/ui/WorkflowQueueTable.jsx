@@ -75,25 +75,6 @@ function ReceiptSummary({ order }) {
   );
 }
 
-function buildReceiptSerialDraft(receipt) {
-  return Object.fromEntries((receipt?.items || []).map((item) => {
-    const count = Number(item.acceptedQuantity || 0);
-    const current = Array.isArray(item.serialNumbers) ? item.serialNumbers.slice(0, count) : [];
-    while (current.length < count) current.push("");
-    return [Number(item.id), current];
-  }));
-}
-
-function isReceiptSerialDraftValid(receipt, draft) {
-  if (!receipt) return false;
-  const all = [];
-  const validCounts = (receipt.items || []).every((item) => {
-    const values = draft[Number(item.id)] || [];
-    all.push(...values.filter(Boolean));
-    return values.length === Number(item.acceptedQuantity || 0) && values.every((value) => String(value).trim());
-  });
-  return validCounts && new Set(all).size === all.length;
-}
 function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
   const assignmentRequestRef = useRef(false);
   const [rejecting, setRejecting] = useState(null);
@@ -104,14 +85,12 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
   const [staffId, setStaffId] = useState("");
   const [assignmentBusy, setAssignmentBusy] = useState(false);
   const [openedReceipt, setOpenedReceipt] = useState(null);
-  const [receiptEvidence, setReceiptEvidence] = useState(null);
+  const [receiptEvidence, setReceiptEvidence] = useState([]);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
-  const [receiptSerials, setReceiptSerials] = useState({});
   const role = String(roleName || "")
     .trim()
     .toUpperCase();
   const receipts = (order.receipts || []).filter((receipt) => receipt?.id);
-  const receiptSerialsValid = isReceiptSerialDraftValid(openedReceipt, receiptSerials);
   const info = (receipt) => [
     { label: "Đơn mua nhà cung cấp", value: order.code || `PO #${order.id}` },
     { label: "Trạng thái PO", value: getWorkflowStatusLabel(order.status) },
@@ -138,37 +117,39 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
     const hasSavedEvidence = (receipt.evidence || []).some(
       (item) => item.type === "RECEIPT_PHOTO",
     );
-    if (requiresEvidence && !hasSavedEvidence && !receiptEvidence) {
+    if (requiresEvidence && !hasSavedEvidence && !receiptEvidence.length) {
       setError("Vui lòng tải ảnh minh chứng nhận hàng trước khi nhập kho.");
       return;
     }
     setError("");
     setEvidenceBusy(true);
     try {
-      if (requiresEvidence && receiptEvidence) {
-        const uploaded = await workflowApi.uploadInventoryEvidenceImage(
-          receiptEvidence,
-        );
-        const saved = await workflowApi.addPurchaseOrderReceiptEvidence(
-          order.id,
-          receipt.id,
-          { type: "RECEIPT_PHOTO", url: uploaded.url },
-        );
+      if (requiresEvidence && receiptEvidence.length) {
+        const savedEvidence = [];
+        for (const evidenceFile of receiptEvidence) {
+          const uploaded = await workflowApi.uploadInventoryEvidenceImage(evidenceFile);
+          const saved = await workflowApi.addPurchaseOrderReceiptEvidence(
+            order.id,
+            receipt.id,
+            { type: "RECEIPT_PHOTO", url: uploaded.url },
+          );
+          savedEvidence.push(saved);
+        }
         setOpenedReceipt((current) =>
           current?.id === receipt.id
             ? {
                 ...current,
-                evidence: [saved, ...(current.evidence || [])],
+                evidence: [...savedEvidence, ...(current.evidence || [])],
               }
             : current,
         );
-        setReceiptEvidence(null);
+        setReceiptEvidence([]);
       }
-      const body = ["accept", "post"].includes(action) ? { items: (receipt.items || []).map((item) => ({ itemId: Number(item.id), serialNumbers: receiptSerials[Number(item.id)] || [] })) } : {};
+      const body = {};
       const result = await onAction(order.id, receipt.id, action, body);
       if (result?.ok) {
         setOpenedReceipt(null);
-        setReceiptEvidence(null);
+        setReceiptEvidence([]);
       } else if (result?.error) {
         setError(result.error);
       }
@@ -216,9 +197,8 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
           key={receipt.id}
           label={`Xem chi tiết phiếu nhận ${receipt.receiptCode || `#${receipt.id}`}`}
           onClick={() => {
-            setReceiptEvidence(null);
+            setReceiptEvidence([]);
             setError("");
-            setReceiptSerials(buildReceiptSerialDraft(receipt));
             setOpenedReceipt(receipt);
           }}
           disabled={busy}
@@ -229,7 +209,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
         onClose={() => {
           if (!busy && !evidenceBusy) {
             setOpenedReceipt(null);
-            setReceiptEvidence(null);
+            setReceiptEvidence([]);
           }
         }}
         closeDisabled={busy || evidenceBusy}
@@ -291,28 +271,13 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                       {item.acceptedQuantity || 0} · Từ chối:{" "}
                       {item.rejectedQuantity || 0}
                     </span>
-                    <div className={styles.receiptSerialGrid}>
-                      {Array.from({ length: Number(item.acceptedQuantity || 0) }, (_, serialIndex) => (
-                        <label key={serialIndex}>
-                          Mã máy {serialIndex + 1}
-                          <input
-                            value={receiptSerials[Number(item.id)]?.[serialIndex] || ""}
-                            disabled={busy || evidenceBusy || !["DRAFT", "QC_PENDING"].includes(openedReceipt.status)}
-                            onChange={(event) => setReceiptSerials((current) => {
-                              const values = [...(current[Number(item.id)] || [])];
-                              values[serialIndex] = event.target.value.trim();
-                              return { ...current, [Number(item.id)]: values };
-                            })}
-                          />
-                        </label>
-                      ))}
-                    </div>
                   </div>
                 ))}
               </div>
             </div>
             <InventoryEvidenceInput
               file={receiptEvidence}
+              multiple
               onFileChange={setReceiptEvidence}
               disabled={busy || evidenceBusy}
               label="Ảnh minh chứng nhận hàng từ nhà cung cấp"
@@ -333,7 +298,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                 disabled={busy || evidenceBusy}
                 onClick={() => {
                   setOpenedReceipt(null);
-                  setReceiptEvidence(null);
+                  setReceiptEvidence([]);
                 }}
               >
                 Đóng
@@ -350,7 +315,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                       setOpenedReceipt(null);
                       setReason("");
                       setError("");
-                      setReceiptEvidence(null);
+                      setReceiptEvidence([]);
                     }}
                   >
                     Từ chối
@@ -360,8 +325,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                     disabled={
                       busy ||
                       evidenceBusy ||
-                    !receiptSerialsValid ||
-                    (!receiptEvidence &&
+                    (!receiptEvidence.length &&
                         !(openedReceipt.evidence || []).some(
                           (item) => item.type === "RECEIPT_PHOTO",
                         ))
@@ -391,8 +355,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                   disabled={
                     busy ||
                     evidenceBusy ||
-                    !receiptSerialsValid ||
-                      (!receiptEvidence &&
+                      (!receiptEvidence.length &&
                       !(openedReceipt.evidence || []).some(
                         (item) => item.type === "RECEIPT_PHOTO",
                       ))

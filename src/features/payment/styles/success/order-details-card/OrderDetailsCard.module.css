@@ -144,6 +144,35 @@
 .totalInfo {
   align-items: flex-end;
 }
+.codSummary {
+  display: grid;
+  width: min(100%, 320px);
+  margin-left: auto;
+  gap: 8px;
+}
+
+.codSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.codSummaryRow strong {
+  flex-shrink: 0;
+  color: #343538;
+}
+
+.depositPaid strong {
+  color: #047857;
+}
+
+.codSummary .totalInfo {
+  padding-top: 10px;
+  border-top: 1px solid rgba(17, 24, 39, 0.1);
+}
 
 .paymentLabel,
 .totalLabel {
@@ -206,5 +235,10 @@
 
   .totalInfo {
     align-items: flex-start;
+  }
+
+  .codSummary {
+    width: 100%;
+    margin-left: 0;
   }
 }

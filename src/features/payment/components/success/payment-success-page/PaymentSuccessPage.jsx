@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { getOnlineOrder } from "@/features/orders/logic/api/ordersGateway";
+import { getOrderPaymentSummary } from "@/features/orders/logic/utils/orderPayment";
 
 import DeliveryInfoPanel from "../delivery-info-panel/DeliveryInfoPanel";
 import OrderDetailsCard from "../../../ui/success/order-details-card/OrderDetailsCard";
@@ -72,6 +73,7 @@ export default function PaymentSuccessPage({ initialOrderId = "" }) {
 
   const isLoading = status === "loading";
   const items = useMemo(() => mapOrderItems(order), [order]);
+  const paymentSummary = useMemo(() => getOrderPaymentSummary(order), [order]);
   const orderCode = isLoading ? "" : order?.code || "Đang cập nhật";
 
   return (
@@ -83,6 +85,7 @@ export default function PaymentSuccessPage({ initialOrderId = "" }) {
           items={items}
           paymentMethod={order?.paymentMethod}
           totalAmount={order?.totalAmount}
+          paymentSummary={paymentSummary}
           isLoading={isLoading}
         />
         <DeliveryInfoPanel

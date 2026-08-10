@@ -76,10 +76,7 @@ export default function CheckoutOrderSummary({
         </div>
         <div className={styles.pricingRow}>
           <span className={styles.pricingLabel}>Phí vận chuyển</span>
-          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(shippingFee)} VNĐ
-          
-          
-           `}</span>
+          <span className={styles.pricingValue}>{isLoading ? "Đang tải..." : `${formatVnd(shippingFee)} VNĐ`}</span>
         </div>
       </div>
 
@@ -94,10 +91,10 @@ export default function CheckoutOrderSummary({
       ) : null}
 
       <div className={styles.summaryTotal}>
-        <div className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatVnd(total)}</div>
-        <div className={styles.totalMeta}>
-          <span className={styles.totalCurrency}>VNĐ</span>
-          <span className={styles.totalLabel}>Tổng cộng</span>
+        <span className={styles.totalLabel}>Tổng cộng</span>
+        <div className={styles.totalValueGroup}>
+          <strong className={styles.totalAmount}>{isLoading ? "Đang tải..." : formatVnd(total)}</strong>
+          {!isLoading ? <span className={styles.totalCurrency}>VNĐ</span> : null}
         </div>
       </div>
 

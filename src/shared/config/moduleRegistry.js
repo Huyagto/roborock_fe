@@ -133,6 +133,7 @@ export const OPERATIONS_MANAGER_MODULES = pickModules(ADMIN_MODULES, [
   "stockAlerts",
   "transferHub",
   "faultyOps",
+  "approvals",
   "notifications",
 ]).map((module) => ({ ...module, ...(OPERATIONS_MODULE_OVERRIDES[module.id] || {}) }));
 

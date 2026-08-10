@@ -20,7 +20,7 @@ function LoadingRow({ index }) {
   );
 }
 
-export default function OrderDetailsCard({ items, paymentMethod, totalAmount, isLoading = false }) {
+export default function OrderDetailsCard({ items, paymentMethod, totalAmount, paymentSummary, isLoading = false }) {
   const paymentLabel = PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod || "Đang cập nhật";
 
   return (
@@ -59,10 +59,27 @@ export default function OrderDetailsCard({ items, paymentMethod, totalAmount, is
           <span className={styles.paymentLabel}>Hình thức thanh toán</span>
           <span className={styles.paymentValue}>{isLoading ? "Đang tải..." : paymentLabel}</span>
         </div>
-        <div className={styles.totalInfo}>
-          <span className={styles.totalLabel}>Tổng thanh toán</span>
-          <span className={styles.totalValue}>{isLoading ? "Đang tải..." : formatVnd(totalAmount)}</span>
-        </div>
+        {paymentSummary?.isCod && !isLoading ? (
+          <div className={styles.codSummary}>
+            <div className={styles.codSummaryRow}>
+              <span>Tổng giá trị đơn</span>
+              <strong>{formatVnd(totalAmount)}</strong>
+            </div>
+            <div className={`${styles.codSummaryRow} ${styles.depositPaid}`}>
+              <span>Đã thanh toán cọc</span>
+              <strong>{formatVnd(paymentSummary.paidDepositAmount)}</strong>
+            </div>
+            <div className={styles.totalInfo}>
+              <span className={styles.totalLabel}>Còn phải trả khi nhận hàng</span>
+              <span className={styles.totalValue}>{formatVnd(paymentSummary.amountOutstanding)}</span>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.totalInfo}>
+            <span className={styles.totalLabel}>Tổng thanh toán</span>
+            <span className={styles.totalValue}>{isLoading ? "Đang tải..." : formatVnd(totalAmount)}</span>
+          </div>
+        )}
       </div>
     </div>
   );

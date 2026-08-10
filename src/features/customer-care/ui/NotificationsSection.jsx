@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BellDot } from "lucide-react";
-import { getStocktakingNotificationActionUrl } from "@/features/notifications/logic/notificationActionRoute";
+import { getNotificationActionUrl } from "@/features/notifications/logic/notificationActionRoute";
 import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 
@@ -81,24 +81,7 @@ export default function NotificationsSection({
         <div className={styles.notificationListPanel}>
           {pagination.pagedItems.map((item) => {
             const read = isNotificationRead(item);
-            const notificationText = `${item.title || ""} ${item.message || ""}`;
-            const warehouseOrderActionUrl = /(?:POS|online order|đơn online).*(?:lấy hàng|xuất hàng)|(?:lấy hàng|xuất hàng).*(?:POS|online order|đơn online)/i.test(notificationText)
-              ? "/staff/warehouse-staff?section=outboundQueue&queue=orders"
-              : "";
-            const supplierReturnWarehouseActionUrl = item.entityType === "SUPPLIER_RETURN_CASE" && String(item.actionUrl || "").startsWith("/staff/warehouse-staff")
-              ? "/staff/warehouse-staff?section=repairs&view=supplierReturn&supplier-return=tracking"
-              : "";
-            const stocktakingActionUrl = getStocktakingNotificationActionUrl(item, roleScope);
-            const externalRepairWarehouseActionUrl = roleScope === "warehouse-staff"
-              && item.entityType === "AFTER_SALES_CASE"
-              && /sửa ngoài|sửa chữa mock|đơn vị sửa chữa/i.test(notificationText)
-              ? "/staff/warehouse-staff?section=repairs&view=externalRepairs"
-              : "";
-            const resolvedActionUrl = supplierReturnWarehouseActionUrl
-              || externalRepairWarehouseActionUrl
-              || item.actionUrl
-              || stocktakingActionUrl
-              || warehouseOrderActionUrl;
+            const resolvedActionUrl = getNotificationActionUrl(item, roleScope);
 
             return (
               <article key={item.id} className={`${styles.notificationCard} ${!read ? styles.notificationCardUnread : ""}`}>
@@ -117,10 +100,7 @@ export default function NotificationsSection({
                   {!hideWorkflowActions && resolvedActionUrl ? (
                     <button className={styles.notificationOpenAction} type="button" onClick={async () => {
                       if (!read) await markNotificationRead(item.id);
-                      const actionUrl = item.title === "Chờ nhận hàng lỗi từ Technical"
-                        ? "/staff/warehouse-staff?section=repairs"
-                        : resolvedActionUrl;
-                      window.location.assign(actionUrl);
+                      window.location.assign(resolvedActionUrl);
                     }} disabled={loading}>Mở nghiệp vụ</button>
                   ) : null}
                   <div className={styles.notificationReadAction}>
