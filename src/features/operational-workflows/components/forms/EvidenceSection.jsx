@@ -40,13 +40,13 @@ export default function EvidenceSection({ domain, row, busy, execute, canUpload 
       if (domain === "afterSales") await workflowApi.uploadAfterSalesEvidenceImage(row.id, file);
       else await workflowApi.uploadSupplierReturnEvidenceImage(row.id, file);
       clearFile();
-    }, "Đã tải ảnh chứng từ.");
+    }, "Đã tải ảnh chứng từ tiếp nhận.");
   }
 
-  return <section>
-    <h4>Chứng từ</h4>
+  return <section className={domain === "afterSales" ? styles.receiptEvidenceSection : undefined}>
+    <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Chứng từ</span><h4>{domain === "afterSales" ? "Ảnh chứng từ tiếp nhận" : "Chứng từ"}</h4></div>{domain === "afterSales" ? <small className={styles.requiredBadge}>Bắt buộc</small> : null}</div>
     {canUpload ? <><label className={styles.evidenceUpload}>
-      <span>Ảnh chứng từ</span>
+      <span>Chọn ảnh sản phẩm khi tiếp nhận</span>
       <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseFile} disabled={busy} />
       <small>Hỗ trợ JPG, PNG, WEBP hoặc GIF; tối đa 5 MB.</small>
     </label>
@@ -56,12 +56,12 @@ export default function EvidenceSection({ domain, row, busy, execute, canUpload 
       <div><strong>{file.name}</strong><span>{(file.size / 1024).toFixed(1)} KB</span></div>
       <button type="button" className={styles.evidenceRemove} disabled={busy} onClick={clearFile}>Bỏ ảnh</button>
     </div> : null}
-    <button type="button" disabled={busy || !file} onClick={save}>{domain === "afterSales" ? "Tải ảnh chứng từ tiếp nhận" : "Tải ảnh chứng từ"}</button></> : null}
+    <button type="button" disabled={busy || !file} onClick={save}>{domain === "afterSales" ? "Lưu ảnh tiếp nhận" : "Tải ảnh chứng từ"}</button></> : null}
     {(row.evidence || []).length ? <div className={styles.evidenceList}>
       {(row.evidence || []).map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className={styles.evidenceItem}>
         <Image src={item.url} alt="Ảnh chứng từ" width={180} height={120} unoptimized />
         <span>Xem ảnh chứng từ</span>
       </a>)}
-    </div> : <p className={styles.evidenceEmpty}>Chưa có ảnh chứng từ.</p>}
+    </div> : <p className={styles.evidenceEmpty}>Chưa có ảnh chứng từ tiếp nhận.</p>}
   </section>;
 }

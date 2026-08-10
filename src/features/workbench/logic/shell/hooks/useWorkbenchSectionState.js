@@ -10,7 +10,19 @@ export default function useWorkbenchSectionState({ items, pathname, searchParams
   const [activeId, setActiveId] = useState(items[0]?.id || "empty");
   const previousVisibleItemIdsRef = useRef(items.map((item) => item.id));
   const sectionQueryString = searchParams.toString();
-  const requestedSection = searchParams.get("section") || "";
+  const rawRequestedSection = searchParams.get("section") || "";
+  const requestedView = searchParams.get("view") || "";
+  const redirectsExternalRepairs = rawRequestedSection === "notifications"
+    && requestedView === "externalRepairs"
+    && items.some((item) => item.id === "repairs");
+  const requestedSection = redirectsExternalRepairs ? "repairs" : rawRequestedSection;
+
+  useEffect(() => {
+    if (!redirectsExternalRepairs) return;
+    const nextParams = new URLSearchParams(sectionQueryString);
+    nextParams.set("section", "repairs");
+    replaceWorkbenchUrl(pathname, nextParams);
+  }, [pathname, redirectsExternalRepairs, sectionQueryString]);
 
   useEffect(() => {
     if (!items.length) return undefined;

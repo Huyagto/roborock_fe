@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { BellDot } from "lucide-react";
+import { getStocktakingNotificationActionUrl } from "@/features/notifications/logic/notificationActionRoute";
 import { PaginationControls, useClientPagination } from "@/shared/ui/admin/AdminDataTable";
 import styles from "@/features/customer-care/styles/CustomerCare.module.css";
 
@@ -15,6 +16,7 @@ export default function NotificationsSection({
   markNotificationRead,
   markAllNotificationsRead,
   loading,
+  roleScope,
   hideWorkflowActions = false,
 }) {
   const [readFilter, setReadFilter] = useState("all");
@@ -86,7 +88,17 @@ export default function NotificationsSection({
             const supplierReturnWarehouseActionUrl = item.entityType === "SUPPLIER_RETURN_CASE" && String(item.actionUrl || "").startsWith("/staff/warehouse-staff")
               ? "/staff/warehouse-staff?section=repairs&view=supplierReturn&supplier-return=tracking"
               : "";
-            const resolvedActionUrl = supplierReturnWarehouseActionUrl || item.actionUrl || warehouseOrderActionUrl;
+            const stocktakingActionUrl = getStocktakingNotificationActionUrl(item, roleScope);
+            const externalRepairWarehouseActionUrl = roleScope === "warehouse-staff"
+              && item.entityType === "AFTER_SALES_CASE"
+              && /sửa ngoài|sửa chữa mock|đơn vị sửa chữa/i.test(notificationText)
+              ? "/staff/warehouse-staff?section=repairs&view=externalRepairs"
+              : "";
+            const resolvedActionUrl = supplierReturnWarehouseActionUrl
+              || externalRepairWarehouseActionUrl
+              || item.actionUrl
+              || stocktakingActionUrl
+              || warehouseOrderActionUrl;
 
             return (
               <article key={item.id} className={`${styles.notificationCard} ${!read ? styles.notificationCardUnread : ""}`}>

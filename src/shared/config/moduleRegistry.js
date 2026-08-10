@@ -174,7 +174,6 @@ export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
 
 export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "inventory",
-  "onlineOrders",
   "repairs",
   "outboundQueue",
   "inboundQueue",
@@ -183,7 +182,6 @@ export const WAREHOUSE_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "stocktake",
   "notifications",
 ]).map((module) => {
-  if (module.id === "onlineOrders") return { ...module, label: "Đơn COD hoàn về" };
   if (module.id === "repairs") return { ...module, label: "Kho hàng lỗi", permissions: ["after_sales.receive"] };
   if (module.id === "outboundQueue") return {
     ...module,

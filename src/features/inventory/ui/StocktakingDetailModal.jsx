@@ -522,6 +522,10 @@ export default function StocktakingDetailModal({
       && !drafts[item.id]?.confirmed
     ))
     : [];
+  const noDiscrepancyForReview = canReview
+    && !canEdit
+    && !debouncedSearch
+    && Number(summary.discrepancyItems || 0) === 0;
 
   const footer = (
     <>
@@ -737,7 +741,15 @@ export default function StocktakingDetailModal({
       ) : null}
 
       {!fetching && data && !items.length ? (
-        <div className={styles.emptyState}>Không có mặt hàng phù hợp bộ lọc.</div>
+        <div className={styles.emptyState}>
+          {noDiscrepancyForReview ? (
+            <div className={styles.noDiscrepancy}>
+              <CheckCircle2 aria-hidden="true" />
+              <strong>Không có chênh lệch</strong>
+              <span>Tất cả mặt hàng trong phiếu kiểm kê đều khớp với tồn hệ thống.</span>
+            </div>
+          ) : "Không có mặt hàng phù hợp bộ lọc."}
+        </div>
       ) : null}
 
       {data && items.length ? (
@@ -827,6 +839,17 @@ export default function StocktakingDetailModal({
                             ) : null}
                           </>
                         )}
+                        {item.reviewNote ? (
+                          <div className={styles.reviewerNote}>
+                            <strong>Ghi chú Supervisor</strong>
+                            <span>{item.reviewNote}</span>
+                            <small>
+                              Xử lý bởi: {item.reviewer?.fullName
+                                || item.reviewer?.email
+                                || "Người duyệt"}
+                            </small>
+                          </div>
+                        ) : null}
                       </td>
                       <td data-label="Trạng thái">
                         <div className={styles.statusStack}>

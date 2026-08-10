@@ -5,7 +5,6 @@ export default function useStocktakingActions({
   setError,
   setLoading,
   setMessage,
-  setStocktakingForm,
   setStocktakings,
   stocktakingForm,
   stocktakings,
@@ -16,7 +15,7 @@ export default function useStocktakingActions({
   async function submitStocktaking() {
     if (!canCreate) return null;
     if (!stocktakingForm.warehouseId) {
-      setError("Vui lòng chọn kho để tạo phiếu kiểm kê.");
+      setError("Không xác định được kho kiểm kê thuộc chi nhánh của bạn.");
       return null;
     }
     setLoading(true);
@@ -25,10 +24,8 @@ export default function useStocktakingActions({
     try {
       const created = await inventoryGateway.createStocktaking({
         warehouseId: Number(stocktakingForm.warehouseId),
-        note: stocktakingForm.note?.trim() || undefined,
       });
       setStocktakings((current) => [created, ...current]);
-      setStocktakingForm((current) => ({ ...current, note: "" }));
       setMessage(
         `Đã tạo ${created.code || `phiếu kiểm kê #${created.id}`} với ${created.summary?.totalItems || 0} mặt hàng.`,
       );

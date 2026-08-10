@@ -1,7 +1,7 @@
 import { inventoryGateway } from "@/features/inventory/logic/api/inventoryGateway";
 
 export default function useWarehousePickActions({ can, setError, setInventory, setLoading, setMessage, setPickRequests, setPosOrders }) {
-  async function completePickRequest(type, id, evidenceFile) {
+  async function completePickRequest(type, id, evidenceFile, items) {
     if (!can("inventory.outbound.create")) return null;
     if (!evidenceFile) {
       setError("Vui lòng tải ảnh minh chứng xuất kho trước khi xác nhận.");
@@ -12,6 +12,7 @@ export default function useWarehousePickActions({ can, setError, setInventory, s
       const uploaded = await inventoryGateway.uploadInventoryEvidenceImage(evidenceFile);
       const updated = await inventoryGateway.completeWarehousePickRequest(type, id, {
         evidenceUrl: uploaded.url,
+        items,
       });
       if (type === "pos") setPosOrders((current) => current.map((item) => (Number(item.id) === Number(id) ? { ...item, ...updated, status: "COMPLETED" } : item)));
       const [nextPickRequests, nextInventory] = await Promise.all([

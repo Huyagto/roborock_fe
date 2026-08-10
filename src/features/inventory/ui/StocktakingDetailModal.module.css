@@ -263,6 +263,31 @@
   font-size: 13px;
 }
 
+.noDiscrepancy {
+  display: grid;
+  max-width: 420px;
+  justify-items: center;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+}
+
+.noDiscrepancy svg {
+  width: 30px;
+  height: 30px;
+  color: #137a5b;
+}
+
+.noDiscrepancy strong {
+  color: #101828;
+  font-size: 15px;
+}
+
+.noDiscrepancy span {
+  color: #667085;
+  line-height: 1.5;
+}
+
 .tableWrap {
   position: relative;
   margin: 0 22px 14px;
@@ -308,6 +333,21 @@
 .dirtyRow { background: #fffbea; }
 .sku { color: #475467; overflow-wrap: anywhere; }
 .counter { display: block; margin-top: 4px; color: #667085; font-size: 10px; }
+
+.reviewerNote {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  padding: 8px 9px;
+  border-left: 3px solid #d79a2b;
+  background: #fff8e5;
+  color: #684000;
+  line-height: 1.4;
+}
+
+.reviewerNote strong { font-size: 11px; }
+.reviewerNote span { overflow-wrap: anywhere; }
+.reviewerNote small { color: #805600; font-size: 10px; }
 
 .quantityInput,
 .noteInput,

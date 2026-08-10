@@ -37,6 +37,7 @@ export const workflowGateway = {
   startWarrantyInspection: (id) => apiResource.post(API_ENDPOINTS.afterSales.warrantyStartInspection(id), {}),
   submitWarrantyInspection: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyInspection(id), body),
   approveWarrantyReplacement: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyReplacementApproval(id), body),
+  listWarrantyReplacementSerials: (id, warehouseId) => apiResource.get(API_ENDPOINTS.afterSales.warrantyReplacementSerials(id), { query: { warehouseId } }),
   issueWarrantyReplacement: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyIssueReplacement(id), body),
   dispatchWarrantySupplier: (id, body) => apiResource.post(API_ENDPOINTS.afterSales.warrantyDispatchSupplier(id), body),
   listExternalRepairCases: (params = {}) => apiResource.get(API_ENDPOINTS.afterSales.cases, { query: { flow: "externalRepair", ...params } }),

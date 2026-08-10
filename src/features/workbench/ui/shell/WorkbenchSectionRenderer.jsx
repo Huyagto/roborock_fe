@@ -76,5 +76,5 @@ export default function WorkbenchSectionRenderer(contract) {
   }
   if (ORDER_SECTION_IDS.has(activeId)) return <OrderWorkbenchRenderer {...serviceProps} />;
 
-  return <GeneralWorkbenchRenderer {...base} {...contract.operations} {...contract.administration} {...contract.people} {...contract.reporting} {...contract.procurement} {...contract.warehouse} {...contract.pos} {...contract.service} {...contract.actions} />;
+  return <GeneralWorkbenchRenderer {...base} {...contract.operations} {...contract.administration} {...contract.people} {...contract.reporting} {...contract.inventory} {...contract.procurement} {...contract.warehouse} {...contract.pos} {...contract.service} {...contract.actions} />;
 }

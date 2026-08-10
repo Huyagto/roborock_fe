@@ -21,6 +21,9 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
   const hasReceiptEvidence = (row.evidence || []).some((item) => item.type === "RECEIPT_PHOTO");
   const canRecoverMissingReceiptEvidence = ["TECH_INSPECTING", "INSPECTING"].includes(row.status) && !hasReceiptEvidence;
   const canUploadReceiptEvidence = !readOnly && domain === "afterSales" && isTechnicalRole && (["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH", "PRODUCT_RECEIVED"].includes(row.status) || canRecoverMissingReceiptEvidence);
+  const isReceivingWarranty = isWarranty && isTechnicalRole && ["WAITING_FOR_PRODUCT", "APPROVED_FOR_RECEIPT", "SERIAL_MISMATCH"].includes(row.status);
+  const isInspectingWarranty = isWarranty && isTechnicalRole && ["TECH_INSPECTING", "INSPECTING"].includes(row.status);
+  const isSupervisorApproval = isWarranty && String(roleName || "").trim().toUpperCase() === "STORE_SUPERVISOR" && row.status === "WAITING_REPLACEMENT_APPROVAL";
   async function execute(handler, successMessage = "") {
     setBusy(true);
     setError("");
@@ -45,17 +48,17 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
     onClose={onClose}
     closeOnBackdrop={false}
     closeDisabled={busy}
-    title={`Chi tiết hồ sơ ${row.code || `#${row.id}`}`}
+    title={isReceivingWarranty ? `Tiếp nhận sản phẩm · ${row.code || `#${row.id}`}` : `Chi tiết hồ sơ ${row.code || `#${row.id}`}`}
     description={getWorkflowStatusLabel(row.status)}
     className={`${adminStyles.auditLogModal} ${isWarranty ? styles.warrantyModal : ""}`}
     bodyClassName={isWarranty ? styles.warrantyModalBody : ""}
     footer={<button type="button" className={styles.modalFooterButton} onClick={onClose} disabled={busy}>Đóng</button>}
   >
-      <div className={`${styles.detail} ${adminStyles.auditLogDetail} ${isWarranty ? styles.warrantyDetail : ""}`}>
+      <div className={`${styles.detail} ${adminStyles.auditLogDetail} ${isWarranty ? styles.warrantyDetail : ""} ${isReceivingWarranty ? styles.receivingDetail : ""} ${isInspectingWarranty ? styles.inspectionDetail : ""} ${isSupervisorApproval ? styles.supervisorApprovalDetail : ""}`}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={styles.meta}><span>Cập nhật: <strong>{formatDateTime(row.updatedAt || row.createdAt || row.requestedAt)}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
-        {domain === "afterSales" || domain === "externalRepairs" ? <DeviceServiceHistory productSerial={row.productSerial} /> : null}
+        {(domain === "afterSales" || domain === "externalRepairs") && !isReceivingWarranty && !isInspectingWarranty && !isSupervisorApproval ? <DeviceServiceHistory productSerial={row.productSerial} /> : null}
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
         {!readOnly && domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}

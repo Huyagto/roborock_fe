@@ -75,6 +75,25 @@ function ReceiptSummary({ order }) {
   );
 }
 
+function buildReceiptSerialDraft(receipt) {
+  return Object.fromEntries((receipt?.items || []).map((item) => {
+    const count = Number(item.acceptedQuantity || 0);
+    const current = Array.isArray(item.serialNumbers) ? item.serialNumbers.slice(0, count) : [];
+    while (current.length < count) current.push("");
+    return [Number(item.id), current];
+  }));
+}
+
+function isReceiptSerialDraftValid(receipt, draft) {
+  if (!receipt) return false;
+  const all = [];
+  const validCounts = (receipt.items || []).every((item) => {
+    const values = draft[Number(item.id)] || [];
+    all.push(...values.filter(Boolean));
+    return values.length === Number(item.acceptedQuantity || 0) && values.every((value) => String(value).trim());
+  });
+  return validCounts && new Set(all).size === all.length;
+}
 function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
   const assignmentRequestRef = useRef(false);
   const [rejecting, setRejecting] = useState(null);
@@ -87,10 +106,12 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
   const [openedReceipt, setOpenedReceipt] = useState(null);
   const [receiptEvidence, setReceiptEvidence] = useState(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const [receiptSerials, setReceiptSerials] = useState({});
   const role = String(roleName || "")
     .trim()
     .toUpperCase();
   const receipts = (order.receipts || []).filter((receipt) => receipt?.id);
+  const receiptSerialsValid = isReceiptSerialDraftValid(openedReceipt, receiptSerials);
   const info = (receipt) => [
     { label: "Đơn mua nhà cung cấp", value: order.code || `PO #${order.id}` },
     { label: "Trạng thái PO", value: getWorkflowStatusLabel(order.status) },
@@ -143,7 +164,8 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
         );
         setReceiptEvidence(null);
       }
-      const result = await onAction(order.id, receipt.id, action);
+      const body = ["accept", "post"].includes(action) ? { items: (receipt.items || []).map((item) => ({ itemId: Number(item.id), serialNumbers: receiptSerials[Number(item.id)] || [] })) } : {};
+      const result = await onAction(order.id, receipt.id, action, body);
       if (result?.ok) {
         setOpenedReceipt(null);
         setReceiptEvidence(null);
@@ -196,6 +218,7 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
           onClick={() => {
             setReceiptEvidence(null);
             setError("");
+            setReceiptSerials(buildReceiptSerialDraft(receipt));
             setOpenedReceipt(receipt);
           }}
           disabled={busy}
@@ -268,6 +291,22 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                       {item.acceptedQuantity || 0} · Từ chối:{" "}
                       {item.rejectedQuantity || 0}
                     </span>
+                    <div className={styles.receiptSerialGrid}>
+                      {Array.from({ length: Number(item.acceptedQuantity || 0) }, (_, serialIndex) => (
+                        <label key={serialIndex}>
+                          Mã máy {serialIndex + 1}
+                          <input
+                            value={receiptSerials[Number(item.id)]?.[serialIndex] || ""}
+                            disabled={busy || evidenceBusy || !["DRAFT", "QC_PENDING"].includes(openedReceipt.status)}
+                            onChange={(event) => setReceiptSerials((current) => {
+                              const values = [...(current[Number(item.id)] || [])];
+                              values[serialIndex] = event.target.value.trim();
+                              return { ...current, [Number(item.id)]: values };
+                            })}
+                          />
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -321,7 +360,8 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                     disabled={
                       busy ||
                       evidenceBusy ||
-                      (!receiptEvidence &&
+                    !receiptSerialsValid ||
+                    (!receiptEvidence &&
                         !(openedReceipt.evidence || []).some(
                           (item) => item.type === "RECEIPT_PHOTO",
                         ))
@@ -351,7 +391,8 @@ function ReceiptActions({ order, can, roleName, onAction, onRefresh, busy }) {
                   disabled={
                     busy ||
                     evidenceBusy ||
-                    (!receiptEvidence &&
+                    !receiptSerialsValid ||
+                      (!receiptEvidence &&
                       !(openedReceipt.evidence || []).some(
                         (item) => item.type === "RECEIPT_PHOTO",
                       ))

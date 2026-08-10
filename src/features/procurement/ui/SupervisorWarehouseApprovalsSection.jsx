@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import RejectReasonModal from "@/shared/ui/operations/RejectReasonModal";
 import ViewDetailsButton from "@/shared/ui/actions/ViewDetailsButton";
 import {
@@ -121,13 +122,16 @@ export default function SupervisorWarehouseApprovalsSection({
   setStocktakings,
   Table,
 }) {
+  const searchParams = useSearchParams();
   const [view, setView] = useTaskView(["procurement", "stocktake"], "procurement", "subview");
   const [selectedRequestId, setSelectedRequestId] = useState("");
   const [actionError, setActionError] = useState("");
   const [rejectingRequest, setRejectingRequest] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [rejectError, setRejectError] = useState("");
-  const [selectedStocktakingId, setSelectedStocktakingId] = useState(null);
+  const [selectedStocktakingId, setSelectedStocktakingId] = useState(
+    () => searchParams.get("stocktakingId") || null,
+  );
 
   const pendingProcurementRows = procurementRequests.filter((row) => {
     const branchId = String(row.warehouse?.branch?.id || row.warehouse?.branchId || "");

@@ -16,6 +16,55 @@ function getPickRequestTimestamp(item) {
   return Number.isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
 }
 
+function buildSerialSelections(order) {
+  return Object.fromEntries((order?.items || []).map((item) => [
+    Number(item.id),
+    (item.deviceSerialNumbers || []).slice(0, Number(item.quantity || 0)),
+  ]));
+}
+function DeviceSerialSelection({ order, value, onChange, disabled }) {
+  const selected = Object.values(value).flat().filter(Boolean);
+  return (
+    <section className={detailStyles.serialSection}>
+      <div>
+        <strong>Mã thiết bị xuất kho</strong>
+        <p>Mã tạm được điền sẵn nhưng chưa gắn vào đơn. Warehouse có thể sửa hoặc giữ nguyên trước khi xác nhận.</p>
+      </div>
+      {(order.items || []).map((item, itemIndex) => {
+        const itemId = Number(item.id);
+        const current = value[itemId] || [];
+        return (
+          <div className={detailStyles.serialProduct} key={item.id || itemIndex}>
+            <header>
+              <strong>{item.product?.name || "Sản phẩm " + (itemIndex + 1)}</strong>
+              <span>{current.filter(Boolean).length}/{Number(item.quantity || 0)} mã</span>
+            </header>
+            {Array.from({ length: Number(item.quantity || 0) }, (_, unitIndex) => (
+              <label key={unitIndex}>
+                Máy {unitIndex + 1}
+                <input
+                  type="text"
+                  value={current[unitIndex] || ""}
+                  disabled={disabled}
+                  maxLength={160}
+                  placeholder="Nhập mã thiết bị"
+                  onChange={(event) => {
+                    const next = [...current];
+                    next[unitIndex] = event.target.value;
+                    onChange({ ...value, [itemId]: next });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        );
+      })}
+      {new Set(selected).size !== selected.length ? (
+        <p className={detailStyles.serialError}>Mã thiết bị không được trùng nhau.</p>
+      ) : null}
+    </section>
+  );
+}
 export default function OutboundQueueSection({
   pickRequests = [],
   normalizeVietnameseText,
@@ -34,6 +83,7 @@ export default function OutboundQueueSection({
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
   const [pickEvidence, setPickEvidence] = useState(null);
+  const [serialSelections, setSerialSelections] = useState({});
   const [transferEvidence, setTransferEvidence] = useState({});
   const sortedPickRequests = useMemo(
     () => [...pickRequests].sort((left, right) => getPickRequestTimestamp(left) - getPickRequestTimestamp(right)),
@@ -42,12 +92,21 @@ export default function OutboundQueueSection({
   const effectivePickKey = sortedPickRequests.some((item) => `${item.type}-${item.id}` === selectedPickKey) ? selectedPickKey : "";
   const selectedPickRequest = sortedPickRequests.find((item) => `${item.type}-${item.id}` === effectivePickKey) || null;
   const customerProfile = selectedPickRequest?.customer?.profiles?.[0];
+  const selectedSerialItems = (selectedPickRequest?.items || []).map((item) => ({
+    itemId: Number(item.id),
+    serialNumbers: serialSelections[Number(item.id)] || [],
+  }));
+  const selectedSerialNumbers = selectedSerialItems.flatMap((item) => item.serialNumbers).filter(Boolean);
+  const serialSelectionValid = Boolean(selectedPickRequest)
+    && selectedSerialItems.every((entry, index) => entry.serialNumbers.length === Number(selectedPickRequest.items[index]?.quantity || 0) && entry.serialNumbers.every(Boolean))
+    && new Set(selectedSerialNumbers).size === selectedSerialNumbers.length;
   async function confirmSelectedPick() {
     if (!selectedPickRequest || !pickEvidence) return;
     const updated = await completePickRequest(
       selectedPickRequest.type,
       selectedPickRequest.id,
       pickEvidence,
+      selectedSerialItems,
     );
     if (!updated) return;
     setSelectedPickKey("");
@@ -188,7 +247,7 @@ export default function OutboundQueueSection({
           {sortedPickRequests.map((item) => {
             const pickKey = `${item.type}-${item.id}`;
             const isSelected = pickKey === effectivePickKey;
-            return <article key={pickKey} className={styles.ticketCard}><div className={styles.ticketTop}><strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong><span>{getWarehousePickRequestStatusLabel(item)}</span></div><p>{item.branch?.name || "Chưa gắn chi nhánh"}</p><div className={styles.ticketMeta}><span>{item.items?.length || 0} mặt hàng</span><span>{money(item.totalAmount)}</span><span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span></div><div className={styles.ticketActions}><ViewDetailsButton label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`} onClick={() => { setPickEvidence(null); setSelectedPickKey(pickKey); }} disabled={loading && isSelected} /></div></article>;
+            return <article key={pickKey} className={styles.ticketCard}><div className={styles.ticketTop}><strong>{item.type === "pos" ? `POS #${item.id}` : `Online #${item.id}`}</strong><span>{getWarehousePickRequestStatusLabel(item)}</span></div><p>{item.branch?.name || "Chưa gắn chi nhánh"}</p><div className={styles.ticketMeta}><span>{item.items?.length || 0} mặt hàng</span><span>{money(item.totalAmount)}</span><span>{dateTime(item.createdAt || item.requestedAt || item.updatedAt)}</span></div><div className={styles.ticketActions}><ViewDetailsButton label={`${isSelected ? "Đang xem" : "Xem"} chi tiết ${item.type === "pos" ? "đơn POS" : "đơn online"} #${item.id}`} onClick={() => { setPickEvidence(null); setSerialSelections(buildSerialSelections(item)); setSelectedPickKey(pickKey); }} disabled={loading && isSelected} /></div></article>;
           })}
           {!sortedPickRequests.length ? <div className={styles.emptyBox}>Chưa có yêu cầu xuất đơn hàng chờ Warehouse xử lý.</div> : null}
         </div>
@@ -249,7 +308,7 @@ export default function OutboundQueueSection({
                 type="button"
                 className={detailStyles.confirmButton}
                 onClick={confirmSelectedPick}
-                disabled={loading || !pickEvidence}
+                disabled={loading || !pickEvidence || !serialSelectionValid}
               >
                 <PackageCheck size={15} />
                 {loading ? "Đang xác nhận..." : "Xác nhận xuất kho"}
@@ -266,6 +325,7 @@ export default function OutboundQueueSection({
               dateTime={dateTime}
               normalizeVietnameseText={normalizeVietnameseText}
             />
+            <DeviceSerialSelection order={selectedPickRequest} value={serialSelections} onChange={setSerialSelections} disabled={loading} />
             <InventoryEvidenceInput
               file={pickEvidence}
               onFileChange={setPickEvidence}
@@ -354,6 +414,7 @@ export default function OutboundQueueSection({
                 </div>
               )}
             </div>
+            <DeviceSerialSelection order={selectedPickRequest} value={serialSelections} onChange={setSerialSelections} disabled={loading} />
             <InventoryEvidenceInput
               file={pickEvidence}
               onFileChange={setPickEvidence}

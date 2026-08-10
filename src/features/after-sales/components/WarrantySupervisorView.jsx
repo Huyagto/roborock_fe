@@ -13,6 +13,7 @@ import WorkflowCaseDetail from "@/features/operational-workflows/ui/WorkflowCase
 import WorkflowDomainSection from "@/features/operational-workflows/components/WorkflowDomainSection";
 import WarrantyReplacementHistorySection from "@/features/operational-workflows/components/WarrantyReplacementHistorySection";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
+import viewStyles from "../styles/WarrantySupervisorView.module.css";
 import {
   getServiceTicketStatusLabel,
 } from "@/features/customer-care/logic/model/customerCarePresentation";
@@ -38,6 +39,17 @@ export default function WarrantySupervisorView({ contract }) {
     }
   }
 
+  async function openApproval(row) {
+    setLoading(true);
+    setError("");
+    try {
+      setSelected(normalizeWorkbenchData(await afterSalesGateway.getCase(row.id)));
+    } catch (cause) {
+      setError(cause?.message || "Không thể tải chi tiết hồ sơ bảo hành.");
+    } finally {
+      setLoading(false);
+    }
+  }
   useEffect(() => {
     const timer = window.setTimeout(() => void loadApprovals(), 0);
     return () => window.clearTimeout(timer);
@@ -53,17 +65,14 @@ export default function WarrantySupervisorView({ contract }) {
       ]} onSelect={setView} />
 
       {view === "approvals" ? <section className={styles.panel}>
-        <div className={styles.panelHeader}><div><h2>Đề xuất đổi máy từ Technical</h2><p>Technical đã kiểm tra và kết luận đủ điều kiện bảo hành. Giám sát chi nhánh xem căn cứ trước khi duyệt đổi máy hoặc yêu cầu kiểm tra lại.</p></div></div>
+        <div className={styles.panelHeader}><div><h2>Đề xuất đổi máy từ Technical</h2><p>Kiểm tra kết luận kỹ thuật và quyết định trong đúng phạm vi chi nhánh.</p></div><div className={viewStyles.queueCount}><strong>{rows.length}</strong><span>hồ sơ chờ duyệt</span></div></div>
         <Table rows={rows} columns={[
-          { key: "id", label: "Hồ sơ", render: (row) => row.code || `#${row.id}` },
-          { key: "customer", label: "Khách", render: (row) => getCustomerLabel(row.customer) },
-          { key: "product", label: "Sản phẩm", render: (row) => row.product?.name || row.items?.[0]?.product?.name || "-" },
-          { key: "technical", label: "Người đề xuất", render: (row) => row.assignedTech?.fullName || "Technical" },
-          { key: "status", label: "Trạng thái", render: (row) => getWorkflowStatusLabel(row.status) },
-          { key: "reason", label: "Kết luận kỹ thuật", render: (row) => row.inspectionResult === "WARRANTY_ELIGIBLE" ? "Có lỗi, còn bảo hành — đề xuất đổi máy" : row.inspectionResult || row.reason || "-" },
-          { key: "createdAt", label: "Tạo lúc", render: (row) => dateTime(row.createdAt) },
+          { key: "id", label: "Hồ sơ", render: (row) => <div className={viewStyles.primaryCell}><strong>{row.code || `#${row.id}`}</strong><span>{getWorkflowStatusLabel(row.status)}</span></div> },
+          { key: "customer", label: "Khách hàng", render: (row) => <div className={viewStyles.primaryCell}><strong>{getCustomerLabel(row.customer)}</strong><span>{row.sourceOrder?.code || (row.orderId ? `Đơn #${row.orderId}` : row.posOrderId ? `POS #${row.posOrderId}` : "Chưa có đơn nguồn")}</span></div> },
+          { key: "product", label: "Sản phẩm", render: (row) => <div className={viewStyles.primaryCell}><strong>{row.product?.name || row.items?.[0]?.product?.name || "-"}</strong><span>{row.serialNumber ? `Mã thiết bị: ${row.serialNumber}` : "Chưa có mã thiết bị"}</span></div> },
+          { key: "reason", label: "Kết luận Technical", render: (row) => <div className={viewStyles.decisionCell}><strong>{row.inspectionResult === "WARRANTY_ELIGIBLE" ? "Đề xuất đổi máy" : row.inspectionResult || "Chưa có kết luận"}</strong><span>{(row.selectedFaultCodes || []).join(", ") || row.inspectionNote || "Chưa ghi nhận lỗi"}</span><small>{row.assignedTech?.fullName || "Technical phụ trách"}</small></div> },
           { key: "updatedAt", label: "Cập nhật", render: (row) => dateTime(row.updatedAt || row.createdAt) },
-          { key: "actions", label: "Thao tác", render: (row) => <button type="button" className={styles.tableActionButton} onClick={async () => { setLoading(true); try { setSelected(normalizeWorkbenchData(await afterSalesGateway.getCase(row.id))); } finally { setLoading(false); } }}>Xem & duyệt</button> },
+          { key: "actions", label: "Thao tác", render: (row) => <button type="button" className={styles.tableActionButton} disabled={loading} onClick={() => openApproval(row)}>Xem và duyệt</button> },
         ]} emptyText="Chưa có yêu cầu bảo hành cần giám sát chi nhánh duyệt." />
         {loading ? <p className={styles.hint}>Đang tải dữ liệu bảo hành…</p> : null}
         {error ? <p className={styles.errorBox}>{error}</p> : null}

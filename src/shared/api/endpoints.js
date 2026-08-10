@@ -110,6 +110,7 @@ export const API_ENDPOINTS = {
     warrantyStartInspection: (id) => `/after-sales/cases/${id}/warranty/start-inspection`,
     warrantyInspection: (id) => `/after-sales/cases/${id}/warranty/inspection`,
     warrantyReplacementApproval: (id) => `/after-sales/cases/${id}/warranty/replacement-approval`,
+    warrantyReplacementSerials: (id) => `/after-sales/cases/${id}/warranty/replacement-serials`,
     warrantyIssueReplacement: (id) => `/after-sales/cases/${id}/warranty/issue-replacement`,
     warrantyDispatchSupplier: (id) => `/after-sales/cases/${id}/warranty/dispatch-supplier`,
     warrantySupplierConsent: (id) => `/after-sales/my-cases/${id}/supplier-consent`,

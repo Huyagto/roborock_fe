@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BellDot } from "lucide-react";
 import StocktakingDetailModal from "@/features/inventory/ui/StocktakingDetailModal";
 import { getStocktakingStatusLabel } from "@/shared/lib/operationalStatusLabels";
@@ -14,6 +15,14 @@ function canShowUnread(item) {
 }
 
 function getNotificationRoute(item, getNotificationTitle, getNotificationBody) {
+  if (String(item?.entityType || "").toUpperCase() === "STOCKTAKING") {
+    return {
+      view: "stocktake",
+      stocktakingId: item.entityId,
+      label: "Mở kiểm kê",
+    };
+  }
+
   const text = `${getNotificationTitle(item) || ""} ${getNotificationBody(item) || ""}`.toLowerCase();
 
   if (text.includes("transfer") || text.includes("dieu phoi") || text.includes("điều phối") || text.includes("chuyen kho") || text.includes("chuyển kho")) {
@@ -55,8 +64,11 @@ export default function OperationsApprovalsSection({
   setMessage,
   setStocktakings,
 }) {
+  const searchParams = useSearchParams();
   const [view, setView] = useTaskView(VIEWS, "overview");
-  const [selectedStocktakingId, setSelectedStocktakingId] = useState(null);
+  const [selectedStocktakingId, setSelectedStocktakingId] = useState(
+    () => searchParams.get("stocktakingId") || null,
+  );
   const pendingTransferRows = transfers.filter((row) =>
     ["APPROVED", "SOURCE_WAREHOUSE_PICKING", "IN_TRANSIT", "DISCREPANCY_REPORTED"].includes(String(row.status || "").toUpperCase()),
   );
@@ -156,7 +168,7 @@ export default function OperationsApprovalsSection({
               ),
             },
           ]}
-          emptyText="Không có phiếu kiểm kê nào đang chờ Operations xử lý."
+          emptyText="Không có chênh lệch kiểm kê cần xử lý."
         />
       </section> : null}
 
@@ -331,7 +343,14 @@ export default function OperationsApprovalsSection({
                 </div>
 
                 <div className={styles.ticketActions}>
-                  <button type="button" onClick={() => setActiveId(route.id)}>
+                  <button type="button" onClick={() => {
+                    if (route.stocktakingId) {
+                      setView(route.view);
+                      setSelectedStocktakingId(route.stocktakingId);
+                      return;
+                    }
+                    setActiveId(route.id);
+                  }}>
                     {route.label}
                   </button>
                   {canShowUnread(item) ? (

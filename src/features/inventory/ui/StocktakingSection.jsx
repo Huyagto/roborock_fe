@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { getStocktakingStatusLabel } from "@/shared/lib/operationalStatusLabels";
 import useTaskView from "@/shared/hooks/useTaskView";
@@ -16,6 +17,7 @@ export default function StocktakingSection({
   stocktakingForm,
   setStocktakingForm,
   warehouses,
+  currentWorkbenchBranchId,
   submitStocktaking,
   loading,
   stocktakings,
@@ -25,11 +27,31 @@ export default function StocktakingSection({
   Table,
   dateTime,
 }) {
+  const searchParams = useSearchParams();
   const [view, setView] = useTaskView([
     "list",
     ...(canCreateStocktake ? ["create"] : []),
   ]);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(
+    () => searchParams.get("stocktakingId") || null,
+  );
+  const scopedWarehouses = (Array.isArray(warehouses) ? warehouses : []).filter((warehouse) => (
+    !currentWorkbenchBranchId
+    || String(warehouse.branch?.id || warehouse.branchId || "") === String(currentWorkbenchBranchId)
+  ));
+  const fixedWarehouse = scopedWarehouses.find(
+    (warehouse) => String(warehouse.id) === String(stocktakingForm.warehouseId),
+  ) || scopedWarehouses[0] || null;
+  const fixedWarehouseId = fixedWarehouse?.id ? String(fixedWarehouse.id) : "";
+
+  useEffect(() => {
+    if (!fixedWarehouseId) return;
+    setStocktakingForm((current) => (
+      String(current.warehouseId) === fixedWarehouseId
+        ? current
+        : { ...current, warehouseId: fixedWarehouseId }
+    ));
+  }, [fixedWarehouseId, setStocktakingForm]);
 
   async function createAndOpen() {
     const created = await submitStocktaking();
@@ -69,40 +91,20 @@ export default function StocktakingSection({
             </div>
           </div>
           <div className={styles.formGrid}>
-            <label>
-              Kho kiểm kê
-              <select
-                value={stocktakingForm.warehouseId}
-                onChange={(event) => setStocktakingForm((current) => ({
-                  ...current,
-                  warehouseId: event.target.value,
-                }))}
-              >
-                <option value="">Chọn kho</option>
-                {warehouses.map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>
-                    {warehouse.branch.name} / {warehouse.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.fullSpan}>
-              Ghi chú chung
-              <textarea
-                value={stocktakingForm.note}
-                maxLength="500"
-                placeholder="Nội dung cần lưu ý cho đợt kiểm kê"
-                onChange={(event) => setStocktakingForm((current) => ({
-                  ...current,
-                  note: event.target.value,
-                }))}
-              />
-            </label>
+            <div className={styles.fixedWarehouseField}>
+              <span>Kho kiểm kê</span>
+              <strong>
+                {fixedWarehouse
+                  ? `${fixedWarehouse.branch?.name || "Chi nhánh"} / ${fixedWarehouse.name}`
+                  : "Chưa xác định được kho của chi nhánh"}
+              </strong>
+              <small>Kho được hệ thống xác định theo chi nhánh của tài khoản Warehouse.</small>
+            </div>
             <div className={styles.formActions}>
               <button
                 type="button"
                 onClick={createAndOpen}
-                disabled={loading || !stocktakingForm.warehouseId}
+                disabled={loading || !fixedWarehouseId}
               >
                 <ClipboardList aria-hidden="true" />
                 {loading ? "Đang tạo..." : "Tạo và bắt đầu kiểm kê"}

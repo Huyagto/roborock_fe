@@ -114,6 +114,8 @@ export default function WorkflowCaseSummary({ domain, row }) {
         <div className={styles.summaryNote}>
           <span>Kết quả đổi máy bảo hành</span>
           <p>Kết quả xử lý: <strong>{row.resolutionNote || "Đã đổi sản phẩm bảo hành"}</strong></p>
+          <p>Mã máy cũ: <strong>{row.replacement?.originalProductSerial?.serialNumber || row.actualSerialNumber || row.serialNumber || "-"}</strong></p>
+          <p>Mã máy mới: <strong>{row.replacement?.replacementProductSerial?.serialNumber || "-"}</strong></p>
           <p>Hoàn tất lúc: {row.completedAt ? formatDateTime(row.completedAt) : "Chưa hoàn tất"}</p>
         </div>
       ) : null}

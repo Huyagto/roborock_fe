@@ -39,3 +39,32 @@
 .loading { margin: 0; padding: 10px 16px; font-size: 12px; }
 @media (max-width: 720px) { .header { align-items: stretch; flex-direction: column; } .toolbar { justify-content: flex-start; } .headerActions { align-items: stretch; justify-content: flex-start; } .header button, .toolbar button { align-self: flex-start; } .statusFilter select { width: 100%; min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .header button, .tabs button, .actions button { transition: none; } }
+
+.receiptSerialGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.receiptSerialGrid label {
+  display: grid;
+  gap: 4px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.receiptSerialGrid input {
+  min-width: 0;
+  height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 9px;
+  color: #0f172a;
+}
+
+@media (max-width: 700px) {
+  .receiptSerialGrid { grid-template-columns: 1fr; }
+}
