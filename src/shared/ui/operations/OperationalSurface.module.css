@@ -2617,23 +2617,25 @@
 
 .evidenceGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 180px));
+  justify-content: start;
+  gap: 8px;
 }
 
 .evidenceCard {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #fff;
 }
 
 .evidencePreview {
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 6px;
   background: #e2e8f0;
   aspect-ratio: 4 / 3;
 }
@@ -2642,7 +2644,7 @@
 .evidencePreview video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .evidenceMeta {
@@ -2653,8 +2655,12 @@
 }
 
 .evidenceMeta strong {
+  min-width: 0;
+  overflow: hidden;
   color: #0f172a;
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .evidenceMeta button {

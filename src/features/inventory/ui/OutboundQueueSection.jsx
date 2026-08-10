@@ -28,7 +28,6 @@ function DeviceSerialSelection({ order, value, onChange, disabled }) {
     <section className={detailStyles.serialSection}>
       <div>
         <strong>Mã thiết bị xuất kho</strong>
-        <p>Mã tạm được điền sẵn nhưng chưa gắn vào đơn. Warehouse có thể sửa hoặc giữ nguyên trước khi xác nhận.</p>
       </div>
       {(order.items || []).map((item, itemIndex) => {
         const itemId = Number(item.id);

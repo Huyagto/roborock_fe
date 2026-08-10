@@ -9,6 +9,7 @@ import {
   FileText,
   Gauge,
   Headphones,
+  History,
   LayoutDashboard,
   Megaphone,
   Package,
@@ -78,6 +79,7 @@ export const STAFF_MODULES = [
   { id: "repairs", label: "Sửa chữa", icon: Wrench, permissions: ["repair.update"] },
   { id: "diagnostics", label: "Chẩn đoán", icon: Stethoscope, permissions: ["repair.diagnose"] },
   { id: "quality", label: "Kiểm định", icon: ClipboardCheck, permissions: ["quality.read", "repair.read"] },
+  { id: "deviceHistory", label: "Lịch sử thiết bị", icon: History, permissions: ["quality.read", "repair.read"] },
   { id: "settings", label: "Thiết lập kỹ thuật", icon: Settings, permissions: ["system.setting.read"] },
 
   { id: "inventory", label: "Tồn kho", icon: Package, permissions: ["inventory.read"] },
@@ -166,6 +168,7 @@ export const SERVICE_STAFF_MODULES = pickModules(STAFF_MODULES, [
 
 export const TECH_STAFF_MODULES = pickModules(STAFF_MODULES, [
   "quality",
+  "deviceHistory",
   "notifications",
 ]).map((module) => {
   if (module.id === "quality") return { ...module, label: "Bảo hành" };

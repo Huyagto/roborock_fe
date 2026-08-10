@@ -13,7 +13,7 @@ const OrderWorkbenchRenderer = dynamic(() => import("./renderers/OrderWorkbenchR
 const GeneralWorkbenchRenderer = dynamic(() => import("./renderers/GeneralWorkbenchRenderer"), { loading: rendererLoading });
 
 const EXECUTIVE_SECTION_IDS = new Set(["operations", "stockAlerts", "transferHub", "faultyOps", "bodProcurement", "bodFaulty"]);
-const TECHNICAL_SECTION_IDS = new Set(["diagnostics", "quality"]);
+const TECHNICAL_SECTION_IDS = new Set(["diagnostics", "quality", "deviceHistory"]);
 const POS_CHECKOUT_SECTION_IDS = new Set(["sales", "checkout"]);
 const CUSTOMER_SERVICE_SECTION_IDS = new Set(["tickets", "customers", "warranty", "notifications"]);
 const INVENTORY_SECTION_IDS = new Set(["inventory", "outboundQueue", "inboundQueue", "transferCreate", "transferHistory", "stocktake", "faulty", "repairs"]);

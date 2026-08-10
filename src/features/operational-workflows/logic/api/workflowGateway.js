@@ -25,6 +25,7 @@ export const workflowGateway = {
   listAfterSalesCases: (params = {}) => apiResource.get(API_ENDPOINTS.afterSales.cases, { query: params }),
   lookupWalkInCustomer: (q) => apiResource.get(API_ENDPOINTS.afterSales.walkInCustomerLookup, { query: { q } }),
   listWalkInCustomerOrders: (customerId) => apiResource.get(API_ENDPOINTS.afterSales.walkInCustomerOrders(customerId)),
+  listTechnicalCustomerDevices: (customerId) => apiResource.get(API_ENDPOINTS.afterSales.walkInCustomerDevices(customerId)),
   createWalkInRepair: (body) => apiResource.post(API_ENDPOINTS.afterSales.walkInCreate, body),
   getAfterSalesCase: (id) => apiResource.get(API_ENDPOINTS.afterSales.detail(id)),
   createAfterSalesCase: (body) => apiResource.post(API_ENDPOINTS.afterSales.cases, body),

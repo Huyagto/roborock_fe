@@ -96,6 +96,7 @@ export const API_ENDPOINTS = {
   afterSales: {
     walkInCustomerLookup: "/after-sales/walk-in/customers/lookup",
     walkInCustomerOrders: (customerId) => `/after-sales/walk-in/customers/${customerId}/orders`,
+    walkInCustomerDevices: (customerId) => `/after-sales/walk-in/customers/${customerId}/devices`,
     walkInCreate: "/after-sales/walk-in/cases",
     cases: "/after-sales/cases",
     detail: (id) => `/after-sales/cases/${id}`,

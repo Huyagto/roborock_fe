@@ -58,7 +58,7 @@ export default function WorkflowCaseDetail({ domain, row, can, roleName, readOnl
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={styles.meta}><span>Cập nhật: <strong>{formatDateTime(row.updatedAt || row.createdAt || row.requestedAt)}</strong></span></div>
         <WorkflowCaseSummary domain={domain} row={row} />
-        {(domain === "afterSales" || domain === "externalRepairs") && !isReceivingWarranty && !isInspectingWarranty && !isSupervisorApproval ? <DeviceServiceHistory productSerial={row.productSerial} /> : null}
+        {domain === "afterSales" || domain === "externalRepairs" ? <DeviceServiceHistory productSerial={row.productSerial} /> : null}
         {domain === "purchaseOrders" ? <GoodsReceiptHistory receipts={row.receipts} /> : null}
         {!readOnly && domain === "afterSales" ? <AfterSalesDecisionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}
         {!readOnly && domain === "afterSales" && isTechnicalRole ? <ExternalRepairActionForm row={row} can={can} roleName={roleName} busy={busy} execute={execute} /> : null}

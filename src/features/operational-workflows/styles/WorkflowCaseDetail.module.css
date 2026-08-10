@@ -298,3 +298,203 @@
   .approvalActions { align-items: stretch; flex-direction: column-reverse; }
   .approvalActions button { width: 100%; }
 }
+.deviceHistory {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  gap: 0 !important;
+  border: 1px solid #dbe2ea !important;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 !important;
+}
+
+.deviceHistoryHeader {
+  align-items: flex-start !important;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.deviceHistoryHeader > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.deviceHistoryHeader h3 {
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.deviceHistoryHeader p {
+  margin: 0 !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+}
+
+.deviceIdentity {
+  display: grid;
+  min-width: 190px;
+  justify-items: end;
+  gap: 3px;
+  text-align: right;
+}
+
+.deviceIdentity span,
+.deviceIdentity small {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.deviceIdentity strong {
+  max-width: 240px;
+  color: #0f172a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.deviceIdentity small {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  background: #e2e8f0;
+  padding: 3px 6px;
+  color: #475569;
+}
+
+.deviceHistoryList {
+  display: grid;
+  padding: 0 18px;
+}
+
+.deviceHistoryRow {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) minmax(150px, 0.45fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.deviceHistoryRow:last-child {
+  border-bottom: 0;
+}
+
+.deviceHistoryRow > time {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.deviceEvent {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.deviceEventHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deviceEventHeading > strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.deviceEventHeading > span {
+  flex: 0 0 auto;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  background: #eff6ff;
+  padding: 3px 6px;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.deviceEvent > p {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.deviceEventMeta {
+  display: grid;
+  gap: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.deviceEventMeta span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deviceEventMeta strong {
+  color: #334155;
+  font-weight: 700;
+  text-align: right;
+}
+
+.deviceHistoryEmpty {
+  padding: 24px 18px;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .deviceHistoryHeader {
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+
+  .deviceIdentity {
+    min-width: 0;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .deviceHistoryList {
+    padding-inline: 14px;
+  }
+
+  .deviceHistoryRow {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .deviceEventHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .deviceEventMeta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 3px;
+  }
+
+  .deviceEventMeta span {
+    display: grid;
+    justify-content: initial;
+    gap: 2px;
+  }
+
+  .deviceEventMeta strong {
+    text-align: left;
+  }
+}
+
+@media (max-width: 460px) {
+  .deviceEventMeta {
+    grid-template-columns: 1fr;
+  }
+}
