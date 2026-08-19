@@ -8,7 +8,6 @@ export const API_ENDPOINTS = {
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
     register: "/auth/register",
-    requestRegistrationOtp: "/auth/register/request-otp",
     requestChangePasswordOtp: "/auth/change-password/request-otp",
     requestPhoneOtp: "/auth/phone/request-otp",
     confirmPhone: "/auth/phone",

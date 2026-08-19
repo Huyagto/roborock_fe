@@ -3,7 +3,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/shared/api/client";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { emailSchema } from "@/shared/validation/schemas";
-import { loginSchema, registrationOtpRequestSchema, registerRequestSchema, registerSchema } from "../domain/authSchemas";
+import { loginSchema, registerRequestSchema, registerSchema } from "../domain/authSchemas";
 import {
   getPostLoginPath,
   getSafeRedirectPath,
@@ -23,8 +23,6 @@ export default function useLoginController({ mode, showCustomerOptions }) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [registrationOtpRequested, setRegistrationOtpRequested] = useState(false);
   const [formError, setFormError] = useState("");
   const [isPasswordStep, setIsPasswordStep] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -91,16 +89,9 @@ export default function useLoginController({ mode, showCustomerOptions }) {
       const { confirmPassword: _confirmPassword, ...registration } = result.data;
       setSubmitting(true);
       try {
-        if (!registrationOtpRequested) {
-          const otpResult = await apiRequest(API_ENDPOINTS.auth.requestRegistrationOtp, { method: "POST", body: { email: trimmedEmail, phone: registration.phone }, requestSchema: registrationOtpRequestSchema });
-          setRegistrationOtpRequested(true);
-          if (otpResult?.developmentCode) setOtpCode(otpResult.developmentCode);
-          setSubmitting(false);
-          return;
-        }
-        const requestResult = registerRequestSchema.safeParse({ ...registration, otpCode });
+        const requestResult = registerRequestSchema.safeParse(registration);
         if (!requestResult.success) {
-          setFormError(requestResult.error.issues[0]?.message || "Mã OTP không hợp lệ.");
+          setFormError(requestResult.error.issues[0]?.message || "Dữ liệu đăng ký không hợp lệ.");
           setSubmitting(false);
           return;
         }
@@ -130,20 +121,15 @@ export default function useLoginController({ mode, showCustomerOptions }) {
 
   function updatePhone(value) {
     setPhone(value.replace(/\D/g, "").slice(0, 10));
-    setRegistrationOtpRequested(false);
-    setOtpCode("");
   }
 
   function updateEmail(value) {
     setEmail(value);
-    setRegistrationOtpRequested(false);
-    setOtpCode("");
   }
 
   return {
     authModeHref, confirmPassword, email, formError, fullName, googleSubmitting, handleGoogleSuccess,
     handleSubmit, isPasswordStep, isRegisterMode, loadingVariant, navigationPending, password,
-    otpCode, phone, registrationOtpRequested, setConfirmPassword, setFormError, setFullName,
-    setOtpCode, setPassword, submitting, updateEmail, updatePhone,
+    phone, setConfirmPassword, setFormError, setFullName, setPassword, submitting, updateEmail, updatePhone,
   };
 }
