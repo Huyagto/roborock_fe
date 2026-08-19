@@ -97,43 +97,47 @@ export default function InventorySection({
             />
           </label>
 
-          <label>
-            Chi nhánh
-            <select
-              value={inventoryBranchId}
-              onChange={(event) => {
-                setInventoryBranchId(event.target.value);
-                setInventoryWarehouseId("");
-                setInventoryPage(1);
-              }}
-            >
-              {isOperationsTotal ? <option value="">Tổng kho toàn hệ thống</option> : null}
-              {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isOperationsTotal ? (
+            <label>
+              Chi nhánh
+              <select
+                value={inventoryBranchId}
+                onChange={(event) => {
+                  setInventoryBranchId(event.target.value);
+                  setInventoryWarehouseId("");
+                  setInventoryPage(1);
+                }}
+              >
+                <option value="">Tổng kho toàn hệ thống</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
 
-          <label>
-            Kho của chi nhánh
-            <select
-              value={inventoryWarehouseId}
-              onChange={(event) => {
-                setInventoryWarehouseId(event.target.value);
-                setInventoryPage(1);
-              }}
-              disabled={!inventoryBranchId}
-            >
-              <option value="">Tất cả kho trong chi nhánh</option>
-              {inventoryWarehouseOptions.map((warehouse) => (
-                <option key={warehouse.id} value={warehouse.id}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isOperationsTotal ? (
+            <label>
+              Kho của chi nhánh
+              <select
+                value={inventoryWarehouseId}
+                onChange={(event) => {
+                  setInventoryWarehouseId(event.target.value);
+                  setInventoryPage(1);
+                }}
+                disabled={!inventoryBranchId}
+              >
+                <option value="">Tất cả kho trong chi nhánh</option>
+                {inventoryWarehouseOptions.map((warehouse) => (
+                  <option key={warehouse.id} value={warehouse.id}>
+                    {warehouse.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
 
           <div className={styles.inventorySummary}>
             <span>SKU hiển thị</span>
@@ -146,11 +150,7 @@ export default function InventorySection({
           </div>
         </div>
 
-        {!isOperationsTotal ? (
-          <div className={styles.inventoryDetailHint}>
-            Chọn &quot;Xem&quot; để mở chi tiết SKU ngay tại đây. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
-          </div>
-        ) : isScopedInventory ? (
+        {isOperationsTotal && isScopedInventory ? (
           <div className={styles.inventoryDetailHint}>
             Bạn đang xem số tồn theo phạm vi đã chọn. Đổi chi nhánh hoặc xóa bộ lọc để quay lại số tổng toàn hệ thống.
           </div>

@@ -129,11 +129,11 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.panelHeader > div:first-child {
+.panelHeader > div:first-child:has(> p) {
   display: none;
 }
 
-.panelHeader:has(> div:only-child) {
+.panelHeader:has(> div:first-child > p):has(> div:only-child) {
   display: none;
 }
 

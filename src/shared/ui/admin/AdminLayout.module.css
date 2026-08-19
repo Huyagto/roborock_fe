@@ -21,6 +21,14 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+.header:has(.headerText > p) .headerText {
+  display: none;
+}
+
+.header:has(.headerText > p):not(:has(.actions)) {
+  display: none;
+}
+
 .headerText {
   min-width: 0;
 }

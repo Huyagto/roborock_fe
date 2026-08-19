@@ -1,8 +1,0 @@
-{
-  "files": [
-    "src/app/(staff)/layout.js"
-  ],
-  "insertBefore": "</body>",
-  "commentSyntax": "jsx",
-  "cspChecked": true
-}

@@ -174,7 +174,13 @@
   box-shadow: 0 0 0 1px var(--login-btn-border);
   border: none;
   cursor: pointer;
-  gap: 0;
+  gap: 10px;
+}
+
+.googleIcon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
 }
 
 .oauthBtn:hover {

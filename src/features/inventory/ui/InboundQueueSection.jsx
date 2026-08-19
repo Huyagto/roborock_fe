@@ -6,6 +6,8 @@ import WorkflowDomainSection from "@/features/operational-workflows/components/W
 import { formatDateTime } from "@/shared/lib/formatters";
 import Modal from "@/shared/ui/overlay/Modal";
 import InventoryEvidenceInput from "@/shared/ui/operations/InventoryEvidenceInput";
+import WorkbenchSubnav from "@/shared/ui/navigation/SectionTabs";
+import useTaskView from "@/shared/hooks/useTaskView";
 import styles from "@/shared/ui/operations/OperationalSurface.module.css";
 
 const ISSUE_TYPES = [
@@ -24,6 +26,11 @@ export default function InboundQueueSection({
 }) {
   const rows = transfers.filter((item) =>
     ["DESTINATION_RECEIVING", "PARTIALLY_RECEIVED"].includes(item.status),
+  );
+  const [queueView, setQueueView] = useTaskView(
+    ["supplierReceipts", "transfers"],
+    "supplierReceipts",
+    "inbound",
   );
   const [quantities, setQuantities] = useState({});
   const [selectedTransferId, setSelectedTransferId] = useState(null);
@@ -70,7 +77,16 @@ export default function InboundQueueSection({
   }
   return (
     <section className={styles.stack}>
-      <div>
+      <WorkbenchSubnav
+        activeId={queueView}
+        ariaLabel="Loại hàng chờ nhận"
+        items={[
+          { id: "supplierReceipts", label: "Phiếu nhà cung cấp" },
+          { id: "transfers", label: `Lô điều chuyển (${rows.length})` },
+        ]}
+        onSelect={setQueueView}
+      />
+      {queueView === "supplierReceipts" ? <div>
         <WorkflowDomainSection
           domain="purchaseOrders"
           title="Xác nhận phiếu nhận nhà cung cấp"
@@ -79,11 +95,11 @@ export default function InboundQueueSection({
           roleName="WAREHOUSE_STAFF"
           setMessage={setMessage}
         />
-      </div>
-      <section className={styles.panel}>
+      </div> : null}
+      {queueView === "transfers" ? <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2>Phiếu nhận điều chuyển</h2>
+            <h2>Lô điều chuyển chờ nhận</h2>
             <p>
               Chỉ các lô được Supervisor phân công trực tiếp cho bạn mới xuất
               hiện. Tồn kho đích chỉ tăng sau khi xác nhận nhận đủ.
@@ -114,7 +130,7 @@ export default function InboundQueueSection({
             </div>
           ) : null}
         </div>
-      </section>
+      </section> : null}
       <Modal
         open={Boolean(selectedTransfer)}
         onClose={() => {

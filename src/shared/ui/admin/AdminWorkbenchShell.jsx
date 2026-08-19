@@ -16,6 +16,14 @@ const ROLE_LABELS = {
   TECHNICAL_STAFF: "Kỹ thuật viên",
 };
 
+const BRANCH_USER_ROLES = new Set([
+  "STORE_SUPERVISOR",
+  "POS_STAFF",
+  "CUSTOMER_SERVICE_STAFF",
+  "WAREHOUSE_STAFF",
+  "TECHNICAL_STAFF",
+]);
+
 function getInitials(user) {
   const source = user?.fullName || user?.email || "AD";
   return (
@@ -43,6 +51,7 @@ export default function AdminWorkbenchShell({
   const visibleItems = items.filter((item) => hasAnyPermission(user, item.permissions));
   const roleName = getRoleName(user);
   const roleLabel = ROLE_LABELS[roleName] || "Nhân viên";
+  const accountEmail = BRANCH_USER_ROLES.has(roleName) ? user?.email : null;
 
   return (
     <div className={styles.dashboardLayout}>
@@ -74,6 +83,7 @@ export default function AdminWorkbenchShell({
             <div className={styles.userAvatar}>{getInitials({ fullName: roleLabel })}</div>
             <div className={styles.userText}>
               <span className={styles.userRole}>{roleLabel}</span>
+              {accountEmail ? <span className={styles.userEmail} title={accountEmail}>{accountEmail}</span> : null}
             </div>
           </div>
           <button type="button" className={styles.logoutButton} onClick={onLogout}>

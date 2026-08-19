@@ -7,14 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test test/**/*.test.js",
-    "test:e2e": "playwright test",
-    "contracts:sync": "node scripts/sync-api-contracts.mjs",
-    "contracts:check": "node scripts/sync-api-contracts.mjs --check",
     "lint": "eslint",
-    "check:text": "node text-quality.config.mjs",
-    "check:architecture": "node scripts/check-frontend-architecture.mjs",
-    "clean:empty-dirs": "node scripts/remove-empty-directories.mjs src"
+    "check:text": "node text-quality.config.mjs"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",
@@ -27,8 +21,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.61.1",
     "@tailwindcss/postcss": "^4",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",

@@ -179,6 +179,19 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+/*
+ * Role workspaces do not repeat explanatory title blocks above their content.
+ * Keep standalone titles and any header actions; only remove the title group
+ * when it includes the descriptive copy used by the redundant intro pattern.
+ */
+.panelHeader > div:first-child:has(> p) {
+  display: none;
+}
+
+.panelHeader:has(> div:first-child > p):has(> div:only-child) {
+  display: none;
+}
+
 .panelHeader h2 {
   margin: 0;
   font-size: 16px;
